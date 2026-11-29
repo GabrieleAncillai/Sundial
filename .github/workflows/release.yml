@@ -4,22 +4,31 @@ on:
   push:
     tags:
       - 'v*'
-  workflow_dispatch:
 
 permissions:
   contents: write
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 env:
   FLUTTER_VERSION: '3.38.7'
+  ANDROID_RELEASE_FINGERPRINT: '6D:E6:4E:EC:C0:5A:8C:75:DC:28:96:B9:E2:F6:DA:12:25:9D:AB:3B:1B:7B:C8:C7:A8:82:34:8D:BF:B2:41:44'
+  ANDROID_RELEASE_SHA256: '6de64eecc05a8c75dc2896b9e2f6da12259dab3b1b7bc8c7a882348dbfb24144'
 
 jobs:
   release:
-    name: Signed APKs and Linux bundle
+    name: Signed APKs and Linux AppImage
     runs-on: ubuntu-latest
+    environment: release
+    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -44,10 +53,34 @@ jobs:
             libavahi-gobject-dev \
             libdbus-1-dev \
             ninja-build \
-            pkg-config
+            pkg-config \
+            curl \
+            ca-certificates \
+            desktop-file-utils \
+            appstream \
+            zsync \
+            file
 
       - name: Install dependencies
-        run: flutter pub get
+        run: flutter pub get --enforce-lockfile
+
+      - name: Validate release version
+        id: version
+        run: |
+          dart run tool/release_version.dart check-public-tag "$GITHUB_REF_NAME"
+          dart run tool/release_version.dart show >> "$GITHUB_OUTPUT"
+
+      - name: Verify generated sources
+        run: |
+          dart run build_runner build --force-jit
+          git diff --exit-code
+
+      - name: Check formatting
+        run: |
+          find lib test tool packages/sundial_core/lib packages/sundial_core/test \
+            -type f -name '*.dart' -not -name '*.g.dart' \
+            -not -name 'app_localizations*.dart' -print0 \
+            | xargs -0 dart format --line-length 110 --output=none --set-exit-if-changed
 
       - name: Analyze
         run: flutter analyze --no-fatal-infos
@@ -62,10 +95,13 @@ jobs:
       - name: Require Android signing secrets
         env:
           KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          if [ -z "$KEYSTORE" ]; then
-            echo "::error::ANDROID_KEYSTORE_BASE64 is required for a release build."
-            echo "A debug-signed build is not a production release."
+          if [ -z "$KEYSTORE" ] || [ -z "$STORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "::error::ANDROID_KEYSTORE_BASE64, ANDROID_STORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD are required for a release build."
+            echo "Add them to the release environment. A debug-signed build is not a production release."
             exit 1
           fi
 
@@ -76,34 +112,98 @@ jobs:
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/sundial-release.jks"
+          set -euo pipefail
+          umask 077
+          printf '%s' "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/sundial-release.jks"
           cat > android/key.properties <<EOF
           storePassword=$STORE_PASSWORD
           keyPassword=$KEY_PASSWORD
           keyAlias=$KEY_ALIAS
           storeFile=$RUNNER_TEMP/sundial-release.jks
           EOF
+          chmod 600 "$RUNNER_TEMP/sundial-release.jks" android/key.properties
+
+      - name: Verify release certificate
+        env:
+          STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          keytool -list -v \
+            -keystore "$RUNNER_TEMP/sundial-release.jks" \
+            -alias "$KEY_ALIAS" \
+            -storepass:env STORE_PASSWORD > "$RUNNER_TEMP/sundial-certificate.txt"
+          grep -F "SHA256: $ANDROID_RELEASE_FINGERPRINT" "$RUNNER_TEMP/sundial-certificate.txt"
 
       - name: Build split release APKs
-        run: flutter build apk --release --split-per-abi
+        env:
+          DISPLAY_VERSION: ${{ steps.version.outputs.display }}
+          BUILD_NUMBER: ${{ steps.version.outputs.build }}
+        run: |
+          flutter build apk --release --split-per-abi \
+            --build-name="$DISPLAY_VERSION" \
+            --build-number="$BUILD_NUMBER" \
+            --split-debug-info=build/symbols
 
-      - name: Build Linux release bundle
-        run: flutter build linux --release
+      - name: Verify signed APKs
+        env:
+          DISPLAY_VERSION: ${{ steps.version.outputs.display }}
+          BUILD_NUMBER: ${{ steps.version.outputs.build }}
+        run: |
+          set -euo pipefail
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
+          AAPT2="$(dirname "$APKSIGNER")/aapt2"
+          # Flutter prefixes split-APK build numbers with the ABI offset.
+          ARMV7_CODE=$((BUILD_NUMBER + 1000))
+          ARM64_CODE=$((BUILD_NUMBER + 2000))
+          X86_64_CODE=$((BUILD_NUMBER + 4000))
+          verify_apk() {
+            local apk="$1"
+            local version_code="$2"
+            "$APKSIGNER" verify --verbose --print-certs "$apk" > "$RUNNER_TEMP/apksigner.txt"
+            grep -F "certificate SHA-256 digest: $ANDROID_RELEASE_SHA256" "$RUNNER_TEMP/apksigner.txt"
+            grep -E "Verified using v[23] scheme .*: true" "$RUNNER_TEMP/apksigner.txt"
+            "$AAPT2" dump badging "$apk" > "$RUNNER_TEMP/badging.txt"
+            grep -F "package: name='app.sundial.Sundial' versionCode='$version_code' versionName='$DISPLAY_VERSION'" "$RUNNER_TEMP/badging.txt"
+          }
+          verify_apk build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk "$ARMV7_CODE"
+          verify_apk build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "$ARM64_CODE"
+          verify_apk build/app/outputs/flutter-apk/app-x86_64-release.apk "$X86_64_CODE"
+
+      - name: Build and package Linux AppImage
+        env:
+          DISPLAY_VERSION: ${{ steps.version.outputs.display }}
+        run: |
+          flutter build linux --release
+          test -f build/linux/x64/release/bundle/share/applications/app.sundial.Sundial.desktop
+          grep -F 'Icon=app.sundial.Sundial' \
+            build/linux/x64/release/bundle/share/applications/app.sundial.Sundial.desktop
+          bash linux/package.sh "$DISPLAY_VERSION"
+          test -s "build/linux/package/Sundial-${DISPLAY_VERSION}-x86_64.AppImage"
+          test -s "build/linux/package/Sundial-${DISPLAY_VERSION}-x86_64.AppImage.zsync"
 
       - name: Collect release files
+        env:
+          DISPLAY_VERSION: ${{ steps.version.outputs.display }}
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk "sundial-${VERSION}-armeabi-v7a.apk"
-          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "sundial-${VERSION}-arm64-v8a.apk"
-          cp build/app/outputs/flutter-apk/app-x86_64-release.apk "sundial-${VERSION}-x86_64.apk"
-          tar -czf "sundial-${VERSION}-linux-x64.tar.gz" -C build/linux/x64/release/bundle .
-          sha256sum sundial-*.apk sundial-*.tar.gz > SHA256SUMS
+          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk "sundial-${DISPLAY_VERSION}-armeabi-v7a.apk"
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "sundial-${DISPLAY_VERSION}-arm64-v8a.apk"
+          cp build/app/outputs/flutter-apk/app-x86_64-release.apk "sundial-${DISPLAY_VERSION}-x86_64.apk"
+          cp "build/linux/package/Sundial-${DISPLAY_VERSION}-x86_64.AppImage" .
+          cp "build/linux/package/Sundial-${DISPLAY_VERSION}-x86_64.AppImage.zsync" .
+          sha256sum sundial-*.apk Sundial-*.AppImage Sundial-*.AppImage.zsync > SHA256SUMS
 
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
+          name: Sundial ${{ steps.version.outputs.display }}
           files: |
             sundial-*.apk
-            sundial-*.tar.gz
+            Sundial-*.AppImage
+            Sundial-*.AppImage.zsync
             SHA256SUMS
           generate_release_notes: true
+
+      - name: Remove signing files
+        if: always()
+        run: rm -f android/key.properties "$RUNNER_TEMP/sundial-release.jks"

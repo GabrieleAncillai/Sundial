@@ -50,7 +50,7 @@ jobs:
 
       - name: Check formatting
         run: |
-          find lib test packages/sundial_core/lib packages/sundial_core/test \
+          find lib test tool packages/sundial_core/lib packages/sundial_core/test \
             -type f -name '*.dart' -not -name '*.g.dart' \
             -not -name 'app_localizations*.dart' -print0 \
             | xargs -0 dart format --line-length 110 --output=none --set-exit-if-changed
@@ -65,10 +65,33 @@ jobs:
             libavahi-gobject-dev \
             libdbus-1-dev \
             ninja-build \
-            pkg-config
+            pkg-config \
+            curl \
+            ca-certificates \
+            desktop-file-utils \
+            appstream \
+            zsync \
+            file
 
       - name: Build Linux debug bundle
         run: flutter build linux --debug
+
+      - name: Validate Linux packaging metadata
+        run: |
+          desktop-file-validate linux/packaging/app.sundial.Sundial.desktop
+          appstreamcli validate linux/packaging/app.sundial.Sundial.metainfo.xml
+
+      - name: Build Linux AppImage
+        run: |
+          flutter build linux --release
+          bash linux/package.sh
+
+      - name: Upload AppImage
+        uses: actions/upload-artifact@v4
+        with:
+          name: sundial-linux-appimage
+          path: build/linux/package/Sundial-*.AppImage*
+          if-no-files-found: error
 
       - name: Build debug APK
         run: flutter build apk --debug
