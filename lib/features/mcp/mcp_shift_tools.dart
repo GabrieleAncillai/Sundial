@@ -14,16 +14,6 @@ enum _DaySetType { pattern, working, free, override, extra }
 class McpShiftTools implements McpToolModule {
   const McpShiftTools();
 
-  static const _paginationProperties = <String, Object?>{
-    'limit': {
-      'type': 'integer',
-      'minimum': 1,
-      'maximum': McpPagination.maxLimit,
-      'default': McpPagination.defaultLimit,
-    },
-    'cursor': {'type': 'string', 'description': 'Opaque cursor returned by the preceding page.'},
-  };
-
   static const _dateRangeProperties = <String, Object?>{
     'start': {'type': 'string', 'description': 'First viewer-local date, YYYY-MM-DD.'},
     'end': {'type': 'string', 'description': 'Last viewer-local date, YYYY-MM-DD.'},
@@ -55,14 +45,14 @@ class McpShiftTools implements McpToolModule {
         ..._dateRangeProperties,
         'contextId': {'type': 'string', 'maxLength': 128, 'description': 'Work context (job) filter.'},
         'tagId': {'type': 'string', 'maxLength': 128, 'description': 'Pattern tag filter.'},
-        ..._paginationProperties,
+        ...mcpPaginationProperties,
       },
       idempotent: true,
     ),
     mcpToolDefinition(
       'shifts.patterns.list',
       'List Work shift patterns with their slots, exceptions, tags and checklist items.',
-      _paginationProperties,
+      mcpPaginationProperties,
       idempotent: true,
     ),
     mcpToolDefinition(
@@ -206,7 +196,7 @@ class McpShiftTools implements McpToolModule {
         'patternId': _patternIdProperty,
         'date': {'type': 'string', 'description': 'Shift date in the pattern timezone, YYYY-MM-DD.'},
         'slotKey': {'type': 'string', 'maxLength': 300, 'description': 'slotKey from work.shifts.'},
-        ..._paginationProperties,
+        ...mcpPaginationProperties,
       },
       required: const ['patternId'],
       idempotent: true,

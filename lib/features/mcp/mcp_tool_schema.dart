@@ -1,3 +1,16 @@
+import 'mcp_validation.dart';
+
+/// Shared `limit`/`cursor` schema for paginated list tools.
+const mcpPaginationProperties = <String, Object?>{
+  'limit': {
+    'type': 'integer',
+    'minimum': 1,
+    'maximum': McpPagination.maxLimit,
+    'default': McpPagination.defaultLimit,
+  },
+  'cursor': {'type': 'string', 'description': 'Opaque cursor returned by the preceding page.'},
+};
+
 /// Builds the MCP tool metadata shared by every feature module.
 Map<String, Object?> mcpToolDefinition(
   String name,

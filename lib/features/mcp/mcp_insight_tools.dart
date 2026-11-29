@@ -12,16 +12,6 @@ enum _StatsGroup { space, project, context }
 class McpInsightTools implements McpToolModule {
   const McpInsightTools();
 
-  static const _paginationProperties = <String, Object?>{
-    'limit': {
-      'type': 'integer',
-      'minimum': 1,
-      'maximum': McpPagination.maxLimit,
-      'default': McpPagination.defaultLimit,
-    },
-    'cursor': {'type': 'string', 'description': 'Opaque cursor returned by the preceding page.'},
-  };
-
   @override
   List<Map<String, Object?>> tools() => [
     mcpToolDefinition(
@@ -46,7 +36,7 @@ class McpInsightTools implements McpToolModule {
           'enum': const ['space', 'project', 'context'],
           'default': 'space',
         },
-        ..._paginationProperties,
+        ...mcpPaginationProperties,
       },
       idempotent: true,
     ),

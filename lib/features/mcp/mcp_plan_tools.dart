@@ -37,16 +37,6 @@ class McpPlanTools implements McpToolModule {
     'dueAfter': _dateSchema('Only entries dated on or after this day.'),
   };
 
-  static final Map<String, Object?> _paginationProperties = <String, Object?>{
-    'limit': {
-      'type': 'integer',
-      'minimum': 1,
-      'maximum': McpPagination.maxLimit,
-      'default': McpPagination.defaultLimit,
-    },
-    'cursor': {'type': 'string', 'description': 'Opaque cursor returned by the preceding page.'},
-  };
-
   static final Map<String, Object?> _classificationProperties = <String, Object?>{
     'kind': {
       'type': 'string',
@@ -227,7 +217,7 @@ class McpPlanTools implements McpToolModule {
     mcpToolDefinition(
       'plan.open',
       'List open planner entries with optional ownership and due-date filters.',
-      {..._filterProperties, ..._paginationProperties},
+      {..._filterProperties, ...mcpPaginationProperties},
       idempotent: true,
     ),
     mcpToolDefinition(
@@ -237,7 +227,7 @@ class McpPlanTools implements McpToolModule {
         'start': _dateSchema('First viewer-local date. Defaults to today.'),
         'end': _dateSchema('Last viewer-local date. Defaults to seven days after start.'),
         ..._filterProperties,
-        ..._paginationProperties,
+        ...mcpPaginationProperties,
       },
       idempotent: true,
     ),
@@ -363,7 +353,7 @@ class McpPlanTools implements McpToolModule {
         'entryId': _idSchema('Optional entry filter.'),
         'start': _dateSchema('First viewer-local date. Defaults to seven days ago.'),
         'end': _dateSchema('Last viewer-local date. Defaults to today.'),
-        ..._paginationProperties,
+        ...mcpPaginationProperties,
       },
       idempotent: true,
     ),

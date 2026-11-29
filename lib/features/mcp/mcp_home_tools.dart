@@ -21,16 +21,6 @@ class McpHomeTools implements McpToolModule {
   static const _idDescription = 'Existing row id.';
   static const _purchaseReadLimit = 10000;
 
-  static const _paginationProperties = <String, Object?>{
-    'limit': {
-      'type': 'integer',
-      'minimum': 1,
-      'maximum': McpPagination.maxLimit,
-      'default': McpPagination.defaultLimit,
-    },
-    'cursor': {'type': 'string', 'description': 'Opaque cursor returned by the preceding page.'},
-  };
-
   static const _homeContextProperty = <String, Object?>{
     'type': 'string',
     'minLength': 1,
@@ -246,7 +236,7 @@ class McpHomeTools implements McpToolModule {
           'maxLength': 128,
           'description': 'Inventory variant id.',
         },
-        ..._paginationProperties,
+        ...mcpPaginationProperties,
       },
       required: const ['homeItemId'],
       idempotent: true,
@@ -304,7 +294,7 @@ class McpHomeTools implements McpToolModule {
           'maxLength': 128,
           'description': 'Maintenance entry id.',
         },
-        ..._paginationProperties,
+        ...mcpPaginationProperties,
       },
       required: const ['entryId'],
       idempotent: true,
@@ -313,7 +303,7 @@ class McpHomeTools implements McpToolModule {
 
   static Map<String, Object?> _withPagination([Map<String, Object?> properties = const {}]) => {
     ...properties,
-    ..._paginationProperties,
+    ...mcpPaginationProperties,
   };
 
   @override

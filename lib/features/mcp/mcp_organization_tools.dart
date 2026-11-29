@@ -41,15 +41,6 @@ class McpOrganizationTools implements McpToolModule {
     'default': 'personal',
     'description': 'Habits live only in the Personal space.',
   };
-  static const _paginationProperties = <String, Object?>{
-    'limit': {
-      'type': 'integer',
-      'minimum': 1,
-      'maximum': McpPagination.maxLimit,
-      'default': McpPagination.defaultLimit,
-    },
-    'cursor': {'type': 'string', 'description': 'Opaque cursor returned by the preceding page.'},
-  };
 
   @override
   List<Map<String, Object?>> tools() => [
@@ -238,7 +229,7 @@ class McpOrganizationTools implements McpToolModule {
 
   static Map<String, Object?> _withPagination([Map<String, Object?> properties = const {}]) => {
     ...properties,
-    ..._paginationProperties,
+    ...mcpPaginationProperties,
   };
 
   @override
