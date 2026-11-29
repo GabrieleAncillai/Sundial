@@ -9,14 +9,15 @@ Settings → Appearance → App icon. Linux ships the Classic icon in hicolor si
 
 The design file is **Sundial Icons** in Penpot. It is not vendored here; the
 checked-in PNG masters in `exports/` are the reproducible input for the asset
-generator. The live file contains:
+generator. Only the approved, shipped boards and their layers belong in the
+repository. Concept explorations and rejected marks stay out of version
+control. The live file contains:
 
 - `Icon / Classic Sundial` — cream, sage and brass; matte stone/metal.
 - `Icon / Aero Sundial` — sky gradient, translucent glass dial, chrome gnomon,
   gold sun, bubbles and a glass rim catchlight.
 - Full-bleed background boards and safe-zone foreground boards for both styles.
 - A shared monochrome layer for Android 13 themed icons.
-- Archived S-monogram studies, kept only as design history.
 
 The mark is an actual sundial: a perspective dial plate with thickness,
 engraved hour lines, chapter ring, cardinal diamonds, a beveled gnomon on a
