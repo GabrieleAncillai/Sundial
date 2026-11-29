@@ -1475,7 +1475,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mcpToolsHint =>
-      'Loopback only. Initialize returns an Mcp-Session-Id header; clients that accept text/event-stream receive one SSE message per call. Writes stay gated by the switch above.';
+      'Loopback only. Initialize returns an Mcp-Session-Id; later calls need that session and MCP-Protocol-Version 2025-06-18. Results are JSON. Writes stay gated by the switch above.';
 
   @override
   String get hoursWindow => 'Set window';

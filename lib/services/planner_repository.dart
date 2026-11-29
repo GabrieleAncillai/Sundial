@@ -246,6 +246,24 @@ class PlannerRepository {
   Future<void> saveEntry(Entry entry, {Set<String>? removedTagIds}) =>
       _database.saveEntry(entry, removedTagIds: removedTagIds);
 
+  Future<void> saveEntryChanges(
+    Entry entry, {
+    EntryStatus? status,
+    LocalDate? occurrenceDate,
+    LocalDate? performedOn,
+    List<Reminder>? reminders,
+    Set<String>? removedReminderIds,
+    Set<String>? removedTagIds,
+  }) => _database.saveEntryChanges(
+    entry,
+    status: status,
+    occurrenceDate: occurrenceDate,
+    performedOn: performedOn,
+    reminders: reminders,
+    removedReminderIds: removedReminderIds,
+    removedTagIds: removedTagIds,
+  );
+
   /// Importers replace their own read-only rows. User-facing writes use
   /// [saveEntry] and are rejected for those rows.
   Future<void> saveImportedEntry(Entry entry) => _database.saveEntry(entry, allowReadOnly: true);

@@ -37,7 +37,7 @@ git clone https://github.com/InlitX/streak.git ../Streak
 | Home inventory, shopping and maintenance | `lib/services/food_library.dart`, `assets/data/foods.tsv`, `lib/screens/nutrition/food.dart` (seeded library, search, picker and portion/measure flow) | none | Neither reference has a planner inventory. The seeded household catalog, search, art tiles and measure picker adapt the GymMane nutrition library pattern. Product variants, reference categories/locations/units, expiry/minimum stock, inventory-linked shopping suggestions and gadget service logs are Sundial-specific and live in `features/home_inventory` and schema v13. |
 | ICS import | `lib/services/workout_import.dart` for local file-picking patterns | `lib/services/import_service.dart` for validation and dedupe patterns | No reference implements iCalendar. The parser is Sundial-specific and deliberately narrow. |
 | Sleep window and shift checklists | none | none | New planner domain; pure calculation in `sundial_core`, UI in `features/sleep` and `features/shifts`. |
-| LAN pairing, query and MCP | none | `lib/services/auto_sync.dart`, `lib/services/folder_sync.dart` (shared-folder backup exchange only) | Neither reference has LAN pairing or MCP. Sundial uses standard TLS pinning, PBKDF2, HMAC and a nonce cache in `features/sync`; pairing is an in-app request approved with the local PIN, and sync is a pull-only replica with field-level LWW and tombstones. The MCP adapter exposes the v0.9 tool set with `Mcp-Session-Id` and one-message SSE responses. |
+| LAN pairing, query and MCP | none | `lib/services/auto_sync.dart`, `lib/services/folder_sync.dart` (shared-folder backup exchange only) | Neither reference has LAN pairing or MCP. Sundial uses standard TLS pinning, PBKDF2, HMAC and a nonce cache in `features/sync`; pairing is an in-app request approved with the local PIN, and sync is a pull-only replica with field-level LWW and tombstones. The MCP adapter is a strict 2025-06-18 endpoint with 59 tools, enforced sessions/version/Origin/Host, rate limits, idempotent writes and JSON responses. |
 | Device / desktop behavior | `lib/services/device_kind.dart` | `lib/services/desktop_window.dart`, `lib/core/utils/responsive.dart` | Phone-first, desktop-aware. Sundial adds `lib/core/window/window_chrome.dart` and the Linux runner frame policy; Streak only toggles fullscreen. |
 | Build and release | `.github/workflows/build-apk.yml` | `.github/workflows/build-apk.yml`, `.github/workflows/linux.yml`, `linux/package.sh`, `fdroid/com.streak.app.yml`, `fastlane/` | Split APKs, GitHub Releases, AppImage packaging, F-Droid metadata, signing docs. |
 | Tests | `test/` | `test/` | Copy the test style and coverage areas. |
@@ -75,8 +75,8 @@ git clone https://github.com/InlitX/streak.git ../Streak
 - **LAN pairing, query and MCP.** Streak has a shared-folder backup exchange,
   not LAN discovery. Sundial implements pinned TLS, an in-app pairing request
   approved with the local PIN plus a short visual code, signed read-only
-  queries, persisted snapshots and a loopback MCP adapter with the full tool
-  set and session ids. These stay in `lib/features/sync` and
+  queries, persisted snapshots and a loopback MCP adapter with a 59-tool surface
+  and strict MCP 2025-06-18 sessions. These stay in `lib/features/sync` and
   `lib/features/mcp`. Sync is a pull-only replica with field-level LWW; see the
   v0.4 and v0.9 deviation notes in `docs/full-docs.md`.
 - **Search and the Android widget.** Neither reference has a global search
@@ -85,9 +85,11 @@ git clone https://github.com/InlitX/streak.git ../Streak
   follows the platform `home_widget` pattern with a Kotlin provider. See the
   v0.5 notes.
 
-- **Work-hours rules, quiet hours and full MCP tool coverage.** Neither
-  reference has these surfaces. They are implemented against the planner model
-  in v0.9; see `docs/full-docs.md`.
+- **Work-hours rules, quiet hours and MCP tool coverage.** Neither
+  reference has these surfaces. The MCP adapter is a hardened 2025-06-18
+  endpoint with session/version enforcement, Origin and Host checks, rate
+  limiting, idempotent writes, 59 tools and read-only CSV/ICS export; see
+  `docs/full-docs.md`.
 - **Work jobs, Home homes, Personal people/groups, projects and habits.** The
   reference projects use folders/projects for habits and to-dos but do not have
   a first-class job/home/person context inside three spaces. Sundial adds

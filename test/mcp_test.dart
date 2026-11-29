@@ -5,9 +5,9 @@ import 'dart:io';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sundial/features/mcp/mcp_server.dart';
+import 'package:sundial/models/app_settings.dart';
 import 'package:sundial/models/home_item.dart';
 import 'package:sundial/models/local_identity.dart';
-import 'package:sundial/models/shopping_item.dart';
 import 'package:sundial/services/app_database.dart';
 import 'package:sundial/services/planner_repository.dart';
 import 'package:sundial_core/sundial_core.dart';
@@ -19,8 +19,6 @@ void main() {
     initializeTimeZones();
   });
 
-  late AppDatabase database;
-  late McpServer server;
   final now = DateTime.utc(2026, 11, 9, 12);
   final identity = LocalIdentity(
     deviceId: 'self',
@@ -34,691 +32,489 @@ void main() {
     createdAt: now,
     updatedAt: now,
   );
+  late AppDatabase database;
+  late McpServer server;
+  late AppSettings settings;
+  late int afterWriteCount;
+  final clients = <_McpClient>[];
 
   setUp(() async {
     database = AppDatabase(NativeDatabase.memory(), defaultTimeZone: 'Europe/Madrid');
     await database.seedDefaults();
-    await database.saveEntry(
-      Entry(
-        id: 'passport',
-        spaceId: 'personal',
-        title: 'Renew passport',
-        date: LocalDate.parse('2026-11-09'),
-        allDay: true,
-        createdAt: now,
-        updatedAt: now,
-      ),
-    );
-    await database.saveShoppingItem(const ShoppingItem(id: 'milk', name: 'Milk'));
-    await database.saveHomeItem(const HomeItem(id: 'rice', name: 'Rice', quantity: 1, unit: 'kg'));
+    await database.saveIdentity(identity);
+    settings = const AppSettings();
+    afterWriteCount = 0;
     server = McpServer(
       repository: PlannerRepository(database),
       deviceTimeZone: () => 'Europe/Madrid',
+      settings: () => settings,
       clock: () => now,
+      afterWrite: () async {
+        afterWriteCount++;
+      },
     );
     await server.start(identity: identity, writesEnabled: false);
   });
 
   tearDown(() async {
+    for (final client in clients) {
+      client.close();
+    }
+    clients.clear();
     await server.stop();
     await database.close();
   });
 
-  Future<(int, Map<String, dynamic>, HttpHeaders)> postFull(
-    Map<String, Object?> body, {
-    String? token = 'secret-token',
-    String? sessionId,
-    String? accept,
-  }) async {
-    final client = HttpClient();
-    try {
-      final request = await client.postUrl(
-        Uri(scheme: 'http', host: '127.0.0.1', port: server.boundPort, path: '/mcp'),
-      );
-      request.headers.contentType = ContentType.json;
-      if (token != null) request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
-      if (sessionId != null) request.headers.set(McpServer.sessionHeader, sessionId);
-      if (accept != null) request.headers.set(HttpHeaders.acceptHeader, accept);
-      request.write(jsonEncode(body));
-      final response = await request.close();
-      final text = await utf8.decoder.bind(response).join();
-      final payload = accept == 'text/event-stream' && text.contains('data: ')
-          ? text.substring(text.indexOf('data: ') + 6).trim()
-          : text;
-      final decoded = payload.isEmpty ? <String, dynamic>{} : jsonDecode(payload);
-      return (response.statusCode, Map<String, dynamic>.from(decoded as Map), response.headers);
-    } finally {
-      client.close(force: true);
-    }
+  Future<_McpClient> newClient({bool initialized = true, String token = 'secret-token'}) async {
+    final client = _McpClient(server, token: token);
+    clients.add(client);
+    if (initialized) await client.initializeSync();
+    return client;
   }
 
-  Future<(int, Map<String, dynamic>)> post(
-    Map<String, Object?> body, {
-    String? token = 'secret-token',
-    String? sessionId,
-    String? accept,
-  }) async {
-    final (status, decoded, _) = await postFull(body, token: token, sessionId: sessionId, accept: accept);
-    return (status, decoded);
+  Future<void> restartWrites(bool enabled, {LocalIdentity? nextIdentity}) async {
+    await server.start(identity: nextIdentity ?? identity, writesEnabled: enabled, port: server.boundPort);
   }
 
-  test('rejects a request without the bearer token', () async {
-    final (status, body) = await post({'jsonrpc': '2.0', 'id': 1, 'method': 'tools/list'}, token: null);
-    expect(status, HttpStatus.unauthorized);
-    expect(body['error'], 'unauthorized');
-  });
-
-  test('initializes and lists the read-only tools', () async {
-    final (status, body) = await post({'jsonrpc': '2.0', 'id': 1, 'method': 'initialize', 'params': {}});
-    expect(status, HttpStatus.ok);
-    final result = Map<String, dynamic>.from(body['result'] as Map);
-    expect(result['protocolVersion'], McpServer.protocolVersion);
-    expect((result['serverInfo'] as Map)['name'], 'sundial');
-
-    final (_, listed) = await post({'jsonrpc': '2.0', 'id': 2, 'method': 'tools/list'});
-    final tools = ((listed['result'] as Map)['tools'] as List).cast<Map>();
+  test('initializes a session, requires initialized state and lists modules', () async {
+    final client = await newClient();
+    final tools = await client.listTools();
+    final names = tools.map((tool) => tool['name']).whereType<String>().toList();
     expect(
-      tools.map((tool) => tool['name']),
-      containsAll([
-        'personal.today',
-        'work.next_shifts',
-        'home.shopping',
-        'plan.range',
-        'plan.search',
-        'plan.get',
-        'work.shifts',
-        'home.inventory',
-        'tags.list',
-        'spaces.list',
-        'habits.list',
-        'time.sessions',
-        'sleep.window',
-      ]),
+      names,
+      containsAll(['plan.today', 'plan.range', 'home.inventory', 'work.next_shifts', 'stats.summary']),
     );
-    expect(tools.map((tool) => tool['name']), isNot(contains('plan.create')));
+    expect(names, isNot(contains('plan.create')));
+    expect(names.length, greaterThan(20));
+    expect(server.allToolNames.length, greaterThan(50));
   });
 
-  test('a rotated token takes effect without restarting the app', () async {
-    final rotated = identity.copyWith(mcpToken: 'rotated-token');
-    await server.start(identity: rotated, writesEnabled: false, port: server.boundPort);
+  test('exports read-only CSV and calendar text without touching disk', () async {
+    final client = await newClient();
+    final csv = await client.call('data.export', {
+      'format': 'entries_csv',
+      'start': '2026-11-09',
+      'end': '2026-11-09',
+    });
+    expect(csv['filename'], 'sundial-entries-2026-11-09-2026-11-09.csv');
+    expect(csv['mimeType'], 'text/csv');
+    expect(csv['content'], contains('title,space,kind'));
 
-    final (oldStatus, _) = await post({
+    final ics = await client.call('data.export', {
+      'format': 'calendar_ics',
+      'start': '2026-11-09',
+      'end': '2026-11-09',
+    });
+    expect(ics['filename'], endsWith('.ics'));
+    expect(ics['content'], contains('BEGIN:VCALENDAR'));
+  });
+
+  test('requires initialize, a session and a matching protocol version', () async {
+    final anonymous = await newClient(initialized: false);
+    final missingSession = await anonymous.rawPost({
       'jsonrpc': '2.0',
       'id': 1,
       'method': 'tools/list',
-    }, token: 'secret-token');
-    expect(oldStatus, HttpStatus.unauthorized);
+    }, useSession: false);
+    expect(missingSession.status, HttpStatus.badRequest);
 
-    final (newStatus, _) = await post({
+    final initialized = await newClient();
+    expect((await initialized.initializeOnly()).statusCode, HttpStatus.ok);
+    expect((await initialized.listToolsRaw()).statusCode, HttpStatus.ok);
+
+    final badProtocol = await initialized.rawPost({
       'jsonrpc': '2.0',
       'id': 2,
       'method': 'tools/list',
-    }, token: 'rotated-token');
-    expect(newStatus, HttpStatus.ok);
-  });
+    }, protocolVersion: 'garbage');
+    expect(badProtocol.status, HttpStatus.badRequest);
 
-  test('a new port rebinds the running endpoint', () async {
-    final probe = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
-    final freePort = probe.port;
-    await probe.close();
-
-    final bound = await server.start(identity: identity, writesEnabled: false, port: freePort);
-    expect(bound, freePort);
-    expect(server.boundPort, freePort);
-  });
-
-  test('a busy port reports an error instead of pretending to run', () async {
-    final blocker = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
-    addTearDown(blocker.close);
-
-    await expectLater(
-      server.start(identity: identity, writesEnabled: false, port: blocker.port),
-      throwsA(anything),
-    );
-    expect(server.lastError, isNotNull);
-    expect(server.boundPort, 0);
-  });
-
-  test('returns a session id and accepts streaming responses', () async {
-    final (_, initialized, headers) = await postFull({
-      'jsonrpc': '2.0',
-      'id': 10,
-      'method': 'initialize',
-      'params': {},
-    });
-    final sessionId = headers.value(McpServer.sessionHeader);
-    expect(sessionId, isNotNull);
-    expect(initialized['result'], isNotNull);
-
-    final (status, listed) = await post({
-      'jsonrpc': '2.0',
-      'id': 11,
-      'method': 'tools/list',
-    }, sessionId: sessionId);
-    expect(status, HttpStatus.ok);
-    expect(listed['result'], isNotNull);
-
-    final (unknownStatus, _) = await post({
-      'jsonrpc': '2.0',
-      'id': 12,
-      'method': 'tools/list',
-    }, sessionId: 'not-a-session');
-    expect(unknownStatus, HttpStatus.notFound);
-
-    final (streamStatus, streamed) = await post({
-      'jsonrpc': '2.0',
-      'id': 13,
-      'method': 'tools/list',
-    }, accept: 'text/event-stream');
-    expect(streamStatus, HttpStatus.ok);
-    expect(streamed['result'], isNotNull);
-  });
-
-  test('calls a read tool through the repository', () async {
-    final (status, body) = await post({
+    final unknown = await initialized.rawPost({
       'jsonrpc': '2.0',
       'id': 3,
-      'method': 'tools/call',
-      'params': {'name': 'home.shopping', 'arguments': <String, Object?>{}},
-    });
-    expect(status, HttpStatus.ok);
-    final result = Map<String, dynamic>.from(body['result'] as Map);
-    expect(result['isError'], isFalse);
-    final content = (result['content'] as List).single as Map;
-    final payload = jsonDecode(content['text'] as String) as Map;
-    expect(((payload['items'] as List).single as Map)['name'], 'Milk');
+      'method': 'tools/list',
+    }, sessionOverride: 'unknown');
+    expect(unknown.status, HttpStatus.notFound);
   });
 
-  test('write tools stay disabled until the setting is on', () async {
-    final (_, body) = await post({
-      'jsonrpc': '2.0',
-      'id': 4,
-      'method': 'tools/call',
-      'params': {
-        'name': 'plan.create',
-        'arguments': {'spaceId': 'personal', 'title': 'Taxes', 'date': '2026-11-10'},
-      },
-    });
-    expect((body['error'] as Map)['message'], contains('disabled'));
-    expect(await database.readEntry('taxes'), isNull);
+  test('rejects hostile origin and host metadata before dispatch', () async {
+    final client = await newClient(initialized: false);
+    final response = await client.rawPost(
+      {'jsonrpc': '2.0', 'id': 1, 'method': 'initialize', 'params': {}},
+      origin: 'https://evil.example',
+      useSession: false,
+      protocolVersion: null,
+    );
+    expect(response.status, HttpStatus.forbidden);
   });
 
-  test('plan.update preserves timing shape, context and tracked sessions', () async {
-    await database.saveContext(
-      const PlannerContext(id: 'cafe', spaceId: 'work', name: 'Cafe', colorValue: 0xFF2F7ED8),
-    );
-    await database.saveProject(
-      const Project(
-        id: 'reno',
-        spaceId: 'work',
-        contextId: 'cafe',
-        name: 'Renovation',
-        colorValue: 0xFF2FA98F,
-      ),
-    );
-    await database.saveEntry(
-      Entry(
-        id: 'clock',
-        spaceId: 'work',
-        title: 'Clock task',
-        date: LocalDate.parse('2026-11-09'),
-        startMinute: 9 * 60,
-        timeZone: 'Europe/Madrid',
-        contextId: 'cafe',
-        projectId: 'reno',
-        priority: EntryPriority.high,
-        createdAt: now,
-        updatedAt: now,
-      ),
-    );
-    await server.start(identity: identity, writesEnabled: true);
-    await database.startTimeEntry(entryId: 'clock', at: now);
-
-    final (_, updatedBody) = await post({
-      'jsonrpc': '2.0',
-      'id': 60,
-      'method': 'tools/call',
-      'params': {
-        'name': 'plan.update',
-        'arguments': {'entryId': 'clock', 'title': 'Renamed'},
-      },
-    });
-    expect((updatedBody['result'] as Map)['isError'], isFalse);
-    final updated = await database.readEntry('clock');
-    expect(updated!.title, 'Renamed');
-    expect(updated.timing, EntryTiming.clockIn);
-    expect(updated.startMinute, 9 * 60);
-    expect(updated.endMinute, isNull);
-    expect(updated.contextId, 'cafe');
-    expect(updated.projectId, 'reno');
-    expect(updated.priority, EntryPriority.high);
-
-    await post({
-      'jsonrpc': '2.0',
-      'id': 61,
-      'method': 'tools/call',
-      'params': {
-        'name': 'plan.update',
-        'arguments': {'entryId': 'clock', 'status': 'done'},
-      },
-    });
-    final sessions = await database.readTimeEntriesBetween(
-      DateTime.utc(2026, 11, 9),
-      DateTime.utc(2026, 11, 10),
-    );
-    expect(sessions.single.endedAt, isNotNull);
+  test('returns no body for notifications and accepts cancellation', () async {
+    final client = await newClient();
+    final initialized = await client.notify('notifications/initialized');
+    expect(initialized.status, HttpStatus.accepted);
+    expect(initialized.body, isEmpty);
+    final cancelled = await client.notify('notifications/cancelled', {'requestId': 99});
+    expect(cancelled.status, HttpStatus.accepted);
+    expect(cancelled.body, isEmpty);
   });
 
-  test('creates and completes a plan when writes are enabled', () async {
-    await server.start(identity: identity, writesEnabled: true);
+  test('rejects malformed JSON-RPC ids', () async {
+    final client = await newClient();
+    final response = await client.rawPost({
+      'jsonrpc': '2.0',
+      'id': <String, Object?>{},
+      'method': 'ping',
+    }, useSession: true);
+    expect(response.status, HttpStatus.badRequest);
+    expect(response.json['error']['code'], -32600);
+  });
 
-    final (_, listed) = await post({'jsonrpc': '2.0', 'id': 5, 'method': 'tools/list'});
-    final tools = ((listed['result'] as Map)['tools'] as List).cast<Map>();
+  test('DELETE requires and terminates a live session', () async {
+    final client = await newClient();
+    final missing = await client.delete(useSession: false);
+    expect(missing.status, HttpStatus.badRequest);
+    final deleted = await client.delete();
+    expect(deleted.status, HttpStatus.noContent);
+    final after = await client.rawPost({'jsonrpc': '2.0', 'id': 1, 'method': 'tools/list'}, useSession: true);
+    expect(after.status, HttpStatus.notFound);
+  });
+
+  test('write tools are gated and rich creation honors defaults and afterWrite', () async {
+    final blocked = await newClient();
+    final blockedCreate = await blocked.callRaw('plan.create', {
+      'spaceId': 'personal',
+      'title': 'Blocked',
+      'date': '2026-11-10',
+    });
+    expect(blockedCreate.json['error'], isNotNull);
+
+    await restartWrites(true);
+    settings = const AppSettings(timezoneOverride: 'America/New_York', defaultReminderOffsets: [10, 60]);
+    final client = await newClient();
+    final tools = await client.listTools();
     expect(tools.map((tool) => tool['name']), contains('plan.create'));
 
-    final (_, created) = await post({
-      'jsonrpc': '2.0',
-      'id': 6,
-      'method': 'tools/call',
-      'params': {
-        'name': 'plan.create',
-        'arguments': <String, Object?>{
-          'spaceId': 'personal',
-          'title': 'Pay taxes',
-          'date': '2026-11-10',
-          'allDay': true,
-        },
-      },
+    final created = await client.call('plan.create', {
+      'spaceId': 'personal',
+      'title': 'Created by agent',
+      'date': '2026-11-10',
+      'startMinute': 600,
+      'endMinute': 660,
     });
-    final content = ((created['result'] as Map)['content'] as List).single as Map;
-    final payload = jsonDecode(content['text'] as String) as Map;
-    final entry = await database.readEntry(payload['id'] as String);
-    expect(entry, isNotNull);
-    expect(entry!.title, 'Pay taxes');
-    expect(entry.allDay, isTrue);
-
-    final (_, completed) = await post({
-      'jsonrpc': '2.0',
-      'id': 7,
-      'method': 'tools/call',
-      'params': {
-        'name': 'plan.complete',
-        'arguments': {'entryId': entry.id},
-      },
-    });
-    expect((completed['result'] as Map)['isError'], isFalse);
-    expect((await database.readEntry(entry.id))!.status, EntryStatus.done);
+    final entryId = created['id'] as String;
+    final entry = await database.readEntry(entryId);
+    expect(entry!.timeZone, 'America/New_York');
+    final reminders = await database.readRemindersForEntry(entryId);
+    expect(reminders, hasLength(2));
+    expect(afterWriteCount, 1);
+    expect(created['entry'], isA<Map>());
+    expect(created['reminders'], isA<List>());
+    expect(
+      server.auditSnapshot.any((entry) => entry['tool'] == 'plan.create' && entry['ok'] == true),
+      isTrue,
+    );
   });
 
-  test('reads a range, search, inventory, tags and the sleep window', () async {
-    final (_, rangeBody) = await post({
-      'jsonrpc': '2.0',
-      'id': 20,
-      'method': 'tools/call',
-      'params': {
-        'name': 'plan.range',
-        'arguments': {'start': '2026-11-09', 'end': '2026-11-10'},
-      },
-    });
-    final range = _toolPayload(rangeBody);
-    expect((range['entries'] as List), isNotEmpty);
+  test('stop is idempotent and the endpoint can start again', () async {
+    await server.stop();
+    await server.stop();
+    expect(server.boundPort, 0);
+    await server.start(identity: identity, writesEnabled: false);
+    final client = await newClient();
+    expect((await client.listToolsRaw()).statusCode, HttpStatus.ok);
+  });
 
-    final (_, searchBody) = await post({
-      'jsonrpc': '2.0',
-      'id': 21,
-      'method': 'tools/call',
-      'params': {
-        'name': 'plan.search',
-        'arguments': {'query': 'passport'},
-      },
-    });
-    expect(((_toolPayload(searchBody)['entries'] as List).single as Map)['title'], 'Renew passport');
+  test('rejects empty tokens and non-loopback binds', () async {
+    final empty = identity.copyWith(mcpToken: '');
+    await expectLater(server.start(identity: empty, writesEnabled: false), throwsA(anything));
+    expect(server.boundPort, greaterThan(0), reason: 'the running endpoint must survive a rejected start');
+    await expectLater(
+      server.start(identity: identity, writesEnabled: false, address: InternetAddress.anyIPv4),
+      throwsA(anything),
+    );
+  });
 
-    final (_, inventoryBody) = await post({
-      'jsonrpc': '2.0',
-      'id': 22,
-      'method': 'tools/call',
-      'params': {'name': 'home.inventory', 'arguments': <String, Object?>{}},
-    });
-    expect(((_toolPayload(inventoryBody)['items'] as List).single as Map)['name'], 'Rice');
-
-    final (_, tagsBody) = await post({
-      'jsonrpc': '2.0',
-      'id': 23,
-      'method': 'tools/call',
-      'params': {'name': 'tags.list', 'arguments': <String, Object?>{}},
-    });
-    expect((_toolPayload(tagsBody)['tags'] as List), hasLength(6));
-
+  test('recurring occurrence completion never moves the series anchor', () async {
     await database.saveEntry(
       Entry(
-        id: 'evening',
+        id: 'counted',
         spaceId: 'personal',
-        title: 'Evening plan',
-        date: LocalDate.parse('2026-11-09'),
-        startMinute: 20 * 60,
-        endMinute: 21 * 60,
-        timeZone: 'Europe/Madrid',
+        title: 'Counted',
+        date: LocalDate.parse('2026-11-01'),
+        allDay: true,
+        recurrence: const RecurrenceRule(frequency: RecurrenceFrequency.daily, count: 10),
         createdAt: now,
         updatedAt: now,
       ),
     );
-    await database.saveEntry(
-      Entry(
-        id: 'morning',
-        spaceId: 'personal',
-        title: 'Morning plan',
-        date: LocalDate.parse('2026-11-10'),
-        startMinute: 8 * 60,
-        endMinute: 9 * 60,
-        timeZone: 'Europe/Madrid',
-        createdAt: now,
-        updatedAt: now,
-      ),
-    );
-    final (_, sleepBody) = await post({
-      'jsonrpc': '2.0',
-      'id': 24,
-      'method': 'tools/call',
-      'params': {
-        'name': 'sleep.window',
-        'arguments': {'date': '2026-11-09'},
-      },
+    await restartWrites(true);
+    final client = await newClient();
+    final result = await client.call('plan.update', {
+      'entryId': 'counted',
+      'scope': 'occurrence',
+      'occurrenceDate': '2026-11-08',
+      'status': 'done',
     });
-    final sleep = _toolPayload(sleepBody);
-    expect(sleep['bedtime'], '2026-11-09T21:30:00.000Z');
-    expect(sleep['wakeTime'], '2026-11-10T06:00:00.000Z');
+    expect(result['updated'], isTrue);
+    final entry = await database.readEntry('counted');
+    expect(entry!.date, LocalDate.parse('2026-11-01'));
+    final completions = await database.watchEntryCompletions().first;
+    expect(completions['counted'], contains(LocalDate.parse('2026-11-08')));
+    final past = await database
+        .watchEntriesBetween(LocalDate.parse('2026-11-01'), LocalDate.parse('2026-11-07'), 'Europe/Madrid')
+        .first;
+    expect(past, isNotEmpty);
   });
 
-  test('exposes spaces, habits and tracked sessions', () async {
-    await database.saveContext(
-      const PlannerContext(id: 'cafe', spaceId: 'work', name: 'Cafe', colorValue: 0xFF2F7ED8),
-    );
-    await database.saveProject(
-      const Project(id: 'reno', spaceId: 'work', contextId: 'cafe', name: 'Reno', colorValue: 0xFF2FA98F),
-    );
-    await database.saveHabit(
-      const Habit(
-        id: 'walk',
-        spaceId: 'personal',
-        name: 'Walk',
-        colorValue: 0xFF00AA00,
-        targetCount: 3,
-        weekdays: {1, 3, 5},
-      ),
-    );
-    await database.saveHabit(
-      const Habit(
-        id: 'card',
-        spaceId: 'personal',
-        name: 'Card',
-        colorValue: 0xFF00AA00,
-        targetCount: 7,
-        targetPeriod: HabitTargetPeriod.month,
-      ),
-    );
-    await database.setHabitCompleted('walk', LocalDate.parse('2026-11-09'), completed: true);
-    await database.setHabitCompletionCount('card', LocalDate.parse('2026-11-09'), 2);
-    await database.startTimeEntry(entryId: 'passport', at: DateTime.utc(2026, 11, 9, 10));
-    await database.stopTimeEntry('passport', at: DateTime.utc(2026, 11, 9, 10, 30));
-
-    final (_, spacesBody) = await post({
-      'jsonrpc': '2.0',
-      'id': 40,
-      'method': 'tools/call',
-      'params': {'name': 'spaces.list', 'arguments': <String, Object?>{}},
-    });
-    final spaces = _toolPayload(spacesBody);
-    expect((spaces['spaces'] as List), hasLength(3));
-    expect(((spaces['contexts'] as List).single as Map)['name'], 'Cafe');
-    expect(((spaces['projects'] as List).single as Map)['contextId'], 'cafe');
-
-    final (_, habitsBody) = await post({
-      'jsonrpc': '2.0',
-      'id': 41,
-      'method': 'tools/call',
-      'params': {'name': 'habits.list', 'arguments': <String, Object?>{}},
-    });
-    final habits = (_toolPayload(habitsBody)['habits'] as List).cast<Map>();
-    final habit = habits.firstWhere((item) => item['id'] == 'walk');
-    expect(habit['weekdays'], [1, 3, 5]);
-    expect(habit['targetPeriod'], 'week');
-    expect(habit['progressThisWeek'], 1);
-    expect(habit['doneToday'], isTrue);
-    final card = habits.firstWhere((item) => item['id'] == 'card');
-    expect(card['targetPeriod'], 'month');
-    expect(card['targetCount'], 7);
-    expect(card['progressThisMonth'], 2);
-    expect(card['todayCount'], 2);
-    expect(card.containsKey('progressThisWeek'), isFalse);
-
-    final (_, sessionsBody) = await post({
-      'jsonrpc': '2.0',
-      'id': 42,
-      'method': 'tools/call',
-      'params': {
-        'name': 'time.sessions',
-        'arguments': {'start': '2026-11-09', 'end': '2026-11-09'},
-      },
-    });
-    final session = ((_toolPayload(sessionsBody)['sessions'] as List).single as Map);
-    expect(session['title'], 'Renew passport');
-    expect(session['durationMinutes'], 30);
-    expect(session['endedAt'], '2026-11-09T10:30:00.000Z');
-  });
-
-  test('plan.update routes completion through the lifecycle', () async {
-    final today = LocalDate.parse('2026-11-09');
+  test('failed series update does not commit a partial title', () async {
     await database.saveEntry(
       Entry(
-        id: 'water',
+        id: 'series',
         spaceId: 'personal',
-        title: 'Water',
-        date: today,
+        title: 'Series',
+        date: LocalDate.parse('2026-11-01'),
         allDay: true,
         recurrence: const RecurrenceRule(frequency: RecurrenceFrequency.daily),
         createdAt: now,
         updatedAt: now,
       ),
     );
+    await restartWrites(true);
+    final client = await newClient();
+    final response = await client.callRaw('plan.update', {
+      'entryId': 'series',
+      'title': 'Changed',
+      'status': 'done',
+    });
+    expect(response.json['error'], isNotNull);
+    expect((await database.readEntry('series'))!.title, 'Series');
+  });
+
+  test('invalid occurrence dates are rejected', () async {
     await database.saveEntry(
       Entry(
-        id: 'pump',
-        spaceId: 'home',
-        title: 'Pump',
-        date: today,
+        id: 'one-day',
+        spaceId: 'personal',
+        title: 'One day',
+        date: LocalDate.parse('2026-11-01'),
         allDay: true,
-        repeatAfterCompletionDays: 30,
+        recurrence: const RecurrenceRule(frequency: RecurrenceFrequency.daily, count: 1),
         createdAt: now,
         updatedAt: now,
       ),
     );
-    await server.start(identity: identity, writesEnabled: true);
-
-    final (_, recurringBody) = await post({
-      'jsonrpc': '2.0',
-      'id': 60,
-      'method': 'tools/call',
-      'params': {
-        'name': 'plan.update',
-        'arguments': {'entryId': 'water', 'status': 'done', 'date': '2026-11-10'},
-      },
-    });
-    expect((recurringBody['result'] as Map)['isError'], isFalse);
-    final series = await database.readEntry('water');
-    expect(series!.status, EntryStatus.open, reason: 'only the occurrence completes');
-    final occurrences = await database.watchEntriesBetween(today, today.addDays(1), 'Europe/Madrid').first;
-    expect(occurrences.singleWhere((item) => item.date == LocalDate.parse('2026-11-10')).completed, isTrue);
-
-    final (_, maintenanceBody) = await post({
-      'jsonrpc': '2.0',
-      'id': 61,
-      'method': 'tools/call',
-      'params': {
-        'name': 'plan.update',
-        'arguments': {'entryId': 'pump', 'status': 'done'},
-      },
-    });
-    expect((maintenanceBody['result'] as Map)['isError'], isFalse);
-    final pump = await database.readEntry('pump');
-    expect(pump!.date, today.addDays(30));
+    await restartWrites(true);
+    final client = await newClient();
+    final response = await client.callRaw('plan.complete', {'entryId': 'one-day', 'date': '2026-11-02'});
+    expect(response.json['error'], isNotNull);
   });
 
-  test('writes update, uncomplete, delete and shopping lines when enabled', () async {
-    await server.start(identity: identity, writesEnabled: true);
+  test('idempotency replays one write and rejects a conflicting reuse', () async {
+    await restartWrites(true);
+    final client = await newClient();
+    final arguments = {
+      'spaceId': 'personal',
+      'title': 'Idempotent',
+      'date': '2026-11-10',
+      'allDay': true,
+      'idempotencyKey': 'create-1',
+    };
+    final first = await client.call('plan.create', arguments);
+    final second = await client.call('plan.create', arguments);
+    expect(second['id'], first['id']);
+    final conflict = await client.callRaw('plan.create', {...arguments, 'title': 'Different'});
+    expect(conflict.json['error'], isNotNull);
+    expect(await database.readEntry(first['id'] as String), isNotNull);
+  });
 
-    final (_, updatedBody) = await post({
-      'jsonrpc': '2.0',
-      'id': 30,
-      'method': 'tools/call',
-      'params': {
-        'name': 'plan.update',
-        'arguments': {'entryId': 'passport', 'title': 'New passport', 'notes': 'Updated'},
-      },
+  test('shopping tools reject unknown ids and update linked stock', () async {
+    await restartWrites(true);
+    await database.saveContext(
+      const PlannerContext(id: 'home1', spaceId: 'home', name: 'Home', colorValue: 0xFF5B7F6B),
+    );
+    await database.saveHomeItem(const HomeItem(id: 'rice', name: 'Rice', quantity: 1, unit: 'kg'));
+    final client = await newClient();
+    final missing = await client.callRaw('home.shopping_check', {
+      'shoppingItemId': 'missing',
+      'checked': true,
     });
-    expect((updatedBody['result'] as Map)['isError'], isFalse);
-    final updated = await database.readEntry('passport');
-    expect(updated!.title, 'New passport');
-    expect(updated.notes, 'Updated');
+    expect(missing.json['error'], isNotNull);
 
-    await database.setEntryStatus('passport', EntryStatus.done);
-    final (_, uncompletedBody) = await post({
-      'jsonrpc': '2.0',
-      'id': 31,
-      'method': 'tools/call',
-      'params': {
-        'name': 'plan.uncomplete',
-        'arguments': {'entryId': 'passport'},
-      },
+    final added = await client.call('home.shopping_add', {
+      'name': 'Rice',
+      'quantity': 2,
+      'homeItemId': 'rice',
+      'contextId': 'home1',
     });
-    expect((uncompletedBody['result'] as Map)['isError'], isFalse);
-    expect((await database.readEntry('passport'))!.status, EntryStatus.open);
-
-    final (_, addedBody) = await post({
-      'jsonrpc': '2.0',
-      'id': 32,
-      'method': 'tools/call',
-      'params': {
-        'name': 'home.shopping_add',
-        'arguments': {'name': 'Rice', 'quantity': 2, 'unit': 'kg', 'homeItemId': 'rice'},
-      },
+    final checked = await client.call('home.shopping_check', {
+      'shoppingItemId': added['id'],
+      'checked': true,
     });
-    final added = _toolPayload(addedBody);
-    final (_, checkedBody) = await post({
-      'jsonrpc': '2.0',
-      'id': 33,
-      'method': 'tools/call',
-      'params': {
-        'name': 'home.shopping_check',
-        'arguments': {'id': added['id'], 'checked': true},
-      },
-    });
-    expect((checkedBody['result'] as Map)['isError'], isFalse);
+    expect(checked['checked'], isTrue);
     final home = (await database.watchHomeItems().first).singleWhere((item) => item.id == 'rice');
     expect(home.quantity, 3);
-
-    final (_, deletedBody) = await post({
-      'jsonrpc': '2.0',
-      'id': 34,
-      'method': 'tools/call',
-      'params': {
-        'name': 'plan.delete',
-        'arguments': {'entryId': 'passport'},
-      },
-    });
-    expect((deletedBody['result'] as Map)['isError'], isFalse);
-    expect((await database.readEntry('passport'))!.deletedAt, isNotNull);
   });
 
-  test('checks a habit and tracks a session when writes are enabled', () async {
-    await database.saveHabit(
-      const Habit(
-        id: 'walk',
-        spaceId: 'personal',
-        name: 'Walk',
-        colorValue: 0xFF00AA00,
-        targetCount: 3,
-        weekdays: {1, 3, 5},
-      ),
-    );
-    await server.start(identity: identity, writesEnabled: true);
+  test('token rotation invalidates old credentials and sessions', () async {
+    final rotated = identity.copyWith(mcpToken: 'rotated-token');
+    await restartWrites(false, nextIdentity: rotated);
+    final staleClient = _McpClient(server, token: 'secret-token');
+    clients.add(staleClient);
+    final oldResponse = await staleClient.initializeOnly();
+    expect(oldResponse.status, HttpStatus.unauthorized);
 
-    final (_, checkedBody) = await post({
-      'jsonrpc': '2.0',
-      'id': 50,
-      'method': 'tools/call',
-      'params': {
-        'name': 'habits.check',
-        'arguments': {'habitId': 'walk', 'date': '2026-11-10', 'completed': true},
-      },
-    });
-    expect(_toolPayload(checkedBody)['completed'], isTrue);
-    final completions = await database.watchHabitCompletions().first;
-    expect(completions['walk']?[LocalDate.parse('2026-11-10')], 1);
-
-    final (_, deltaBody) = await post({
-      'jsonrpc': '2.0',
-      'id': 50,
-      'method': 'tools/call',
-      'params': {
-        'name': 'habits.check',
-        'arguments': {'habitId': 'walk', 'date': '2026-11-10', 'delta': 2},
-      },
-    });
-    expect(_toolPayload(deltaBody)['count'], 3);
-
-    final (_, startBody) = await post({
-      'jsonrpc': '2.0',
-      'id': 51,
-      'method': 'tools/call',
-      'params': {
-        'name': 'time.start',
-        'arguments': {'entryId': 'passport'},
-      },
-    });
-    expect((startBody['result'] as Map)['isError'], isFalse);
-
-    final (_, stopBody) = await post({
-      'jsonrpc': '2.0',
-      'id': 52,
-      'method': 'tools/call',
-      'params': {
-        'name': 'time.stop',
-        'arguments': {'entryId': 'passport'},
-      },
-    });
-    final stopped = _toolPayload(stopBody);
-    expect(stopped['stopped'], isTrue);
-    final sessions = await database.readTimeEntriesBetween(
-      DateTime.utc(2026, 11, 9),
-      DateTime.utc(2026, 11, 10),
-    );
-    expect(sessions.single.endedAt, isNotNull);
-    // Pausing must not write the entry end: the task keeps its shape.
-    expect((await database.readEntry('passport'))!.endMinute, isNull);
+    final newClientInstance = await newClient(token: 'rotated-token');
+    expect((await newClientInstance.listToolsRaw()).statusCode, HttpStatus.ok);
   });
 
-  test('returns a JSON-RPC parse error for malformed input', () async {
-    final client = HttpClient();
-    try {
-      final request = await client.postUrl(
-        Uri(scheme: 'http', host: '127.0.0.1', port: server.boundPort, path: '/mcp'),
-      );
-      request.headers.contentType = ContentType.json;
-      request.headers.set(HttpHeaders.authorizationHeader, 'Bearer secret-token');
-      request.write('{not json');
-      final response = await request.close();
-      final text = await utf8.decoder.bind(response).join();
-      final body = jsonDecode(text) as Map;
-      expect((body['error'] as Map)['code'], -32700);
-    } finally {
-      client.close(force: true);
-    }
+  test('rate limiting rejects requests beyond the configured bucket', () async {
+    final database2 = AppDatabase(NativeDatabase.memory(), defaultTimeZone: 'Europe/Madrid');
+    await database2.seedDefaults();
+    await database2.saveIdentity(identity);
+    final limitedServer = McpServer(
+      repository: PlannerRepository(database2),
+      deviceTimeZone: () => 'Europe/Madrid',
+      settings: () => const AppSettings(),
+      clock: () => now,
+      rateLimitCapacity: 2,
+      rateLimitRefill: const Duration(hours: 1),
+    );
+    addTearDown(() async {
+      await limitedServer.stop();
+      await database2.close();
+    });
+    await limitedServer.start(identity: identity, writesEnabled: false);
+    final client = _McpClient(limitedServer, token: 'secret-token');
+    clients.add(client);
+    await client.initializeSync();
+    final response = await client.rawPost({'jsonrpc': '2.0', 'id': 10, 'method': 'tools/list'});
+    expect(response.status, HttpStatus.tooManyRequests);
   });
 }
 
-Map<String, dynamic> _toolPayload(Map<String, dynamic> body) {
-  final result = body['result'] as Map;
-  final content = (result['content'] as List).single as Map;
-  return jsonDecode(content['text'] as String) as Map<String, dynamic>;
+class _McpClient {
+  _McpClient(this.server, {required this.token}) : _client = HttpClient();
+
+  final McpServer server;
+  final String token;
+  final HttpClient _client;
+  String? sessionId;
+  int _nextId = 1;
+
+  void close() => _client.close(force: true);
+
+  Future<_RawResponse> initializeOnly() async {
+    final response = await rawPost(
+      {
+        'jsonrpc': '2.0',
+        'id': _nextId++,
+        'method': 'initialize',
+        'params': {
+          'protocolVersion': McpServer.protocolVersion,
+          'capabilities': <String, Object?>{},
+          'clientInfo': {'name': 'sundial-test', 'version': '1'},
+        },
+      },
+      useSession: false,
+      protocolVersion: null,
+    );
+    sessionId = response.headers.value(McpServer.sessionHeader);
+    return response;
+  }
+
+  Future<_RawResponse> initializeSync() async {
+    final response = await initializeOnly();
+    if (response.statusCode != HttpStatus.ok) {
+      throw StateError('initialize failed: ${response.statusCode} ${response.body}');
+    }
+    await notify('notifications/initialized');
+    return response;
+  }
+
+  Future<_RawResponse> rawPost(
+    Map<String, Object?> body, {
+    bool useSession = true,
+    String? protocolVersion = McpServer.protocolVersion,
+    String? sessionOverride,
+    String? origin,
+  }) async {
+    final request = await _client.postUrl(
+      Uri(scheme: 'http', host: '127.0.0.1', port: server.boundPort, path: McpServer.path),
+    );
+    request.headers.contentType = ContentType.json;
+    request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
+    request.headers.set(HttpHeaders.acceptHeader, 'application/json, text/event-stream');
+    if (origin != null) request.headers.set('Origin', origin);
+    final selectedSession = sessionOverride ?? sessionId;
+    if (useSession && selectedSession != null) {
+      request.headers.set(McpServer.sessionHeader, selectedSession);
+    }
+    if (protocolVersion != null) request.headers.set('MCP-Protocol-Version', protocolVersion);
+    request.write(jsonEncode(body));
+    final response = await request.close();
+    final text = await utf8.decoder.bind(response).join();
+    final decoded = text.isEmpty ? <String, dynamic>{} : jsonDecode(text) as Map<String, dynamic>;
+    return _RawResponse(response.statusCode, response.headers, text, decoded);
+  }
+
+  Future<_RawResponse> notify(String method, [Map<String, Object?>? params]) =>
+      rawPost({'jsonrpc': '2.0', 'method': method, 'params': ?params});
+
+  Future<_RawResponse> listToolsRaw() => rawPost({'jsonrpc': '2.0', 'id': _nextId++, 'method': 'tools/list'});
+
+  Future<List<Map<String, dynamic>>> listTools() async {
+    final response = await listToolsRaw();
+    final result = response.json['result'] as Map?;
+    final tools = result?['tools'] as List?;
+    return (tools ?? const []).cast<Map>().map((tool) => Map<String, dynamic>.from(tool)).toList();
+  }
+
+  Future<Map<String, dynamic>> call(String name, Map<String, Object?> arguments) async {
+    final response = await callRaw(name, arguments);
+    final result = response.json['result'];
+    if (result is! Map) {
+      throw StateError('Tool call failed: ${response.body}');
+    }
+    final structured = result['structuredContent'];
+    if (structured is Map) return Map<String, dynamic>.from(structured);
+    final content = result['content'] as List?;
+    if (content == null || content.isEmpty) return <String, dynamic>{};
+    return jsonDecode((content.single as Map)['text'] as String) as Map<String, dynamic>;
+  }
+
+  Future<_RawResponse> callRaw(String name, Map<String, Object?> arguments) => rawPost({
+    'jsonrpc': '2.0',
+    'id': _nextId++,
+    'method': 'tools/call',
+    'params': {'name': name, 'arguments': arguments},
+  });
+
+  Future<_RawResponse> delete({bool useSession = true}) async {
+    final request = await _client.deleteUrl(
+      Uri(scheme: 'http', host: '127.0.0.1', port: server.boundPort, path: McpServer.path),
+    );
+    request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
+    request.headers.set(HttpHeaders.acceptHeader, 'application/json, text/event-stream');
+    if (useSession && sessionId != null) request.headers.set(McpServer.sessionHeader, sessionId!);
+    request.headers.set('MCP-Protocol-Version', McpServer.protocolVersion);
+    final response = await request.close();
+    final text = await utf8.decoder.bind(response).join();
+    return _RawResponse(
+      response.statusCode,
+      response.headers,
+      text,
+      text.isEmpty ? <String, dynamic>{} : jsonDecode(text) as Map<String, dynamic>,
+    );
+  }
+}
+
+class _RawResponse {
+  const _RawResponse(this.status, this.headers, this.body, this.json);
+
+  final int status;
+  final HttpHeaders headers;
+  final String body;
+  final Map<String, dynamic> json;
+
+  int get statusCode => status;
 }

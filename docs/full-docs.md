@@ -488,26 +488,68 @@ network stack.
 ### 5.5 MCP is optional and local
 
 The MCP endpoint is a thin adapter over `PlannerRepository`, never over SQL. It
-is off by default, binds to `127.0.0.1:8765` only, and requires a random bearer
-token stored with the local identity.
+is off by default, binds to `127.0.0.1` only, and requires a random bearer token
+stored with the local identity. The endpoint speaks MCP 2025-06-18 over
+Streamable HTTP and returns one JSON response per request.
 
-It speaks JSON-RPC 2.0 over `POST /mcp` and implements `initialize`, `ping`,
-`tools/list`, `tools/call`, `DELETE /mcp` and the client `notifications/*`
-messages. `initialize` returns an `Mcp-Session-Id`; explicit sessions are
-touched, expire after an hour, and are rejected when unknown. Clients that send
-`Accept: text/event-stream` receive one SSE `message` event per JSON-RPC call.
-Read tools are always available; write tools appear only when the setting is on:
+Transport and safety:
 
-- Read: `personal.today`, `work.next_shifts`, `work.shifts`, `plan.range`,
-  `plan.search`, `plan.get`, `home.shopping`, `home.inventory`, `tags.list` and
-  `sleep.window`.
-- Write, gated: `plan.create`, `plan.update`, `plan.complete`, `plan.uncomplete`,
-  `plan.delete`, `home.shopping_add` and `home.shopping_check`.
+- Every non-initialize request needs a live `Mcp-Session-Id` and a matching
+  `MCP-Protocol-Version` header. `initialize` must be the first interaction and
+  `notifications/initialized` completes the lifecycle.
+- Sessions last one hour, are capped at 64, and expire from memory. `DELETE /mcp`
+  terminates one. `GET /mcp` returns 405 because this endpoint has no server push
+  stream.
+- `Origin` and `Host` must name the exact loopback endpoint. Non-loopback binds
+  are rejected; the token is compared in constant time.
+- Requests are capped at 1 MiB, eight run concurrently, and the token bucket
+  allows 120 requests with a two-per-second refill. Reads time out after 30
+  seconds. Tool calls validate their advertised input schema and reject unknown
+  arguments.
+- Writes are serialized behind the lifecycle gate, recheck the token and server
+  generation, and stop/rotation waits for in-flight writes. An optional
+  `idempotencyKey` replays one successful write and rejects key reuse with
+  different input.
+- Results include `structuredContent` plus text JSON. Destructive tools carry MCP
+  annotations, and the in-memory audit log records tool, time, duration and
+  success without arguments or personal data.
+- Toggling writes invalidates sessions so a client cannot keep a stale read-only
+  tool list. Unexpected errors are sanitized; local image paths are never
+  returned.
 
-No internet, no external server, no account. The agent runs on the same
-machine. `GET /mcp` is rejected because this server has no messages to push; the
-SSE form is request-scoped, not a long-lived bidirectional stream. A LAN-bound
-MCP listener is not part of v0.9.
+The endpoint exposes 59 tools: 26 read tools and 33 gated write tools. Modules
+live in `lib/features/mcp/mcp_*_tools.dart`:
+
+- **Planner and time:** `personal.today` (legacy Personal alias), `plan.today`,
+  `plan.open`, `plan.range`, `plan.search`, `plan.get`, `plan.create`,
+  `plan.update`, `plan.complete`, `plan.uncomplete`, `plan.delete`,
+  `plan.reminders.set`, `time.sessions`, `time.start`, `time.stop` and
+  `time.finish`.
+- **Home:** shopping list add/update/check/delete/move/clear and read/paging;
+  inventory read, adjust, save, archive, purchases and reference data;
+  `maintenance.log`, `maintenance.reschedule` and `maintenance.history`.
+- **Organization:** spaces, contexts, projects, tags and habits with list, save
+  and delete where applicable; habit history and check-ins.
+- **Shifts:** next/current shifts, range reads, pattern list/get/save/delete,
+  date exceptions and per-slot checklist completion.
+- **Insights and export:** the soft sleep window, grouped time/shift summary,
+  and read-only CSV or ICS text through `data.export`.
+
+`plan.update` separates series and occurrence scope. `date` edits a series
+anchor; `occurrenceDate` identifies the original occurrence; occurrence edits
+write a `RecurrenceOverride` or skip date and never move the series anchor. A
+completed or reopened recurring occurrence must be a real occurrence.
+
+`plan.create`/`plan.update` accept kind, priority, context/project, icon, tags,
+multi-day dates, timing shape, recurrence, maintenance interval and reminders.
+Creation uses the saved planning timezone and default reminder offsets. All
+tools return the persisted state, and every write refreshes the notification
+queue and the Android home widget through the shared services.
+
+Writes remain opt-in. Exports are read-only text; backup import, delete-all,
+pairing and device settings remain user-initiated in the app instead of being
+exposed as agent tools. No internet, external server or account is involved. A
+LAN-bound MCP listener is not part of this surface.
 
 ### 5.6 Companion apps
 
@@ -1110,25 +1152,23 @@ Sundial's backup is already canonical and readable.
 - [x] Persistent read-only LAN snapshots and a richer query payload.
 - [x] Work-hours visibility, quiet hours, custom reminder times and actions.
 
-**Shipped in v0.9:** schema v8 adds `reminder_records.time_minute` and
-`remote_snapshot_records`, with a real v7-row migration. The MCP adapter now
-implements `plan.range`, `plan.search`, `plan.get`, `work.shifts`,
-`home.inventory`, `tags.list`, `sleep.window`, `plan.update`, `plan.uncomplete`,
-`plan.delete`, `home.shopping_add` and `home.shopping_check` alongside the
-existing tools. Writes stay gated by the setting. `initialize` returns an
-`Mcp-Session-Id`; explicit sessions are touched and expired, `DELETE /mcp`
-closes one, and clients sending `Accept: text/event-stream` get one SSE message
-per JSON-RPC call. The LAN `snapshot` resource carries the compact summary plus
-spaces, tags, the next week of entries and shifts, inventory and shopping; the
-client stores the raw payload in `remote_snapshot_records`, restores it on
-start and prunes rows for unpaired devices. Work hours hide Work tasks from
-aggregate screens outside the window (deadlines stay visible, search still
-finds them); quiet hours and work hours are applied to each notification's
-fire time in the device zone. Reminders can use an absolute local time as well
-as an offset. Android notifications carry snooze (10 minutes) and complete
-actions; the payload carries the occurrence date so recurring completions are
-correct. The queue is rebuilt on launch, every resume and after the zone is
-re-read; the plugin's boot receiver restores scheduled alarms after a reboot.
+**Shipped in v0.9 (historical):** schema v8 adds `reminder_records.time_minute` and
+`remote_snapshot_records`, with a real v7-row migration. The v0.9 MCP adapter
+added range, search, get, shifts, inventory, tags, sleep, update, uncomplete,
+delete and shopping tools, a session id and request-scoped SSE. That transport
+was superseded by the 2026-11-29 hardening in section 5.5: strict lifecycle and
+version headers, Origin/Host checks, rate limits, idempotency, 59 tools and JSON
+responses. The LAN `snapshot` resource carries the compact summary plus spaces,
+tags, the next week of entries and shifts, inventory and shopping; the client
+stores the raw payload in `remote_snapshot_records`, restores it on start and
+prunes rows for unpaired devices. Work hours hide Work tasks from aggregate
+screens outside the window (deadlines stay visible, search still finds them);
+quiet hours and work hours are applied to each notification's fire time in the
+device zone. Reminders can use an absolute local time as well as an offset.
+Android notifications carry snooze (10 minutes) and complete actions; the
+payload carries the occurrence date so recurring completions are correct. The
+queue is rebuilt on launch, every resume and after the zone is re-read; the
+plugin's boot receiver restores scheduled alarms after a reboot.
 
 **Why this is timezone-safe:** a timed occurrence is stored as an absolute UTC
 instant plus its IANA template zone. The notification planner schedules the
@@ -1140,15 +1180,15 @@ device zone when building the new queue. All-day reminders are counted from
 but its reminder time can follow travel.
 
 
-**Limitations:** MCP streamable HTTP is one SSE message per request, not a
-long-lived bidirectional stream; there are no server-initiated messages, and
-`GET /mcp` is rejected. Sessions are in memory and expire after an hour, so a
-restart requires a new `initialize`. The notification action labels are English
-at the OS level, and action buttons are Android-only. Work-hours hiding is an
-aggregate-screen rule; it does not remove Work from search or from an opened
-entry. Quiet-hours suppression happens when the queue is built; changing the window
-in Settings rebuilds it immediately, while a reminder already scheduled before
-an external change can still fire until the next launch/resume rebuild.
+**Limitations:** MCP returns one JSON response per request; there are no
+server-initiated messages, and `GET /mcp` is rejected. Sessions are in memory and
+expire after an hour, so a restart requires a new `initialize`. The notification
+action labels are English at the OS level, and action buttons are Android-only.
+Work-hours hiding is an aggregate-screen rule; it does not remove Work from
+search or from an opened entry. Quiet-hours suppression happens when the queue
+is built; changing the window in Settings rebuilds it immediately, while a
+reminder already scheduled before an external change can still fire until the
+next launch/resume rebuild.
 
 **Deviation from the references:** neither GymMane nor Streak implements MCP or
 LAN query, so the tool and session surface is planner-specific and documented

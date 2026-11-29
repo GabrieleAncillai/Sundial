@@ -189,16 +189,38 @@ Acceptance: an MCP client can read and write a full plan within the gated
 permission; a paired device shows the last snapshot offline; a Work reminder
 outside quiet hours is suppressed; a snooze action works on a real device.
 
-**Shipped in v0.9:** schema v8 (`reminder_records.time_minute` and
-`remote_snapshot_records`); the MCP adapter now exposes range, search, get,
-shifts, inventory, tags, sleep, update, uncomplete, delete and shopping tools,
-returns `Mcp-Session-Id` and answers `text/event-stream` clients; the LAN
-snapshot resource carries spaces, tags, entries, shifts, home and shopping and
-is persisted read-only with pruning on unpair; work-hours visibility, quiet
-hours and notification suppression are wired through settings, screens and the
-reminder planner; custom reminder times use `time_minute`; and Android
-notifications carry snooze/complete actions. Tests: 135 app tests and 85 core
-tests.
+**Shipped in v0.9 (historical):** schema v8 (`reminder_records.time_minute` and
+`remote_snapshot_records`); the v0.9 MCP adapter added range, search, get,
+shifts, inventory, tags, sleep, update, uncomplete, delete and shopping tools
+with a session id and request-scoped SSE. The transport was superseded by the
+2026-11-29 hardening above. The LAN snapshot resource carries spaces, tags,
+entries, shifts, home and shopping and is persisted read-only with pruning on
+unpair; work-hours visibility, quiet hours and notification suppression are
+wired through settings, screens and the reminder planner; custom reminder times
+use `time_minute`; and Android notifications carry snooze/complete actions.
+Tests at that point: 135 app tests and 85 core tests.
+
+### Post-v0.9 MCP production hardening (2026-11-29)
+
+- [x] Split the tool surface into planner, home, organization, shift, insight
+  and export modules over one `McpToolService` and the existing repository.
+- [x] Add strict MCP 2025-06-18 initialization, session, version, DELETE,
+  notification and JSON-RPC envelope handling.
+- [x] Validate `Origin`, `Host`, media types, request size, tool schemas, tool
+  arguments, sessions, rate limits and concurrency.
+- [x] Make entry, reminders and lifecycle changes atomic; validate real
+  occurrences; preserve recurring anchors; add occurrence overrides and skip
+  dates; refresh reminders and the home widget after every write.
+- [x] Expand to 59 tools (26 read, 33 gated write) covering rich entries,
+  reminders, time tracking, Home, maintenance, contexts/projects/tags/habits,
+  shifts/checklists and stats, plus read-only CSV/ICS text export.
+- [x] Add idempotency keys, structured tool results, destructive annotations,
+  sanitized errors, an in-memory audit log and dynamic UI status.
+
+Acceptance: a standards-compliant client can initialize, list and call the
+surface; writes honor configured defaults and side effects; recurring edits
+never move the series anchor; unknown IDs, invalid occurrences, hostile HTTP
+metadata and replayed idempotency keys are rejected.
 
 ### Post-v0.9 Home rework (schema v13)
 
@@ -294,7 +316,7 @@ the full table are in `docs/device-run-2026-11-09.md`.
 | Shopping (v13) | Category/location grouping | Inventory suggestions and exact-variant restock | v13 |
 | Gadgets (v13) | Due view and completion | Service log, reschedule, optional calendar block | v13 |
 | App lock | None | Optional local PIN lock | v0.8 |
-| MCP | Four tools, loopback JSON-RPC | Full tool set and streamable sessions | v0.9 |
+| MCP | Four tools, loopback JSON-RPC | Hardened MCP 2025-06-18 surface, 59 tools, sessions, rate limits and exports | post-v0.9 |
 | LAN sync | In-memory summary snapshots | Persistent read-only snapshots and richer query | v0.9 |
 | Work visibility | Hide the whole Work space | Work-hours visibility and quiet hours | v0.9 |
 | Reminders | Offsets only | Custom times, snooze/complete actions | v0.9 |

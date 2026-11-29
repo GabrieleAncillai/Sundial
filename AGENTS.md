@@ -176,9 +176,10 @@ Treat this as the baseline. Verify it before changing anything.
   PIN, and the final key exchange is bound to the approved request and a
   one-time token. A device-local dataset id and `hasUserData` flag travel with
   the request; full replica sync uses them for source selection.
-- Local MCP endpoint on loopback with a bearer token, the full tool set,
-  `Mcp-Session-Id` handling, one-message SSE responses and write tools behind a
-  setting.
+- Local MCP endpoint on loopback with a bearer token: strict MCP 2025-06-18
+  sessions and version headers, Origin/Host checks, rate limits, 59 tools
+  (26 read, 33 gated writes), idempotent writes, structured JSON results and
+  write tools behind a setting.
 - Read-only companion JSON export import with a documented schema and dedupe.
 - Work-hours visibility and quiet hours, custom reminder times, and Android
   snooze/complete notification actions.
@@ -213,7 +214,7 @@ Treat this as the baseline. Verify it before changing anything.
   data migration tests, DST/travel scenarios, backup round-trip, older-schema
   upgrade and rejection, calendar navigation and semantics, shift checklists,
   ICS parsing/import/export, GymMane import, CSV, home tracking, app lock,
-  custom times, quiet/work suppression, MCP tools/sessions/SSE, sync snapshot
+  custom times, quiet/work suppression, MCP tools/sessions/protocol, sync snapshot
   persistence, pairing crypto, TLS pinning, replay rejection, MCP auth, search,
   widget data, the shift editor flow, HLC ordering/skew, field-group merges,
   delete/resurrection, idempotent apply, page rollback, source replacement,
@@ -254,9 +255,11 @@ is in `docs/compliance-audit.md`.
   and uses a one-hour block because GymMane stores no duration.
 - The app lock has no recovery code; clearing app data is the only reset. Its
   salt and hash never enter a backup.
-- The MCP endpoint is loopback-only and implements the v0.9 tool set. Streamable
-  HTTP is one SSE message per call, not a long-lived stream; sessions live in
-  memory and `GET /mcp` is rejected.
+- The MCP endpoint is loopback-only and implements 59 tools. It requires MCP
+  2025-06-18 lifecycle/session/version headers, validates Origin/Host, rate
+  limits calls, returns one JSON response per request, and leaves backup import,
+  delete-all, pairing and device settings manual. The new surface still needs a
+  real-device client smoke test.
 - mDNS depends on the platform daemon (Avahi on Linux, NSD on Android) and still
   needs the user's real-device check. Pairing requests live in memory and are
   cancelled by an app restart.

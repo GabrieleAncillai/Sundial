@@ -352,22 +352,22 @@ there is no new picker.
 
 ## MCP
 
-- [x] Enable the MCP endpoint and allow write tools.
-- [x] From the same machine, call `initialize`, `tools/list` and
-      `home.shopping` with the bearer token. Use `curl` or an MCP client.
-- [x] Check that `initialize` returns an `Mcp-Session-Id`; send it on a later
-      call and confirm it is accepted, then `DELETE /mcp` it and confirm the
-      next explicit-session call is rejected.
-- [x] Send `Accept: text/event-stream` on a `tools/call` and confirm one SSE
-      message containing the JSON-RPC result.
-- [x] A request without the token is rejected.
-- [x] Exercise `plan.range`, `plan.search`, `work.shifts`, `home.inventory`,
-      `tags.list` and `sleep.window`.
-- [x] `plan.create` creates an entry visible in the app; `plan.update`,
-      `plan.complete`, `plan.uncomplete` and `plan.delete` behave as expected.
-- [x] `home.shopping_add` then `home.shopping_check` updates the linked
-      inventory quantity.
-- [x] Disable the endpoint and verify the port is closed.
+- [ ] Enable the MCP endpoint and allow write tools.
+- [ ] From the same machine, complete `initialize`, send
+  `notifications/initialized`, then call `tools/list` with the bearer token,
+  `Mcp-Session-Id` and `MCP-Protocol-Version: 2025-06-18`.
+- [ ] Confirm invalid/missing session and protocol headers are rejected,
+  `DELETE /mcp` terminates the session, and the next call returns 404.
+- [ ] Confirm a hostile `Origin` is rejected and a request without the token is
+  rejected.
+- [ ] Exercise `plan.today`, `plan.range`, `plan.search`, `work.next_shifts`,
+  `home.inventory`, `stats.summary` and `data.export`.
+- [ ] `plan.create` honors the planning timezone and default reminders and is
+  visible in the app; `plan.update` with `scope=occurrence` completes one date
+  without moving the series anchor.
+- [ ] `home.shopping_add` then `home.shopping_check` updates the linked
+  inventory variant; an unknown id fails instead of reporting success.
+- [ ] Disable the endpoint and verify the port is closed.
 
 ## Widget
 

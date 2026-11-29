@@ -966,7 +966,7 @@
   "quietHours": "Horas de silencio",
   "quietHoursSubtitle": "Pausa las notificaciones durante esta franja.",
   "mcpTools": "Herramientas MCP",
-  "mcpToolsHint": "Solo loopback. Initialize devuelve una cabecera Mcp-Session-Id; los clientes que aceptan text/event-stream reciben un mensaje SSE por llamada. Las escrituras siguen limitadas por el interruptor de arriba.",
+  "mcpToolsHint": "Solo loopback. Initialize devuelve un Mcp-Session-Id; las llamadas posteriores necesitan esa sesión y MCP-Protocol-Version 2025-06-18. Los resultados son JSON. Las escrituras siguen limitadas por el interruptor de arriba.",
   "hoursWindow": "Configurar franja",
   "todayTab": "Hoy",
   "planTab": "Plan",

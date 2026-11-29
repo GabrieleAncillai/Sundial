@@ -107,6 +107,110 @@ void main() {
     });
   });
 
+  group('containsOccurrence', () {
+    test('respects the anchor and count', () {
+      const rule = RecurrenceRule(frequency: RecurrenceFrequency.daily, count: 3);
+      expect(rule.containsOccurrence(monday.addDays(-1), monday), isFalse);
+      expect(rule.containsOccurrence(monday, monday), isTrue);
+      expect(rule.containsOccurrence(monday.addDays(2), monday), isTrue);
+      expect(rule.containsOccurrence(monday.addDays(3), monday), isFalse);
+    });
+
+    test('treats until as inclusive', () {
+      final rule = RecurrenceRule(frequency: RecurrenceFrequency.daily, until: wednesday);
+      expect(rule.containsOccurrence(wednesday, monday), isTrue);
+      expect(rule.containsOccurrence(friday, monday), isFalse);
+    });
+
+    test('skip dates suppress regular and overridden occurrences', () {
+      final rule = RecurrenceRule(
+        frequency: RecurrenceFrequency.daily,
+        skipDates: {wednesday},
+        overrides: [RecurrenceOverride(date: wednesday, dateOverride: friday)],
+      );
+      expect(rule.containsOccurrence(wednesday, monday), isFalse);
+    });
+
+    test('keys a moved override by its original date', () {
+      final rule = RecurrenceRule(
+        frequency: RecurrenceFrequency.weekly,
+        overrides: [RecurrenceOverride(date: monday, dateOverride: monday.addDays(1))],
+      );
+      expect(rule.containsOccurrence(monday, monday), isTrue);
+      expect(rule.containsOccurrence(monday.addDays(1), monday), isFalse);
+    });
+
+    test('an override identifies an occurrence beyond count and until', () {
+      final nextMonday = monday.addDays(7);
+      final rule = RecurrenceRule(
+        frequency: RecurrenceFrequency.weekly,
+        count: 1,
+        until: monday,
+        overrides: [RecurrenceOverride(date: nextMonday)],
+      );
+      expect(rule.occursOn(nextMonday, monday), isFalse);
+      expect(rule.containsOccurrence(nextMonday, monday), isTrue);
+    });
+  });
+
+  group('occurrence edits', () {
+    test('withOverride appends a new original date in order', () {
+      const rule = RecurrenceRule(
+        frequency: RecurrenceFrequency.daily,
+        overrides: [
+          RecurrenceOverride(date: LocalDate(2026, 11, 9), title: 'First'),
+          RecurrenceOverride(date: LocalDate(2026, 11, 11), title: 'Second'),
+        ],
+      );
+      const added = RecurrenceOverride(date: LocalDate(2026, 11, 13), title: 'Third');
+      final updated = rule.withOverride(added);
+      expect(updated.overrides.map((override) => override.date), [monday, wednesday, friday]);
+      expect(updated.overrides.last.title, 'Third');
+      expect(rule.overrides, hasLength(2));
+    });
+
+    test('withOverride replaces by original date without reordering', () {
+      final rule = RecurrenceRule(
+        frequency: RecurrenceFrequency.daily,
+        overrides: [
+          RecurrenceOverride(date: monday, title: 'Original'),
+          RecurrenceOverride(date: wednesday, title: 'Keep'),
+        ],
+      );
+      final replacement = RecurrenceOverride(date: monday, dateOverride: friday, title: 'Replacement');
+      final updated = rule.withOverride(replacement);
+      expect(updated.overrides.map((override) => override.date), [monday, wednesday]);
+      expect(updated.overrides.first.effectiveDate, friday);
+      expect(updated.overrides.first.title, 'Replacement');
+      expect(updated.overrides[1].title, 'Keep');
+      expect(rule.overrides.first.title, 'Original');
+    });
+
+    test('withoutOverride removes by original date, not moved date', () {
+      final rule = RecurrenceRule(
+        frequency: RecurrenceFrequency.daily,
+        overrides: [
+          RecurrenceOverride(date: monday, dateOverride: monday.addDays(1), title: 'Moved'),
+          RecurrenceOverride(date: wednesday, title: 'Keep'),
+        ],
+      );
+      final updated = rule.withoutOverride(monday);
+      expect(updated.overrides.map((override) => override.date), [wednesday]);
+      expect(updated.overrides.single.title, 'Keep');
+      expect(rule.withoutOverride(monday.addDays(1)).overrides, hasLength(2));
+      expect(rule.overrides, hasLength(2));
+    });
+
+    test('withSkipDate adds and removes EXDATE without mutating the rule', () {
+      final rule = RecurrenceRule(frequency: RecurrenceFrequency.daily, skipDates: {LocalDate(2026, 11, 11)});
+      final skipped = rule.withSkipDate(friday, skipped: true);
+      expect(skipped.skipDates, {wednesday, friday});
+      expect(skipped.withSkipDate(friday, skipped: true).skipDates, {wednesday, friday});
+      expect(skipped.withSkipDate(friday, skipped: false).skipDates, {wednesday});
+      expect(rule.skipDates, {wednesday});
+    });
+  });
+
   group('helpers', () {
     test('nextOnOrAfter finds the next match', () {
       const rule = RecurrenceRule(frequency: RecurrenceFrequency.weekly, weekdays: {1, 3, 5});

@@ -1688,22 +1688,137 @@ class AppDatabase extends _$AppDatabase {
   }
 
   Future<void> saveEntry(Entry entry, {bool allowReadOnly = false, Set<String>? removedTagIds}) {
-    return transaction(() async {
-      final existing = await (select(
-        entryRecords,
-      )..where((row) => row.id.equals(entry.id))).getSingleOrNull();
-      if (existing?.readOnly == true && !allowReadOnly) {
-        throw StateError('Imported entries are read-only');
+    return transaction(() => _saveEntry(entry, allowReadOnly: allowReadOnly, removedTagIds: removedTagIds));
+  }
+
+  Future<void> _saveEntry(Entry entry, {bool allowReadOnly = false, Set<String>? removedTagIds}) async {
+    final existing = await (select(entryRecords)..where((row) => row.id.equals(entry.id))).getSingleOrNull();
+    if (existing?.readOnly == true && !allowReadOnly) {
+      throw StateError('Imported entries are read-only');
+    }
+    final spec = syncEntity('entry');
+    final before = existing == null ? null : spec.serialize(existing);
+    await into(entryRecords).insertOnConflictUpdate(_entryCompanion(entry));
+    final after = await readSyncRow(spec, entry.id);
+    if (after != null) {
+      await recordSyncUpsert(spec, entry.id, before: before, after: after);
+    }
+    await saveEntryTags(entry.id, entry.tagIds, removedIds: removedTagIds);
+  }
+
+  /// Saves an entry, its tags, reminders and optional lifecycle change as one
+  /// transaction. Status inputs are validated before the first write.
+  Future<void> saveEntryChanges(
+    Entry entry, {
+    EntryStatus? status,
+    LocalDate? occurrenceDate,
+    LocalDate? performedOn,
+    List<Reminder>? reminders,
+    Set<String>? removedReminderIds,
+    Set<String>? removedTagIds,
+  }) async {
+    final existing = await (select(entryRecords)..where((row) => row.id.equals(entry.id))).getSingleOrNull();
+    _validateWritableEntry(entry, existing);
+    await _validateEntryReferences(entry, reminders);
+    final resolvedEntry = _entryForStatus(entry, status, occurrenceDate, performedOn);
+
+    await transaction(() async {
+      await _saveEntry(resolvedEntry, removedTagIds: removedTagIds);
+      if (reminders != null) {
+        await _saveRemindersForEntry(entry.id, reminders, removedReminderIds: removedReminderIds);
       }
-      final spec = syncEntity('entry');
-      final before = existing == null ? null : spec.serialize(existing);
-      await into(entryRecords).insertOnConflictUpdate(_entryCompanion(entry));
-      final after = await readSyncRow(spec, entry.id);
-      if (after != null) {
-        await recordSyncUpsert(spec, entry.id, before: before, after: after);
+      if (status != null) {
+        await _applyEntryStatus(resolvedEntry, status, occurrenceDate, performedOn);
       }
-      await saveEntryTags(entry.id, entry.tagIds, removedIds: removedTagIds);
     });
+  }
+
+  void _validateWritableEntry(Entry entry, EntryRow? existing) {
+    if (entry.readOnly || existing?.readOnly == true) {
+      throw StateError('Imported entries are read-only');
+    }
+    if (entry.deletedAt != null || existing?.deletedAt != null) {
+      throw StateError('Deleted entries cannot be changed');
+    }
+  }
+
+  Future<void> _validateEntryReferences(Entry entry, List<Reminder>? reminders) async {
+    if (entry.tagIds.isNotEmpty) {
+      final tags = await (select(
+        tagRecords,
+      )..where((row) => row.id.isIn(entry.tagIds) & row.deletedAt.isNull())).get();
+      if (tags.length != entry.tagIds.length) {
+        throw ArgumentError('Entry contains an unknown or deleted tag');
+      }
+    }
+    if (reminders == null) return;
+    final reminderIds = <String>{};
+    for (final reminder in reminders) {
+      if (reminder.entryId != entry.id) {
+        throw ArgumentError('Reminder belongs to a different entry');
+      }
+      final id = reminder.id.isEmpty ? Reminder.idFor(entry.id, reminder.offsetMinutes) : reminder.id;
+      if (!reminderIds.add(id)) {
+        throw ArgumentError('Duplicate reminder id: $id');
+      }
+    }
+    if (reminderIds.isEmpty) return;
+    final existing = await (select(reminderRecords)..where((row) => row.id.isIn(reminderIds))).get();
+    if (existing.any((row) => row.entryId != entry.id)) {
+      throw StateError('Reminder id is already used by another entry');
+    }
+  }
+
+  Entry _entryForStatus(Entry entry, EntryStatus? status, LocalDate? occurrenceDate, LocalDate? performedOn) {
+    if (status == null) return entry;
+    final recurrence = entry.recurrence;
+    if (recurrence != null) {
+      final date = _validatedOccurrenceDate(entry, occurrenceDate);
+      if (status == EntryStatus.cancelled) {
+        return entry.copyWith(recurrence: recurrence.withSkipDate(date, skipped: true));
+      }
+      return entry;
+    }
+    if (entry.isMaintenance && status == EntryStatus.done) {
+      if (performedOn == null) {
+        throw ArgumentError('performedOn is required when completing a maintenance entry');
+      }
+      if (entry.date == null) {
+        throw ArgumentError('A maintenance entry needs a due date');
+      }
+    }
+    return entry;
+  }
+
+  LocalDate _validatedOccurrenceDate(Entry entry, LocalDate? occurrenceDate) {
+    final date = occurrenceDate;
+    final anchor = entry.date;
+    final recurrence = entry.recurrence;
+    if (date == null) {
+      throw ArgumentError('occurrenceDate is required for a recurring entry status');
+    }
+    if (anchor == null || recurrence == null || !recurrence.containsOccurrence(date, anchor)) {
+      throw ArgumentError('occurrenceDate is not part of the updated recurrence');
+    }
+    return date;
+  }
+
+  Future<void> _applyEntryStatus(
+    Entry entry,
+    EntryStatus status,
+    LocalDate? occurrenceDate,
+    LocalDate? performedOn,
+  ) async {
+    if (entry.recurrence != null) {
+      if (status == EntryStatus.cancelled) return;
+      await _setOccurrenceCompleted(entry.id, occurrenceDate!, completed: status == EntryStatus.done);
+      return;
+    }
+    if (entry.isMaintenance && status == EntryStatus.done) {
+      await _completeMaintenanceEntry(entry.id, performedOn!);
+      return;
+    }
+    await _setEntryStatus(entry.id, status);
   }
 
   Stream<List<Tag>> watchTags() {
@@ -3055,6 +3170,24 @@ class AppDatabase extends _$AppDatabase {
     String note = '',
     int? durationMinutes,
     Entry? calendarEvent,
+  }) {
+    return transaction(
+      () => _completeMaintenanceEntry(
+        id,
+        completionDate,
+        note: note,
+        durationMinutes: durationMinutes,
+        calendarEvent: calendarEvent,
+      ),
+    );
+  }
+
+  Future<LocalDate?> _completeMaintenanceEntry(
+    String id,
+    LocalDate completionDate, {
+    String note = '',
+    int? durationMinutes,
+    Entry? calendarEvent,
   }) async {
     final row = await (select(entryRecords)..where((entry) => entry.id.equals(id))).getSingleOrNull();
     final interval = row?.repeatAfterCompletionDays;
@@ -3074,49 +3207,47 @@ class AppDatabase extends _$AppDatabase {
       endAt = instantAt(nextDate, row.endMinute!, row.timeZone!);
     }
 
-    await transaction(() async {
-      final entrySpec = syncEntity('entry');
-      final entryBefore = await readSyncRow(entrySpec, id);
-      final completionSpec = syncEntity('completion');
-      final completionKey = completionSpec.rowKey({'entry_id': id, 'date_key': completionDate.key});
-      final existingCompletion = await readSyncRow(completionSpec, completionKey);
-      if (existingCompletion == null) {
-        await into(
-          completionRecords,
-        ).insert(CompletionRecordsCompanion.insert(entryId: id, dateKey: completionDate.key, createdAt: now));
-        await recordSyncAfter(completionSpec, completionKey);
-      }
-      final logId = const Uuid().v4();
-      await into(maintenanceLogRecords).insert(
-        MaintenanceLogRecordsCompanion.insert(
-          id: logId,
-          entryId: id,
-          performedDateKey: completionDate.key,
-          nextDueDateKey: nextDate.key,
-          note: Value(note),
-          durationMinutes: Value(durationMinutes),
-          createdAt: now,
-        ),
-      );
-      await recordSyncAfter(syncEntity('maintenanceLog'), logId);
-      await (update(entryRecords)..where((entry) => entry.id.equals(id))).write(
-        EntryRecordsCompanion(
-          dateKey: Value(nextDate.key),
-          endDateKey: Value(endShift == null ? null : nextDate.addDays(endShift).key),
-          startAt: Value(startAt),
-          endAt: Value(endAt),
-          lastCompletedAt: Value(performedAt),
-          status: Value(EntryStatus.open.name),
-          updatedAt: Value(now),
-        ),
-      );
-      await recordSyncAfter(entrySpec, id, before: entryBefore);
-      if (calendarEvent != null) {
-        final eventBefore = await readSyncRow(entrySpec, calendarEvent.id);
-        await into(entryRecords).insertOnConflictUpdate(_entryCompanion(calendarEvent));
-        await recordSyncAfter(entrySpec, calendarEvent.id, before: eventBefore);
-      }
-    });
+    final entrySpec = syncEntity('entry');
+    final entryBefore = await readSyncRow(entrySpec, id);
+    final completionSpec = syncEntity('completion');
+    final completionKey = completionSpec.rowKey({'entry_id': id, 'date_key': completionDate.key});
+    final existingCompletion = await readSyncRow(completionSpec, completionKey);
+    if (existingCompletion == null) {
+      await into(
+        completionRecords,
+      ).insert(CompletionRecordsCompanion.insert(entryId: id, dateKey: completionDate.key, createdAt: now));
+      await recordSyncAfter(completionSpec, completionKey);
+    }
+    final logId = const Uuid().v4();
+    await into(maintenanceLogRecords).insert(
+      MaintenanceLogRecordsCompanion.insert(
+        id: logId,
+        entryId: id,
+        performedDateKey: completionDate.key,
+        nextDueDateKey: nextDate.key,
+        note: Value(note),
+        durationMinutes: Value(durationMinutes),
+        createdAt: now,
+      ),
+    );
+    await recordSyncAfter(syncEntity('maintenanceLog'), logId);
+    await (update(entryRecords)..where((entry) => entry.id.equals(id))).write(
+      EntryRecordsCompanion(
+        dateKey: Value(nextDate.key),
+        endDateKey: Value(endShift == null ? null : nextDate.addDays(endShift).key),
+        startAt: Value(startAt),
+        endAt: Value(endAt),
+        lastCompletedAt: Value(performedAt),
+        status: Value(EntryStatus.open.name),
+        updatedAt: Value(now),
+      ),
+    );
+    await recordSyncAfter(entrySpec, id, before: entryBefore);
+    if (calendarEvent != null) {
+      final eventBefore = await readSyncRow(entrySpec, calendarEvent.id);
+      await into(entryRecords).insertOnConflictUpdate(_entryCompanion(calendarEvent));
+      await recordSyncAfter(entrySpec, calendarEvent.id, before: eventBefore);
+    }
     return nextDate;
   }
 
@@ -3155,7 +3286,11 @@ class AppDatabase extends _$AppDatabase {
     return nextDue;
   }
 
-  Future<void> setEntryStatus(String id, EntryStatus status) async {
+  Future<void> setEntryStatus(String id, EntryStatus status) {
+    return transaction(() => _setEntryStatus(id, status));
+  }
+
+  Future<void> _setEntryStatus(String id, EntryStatus status) async {
     final existing = await (select(entryRecords)..where((row) => row.id.equals(id))).getSingleOrNull();
     if (existing?.readOnly == true) throw StateError('Imported entries are read-only');
     if (status == EntryStatus.done) await stopTimeEntry(id);
@@ -3285,57 +3420,68 @@ class AppDatabase extends _$AppDatabase {
     List<Reminder> reminders, {
     Set<String>? removedReminderIds,
   }) {
-    return transaction(() async {
-      final spec = syncEntity('reminder');
-      final idFor = {
-        for (final reminder in reminders)
-          reminder.id.isEmpty ? Reminder.idFor(entryId, reminder.offsetMinutes) : reminder.id: reminder,
-      };
-      final existing = await (select(reminderRecords)..where((row) => row.entryId.equals(entryId))).get();
-      final existingById = {for (final row in existing) row.id: row};
-      final toDelete = [
-        for (final row in existing)
-          if (!idFor.containsKey(row.id) &&
-              (removedReminderIds == null || removedReminderIds.contains(row.id)))
-            row,
-      ];
-      for (final row in toDelete) {
-        final before = spec.serialize(row);
-        await (delete(reminderRecords)..where((item) => item.id.equals(row.id))).go();
-        await recordSyncDelete(spec, row.id, lastRow: before);
-      }
+    return transaction(
+      () => _saveRemindersForEntry(entryId, reminders, removedReminderIds: removedReminderIds),
+    );
+  }
 
-      for (final entry in idFor.entries) {
-        final id = entry.key;
-        final reminder = entry.value;
-        final existingRow = existingById[id];
-        final before = existingRow == null ? null : spec.serialize(existingRow);
-        await into(reminderRecords).insertOnConflictUpdate(
-          ReminderRecordsCompanion(
-            id: Value(id),
-            entryId: Value(entryId),
-            offsetMinutes: Value(reminder.offsetMinutes),
-            timeMinute: Value(reminder.timeMinute),
-            enabled: Value(reminder.enabled),
-          ),
-        );
-        final after = await readSyncRow(spec, id);
-        if (after != null) await recordSyncUpsert(spec, id, before: before, after: after);
-      }
-    });
+  Future<void> _saveRemindersForEntry(
+    String entryId,
+    List<Reminder> reminders, {
+    Set<String>? removedReminderIds,
+  }) async {
+    final spec = syncEntity('reminder');
+    final idFor = {
+      for (final reminder in reminders)
+        reminder.id.isEmpty ? Reminder.idFor(entryId, reminder.offsetMinutes) : reminder.id: reminder,
+    };
+    final existing = await (select(reminderRecords)..where((row) => row.entryId.equals(entryId))).get();
+    final existingById = {for (final row in existing) row.id: row};
+    final toDelete = [
+      for (final row in existing)
+        if (!idFor.containsKey(row.id) && (removedReminderIds == null || removedReminderIds.contains(row.id)))
+          row,
+    ];
+    for (final row in toDelete) {
+      final before = spec.serialize(row);
+      await (delete(reminderRecords)..where((item) => item.id.equals(row.id))).go();
+      await recordSyncDelete(spec, row.id, lastRow: before);
+    }
+
+    for (final entry in idFor.entries) {
+      final id = entry.key;
+      final reminder = entry.value;
+      final existingRow = existingById[id];
+      final before = existingRow == null ? null : spec.serialize(existingRow);
+      await into(reminderRecords).insertOnConflictUpdate(
+        ReminderRecordsCompanion(
+          id: Value(id),
+          entryId: Value(entryId),
+          offsetMinutes: Value(reminder.offsetMinutes),
+          timeMinute: Value(reminder.timeMinute),
+          enabled: Value(reminder.enabled),
+        ),
+      );
+      final after = await readSyncRow(spec, id);
+      if (after != null) await recordSyncUpsert(spec, id, before: before, after: after);
+    }
   }
 
   /// Marks one occurrence of a recurring entry done without touching the
   /// others. Used by daily chores and shift checklists.
-  Future<void> setOccurrenceCompleted(String entryId, LocalDate date, {required bool completed}) async {
+  Future<void> setOccurrenceCompleted(String entryId, LocalDate date, {required bool completed}) {
+    return transaction(() => _setOccurrenceCompleted(entryId, date, completed: completed));
+  }
+
+  Future<void> _setOccurrenceCompleted(String entryId, LocalDate date, {required bool completed}) async {
     final existing = await (select(entryRecords)..where((row) => row.id.equals(entryId))).getSingleOrNull();
     if (existing?.readOnly == true) throw StateError('Imported entries are read-only');
     final spec = syncEntity('completion');
     final key = spec.rowKey({'entry_id': entryId, 'date_key': date.key});
     final existingCompletion = await readSyncRow(spec, key);
     if (completed) {
-      if (existingCompletion != null) return;
       await stopTimeEntry(entryId, occurrenceDateKey: date.key);
+      if (existingCompletion != null) return;
       await into(completionRecords).insert(
         CompletionRecordsCompanion.insert(entryId: entryId, dateKey: date.key, createdAt: DateTime.now()),
       );

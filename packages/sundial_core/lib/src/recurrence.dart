@@ -214,6 +214,41 @@ class RecurrenceRule {
     return _ordinal(date, anchor) <= max;
   }
 
+  /// Whether [date] identifies an occurrence, including explicit overrides.
+  ///
+  /// Overrides are matched by their original date so moved occurrences keep the
+  /// same completion key. Skip dates suppress both regular and overridden
+  /// occurrences. Like the expander, an override can identify an occurrence even
+  /// when the regular rule's count or until date no longer produces it.
+  bool containsOccurrence(LocalDate date, LocalDate anchor) {
+    if (date.isBefore(anchor) || skipDates.contains(date)) return false;
+    return occursOn(date, anchor) || overrides.any((override) => override.date == date);
+  }
+
+  RecurrenceRule withOverride(RecurrenceOverride override) {
+    final updated = [...overrides];
+    final index = updated.indexWhere((existing) => existing.date == override.date);
+    if (index == -1) {
+      updated.add(override);
+    } else {
+      updated[index] = override;
+    }
+    return copyWith(overrides: updated);
+  }
+
+  RecurrenceRule withoutOverride(LocalDate date) =>
+      copyWith(overrides: overrides.where((override) => override.date != date).toList());
+
+  RecurrenceRule withSkipDate(LocalDate date, {required bool skipped}) {
+    final updated = {...skipDates};
+    if (skipped) {
+      updated.add(date);
+    } else {
+      updated.remove(date);
+    }
+    return copyWith(skipDates: updated);
+  }
+
   LocalDate? nextOnOrAfter(LocalDate from, LocalDate anchor) {
     var cursor = LocalDate.max(from, anchor);
     final limit = until;

@@ -3,6 +3,7 @@ import 'package:sundial_core/sundial_core.dart';
 
 import '../features/backup/auto_backup_service.dart';
 import '../features/backup/backup_service.dart';
+import '../features/home_widget/home_widget_refresh.dart';
 import '../features/home_widget/home_widget_service.dart';
 import '../features/mcp/mcp_server.dart';
 import '../features/sync/identity_service.dart';
@@ -178,6 +179,25 @@ final autoBackupServiceProvider = Provider<AutoBackupService>(
 
 final homeWidgetServiceProvider = Provider<HomeWidgetService>((ref) => HomeWidgetService());
 
+/// Shared by the app shell and MCP write callbacks. The closures read the
+/// latest providers instead of capturing settings from when the service was
+/// created, and become no-ops once the provider scope is gone.
+final homeWidgetRefreshProvider = Provider<HomeWidgetRefresh>((ref) {
+  return HomeWidgetRefresh(
+    repository: ref.watch(repositoryProvider),
+    widgetService: ref.watch(homeWidgetServiceProvider),
+    deviceTimeZone: () {
+      if (!ref.mounted) return 'UTC';
+      return ref.read(deviceTimeZoneProvider);
+    },
+    settings: () {
+      if (!ref.mounted) return const AppSettings();
+      return ref.read(settingsProvider);
+    },
+    clock: ref.read(clockProvider),
+  );
+});
+
 class TagFilterController extends Notifier<Set<String>> {
   @override
   Set<String> build() => const <String>{};
@@ -288,10 +308,29 @@ final syncServiceProvider = Provider<SyncService>((ref) {
 });
 
 final mcpServerProvider = Provider<McpServer>((ref) {
+  String deviceTimeZone() {
+    if (!ref.mounted) return 'UTC';
+    return ref.read(deviceTimeZoneProvider);
+  }
+
+  AppSettings settings() {
+    if (!ref.mounted) return const AppSettings();
+    return ref.read(settingsProvider);
+  }
+
+  Future<void> afterWrite() async {
+    if (!ref.mounted) return;
+    await ref.read(reminderCoordinatorProvider).reschedule();
+    if (!ref.mounted) return;
+    await ref.read(homeWidgetRefreshProvider).refresh();
+  }
+
   final server = McpServer(
     repository: ref.read(repositoryProvider),
-    deviceTimeZone: () => ref.read(deviceTimeZoneProvider),
+    deviceTimeZone: deviceTimeZone,
+    settings: settings,
     clock: ref.read(clockProvider),
+    afterWrite: afterWrite,
   );
   ref.onDispose(server.stop);
   return server;

@@ -10,7 +10,6 @@ import '../core/i18n/l10n.dart';
 import '../core/icons/aero_glyph.dart';
 import '../core/sound/sound_service.dart';
 import '../core/widgets/ui_kit.dart';
-import '../features/home_widget/home_widget_service.dart';
 import '../features/plan/pages/plan_page.dart';
 import '../features/search/pages/search_page.dart';
 import '../features/settings/pages/settings_page.dart';
@@ -165,28 +164,11 @@ class _AppShellState extends ConsumerState<AppShell>
 
   Future<void> _updateHomeWidget() async {
     if (!mounted) return;
-    final timeZone = ref.read(deviceTimeZoneProvider);
-    final now = DateTime.now();
-    final today = localDateAt(now, timeZone);
-    final repository = ref.read(repositoryProvider);
-    final entries = await repository.loadEntries(today, today, timeZone);
-    final shifts = await repository.watchShifts(today, today, timeZone).first;
-    final upcoming = await repository.watchShifts(today, today.addDays(7), timeZone).first;
-    if (!mounted) return;
-    await ref
-        .read(homeWidgetServiceProvider)
-        .update(
-          buildHomeWidgetData(
-            todayEntries: entries,
-            todayShifts: shifts,
-            upcomingShifts: upcoming,
-            now: now,
-            timeZone: timeZone,
-            title: context.l10n.today,
-            emptyText: context.l10n.noPlanToday,
-            nextPrefix: context.l10n.nextShiftPrefix,
-          ),
-        );
+    try {
+      await ref.read(homeWidgetRefreshProvider).refresh();
+    } catch (error) {
+      debugPrint('Home widget update failed: $error');
+    }
   }
 
   Future<void> _openEntry(String id, LocalDate? date) async {

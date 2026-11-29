@@ -9,6 +9,13 @@ Historical note: the app lock described below was removed from the product in
 keeps only the backup filter that strips legacy lock secrets. The app-lock lines
 in this audit describe the v0.9 state, not the current product.
 
+Post-audit MCP note (2026-11-29): the v0.9 MCP findings below are historical.
+The endpoint was rebuilt as a strict MCP 2025-06-18 server with lifecycle and
+session enforcement, Origin/Host checks, rate limiting, bounded concurrency,
+atomic entry/reminder writes, idempotency, sanitized errors, 59 tools and
+read-only CSV/ICS export. See `docs/full-docs.md` section 5.5 and
+`docs/progress.md`.
+
 A real-device pass on 2026-11-09 fixed an app-lock bypass above pushed routes,
 two notification-action/snooze defects and a CSV import duplication bug. The
 widget and OEM battery checks are still open; reboot rescheduling is blocked by

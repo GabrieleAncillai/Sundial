@@ -20,15 +20,49 @@ see the new entry below and `docs/aero-2.md`. The earlier “stop gate” notes 
 historical.
 
 A full pre-distribution sanity pass ran on 2026-11-26. It added 23 fixes with
-regression tests and an interactive device sweep. The current gate is 488 app
-tests and 115 core tests. See `docs/device-run-2026-11-26.md` for the PASS/FAIL
-table and the remaining caveats.
+regression tests and an interactive device sweep. The MCP endpoint was hardened
+on 2026-11-29; the current gate is 588 app tests and 124 core tests. See
+`docs/device-run-2026-11-26.md` for the earlier PASS/FAIL table and the
+remaining caveats.
 
 The permanent Android and Linux identity migrated to `app.sundial.Sundial` on
 2026-11-27, before the first public release. Versioning, release-workflow
 hardening, AppImage packaging and the Flatpak sandbox pass followed on
 2026-11-28; Flathub offline-source vendoring is next. See
 `docs/distribution.md`.
+
+## 2026-11-29 MCP production hardening
+
+- **Transport.** Rebuilt the endpoint against MCP 2025-06-18: strict
+  `initialize` → `notifications/initialized`, session and version headers,
+  Origin/Host checks, JSON-RPC envelope validation, DELETE semantics, JSON
+  responses, one-hour/64-session cap, 1 MiB body limit, 120-request token bucket,
+  eight concurrent requests and a 30-second read timeout.
+- **Lifecycle.** Start/stop/token rotation are serialized; stop waits for
+  in-flight writes; writes recheck the token and generation; toggling writes
+  invalidates sessions; double stop is idempotent.
+- **Integrity.** Added atomic entry/tag/reminder/status writes through
+  `PlannerRepository.saveEntryChanges`. Recurring completion now validates real
+  occurrences, keeps the anchor fixed, supports occurrence overrides and skip
+  dates, and never commits a partial title when a status transition fails.
+- **Defaults and side effects.** MCP creation uses the planning timezone and
+  default reminders. Every write rebuilds reminders and the Android widget.
+- **Tools.** Expanded to 59 tools (26 read, 33 gated writes) across planner/time,
+  Home/maintenance, contexts/projects/tags/habits, shifts/checklists, sleep,
+  stats and read-only CSV/ICS export. Lists are paginated; results include
+  `structuredContent`; writes accept `idempotencyKey`; errors and local paths are
+  sanitized.
+- **UI.** The MCP page reports the actual bound port and server error, renders
+  the live tool catalog, reverts a busy port and disables the endpoint if token
+  rotation cannot rebind.
+- **Docs.** Updated `docs/full-docs.md`, `docs/completion-plan.md`,
+  `docs/reference-map.md`, `docs/compliance-audit.md`, `AGENTS.md` and the
+  device checklist to the 59-tool surface and new handshake.
+- **Gate.** Format clean across 299 files; analyzer clean; 588 app tests and 124
+  core tests pass; Linux debug and Android debug builds pass.
+- **Not run.** The new protocol and expanded tool surface still need a
+  real-device/official-client smoke pass. Backup import, delete-all, pairing and
+  device settings remain deliberately manual.
 
 ## 2026-11-28 Signed release candidate and workflow corrections
 

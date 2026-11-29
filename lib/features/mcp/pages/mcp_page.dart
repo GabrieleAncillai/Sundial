@@ -5,22 +5,51 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/i18n/l10n.dart';
 import '../../../core/widgets/ui_kit.dart';
 import '../../../state/providers.dart';
+import '../../../state/settings_controller.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_typography.dart';
-import '../../../state/settings_controller.dart';
 import '../../settings/widgets/settings_rows.dart';
 import '../../sync/pages/devices_page.dart';
 import '../mcp_server.dart';
 
-class McpPage extends ConsumerWidget {
+enum McpEndpointStatus { running, stopped, failed }
+
+/// The page reports what the server is actually doing, not what the switch
+/// intends. A bind failure leaves [McpServer.boundPort] at zero.
+McpEndpointStatus mcpEndpointStatus(McpServer server) {
+  if (server.boundPort > 0) return McpEndpointStatus.running;
+  if (server.lastError != null) return McpEndpointStatus.failed;
+  return McpEndpointStatus.stopped;
+}
+
+class McpPage extends ConsumerStatefulWidget {
   const McpPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<McpPage> createState() => _McpPageState();
+}
+
+class _McpPageState extends ConsumerState<McpPage> {
+  @override
+  Widget build(BuildContext context) {
     final l10n = context.l10n;
     final settings = ref.watch(settingsProvider);
     final controller = ref.read(settingsProvider.notifier);
     final identity = ref.watch(identityProvider).value;
+    final server = ref.watch(mcpServerProvider);
+    final status = mcpEndpointStatus(server);
+    final runningPort = server.boundPort;
+    final endpointPort = runningPort > 0 ? runningPort : settings.mcpPort;
+    final statusText = switch (status) {
+      McpEndpointStatus.running => l10n.mcpRunning(runningPort),
+      McpEndpointStatus.failed => l10n.mcpStartFailed(server.lastError ?? ''),
+      McpEndpointStatus.stopped => l10n.mcpStopped,
+    };
+    final statusColor = switch (status) {
+      McpEndpointStatus.running => context.mc.success,
+      McpEndpointStatus.failed => context.mc.danger,
+      McpEndpointStatus.stopped => context.mc.textSecondary,
+    };
 
     return SundialPage(
       title: l10n.mcpEndpoint,
@@ -67,6 +96,7 @@ class McpPage extends ConsumerWidget {
                         ).showSnackBar(SnackBar(content: Text(context.l10n.mcpStartFailed(error))));
                       }
                     }
+                    _refreshStatus();
                   },
                 ),
                 SettingsSwitchRow(
@@ -78,6 +108,7 @@ class McpPage extends ConsumerWidget {
                       ? (value) async {
                           await controller.setMcpWritesEnabled(value);
                           await ref.read(serviceCoordinatorProvider).apply(ref.read(settingsProvider));
+                          _refreshStatus();
                         }
                       : null,
                 ),
@@ -86,7 +117,7 @@ class McpPage extends ConsumerWidget {
                   title: l10n.mcpPort,
                   subtitle: l10n.mcpPortHint,
                   value: '${settings.mcpPort}',
-                  onTap: () => _editPort(context, ref, settings.mcpPort),
+                  onTap: () => _editPort(context, settings.mcpPort),
                 ),
               ],
             ),
@@ -99,17 +130,11 @@ class McpPage extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       SelectableText(
-                        'http://127.0.0.1:${settings.mcpPort}${McpServer.path}',
+                        'http://127.0.0.1:$endpointPort${McpServer.path}',
                         style: SundialType.body(13, weight: FontWeight.w700, color: context.mc.text),
                       ),
                       const SizedBox(height: 4),
-                      Text(
-                        settings.mcpEnabled ? l10n.mcpRunning(settings.mcpPort) : l10n.mcpStopped,
-                        style: SundialType.body(
-                          11.5,
-                          color: settings.mcpEnabled ? context.mc.success : context.mc.textSecondary,
-                        ),
-                      ),
+                      Text(statusText, style: SundialType.body(11.5, color: statusColor)),
                       const SizedBox(height: 12),
                       SelectableText(
                         identity.mcpToken,
@@ -138,9 +163,29 @@ class McpPage extends ConsumerWidget {
                           ),
                           TextButton.icon(
                             onPressed: () async {
+                              final coordinator = ref.read(serviceCoordinatorProvider);
+                              final wasActive = ref.read(settingsProvider);
                               await ref.read(identityServiceProvider).rotateMcpToken(identity);
                               ref.invalidate(identityProvider);
-                              await ref.read(serviceCoordinatorProvider).apply(ref.read(settingsProvider));
+                              await coordinator.apply(ref.read(settingsProvider));
+                              final error = ref.read(mcpServerProvider).lastError;
+                              final bindFailed =
+                                  wasActive.onlineEnabled &&
+                                  wasActive.mcpEnabled &&
+                                  error != null &&
+                                  ref.read(mcpServerProvider).boundPort == 0;
+                              if (bindFailed) {
+                                // The rotated token is already persisted, so the
+                                // safe fallback is to disable the endpoint.
+                                await controller.setMcpEnabled(false);
+                                await coordinator.apply(ref.read(settingsProvider));
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(
+                                    context,
+                                  ).showSnackBar(SnackBar(content: Text(l10n.mcpStartFailed(error))));
+                                }
+                              }
+                              _refreshStatus();
                             },
                             icon: const Icon(Icons.autorenew, size: 18),
                             label: Text(l10n.rotateToken),
@@ -165,30 +210,16 @@ class McpPage extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      SelectableText(
-                        'personal.today  work.next_shifts  plan.range\n'
-                        'plan.search  plan.get  work.shifts  tags.list\n'
-                        'spaces.list  habits.list  time.sessions\n'
-                        'home.shopping  home.inventory  sleep.window',
-                        style: SundialType.body(
-                          11.5,
-                          color: context.mc.textSecondary,
-                        ).copyWith(fontFamily: 'monospace', height: 1.5),
-                      ),
-                      if (settings.mcpWritesEnabled) ...[
-                        const SizedBox(height: 8),
+                      if (server.toolNames.isNotEmpty) ...[
                         SelectableText(
-                          'plan.create  plan.update  plan.complete\n'
-                          'plan.uncomplete  plan.delete\n'
-                          'home.shopping_add  home.shopping_check\n'
-                          'habits.check  time.start  time.stop',
+                          server.toolNames.join('\n'),
                           style: SundialType.body(
                             11.5,
                             color: context.mc.textSecondary,
                           ).copyWith(fontFamily: 'monospace', height: 1.5),
                         ),
+                        const SizedBox(height: 8),
                       ],
-                      const SizedBox(height: 8),
                       Text(l10n.mcpToolsHint, style: SundialType.body(11.5, color: context.mc.textSecondary)),
                     ],
                   ),
@@ -201,41 +232,51 @@ class McpPage extends ConsumerWidget {
     );
   }
 
-  Future<void> _editPort(BuildContext context, WidgetRef ref, int current) async {
+  void _refreshStatus() {
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _editPort(BuildContext context, int current) async {
     final l10n = context.l10n;
-    final controller = TextEditingController(text: '$current');
+    final textController = TextEditingController(text: '$current');
     final result = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(l10n.mcpPort),
         content: TextField(
-          controller: controller,
+          controller: textController,
           keyboardType: TextInputType.number,
           decoration: InputDecoration(labelText: l10n.mcpPort, helperText: l10n.mcpPortHint),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: Text(l10n.cancel)),
           FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(controller.text),
+            onPressed: () => Navigator.of(dialogContext).pop(textController.text),
             child: Text(l10n.applyPort),
           ),
         ],
       ),
     );
-    controller.dispose();
+    textController.dispose();
     final parsed = int.tryParse(result?.trim() ?? '');
     if (parsed == null || parsed < 1024 || parsed > 65535) return;
+    final settingsController = ref.read(settingsProvider.notifier);
+    final coordinator = ref.read(serviceCoordinatorProvider);
     final previous = ref.read(settingsProvider).mcpPort;
-    await ref.read(settingsProvider.notifier).setMcpPort(parsed);
-    try {
-      await ref.read(serviceCoordinatorProvider).apply(ref.read(settingsProvider));
-    } on Object {
-      await ref.read(settingsProvider.notifier).setMcpPort(previous);
-      await ref.read(serviceCoordinatorProvider).apply(ref.read(settingsProvider));
+    await settingsController.setMcpPort(parsed);
+    await coordinator.apply(ref.read(settingsProvider));
+    final server = ref.read(mcpServerProvider);
+    final active = ref.read(settingsProvider);
+    final attempted = active.onlineEnabled && active.mcpEnabled;
+    if (attempted && server.lastError != null && server.boundPort == 0) {
+      await settingsController.setMcpPort(previous);
+      await coordinator.apply(ref.read(settingsProvider));
+      _refreshStatus();
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.mcpPortUnavailable(parsed))));
       return;
     }
+    _refreshStatus();
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.portSaved(parsed))));
   }
