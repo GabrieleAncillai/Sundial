@@ -221,7 +221,7 @@ void main() {
       expect(shift['slotKey'], isNotEmpty);
       expect(shift['startAt'], isNotEmpty);
       expect(shift['endAt'], isNotEmpty);
-      expect(shift['tagIds'], isA<List>());
+      expect(shift['tagIds'], isA<List<Object?>>());
     }
 
     final byJob = await call('work.shifts', {'start': '2026-11-09', 'end': '2026-11-10', 'contextId': 'job'});

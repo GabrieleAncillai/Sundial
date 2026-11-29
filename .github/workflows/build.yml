@@ -39,10 +39,17 @@ jobs:
         run: flutter pub get
 
       - name: Analyze
-        run: flutter analyze --no-fatal-infos
+        run: flutter analyze --fatal-infos
 
       - name: Test app
-        run: flutter test
+        run: flutter test --coverage
+
+      - name: Upload app coverage
+        uses: actions/upload-artifact@v4
+        with:
+          name: sundial-app-coverage
+          path: coverage/lcov.info
+          if-no-files-found: error
 
       - name: Test domain package
         run: dart test

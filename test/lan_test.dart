@@ -169,10 +169,10 @@ void main() {
 
     final summary = await client.summary(host, localDeviceId: guestIdentity.deviceId);
     expect(summary['date'], '2026-11-09');
-    final today = Map<String, Object?>.from(summary['today'] as Map);
-    final entries = (today['entries'] as List).cast<Map<String, Object?>>();
-    expect(entries.single['entry'], isA<Map>());
-    expect((entries.single['entry'] as Map)['title'], 'Renew passport');
+    final today = Map<String, Object?>.from(summary['today'] as Map<Object?, Object?>);
+    final entries = (today['entries'] as List<Object?>).cast<Map<String, Object?>>();
+    expect(entries.single['entry'], isA<Map<Object?, Object?>>());
+    expect((entries.single['entry'] as Map<Object?, Object?>)['title'], 'Renew passport');
     expect(summary['openShopping'], 0);
   });
 

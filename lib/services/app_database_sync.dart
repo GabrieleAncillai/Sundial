@@ -701,7 +701,7 @@ extension SyncDatabase on AppDatabase {
     final query = select(spec.table)..where((_) => spec.keyPredicate(rowKey));
     final row = await query.getSingleOrNull();
     if (row == null) return null;
-    return spec.serialize(row);
+    return spec.serialize(row as DataClass);
   }
 
   Future<List<Map<String, Object?>>> readSyncRows(SyncEntitySpec spec) async {
@@ -709,7 +709,7 @@ extension SyncDatabase on AppDatabase {
     final rows = await select(spec.table).get();
     final result = <Map<String, Object?>>[];
     for (final row in rows) {
-      final serialized = spec.serialize(row);
+      final serialized = spec.serialize(row as DataClass);
       if (spec.includes(serialized)) result.add(serialized);
     }
     return result;

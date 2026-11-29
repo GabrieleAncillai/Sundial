@@ -30,7 +30,7 @@ class SyncEntitySpec {
   });
 
   final String name;
-  final TableInfo table;
+  final TableInfo<Table, dynamic> table;
   final List<String> keyColumns;
   final List<SyncFieldGroup> fields;
   final int rank;

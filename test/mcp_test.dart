@@ -207,8 +207,8 @@ void main() {
     final reminders = await database.readRemindersForEntry(entryId);
     expect(reminders, hasLength(2));
     expect(afterWriteCount, 1);
-    expect(created['entry'], isA<Map>());
-    expect(created['reminders'], isA<List>());
+    expect(created['entry'], isA<Map<Object?, Object?>>());
+    expect(created['reminders'], isA<List<Object?>>());
     expect(
       server.auditSnapshot.any((entry) => entry['tool'] == 'plan.create' && entry['ok'] == true),
       isTrue,
@@ -464,22 +464,25 @@ class _McpClient {
 
   Future<List<Map<String, dynamic>>> listTools() async {
     final response = await listToolsRaw();
-    final result = response.json['result'] as Map?;
-    final tools = result?['tools'] as List?;
-    return (tools ?? const []).cast<Map>().map((tool) => Map<String, dynamic>.from(tool)).toList();
+    final result = response.json['result'] as Map<String, dynamic>?;
+    final tools = result?['tools'] as List<Object?>?;
+    return (tools ?? const <Object?>[])
+        .cast<Map<Object?, Object?>>()
+        .map((tool) => Map<String, dynamic>.from(tool))
+        .toList();
   }
 
   Future<Map<String, dynamic>> call(String name, Map<String, Object?> arguments) async {
     final response = await callRaw(name, arguments);
     final result = response.json['result'];
-    if (result is! Map) {
+    if (result is! Map<Object?, Object?>) {
       throw StateError('Tool call failed: ${response.body}');
     }
     final structured = result['structuredContent'];
-    if (structured is Map) return Map<String, dynamic>.from(structured);
+    if (structured is Map<Object?, Object?>) return Map<String, dynamic>.from(structured);
     final content = result['content'] as List?;
     if (content == null || content.isEmpty) return <String, dynamic>{};
-    return jsonDecode((content.single as Map)['text'] as String) as Map<String, dynamic>;
+    return jsonDecode((content.single as Map<Object?, Object?>)['text'] as String) as Map<String, dynamic>;
   }
 
   Future<_RawResponse> callRaw(String name, Map<String, Object?> arguments) => rawPost({

@@ -46,16 +46,21 @@ class RemoteSnapshot {
     required DateTime fetchedAt,
     required Map<String, Object?> data,
   }) {
-    final today = data['today'] is Map ? Map<String, Object?>.from(data['today'] as Map) : const {};
+    final rawToday = data['today'];
+    final today = rawToday is Map<Object?, Object?>
+        ? Map<String, Object?>.from(rawToday)
+        : const <String, Object?>{};
     final entries = <String>[];
-    for (final raw in (today['entries'] as List?) ?? const []) {
-      if (raw is! Map) continue;
+    for (final raw in (today['entries'] as List<Object?>?) ?? const <Object?>[]) {
+      if (raw is! Map<Object?, Object?>) continue;
       final entry = raw['entry'];
-      if (entry is Map && entry['title'] is String) entries.add(entry['title'] as String);
+      if (entry is Map<Object?, Object?> && entry['title'] is String) {
+        entries.add(entry['title'] as String);
+      }
     }
     final shifts = <String>[];
-    for (final raw in (today['shifts'] as List?) ?? const []) {
-      if (raw is! Map) continue;
+    for (final raw in (today['shifts'] as List<Object?>?) ?? const <Object?>[]) {
+      if (raw is! Map<Object?, Object?>) continue;
       final name = raw['patternName'] is String ? raw['patternName'] as String : 'Shift';
       final label = raw['label'] is String && (raw['label'] as String).isNotEmpty ? ' · ${raw['label']}' : '';
       shifts.add('$name$label');
@@ -63,9 +68,9 @@ class RemoteSnapshot {
 
     String? nextShiftLabel;
     DateTime? nextShiftStart;
-    final nextShifts = (data['nextShifts'] as List?) ?? const [];
-    if (nextShifts.isNotEmpty && nextShifts.first is Map) {
-      final first = Map<String, Object?>.from(nextShifts.first as Map);
+    final nextShifts = (data['nextShifts'] as List<Object?>?) ?? const <Object?>[];
+    if (nextShifts.isNotEmpty && nextShifts.first is Map<Object?, Object?>) {
+      final first = Map<String, Object?>.from(nextShifts.first as Map<Object?, Object?>);
       final name = first['patternName'] is String ? first['patternName'] as String : 'Shift';
       final label = first['label'] is String && (first['label'] as String).isNotEmpty
           ? ' · ${first['label']}'

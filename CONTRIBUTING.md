@@ -108,7 +108,9 @@ The project follows the conventions used by InlitX projects (Streak and GymMane)
   In screens, prefer `context.mc` over generated Material color roles.
 - Visual changes need a reference component or a documented deviation, plus a
   screenshot or golden test.
-- Run `dart format` before pushing, keep `flutter analyze` clean.
+- Run `dart format` before pushing, keep `flutter analyze --fatal-infos` clean.
+  The analyzer enables `strict-casts`, `strict-inference` and
+  `strict-raw-types`; do not weaken them to silence a new file.
 - English is the source locale and Spanish is the first translation. Follow the
   ARB setup in GymMane and Streak: `l10n.yaml`, `lib/l10n/app_en.arb`,
   `lib/l10n/app_es.arb` and a generated `AppLocalizations`. Do not leave
@@ -125,6 +127,7 @@ Add a test with your change. The suite is plain `flutter_test` and fast:
 
 ```bash
 flutter test                        # app and database
+flutter test --coverage             # writes coverage/lcov.info
 (cd packages/sundial_core && dart test) # domain rules
 ```
 

@@ -559,7 +559,7 @@ class McpServer {
       _recordAudit({
         ...baseAudit(),
         'tool': name,
-        if (definition['annotations'] case final Map annotations)
+        if (definition['annotations'] case final Map<Object?, Object?> annotations)
           'readOnly': annotations['readOnlyHint'] == true,
         'write': write,
         'ok': auditError.isEmpty,

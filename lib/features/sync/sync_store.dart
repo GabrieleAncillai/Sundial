@@ -1031,7 +1031,7 @@ class SyncStore {
     return controller.stream;
   }
 
-  Future<int> _rowCount(TableInfo table) async {
+  Future<int> _rowCount(TableInfo<Table, dynamic> table) async {
     final count = countAll();
     final query = _db.selectOnly(table)..addColumns([count]);
     return (await query.getSingle()).read(count) ?? 0;

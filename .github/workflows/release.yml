@@ -83,7 +83,7 @@ jobs:
             | xargs -0 dart format --line-length 110 --output=none --set-exit-if-changed
 
       - name: Analyze
-        run: flutter analyze --no-fatal-infos
+        run: flutter analyze --fatal-infos
 
       - name: Test app
         run: flutter test

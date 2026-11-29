@@ -5,6 +5,10 @@ analyzer:
     - build/**
     - android/**
     - '**/*.g.dart'
+  language:
+    strict-casts: true
+    strict-inference: true
+    strict-raw-types: true
 
 formatter:
   page_width: 110
@@ -13,3 +17,4 @@ linter:
   rules:
     prefer_single_quotes: true
     require_trailing_commas: false
+    unawaited_futures: true

@@ -1051,7 +1051,7 @@ class AppDatabase extends _$AppDatabase {
   /// an image.
   Future<Set<String>> pendingMediaIds() async {
     final referenced = <String>{};
-    for (final table in <TableInfo>[contextRecords, projectRecords]) {
+    for (final table in <TableInfo<Table, dynamic>>[contextRecords, projectRecords]) {
       final rows = await customSelect(
         'SELECT DISTINCT image_media_id AS id FROM ${table.actualTableName} '
         'WHERE image_media_id IS NOT NULL AND deleted_at IS NULL',
@@ -1072,7 +1072,7 @@ class AppDatabase extends _$AppDatabase {
   /// path is the shared cache file when the image has arrived, and null while
   /// it is pending. No sync change is recorded.
   Future<void> linkRowImagePath(String entity, String rowKey, String? mediaId) async {
-    final TableInfo table = entity == 'project' ? projectRecords : contextRecords;
+    final TableInfo<Table, dynamic> table = entity == 'project' ? projectRecords : contextRecords;
     String? path;
     if (mediaId != null && isMediaId(mediaId)) path = await mediaStore.displayPath(mediaId);
     await customUpdate(
@@ -1090,7 +1090,7 @@ class AppDatabase extends _$AppDatabase {
       if (!isMediaId(mediaId)) continue;
       final cachePath = await mediaStore.displayPath(mediaId);
       if (cachePath == null) continue;
-      for (final table in <TableInfo>[contextRecords, projectRecords]) {
+      for (final table in <TableInfo<Table, dynamic>>[contextRecords, projectRecords]) {
         final rows = await customSelect(
           'SELECT id, image_path FROM ${table.actualTableName} WHERE image_media_id = ?',
           variables: [Variable.withString(mediaId)],
@@ -1123,7 +1123,7 @@ class AppDatabase extends _$AppDatabase {
   /// all rows were written while the local cache already held their media.
   Future<int> linkAllMediaPaths() async {
     final ids = <String>{};
-    for (final table in <TableInfo>[contextRecords, projectRecords]) {
+    for (final table in <TableInfo<Table, dynamic>>[contextRecords, projectRecords]) {
       final rows = await customSelect(
         'SELECT DISTINCT image_media_id AS id FROM ${table.actualTableName} WHERE image_media_id IS NOT NULL',
       ).get();
@@ -1519,7 +1519,7 @@ class AppDatabase extends _$AppDatabase {
   /// series is kept when its anchor is at or before the padded end; a one-off
   /// must overlap the padded window. Rows with modified occurrences are always
   /// kept because an override can move an occurrence before the anchor.
-  JoinedSelectStatement _entriesQuery(LocalDate start, LocalDate end) {
+  JoinedSelectStatement<HasResultSet, dynamic> _entriesQuery(LocalDate start, LocalDate end) {
     final startKey = Variable.withInt(start.key);
     final endKey = Variable.withInt(end.key);
     final spanDays = coalesce<int>([entryRecords.endDateKey, entryRecords.dateKey]) - entryRecords.dateKey;

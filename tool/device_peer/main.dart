@@ -94,7 +94,7 @@ Future<void> main() async {
   server = LanServer(repository: repository, syncStore: store, deviceTimeZone: () => 'America/Caracas');
 
   for (final raw in steps) {
-    final step = raw as Map;
+    final step = raw as Map<String, Object?>;
     final name = step['step'] as String? ?? '';
     try {
       final detail = await _run(name, step);
@@ -114,7 +114,7 @@ Future<String> _peerPin() async {
   return (await File(path).readAsString()).trim();
 }
 
-Future<Object?> _run(String name, Map step) async {
+Future<Object?> _run(String name, Map<String, Object?> step) async {
   switch (name) {
     case 'startServer':
       final port = step['port'] as int? ?? 0;
@@ -190,7 +190,7 @@ Future<Map<String, Object?>> _info() async {
   };
 }
 
-Future<Map<String, Object?>> _createEntry(Map step) async {
+Future<Map<String, Object?>> _createEntry(Map<String, Object?> step) async {
   final spaces = await repository.watchSpaces().first;
   final spaceName = step['space'] as String? ?? 'Personal';
   final space = spaces.firstWhere((row) => row.name == spaceName, orElse: () => spaces.first);
@@ -211,7 +211,7 @@ Future<Map<String, Object?>> _createEntry(Map step) async {
   return {'id': entry.id, 'title': title, 'spaceId': space.id};
 }
 
-Future<Map<String, Object?>> _deleteEntry(Map step) async {
+Future<Map<String, Object?>> _deleteEntry(Map<String, Object?> step) async {
   final title = step['title'] as String;
   final row = await (db.select(
     db.entryRecords,
@@ -221,7 +221,7 @@ Future<Map<String, Object?>> _deleteEntry(Map step) async {
   return {'id': row.id, 'title': title};
 }
 
-Future<Map<String, Object?>> _createTag(Map step) async {
+Future<Map<String, Object?>> _createTag(Map<String, Object?> step) async {
   final spaces = await repository.watchSpaces().first;
   final space = spaces.firstWhere((row) => row.name == 'Personal', orElse: () => spaces.first);
   final tag = Tag(
@@ -235,7 +235,7 @@ Future<Map<String, Object?>> _createTag(Map step) async {
   return {'id': tag.id, 'name': tag.name};
 }
 
-Future<Map<String, Object?>> _createHomeItem(Map step) async {
+Future<Map<String, Object?>> _createHomeItem(Map<String, Object?> step) async {
   final item = HomeItem(
     id: _uuid.v4(),
     name: step['name'] as String? ?? 'Peer Rice',
@@ -250,7 +250,7 @@ Future<Map<String, Object?>> _createHomeItem(Map step) async {
   return {'id': item.id, 'name': item.name};
 }
 
-Future<Map<String, Object?>> _createShift(Map step) async {
+Future<Map<String, Object?>> _createShift(Map<String, Object?> step) async {
   final spaces = await repository.watchSpaces().first;
   final space = spaces.firstWhere((row) => row.name == 'Work', orElse: () => spaces.first);
   final today = LocalDate.fromDateTime(DateTime.now());
@@ -267,7 +267,7 @@ Future<Map<String, Object?>> _createShift(Map step) async {
   return {'id': pattern.id, 'name': pattern.name, 'spaceId': space.id};
 }
 
-Future<Map<String, Object?>> _createContext(Map step) async {
+Future<Map<String, Object?>> _createContext(Map<String, Object?> step) async {
   final path = await _writeImage('a');
   final spaces = await repository.watchSpaces().first;
   final space = spaces.firstWhere((row) => row.name == 'Personal', orElse: () => spaces.first);
@@ -286,7 +286,7 @@ Future<Map<String, Object?>> _createContext(Map step) async {
   return {'id': context.id, 'imagePath': path, 'imageMediaId': row.imageMediaId};
 }
 
-Future<Map<String, Object?>> _createProject(Map step) async {
+Future<Map<String, Object?>> _createProject(Map<String, Object?> step) async {
   final path = await _writeImage('a');
   final spaces = await repository.watchSpaces().first;
   final space = spaces.firstWhere((row) => row.name == 'Personal', orElse: () => spaces.first);
@@ -304,7 +304,7 @@ Future<Map<String, Object?>> _createProject(Map step) async {
   return {'id': project.id, 'imagePath': path, 'imageMediaId': row.imageMediaId};
 }
 
-Future<Map<String, Object?>> _replaceImage(Map step, {required bool useProject}) async {
+Future<Map<String, Object?>> _replaceImage(Map<String, Object?> step, {required bool useProject}) async {
   final id = step['id'] as String;
   final path = await _writeImage('b');
   if (useProject) {
@@ -342,7 +342,7 @@ Future<Map<String, Object?>> _replaceImage(Map step, {required bool useProject})
   return {'id': id, 'imagePath': path, 'imageMediaId': row.imageMediaId};
 }
 
-Future<Map<String, Object?>> _removeImage(Map step, {required bool useProject}) async {
+Future<Map<String, Object?>> _removeImage(Map<String, Object?> step, {required bool useProject}) async {
   final id = step['id'] as String;
   if (useProject) {
     final old = _projects[id] ?? await _loadProject(id);
@@ -416,7 +416,7 @@ Future<Project> _loadProject(String id) async {
   );
 }
 
-Future<Map<String, Object?>> _waitForRequest(Map step) async {
+Future<Map<String, Object?>> _waitForRequest(Map<String, Object?> step) async {
   final deadline = DateTime.now().add(Duration(seconds: step['timeoutSeconds'] as int? ?? 300));
   while (DateTime.now().isBefore(deadline)) {
     final request = server.pendingPairingRequest;
@@ -438,7 +438,7 @@ Future<Map<String, Object?>> _waitForRequest(Map step) async {
   throw StateError('No pairing request arrived');
 }
 
-Future<Map<String, Object?>> _approveRequest(Map step) async {
+Future<Map<String, Object?>> _approveRequest(Map<String, Object?> step) async {
   final request = server.pendingPairingRequest;
   if (request == null) throw StateError('No pending pairing request');
   if (!await identities.verifyPin(identity, await _peerPin())) {
@@ -449,7 +449,7 @@ Future<Map<String, Object?>> _approveRequest(Map step) async {
   return {'id': approved.id, 'code': approved.displayCode, 'status': approved.status.name};
 }
 
-Future<Map<String, Object?>> _rejectRequest(Map step) async {
+Future<Map<String, Object?>> _rejectRequest(Map<String, Object?> step) async {
   final request = server.pendingPairingRequest;
   if (request == null) throw StateError('No pending pairing request');
   final rejected = server.rejectPairingRequest(request.id);
@@ -457,7 +457,7 @@ Future<Map<String, Object?>> _rejectRequest(Map step) async {
   return {'id': rejected.id, 'status': rejected.status.name};
 }
 
-Future<Map<String, Object?>> _waitForPeer(Map step) async {
+Future<Map<String, Object?>> _waitForPeer(Map<String, Object?> step) async {
   final deadline = DateTime.now().add(Duration(seconds: step['timeoutSeconds'] as int? ?? 120));
   while (DateTime.now().isBefore(deadline)) {
     final peers = await repository.readPairedDevices();
@@ -480,7 +480,7 @@ Map<String, Object?> _peerJson(PairedDevice peer) => {
   'port': peer.port,
 };
 
-Future<Map<String, Object?>> _pullPeer(Map step) async {
+Future<Map<String, Object?>> _pullPeer(Map<String, Object?> step) async {
   final peers = await repository.readPairedDevices();
   final target = step['deviceName'] as String?;
   final results = <Map<String, Object?>>[];
@@ -502,7 +502,7 @@ Future<Map<String, Object?>> _pullPeer(Map step) async {
   return {'pulls': results};
 }
 
-Future<Map<String, Object?>> _requestPairing(Map step) async {
+Future<Map<String, Object?>> _requestPairing(Map<String, Object?> step) async {
   final client = LanClient(repository);
   final state = await store.deviceState();
   final fingerprint = await fingerprintOfCertificatePem(identity.certificatePem);
@@ -529,7 +529,7 @@ Future<Map<String, Object?>> _requestPairing(Map step) async {
   };
 }
 
-Future<Map<String, Object?>> _awaitPairApproval(Map step) async {
+Future<Map<String, Object?>> _awaitPairApproval(Map<String, Object?> step) async {
   final pending = step['pending'] as Map;
   final client = LanClient(repository);
   final deadline = DateTime.now().add(Duration(seconds: step['timeoutSeconds'] as int? ?? 300));

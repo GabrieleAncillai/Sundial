@@ -597,12 +597,12 @@ void main() {
         payload: const {
           'date': '2026-11-09',
           'today': {
-            'entries': [
-              {
-                'entry': {'title': 'Remote plan'},
+            'entries': <Object?>[
+              <String, Object?>{
+                'entry': <String, Object?>{'title': 'Remote plan'},
               },
             ],
-            'shifts': [],
+            'shifts': <Object?>[],
           },
           'openShopping': 2,
         },
