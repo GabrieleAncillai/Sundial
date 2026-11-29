@@ -11,9 +11,33 @@ import 'pressable.dart';
 
 typedef SundialNavItem = ({IconData icon, IconData selectedIcon, String label});
 
+/// The shelf material, with the style's opacity applied.
+///
+/// A translucent shelf lets the blurred page read through the floating bar
+/// instead of hiding it. Returns the style's own gradient when it is opaque.
+Gradient? navShelfGradient(SundialStyle style) =>
+    _scaledGradient(style.chromeGradient, style.navSurfaceOpacity);
+
+/// The shelf sheen follows the material, so a translucent bar does not turn
+/// into a white pill once the style's highlight is strong (Aero light).
+Gradient? _shelfGloss(SundialStyle style) => _scaledGradient(style.glossGradient, style.navSurfaceOpacity);
+
+Gradient? _scaledGradient(Gradient? gradient, double opacity) {
+  if (gradient is! LinearGradient || opacity >= 1) return gradient;
+  return LinearGradient(
+    begin: gradient.begin,
+    end: gradient.end,
+    colors: [for (final color in gradient.colors) color.withValues(alpha: color.a * opacity)],
+    stops: gradient.stops,
+    tileMode: gradient.tileMode,
+    transform: gradient.transform,
+  );
+}
+
 /// The floating bottom navigation from the reference shell. A soft lens slides
-/// between destinations. Aero turns the bar into a glass shelf with a
-/// specular top highlight, a cyan rim and a glossy selected pill.
+/// between destinations. Both styles draw a translucent glass shelf that
+/// frosts the page running behind it; Aero adds a specular top highlight, a
+/// cyan rim and a glossy selected pill.
 class SundialNavBar extends StatelessWidget {
   const SundialNavBar({super.key, required this.items, required this.index, required this.onSelected});
 
@@ -24,6 +48,9 @@ class SundialNavBar extends StatelessWidget {
   /// Gap between the shelf edge and the tab slots. Without it the selected
   /// lens in the first and last slots spills past the shelf's rounded corners.
   static const double shelfPadding = 6;
+
+  /// Space between the floating shelf and the bottom safe area.
+  static const double bottomGap = 12;
 
   /// Below this slot width the bar drops labels and enlarges the icons.
   /// Six labelled tabs need about this much room; at 360 dp a six-tab slot is
@@ -42,6 +69,8 @@ class SundialNavBar extends StatelessWidget {
     final c = context.mc;
     final style = context.style;
     final aero = style.hasChromeGradient;
+    final shelf = navShelfGradient(style);
+    final gloss = _shelfGloss(style);
     final reduced = style.performanceMode || MediaQuery.disableAnimationsOf(context);
     final shape = SundialShapes.rounded(
       radius: SundialRadii.xl,
@@ -51,8 +80,8 @@ class SundialNavBar extends StatelessWidget {
     Widget surface = DecoratedBox(
       decoration: ShapeDecoration(
         shape: shape,
-        color: aero ? null : c.navBg,
-        gradient: aero ? style.chromeGradient : null,
+        color: aero ? null : c.navBg.withValues(alpha: c.navBg.a * style.navSurfaceOpacity),
+        gradient: aero ? shelf : null,
       ),
       child: LayoutBuilder(
         builder: (context, box) {
@@ -65,7 +94,7 @@ class SundialNavBar extends StatelessWidget {
                   child: IgnorePointer(
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        gradient: style.glossGradient,
+                        gradient: gloss,
                         borderRadius: BorderRadius.circular(SundialRadii.xl),
                       ),
                     ),
@@ -96,9 +125,12 @@ class SundialNavBar extends StatelessWidget {
                                 ],
                         )
                       : BoxDecoration(
-                          color: c.accentSoft,
+                          // The shelf is glass now, so a translucent accentSoft
+                          // pill would disappear over a card. Mix it over the
+                          // solid surface to keep the selected state obvious.
+                          color: Color.alphaBlend(c.accentSoft, c.surface),
                           borderRadius: BorderRadius.circular(SundialRadii.lg),
-                          border: Border.all(color: c.accent.withValues(alpha: 0.22)),
+                          border: Border.all(color: c.accent.withValues(alpha: 0.30)),
                         ),
                   child: aero && style.gloss
                       ? DecoratedBox(
@@ -141,27 +173,70 @@ class SundialNavBar extends StatelessWidget {
       ),
     );
 
-    if (aero && style.blurChrome) {
+    if (style.navBlur > 0) {
       surface = ClipPath(
         clipper: ShapeBorderClipper(shape: shape),
-        child: BackdropFilter(filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18), child: surface),
+        child: BackdropFilter(
+          // The shelf itself frosts the page running behind it. A strong radius
+          // is what makes cards and text read as soft colour instead of noise.
+          filter: ui.ImageFilter.blur(sigmaX: style.navBlur, sigmaY: style.navBlur),
+          child: surface,
+        ),
       );
     }
 
-    return Container(
+    final shadows = aero
+        ? style.chromeShadows
+        : [
+            BoxShadow(color: c.shadow, blurRadius: 24, offset: const Offset(0, 10)),
+            BoxShadow(color: c.shadow.withValues(alpha: 0.35), blurRadius: 4, offset: const Offset(0, 1)),
+          ];
+
+    return SizedBox(
       height: height,
-      decoration: ShapeDecoration(
-        shape: shape.copyWith(side: BorderSide.none),
-        shadows: aero
-            ? style.chromeShadows
-            : [
-                BoxShadow(color: c.shadow, blurRadius: 24, offset: const Offset(0, 10)),
-                BoxShadow(color: c.shadow.withValues(alpha: 0.35), blurRadius: 4, offset: const Offset(0, 1)),
-              ],
+      child: CustomPaint(
+        // A shape shadow is painted behind the whole shape, so it would show
+        // through a translucent shelf and muddy the frost. Clip it to the
+        // outside of the shelf; the floating look survives, the glass stays
+        // clean.
+        painter: _ShelfShadowPainter(shape: shape, shadows: shadows),
+        child: surface,
       ),
-      child: surface,
     );
   }
+}
+
+class _ShelfShadowPainter extends CustomPainter {
+  const _ShelfShadowPainter({required this.shape, required this.shadows});
+
+  final ShapeBorder shape;
+  final List<BoxShadow> shadows;
+
+  /// Enough room for the widest blur plus its offset; anything past this is
+  /// clipped away and invisible anyway.
+  static const double _reach = 96;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (shadows.isEmpty || size.isEmpty) return;
+    final rect = Offset.zero & size;
+    final path = shape.getOuterPath(rect);
+    final outside = Path.combine(PathOperation.difference, Path()..addRect(rect.inflate(_reach)), path);
+    canvas.save();
+    canvas.clipPath(outside);
+    for (final shadow in shadows) {
+      final paint = Paint()..color = shadow.color;
+      if (shadow.blurRadius > 0) {
+        paint.maskFilter = ui.MaskFilter.blur(ui.BlurStyle.normal, shadow.blurRadius * 0.57735 + 0.5);
+      }
+      canvas.drawPath(path.shift(shadow.offset), paint);
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_ShelfShadowPainter oldDelegate) =>
+      oldDelegate.shape != shape || oldDelegate.shadows != shadows;
 }
 
 class _NavItem extends StatelessWidget {
@@ -175,7 +250,11 @@ class _NavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.mc;
-    final tint = selected ? c.accent : c.textSecondary;
+    // The shelf is glass, so a muted secondary tint would sit on whatever card
+    // happens to scroll behind it. Primary text with a little transparency
+    // keeps the row legible without turning the bar opaque again; selection is
+    // still carried by the accent colour and the lens.
+    final tint = selected ? c.accent : c.text.withValues(alpha: 0.86);
     final pressable = Pressable(
       onTap: onTap,
       semanticButton: true,

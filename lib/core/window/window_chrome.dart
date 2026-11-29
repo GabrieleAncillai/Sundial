@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../app_identity.dart';
 import '../../theme/app_colors.dart';
 
 /// Keeps the Linux window frame in step with the app theme.
@@ -15,7 +16,7 @@ class WindowChrome {
   WindowChrome._();
 
   @visibleForTesting
-  static const channelName = 'io.github.sundial/window';
+  static const channelName = '$sundialApplicationId/window';
 
   static const _channel = MethodChannel(channelName);
 

@@ -52,6 +52,34 @@ void main() {
 
   tearDown(() => database.close());
 
+  testWidgets('render mobile tag filter with icons', (tester) async {
+    await _renderShell(
+      tester,
+      'v2-tag-filter-mobile.png',
+      database,
+      view: _phone,
+      act: (tester) async {
+        await tester.tap(find.byIcon(Icons.filter_alt_outlined));
+        await tester.pumpAndSettle();
+      },
+    );
+  });
+
+  testWidgets('render mobile entry editor tag chips', (tester) async {
+    await _renderShell(
+      tester,
+      'v2-entry-editor-tags-mobile.png',
+      database,
+      view: _phone,
+      act: (tester) async {
+        await tester.tap(find.text('Call the dentist').first);
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(find.text('Health'));
+        await tester.pumpAndSettle();
+      },
+    );
+  });
+
   testWidgets('render mobile sync debug log', (tester) async {
     await _renderShell(
       tester,
@@ -71,6 +99,65 @@ void main() {
       view: _phone,
       brightness: Brightness.dark,
       settings: const AppSettings(visualStyle: SundialVisualStyle.aero, themeMode: ThemeMode.dark),
+    );
+  });
+
+  testWidgets('render Aero dark Today scrolling under the shelf', (tester) async {
+    await _renderShell(
+      tester,
+      'v2-aero-nav-frost-mobile.png',
+      database,
+      view: _phone,
+      brightness: Brightness.dark,
+      settings: const AppSettings(visualStyle: SundialVisualStyle.aero, themeMode: ThemeMode.dark),
+      act: (tester) async {
+        await tester.drag(find.byType(ListView).first, const Offset(0, -60));
+        await tester.pumpAndSettle();
+      },
+    );
+  });
+
+  testWidgets('render Classic dark Today scrolling under the shelf', (tester) async {
+    await _renderShell(
+      tester,
+      'v2-classic-nav-frost-mobile.png',
+      database,
+      view: _phone,
+      brightness: Brightness.dark,
+      settings: const AppSettings(themeMode: ThemeMode.dark),
+      act: (tester) async {
+        await tester.drag(find.byType(ListView).first, const Offset(0, -60));
+        await tester.pumpAndSettle();
+      },
+    );
+  });
+
+  testWidgets('render Classic content dissolving under the phone header', (tester) async {
+    await _renderShell(
+      tester,
+      'v2-header-frost-classic-mobile.png',
+      database,
+      view: _phone,
+      brightness: Brightness.dark,
+      settings: const AppSettings(themeMode: ThemeMode.dark),
+      act: (tester) async {
+        await tester.drag(find.byType(ListView).first, const Offset(0, -420));
+        await tester.pumpAndSettle();
+      },
+    );
+  });
+
+  testWidgets('render Aero content dissolving under the phone header', (tester) async {
+    await _renderShell(
+      tester,
+      'v2-header-frost-aero-mobile.png',
+      database,
+      view: _phone,
+      settings: const AppSettings(visualStyle: SundialVisualStyle.aero),
+      act: (tester) async {
+        await tester.drag(find.byType(ListView).first, const Offset(0, -420));
+        await tester.pumpAndSettle();
+      },
     );
   });
 
@@ -266,6 +353,11 @@ Future<void> _renderShell(
 }) async {
   tester.view.physicalSize = view.size;
   tester.view.devicePixelRatio = view.dpr;
+  if (view.size == _phone.size) {
+    // The phone shell runs under the status bar; give the capture the same
+    // 24 dp inset a phone reports so the header blur reaches the top edge.
+    tester.view.padding = FakeViewPadding(top: 24 * view.dpr);
+  }
   addTearDown(tester.view.reset);
 
   final key = GlobalKey();

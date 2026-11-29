@@ -27,6 +27,21 @@ class AppBackground extends StatelessWidget {
   final Color? customColor;
   final bool? performanceMode;
 
+  /// The flat colour under the pattern and the Aero environment. The shell's
+  /// edge blur uses the same value so a custom or OLED background does not
+  /// show a mismatched strip.
+  static Color resolveBaseColor(BuildContext context, {SundialBackgroundStyle? style, Color? customColor}) {
+    final appStyle = context.style;
+    final preferences = AppSettingsScope.maybeOf(context);
+    final resolvedStyle = style ?? preferences?.backgroundStyle ?? SundialBackgroundStyle.dots;
+    return switch (resolvedStyle) {
+      SundialBackgroundStyle.oled => Colors.black,
+      SundialBackgroundStyle.custom =>
+        customColor ?? Color(preferences?.backgroundCustomColor ?? appStyle.colors.pageBg.toARGB32()),
+      _ => appStyle.colors.pageBg,
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final appStyle = context.style;
@@ -38,12 +53,7 @@ class AppBackground extends StatelessWidget {
         appStyle.environment == SundialEnvironment.aero &&
         resolvedStyle != SundialBackgroundStyle.oled &&
         resolvedStyle != SundialBackgroundStyle.custom;
-    final base = switch (resolvedStyle) {
-      SundialBackgroundStyle.oled => Colors.black,
-      SundialBackgroundStyle.custom =>
-        customColor ?? Color(preferences?.backgroundCustomColor ?? appStyle.colors.pageBg.toARGB32()),
-      _ => appStyle.colors.pageBg,
-    };
+    final base = resolveBaseColor(context, style: resolvedStyle, customColor: customColor);
     final pattern = switch (resolvedStyle) {
       SundialBackgroundStyle.dots => showDots ? _Pattern.dots : _Pattern.none,
       SundialBackgroundStyle.grid => _Pattern.grid,

@@ -34,6 +34,8 @@ void main() {
 
     expect(aero.gloss, isFalse);
     expect(aero.blurChrome, isFalse);
+    expect(aero.navBlur, 0);
+    expect(aero.navSurfaceOpacity, 1);
     expect(aero.cardShadows, isEmpty);
     expect(aero.surfaceGradient, isNotNull);
   });

@@ -38,6 +38,8 @@ class SundialStyle {
     required this.gloss,
     required this.glassChrome,
     required this.blurChrome,
+    required this.navSurfaceOpacity,
+    required this.navBlur,
     required this.performanceMode,
     required this.highlight,
     required this.rim,
@@ -71,6 +73,14 @@ class SundialStyle {
   final bool gloss;
   final bool glassChrome;
   final bool blurChrome;
+
+  /// How much of the navigation shelf's chrome material is painted. Below 1
+  /// the shelf is translucent, so the blurred page behind it reads through.
+  final double navSurfaceOpacity;
+
+  /// Backdrop blur radius of the navigation shelf. Zero keeps it opaque and
+  /// cheap; any translucent shelf needs the blur to stay readable.
+  final double navBlur;
   final bool performanceMode;
 
   final Color highlight;
@@ -127,6 +137,10 @@ class SundialStyle {
       gloss: false,
       glassChrome: false,
       blurChrome: false,
+      // Classic keeps its solid cards, but the floating shelf is glass in both
+      // styles: content runs behind it and must read as frosted, not hidden.
+      navSurfaceOpacity: performanceMode ? 1 : (brightness == Brightness.dark ? 0.42 : 0.58),
+      navBlur: performanceMode ? 0 : 24,
       performanceMode: performanceMode,
       highlight: Colors.transparent,
       rim: colors.border,
@@ -173,6 +187,12 @@ class SundialStyle {
       gloss: !performanceMode,
       glassChrome: true,
       blurChrome: !performanceMode,
+      // The shelf is real frosted glass: most of the page shows through the
+      // blur, and the tint only restores enough contrast for the labels. With
+      // no blur there is nothing to soften the page behind, so performance mode
+      // goes solid again.
+      navSurfaceOpacity: performanceMode ? 1 : (dark ? 0.20 : 0.30),
+      navBlur: performanceMode ? 0 : 30,
       performanceMode: performanceMode,
       highlight: tokens.highlight,
       rim: tokens.glassEdge,
@@ -244,6 +264,8 @@ class SundialStyle {
     gloss: gloss,
     glassChrome: glassChrome,
     blurChrome: blurChrome,
+    navSurfaceOpacity: navSurfaceOpacity,
+    navBlur: navBlur,
     performanceMode: performanceMode,
     highlight: highlight,
     rim: hasChromeGradient ? rim : colors.border,

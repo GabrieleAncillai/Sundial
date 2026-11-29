@@ -1,0 +1,65 @@
+import 'package:flutter/material.dart';
+
+import 'sundial_nav_bar.dart';
+
+/// The phone shell stage: the page keeps the full height and runs behind the
+/// floating header and navigation shelf.
+///
+/// Neither piece of chrome is part of the layout, so its occupancy is published
+/// through [MediaQuery.padding] instead. A tab adds `MediaQuery.paddingOf(context)
+/// .top` and `.bottom` to its own scroll padding, which keeps the first and last
+/// rows reachable without clipping the page on a hard line under the chrome.
+/// The chrome itself is frosted, so content stays readable through its blur.
+class SundialNavStage extends StatelessWidget {
+  const SundialNavStage({
+    super.key,
+    required this.child,
+    required this.navBar,
+    this.header,
+    this.headerHeight = 0,
+    this.sideGutter = 8,
+  });
+
+  final Widget child;
+  final Widget navBar;
+
+  /// Chrome pinned to the top edge. The page runs behind it, so the header is
+  /// expected to paint its own `EdgeBlur` shade instead of an opaque bar.
+  final Widget? header;
+
+  /// Total height of [header], including the safe-area inset it paints over.
+  /// The header is pinned at the physical top edge; its blur starts there and
+  /// the page's scroll clearance includes the inset.
+  final double headerHeight;
+
+  /// Gap between the screen edge and the floating shelf.
+  final double sideGutter;
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final safeTop = media.padding.top;
+    final safeBottom = media.padding.bottom;
+    final topClearance = header == null ? safeTop : headerHeight;
+    final clearance = SundialNavBar.height + SundialNavBar.bottomGap + safeBottom;
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: MediaQuery(
+            data: media.copyWith(
+              padding: media.padding.copyWith(top: topClearance, bottom: clearance),
+            ),
+            child: child,
+          ),
+        ),
+        if (header != null) Positioned(left: 0, right: 0, top: 0, child: header!),
+        Positioned(
+          left: sideGutter,
+          right: sideGutter,
+          bottom: SundialNavBar.bottomGap + safeBottom,
+          child: navBar,
+        ),
+      ],
+    );
+  }
+}

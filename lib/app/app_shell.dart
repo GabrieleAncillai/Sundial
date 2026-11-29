@@ -30,6 +30,7 @@ import '../state/settings_controller.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_radii.dart';
 import '../theme/app_typography.dart';
+import '../theme/sundial_style.dart';
 
 class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key});
@@ -94,7 +95,7 @@ class _AppShellState extends ConsumerState<AppShell>
     notifications.onOpenEntry = _openEntry;
     notifications.onAction = _handleNotificationAction;
     final pending = notifications.takePendingEntry();
-    if (pending != null) await _openEntry(pending);
+    if (pending != null) await _openEntry(pending.$1, pending.$2);
     final pendingAction = notifications.takePendingAction();
     if (pendingAction != null) {
       await _handleNotificationAction(pendingAction.$1, pendingAction.$2, pendingAction.$3);
@@ -188,11 +189,11 @@ class _AppShellState extends ConsumerState<AppShell>
         );
   }
 
-  Future<void> _openEntry(String id) async {
+  Future<void> _openEntry(String id, LocalDate? date) async {
     final entry = await ref.read(repositoryProvider).readEntry(id);
     if (entry == null || !mounted) return;
     final spaces = ref.read(spacesProvider).value ?? fallbackSpaces;
-    await showEntryEditor(context, entry: entry, initialDate: entry.date, spaces: spaces);
+    await showEntryEditor(context, entry: entry, initialDate: date ?? entry.date, spaces: spaces);
   }
 
   Future<void> _handleNotificationAction(String actionId, String entryId, LocalDate? date) async {
@@ -263,7 +264,6 @@ class _AppShellState extends ConsumerState<AppShell>
       if (becameEnabled || packChanged) ref.read(soundControllerProvider).preload();
     });
     final spaces = ref.watch(spacesProvider).value ?? fallbackSpaces;
-    final c = context.mc;
 
     return CallbackShortcuts(
       bindings: {
@@ -281,11 +281,15 @@ class _AppShellState extends ConsumerState<AppShell>
             customColor: Color(settings.backgroundCustomColor),
             performanceMode: settings.performanceMode,
             child: SafeArea(
+              // The phone stage runs under the status bar so the header's edge
+              // blur can start at the physical top, as in the reference shell.
+              // The stage re-publishes the inset as part of its clearance.
+              top: false,
               bottom: false,
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   final desktop = constraints.maxWidth >= 900;
-                  final content = _shellContent(context, settings, spaces, c, desktop);
+                  final content = _shellContent(context, spaces, desktop);
                   if (!desktop) return content;
                   final rail = _SideRail(
                     index: _index,
@@ -314,24 +318,72 @@ class _AppShellState extends ConsumerState<AppShell>
     );
   }
 
-  Widget _shellContent(
-    BuildContext context,
-    AppSettings settings,
-    List<Space> spaces,
-    SundialColors c,
-    bool desktop,
-  ) {
-    final l10n = context.l10n;
-    final filterCount = ref.watch(tagFilterProvider).length;
+  /// Height of the phone header. It is chrome floating over the page, not a
+  /// layout row: the stage publishes it as top padding so a tab's first row
+  /// clears it, while scrolled content runs behind the blur.
+  static const double _mobileHeaderHeight = 64;
+
+  Widget _shellContent(BuildContext context, List<Space> spaces, bool desktop) {
+    final body = FadeThrough(
+      animation: _swap,
+      child: IndexedStack(
+        index: _index,
+        children: const [
+          SundialContentPane(child: TodayScreen()),
+          SundialContentPane(child: SpaceOverviewPage(spaceId: 'work')),
+          SundialContentPane(child: SpaceOverviewPage(spaceId: 'home')),
+          SundialContentPane(child: SpaceOverviewPage(spaceId: 'personal')),
+          // Plan is a canvas: the month and week grids use the full width.
+          PlanPage(),
+          SundialContentPane(child: StatsPage()),
+        ],
+      ),
+    );
+    if (!desktop) {
+      final topInset = MediaQuery.paddingOf(context).top;
+      return SundialNavStage(
+        header: _mobileHeader(context, spaces, topInset),
+        headerHeight: topInset + _mobileHeaderHeight,
+        navBar: SundialNavBar(
+          index: _index,
+          onSelected: _selectTab,
+          items: [
+            for (final item in _destinations)
+              (icon: item.icon, selectedIcon: item.selectedIcon, label: _label(context, item.label)),
+          ],
+        ),
+        child: body,
+      );
+    }
     return Column(
       children: [
-        Padding(
-          padding: EdgeInsets.fromLTRB(desktop ? 20 : 18, 10, 16, 6),
-          child: Row(
-            children: [
-              if (!desktop) ...[
-                const SundialLogo(size: 38),
-                const SizedBox(width: 10),
+        const Padding(
+          padding: EdgeInsets.fromLTRB(20, 10, 16, 6),
+          child: Row(children: [Spacer()]),
+        ),
+        Expanded(child: body),
+      ],
+    );
+  }
+
+  Widget _mobileHeader(BuildContext context, List<Space> spaces, double topInset) {
+    final l10n = context.l10n;
+    final c = context.mc;
+    final style = context.style;
+    final filterCount = ref.watch(tagFilterProvider).length;
+    final height = topInset + _mobileHeaderHeight;
+    return SizedBox(
+      height: height,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          // The header is the reference shell's frosted edge, not a bar with a
+          // bottom border: the page runs all the way up and dissolves into it.
+          EdgeBlur(height: height, sigma: 14, blur: !style.performanceMode),
+          Padding(
+            padding: EdgeInsets.fromLTRB(18, topInset + 10, 16, 14),
+            child: Row(
+              children: [
                 Expanded(
                   child: Text(
                     l10n.appName,
@@ -340,9 +392,6 @@ class _AppShellState extends ConsumerState<AppShell>
                     style: SundialType.headline(21, color: c.text),
                   ),
                 ),
-              ] else
-                const Spacer(),
-              if (!desktop) ...[
                 SundialAddButton(
                   tooltip: l10n.addEntry,
                   size: 40,
@@ -360,39 +409,10 @@ class _AppShellState extends ConsumerState<AppShell>
                 const SizedBox(width: 8),
                 GlassIconButton(icon: Icons.settings_outlined, tooltip: l10n.settings, onTap: _openSettings),
               ],
-            ],
-          ),
-        ),
-        Expanded(
-          child: FadeThrough(
-            animation: _swap,
-            child: IndexedStack(
-              index: _index,
-              children: const [
-                SundialContentPane(child: TodayScreen()),
-                SundialContentPane(child: SpaceOverviewPage(spaceId: 'work')),
-                SundialContentPane(child: SpaceOverviewPage(spaceId: 'home')),
-                SundialContentPane(child: SpaceOverviewPage(spaceId: 'personal')),
-                // Plan is a canvas: the month and week grids use the full width.
-                PlanPage(),
-                SundialContentPane(child: StatsPage()),
-              ],
             ),
           ),
-        ),
-        if (!desktop)
-          Padding(
-            padding: EdgeInsets.fromLTRB(8, 8, 8, 12 + MediaQuery.paddingOf(context).bottom),
-            child: SundialNavBar(
-              index: _index,
-              onSelected: _selectTab,
-              items: [
-                for (final item in _destinations)
-                  (icon: item.icon, selectedIcon: item.selectedIcon, label: _label(context, item.label)),
-              ],
-            ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 
