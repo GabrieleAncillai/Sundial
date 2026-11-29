@@ -724,13 +724,14 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 16;
+  int get schemaVersion => 17;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) async {
       await m.createAll();
       await _ensureShiftSyncIndexes();
+      await _ensureQueryIndexes();
     },
     onUpgrade: (m, from, to) async {
       // Row mappers used by older migrations expect every current column, so
@@ -771,6 +772,7 @@ class AppDatabase extends _$AppDatabase {
       if (from < 14) await _migrateToV14(m);
       if (from < 15) await _migrateToV15(m);
       if (from < 16) await _migrateToV16(m);
+      if (from < 17) await _ensureQueryIndexes();
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -1509,10 +1511,24 @@ class AppDatabase extends _$AppDatabase {
     return _expandEntryRows(rows, start, end, viewerTimeZone);
   }
 
+  /// Rows that can contribute an occurrence to [start]..[end].
+  ///
+  /// The window is padded by two days on each side to match [expandEntries]:
+  /// a timed entry's stored date and its viewer-timezone display date can
+  /// differ by a day, and an overnight block keeps its tail day. A recurring
+  /// series is kept when its anchor is at or before the padded end; a one-off
+  /// must overlap the padded window. Rows with modified occurrences are always
+  /// kept because an override can move an occurrence before the anchor.
   JoinedSelectStatement _entriesQuery(LocalDate start, LocalDate end) {
     final startKey = Variable.withInt(start.key);
     final endKey = Variable.withInt(end.key);
     final spanDays = coalesce<int>([entryRecords.endDateKey, entryRecords.dateKey]) - entryRecords.dateKey;
+    final lastCoveredDay = coalesce<int>([entryRecords.endDateKey, entryRecords.dateKey]);
+    final canOccurInWindow =
+        entryRecords.recurrenceJson.isNotNull() | lastCoveredDay.isBiggerOrEqualValue(start.addDays(-2).key);
+    final anchoredBeforeWindowEnd =
+        entryRecords.dateKey.isSmallerOrEqualValue(end.addDays(2).key) |
+        entryRecords.recurrenceJson.like('%"overrides"%');
     return select(entryRecords).join([
       leftOuterJoin(
         completionRecords,
@@ -1522,7 +1538,10 @@ class AppDatabase extends _$AppDatabase {
       ),
       leftOuterJoin(entryTagRecords, entryTagRecords.entryId.equalsExp(entryRecords.id)),
       leftOuterJoin(timeEntryRecords, timeEntryRecords.entryId.equalsExp(entryRecords.id)),
-    ])..where(entryRecords.deletedAt.isNull());
+    ])..where(
+      entryRecords.deletedAt.isNull() &
+          (entryRecords.dateKey.isNull() | (canOccurInWindow & anchoredBeforeWindowEnd)),
+    );
   }
 
   /// Open tasks with no date or a date up to [until]. Today uses this for
@@ -4524,6 +4543,49 @@ class AppDatabase extends _$AppDatabase {
     if (tableNames.contains('shift_exception_records')) {
       await customStatement(
         'CREATE UNIQUE INDEX IF NOT EXISTS shift_exception_sync_id ON shift_exception_records(sync_id)',
+      );
+    }
+  }
+
+  /// Secondary indexes for the planner's hot read paths.
+  ///
+  /// The calendar, Today, tracking, reminders, purchase history, maintenance
+  /// history and shift checklists all filter on a column that was only indexed
+  /// by its row id. The statements are idempotent so the migration and the
+  /// fresh-install path share them. A table or column that a partial legacy
+  /// file does not have is skipped; the full schema always has them.
+  Future<void> _ensureQueryIndexes() async {
+    const specs = <({String name, String table, List<String> columns})>[
+      (name: 'entry_live_date', table: 'entry_records', columns: ['deleted_at', 'date_key']),
+      (name: 'entry_source_external', table: 'entry_records', columns: ['source', 'external_id']),
+      (name: 'time_entry_entry_started', table: 'time_entry_records', columns: ['entry_id', 'started_at']),
+      (name: 'time_entry_started', table: 'time_entry_records', columns: ['started_at']),
+      (name: 'reminder_entry', table: 'reminder_records', columns: ['entry_id']),
+      (name: 'home_purchase_item', table: 'home_purchase_records', columns: ['home_item_id', 'purchased_at']),
+      (
+        name: 'maintenance_log_entry',
+        table: 'maintenance_log_records',
+        columns: ['entry_id', 'performed_date_key'],
+      ),
+      (name: 'shift_checklist_pattern', table: 'shift_checklist_item_records', columns: ['pattern_id']),
+    ];
+
+    final tables = (await customSelect(
+      "SELECT name FROM sqlite_master WHERE type = 'table'",
+    ).get()).map((row) => row.read<String>('name')).toSet();
+    final columns = <String, Set<String>>{};
+    for (final table in {for (final spec in specs) spec.table}) {
+      if (!tables.contains(table)) continue;
+      columns[table] = (await customSelect(
+        'PRAGMA table_info($table)',
+      ).get()).map((row) => row.read<String>('name')).toSet();
+    }
+
+    for (final spec in specs) {
+      final tableColumns = columns[spec.table];
+      if (tableColumns == null || !spec.columns.every(tableColumns.contains)) continue;
+      await customStatement(
+        'CREATE INDEX IF NOT EXISTS ${spec.name} ON ${spec.table}(${spec.columns.join(', ')})',
       );
     }
   }

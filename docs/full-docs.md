@@ -334,7 +334,7 @@ Unpairing removes the row locally; the other device keeps its own copy. There
 is no account to delete and no password-reset channel. The PIN is a local
 gate, not a defense against someone holding the unlocked device.
 
-### 5.4 LAN sync: pull-only replicas (schema v16, protocol 4)
+### 5.4 LAN sync: pull-only replicas (schema v17, protocol 4)
 
 Each app owns its copy of the planner. The replica-sync decision supersedes
 the earlier query-only rule: paired devices hold full replicas and merge with
@@ -350,7 +350,9 @@ the payload helpers; no UI reads them. Schema v16 adds monthly habit quotas:
 `habit_completion_records.check_in_count`. The habit `schedule` merge group
 carries the period and the completion `count` group carries the day's total.
 Older peers ignore the new period and keep the weekly reading; v15 backups
-import with `week` and one check-in per day.
+import with `week` and one check-in per day. Schema v17 is index-only: it adds
+secondary indexes for the calendar and the other hot reads without changing a
+row shape, merge group or backup payload, so backups stay at schema 16.
 
 Target model:
 
@@ -592,11 +594,17 @@ does not update changed rows.
 
 ## 6. Data model (target)
 
-The migration path is v1 → … → v15 → v16. The shipped schema has the shape
+The migration path is v1 → … → v16 → v17. The shipped schema has the shape
 below, including tags, reference-data-backed home variants, shopping items,
 per-slot shift checklists, shift tags, per-pattern sleep buffers, maintenance
 logs, the local pairing identity, content-addressed media and monthly habit
 quotas.
+
+Calendar reads are windowed. `watchEntriesBetween`/`loadEntriesBetween` prune
+to the padded visible range, keep modified occurrences that were moved before
+their series anchor, and `entry_live_date` plus the other v17 indexes cover the
+hot reads. Range-, date- and row-keyed Riverpod families are auto-disposed, so
+navigating months does not accumulate subscriptions or expanded lists.
 
 - **spaces**: id, name, color, position, timestamps, soft delete. Seeded with
   Personal, Work and Home. Spaces are rows, not an enum.

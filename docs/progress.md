@@ -21,7 +21,8 @@ historical.
 
 A full pre-distribution sanity pass ran on 2026-11-26. It added 23 fixes with
 regression tests and an interactive device sweep. The MCP endpoint was hardened
-on 2026-11-29; the current gate is 588 app tests and 124 core tests. See
+on 2026-11-29 and the planner gained windowed calendar reads and secondary
+indexes; the current gate is 593 app tests and 124 core tests. See
 `docs/device-run-2026-11-26.md` for the earlier PASS/FAIL table and the
 remaining caveats.
 
@@ -63,6 +64,29 @@ hardening, AppImage packaging and the Flatpak sandbox pass followed on
 - **Not run.** The new protocol and expanded tool surface still need a
   real-device/official-client smoke pass. Backup import, delete-all, pairing and
   device settings remain deliberately manual.
+
+## 2026-11-29 Calendar query pruning and indexes (schema v17)
+
+- **Query.** `watchEntriesBetween`/`loadEntriesBetween` now keep only rows that
+  can contribute an occurrence to the visible window: recurring series anchored
+  at or before the two-day padded end, one-offs overlapping the padded window,
+  and any row with a modified occurrence (an override can move an occurrence
+  before the anchor). Null-dated rows stay in the set for the open-task view.
+- **Indexes.** Schema v17 adds eight secondary indexes for the calendar, import
+  dedupe, tracking, reminders, purchase history, maintenance history and shift
+  checklists. v17 is index-only: no row shape, merge group or backup payload
+  changes, so backups stay at schema 16.
+- **Providers.** Range-, date- and row-keyed families are auto-disposed. A
+  keep-alive family retained one Drift subscription and one expanded list per
+  visited month, and every write refreshed all of them.
+- **Measured.** A 5,000-entry, 10,000-completion database serves a one-week view
+  in ~20 ms (previously ~330 ms after warm-up and 8.8 s on the first call); the
+  query plan uses `entry_live_date`.
+- **Cleanup.** Removed the unused `lib/screens/week_screen.dart` and the empty
+  `lib/ui/` directory.
+- **Tests.** 593 app tests and 124 core tests, including a real v16 → v17 index
+  migration and calendar-window edge cases (moved occurrence, viewer-timezone
+  shift, overnight tail and multi-day overlap).
 
 ## 2026-11-28 Signed release candidate and workflow corrections
 

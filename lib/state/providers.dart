@@ -81,20 +81,27 @@ final repositoryProvider = Provider<PlannerRepository>(
 
 final spacesProvider = StreamProvider<List<Space>>((ref) => ref.watch(repositoryProvider).watchSpaces());
 
+/// Families keyed by a view range, a date or a row id are auto-disposed. A
+/// keep-alive family keeps one Drift subscription and one expanded result per
+/// month the user ever visited, and every write refreshes all of them.
 final contextsProvider = StreamProvider.family<List<PlannerContext>, String?>(
   (ref, spaceId) => ref.watch(repositoryProvider).watchContexts(spaceId: spaceId),
+  isAutoDispose: true,
 );
 
 final projectsProvider = StreamProvider.family<List<Project>, String?>(
   (ref, spaceId) => ref.watch(repositoryProvider).watchProjects(spaceId: spaceId),
+  isAutoDispose: true,
 );
 
 final contextProjectsProvider = StreamProvider.family<List<Project>, String>(
   (ref, contextId) => ref.watch(repositoryProvider).watchProjects(contextId: contextId),
+  isAutoDispose: true,
 );
 
 final habitsProvider = StreamProvider.family<List<Habit>, String?>(
   (ref, spaceId) => ref.watch(repositoryProvider).watchHabits(spaceId: spaceId),
+  isAutoDispose: true,
 );
 
 final habitCompletionsProvider = StreamProvider<Map<String, HabitCompletions>>(
@@ -109,7 +116,7 @@ final openEntriesProvider = StreamProvider.family<List<Entry>, LocalDate>((ref, 
     if (active.isEmpty) return items;
     return items.where((item) => item.tagIds.any(active.contains)).toList();
   });
-});
+}, isAutoDispose: true);
 
 final entryCompletionsProvider = StreamProvider<Map<String, Set<LocalDate>>>(
   (ref) => ref.watch(repositoryProvider).watchEntryCompletions(),
@@ -117,10 +124,12 @@ final entryCompletionsProvider = StreamProvider<Map<String, Set<LocalDate>>>(
 
 final entryTimeProvider = StreamProvider.family<List<TimeEntry>, String>(
   (ref, entryId) => ref.watch(repositoryProvider).watchTimeEntriesForEntry(entryId),
+  isAutoDispose: true,
 );
 
 final timeEntriesRangeProvider = StreamProvider.family<List<TimeEntry>, ({DateTime start, DateTime end})>(
   (ref, range) => ref.watch(repositoryProvider).watchTimeEntriesBetween(range.start, range.end),
+  isAutoDispose: true,
 );
 
 /// Entries referenced by tracked sessions, even when they are outside the
@@ -132,7 +141,7 @@ final trackedEntriesProvider = FutureProvider.family<Map<String, Entry>, ({DateT
   final sessions = await ref.watch(timeEntriesRangeProvider(range).future);
   final ids = {for (final session in sessions) session.entryId};
   return ref.watch(repositoryProvider).readEntriesByIds(ids);
-});
+}, isAutoDispose: true);
 
 final tagsProvider = StreamProvider<List<Tag>>((ref) => ref.watch(repositoryProvider).watchTags());
 
@@ -158,6 +167,7 @@ final homeUnitsProvider = StreamProvider<List<HomeUnit>>(
 
 final maintenanceLogsProvider = StreamProvider.family<List<MaintenanceLog>, String>(
   (ref, entryId) => ref.watch(repositoryProvider).watchMaintenanceLogs(entryId),
+  isAutoDispose: true,
 );
 
 /// Open home gadgets regardless of how far their next due date is.
@@ -228,7 +238,7 @@ final entriesProvider = StreamProvider.family<List<EntryOccurrence>, DateRange>(
     if (active.isEmpty) return items;
     return items.where((item) => item.entry.tagIds.any(active.contains)).toList();
   });
-});
+}, isAutoDispose: true);
 
 final shiftsProvider = StreamProvider.family<List<ShiftOccurrence>, DateRange>((ref, range) {
   final timeZone = ref.watch(deviceTimeZoneProvider);
@@ -239,7 +249,7 @@ final shiftsProvider = StreamProvider.family<List<ShiftOccurrence>, DateRange>((
     if (active.isEmpty) return items;
     return items.where((item) => item.pattern.tagIds.any(active.contains)).toList();
   });
-});
+}, isAutoDispose: true);
 
 final shiftPatternsProvider = StreamProvider<List<ShiftPattern>>(
   (ref) => ref.watch(repositoryProvider).watchShiftPatterns(),
@@ -247,6 +257,7 @@ final shiftPatternsProvider = StreamProvider<List<ShiftPattern>>(
 
 final shiftChecklistItemsProvider = StreamProvider.family<List<ShiftChecklistItem>, String>(
   (ref, patternId) => ref.watch(repositoryProvider).watchShiftChecklistItems(patternId),
+  isAutoDispose: true,
 );
 
 final identityServiceProvider = Provider<IdentityService>(

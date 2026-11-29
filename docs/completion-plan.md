@@ -281,7 +281,10 @@ v12→v13 fixture. Screenshots: `v1.6-home-inventory-mobile.png`,
 - [ ] Record OEM battery behavior and fix what is fixable; document the rest.
 - [ ] Accessibility pass: screen reader walkthrough, contrast against the final
       palette and touch-target audit.
-- [ ] Performance pass on long recurring ranges and large calendars.
+- [ ] Performance pass on long recurring ranges and large calendars. Calendar
+      reads are now pruned to the padded visible window and indexed (schema
+      v17), and range families are auto-disposed; a real-device profile with a
+      multi-year plan remains.
 - [ ] Final English/Spanish ARB pass, including new surfaces.
 - [ ] Update all docs, roadmap checkboxes and screenshots.
 - [ ] Tag `v1` only after the device checklist and signed CI release pass.

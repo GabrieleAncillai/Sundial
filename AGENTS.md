@@ -210,7 +210,11 @@ Treat this as the baseline. Verify it before changing anything.
   with 32-id, 4 MiB item and 8 MiB response limits; normal pulls retry missing
   images without blocking rows; source replacement verifies staged images or
   aborts; backup v15 carries ids and bytes and rebuilds the index.
-- Tests: 365 app/database/widget tests, 107 core tests, including real v1–v15
+- Calendar read path: schema v17 adds secondary indexes, `watchEntriesBetween`
+  prunes to the padded visible window while keeping modified occurrences, and
+  range-keyed Riverpod families are auto-disposed. A 5,000-entry week view
+  dropped from ~330 ms to ~20 ms in the local probe.
+- Tests: 593 app/database/widget tests, 124 core tests, including real v1–v17
   data migration tests, DST/travel scenarios, backup round-trip, older-schema
   upgrade and rejection, calendar navigation and semantics, shift checklists,
   ICS parsing/import/export, GymMane import, CSV, home tracking, app lock,
