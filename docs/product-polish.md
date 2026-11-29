@@ -222,6 +222,15 @@ Implemented on `feat/product-polish`:
 
 V2 deltas shipped on top of the v1 surface:
 
+- The phone header floats over a full-height stage, following GymMane's
+  `EdgeBlur`/`edge_fade.frag` treatment (also used by Streak). The shell runs
+  under the status bar, so the blur starts at the physical top. Two
+  shader-masked backdrop layers and a fade of the resolved page colour (dots,
+  OLED, custom) dissolve content leaving the top instead of cutting it on a
+  straight line. Skia and widget tests stack eight overlapping blurs whose
+  cumulative radius ramps to zero; performance mode keeps only the colour
+  shade, and the band ignores pointers so scroll and pull-to-refresh are
+  untouched.
 - Aero now adds glossy/frosted cards, nav bar, segmented control and icon
   buttons, and selecting it adopts the Aero interaction-sound pack. Sounds are
   still opt-in and off by default.
@@ -258,8 +267,10 @@ v1.x captures were removed in the 2026-11-24 docs cleanup.
 - The screenshot pass exposed and fixed three UI defects: entry blocks
   overflowing narrow 30-minute desktop slots, all-day chips clipping in the
   week grid, and scheduled tasks being displayed as deadlines outside Today.
-  The day timeline now scrolls itself and opens near the current hour instead of
-  midnight, and deadline-only items get a due marker instead of an all-day chip.
+  In Today and Calendar the day timeline renders all 24 hours and scrolls with
+  the page; only the Plan page's full-height day keeps its own scroll and opens
+  near the current hour. Deadline-only items get a due marker instead of an
+  all-day chip.
 - Desktop layouts for Today/Stats are intentionally the spacious single-column
   versions; a denser dashboard can follow once the real window sizes are known.
 - Sound has a semantic seventeen-cue set in both Aero and Soft packs, with

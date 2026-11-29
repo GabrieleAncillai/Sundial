@@ -1,7 +1,7 @@
 # Sundial: full docs
 
 Status: v0.9 baseline plus the v13 Home rework and the product-polish pass. Last
-updated 2026-11-17. The active completion program is in
+updated 2026-11-28. The active completion program is in
 [completion-plan.md](completion-plan.md); the constraint audit is in
 [compliance-audit.md](compliance-audit.md).
 
@@ -746,10 +746,17 @@ additional attribution terms and the About screen credit. If code is copied or
 closely adapted, add the upstream attribution to `CREDITS.md` and the About
 screen.
 
-Release distribution follows the references: GitHub Releases and Obtainium
-first, optional F-Droid/IzzyOnDroid/OpenAPK, local APKs for testing. Split the
-APK per ABI. Release signing is a user-provided keystore step; a debug-signed
-build is not a production release.
+Release distribution uses GitHub Releases and Obtainium for Android, with
+AppImage and Flathub as the Linux targets. Public stable versions are integers;
+decimal versions are internal/nightly only. Split the APK per ABI. The tagged
+workflow validates the version, generated sources, formatting, tests, production
+certificate and every APK signature/package/version before publishing. Linux ships
+as an AppImage built by `linux/package.sh` with pinned tools, validated AppStream
+metadata and no public tarball. A Flatpak manifest targets the Freedesktop 26.08
+runtime with limited permissions for same-LAN sync and local notifications; it is
+built and smoke-tested locally, while Flathub needs the Flutter engine artifacts
+vendored as pinned offline sources. Release signing is a user-provided keystore
+step; a debug-signed build is not a production release.
 
 ### Desktop window chrome
 
@@ -766,7 +773,7 @@ frame:
   its own frame. If a compositor cannot provide server-side decorations, GTK
   falls back to a header bar and the same styling applies.
 - `lib/core/window/window_chrome.dart` sends the resolved `SundialColors` and
-  brightness over `io.github.sundial/window` whenever the theme changes. The
+  brightness over `app.sundial.Sundial/window` whenever the theme changes. The
   runner installs a `GtkCssProvider` at application priority so the bar uses
   `pageBg`, `border`, `text`, `surfaceHigh` and the danger tokens instead of the
   desktop palette. The same brightness sets
@@ -1198,13 +1205,19 @@ These are settled. Do not reopen them without the user asking.
    manual refresh fallback. Opt-in master switch.
 6. **Languages:** English source and Spanish first, following GymMane/Streak's
    ARB setup.
-7. **Distribution:** GitHub Releases/Obtainium first, optional
-   F-Droid/IzzyOnDroid/OpenAPK, local APKs for testing. User-provided signing
+7. **Distribution:** GitHub Releases/Obtainium for Android and AppImage/Flathub
+   for Linux. The Flatpak manifest is prepared and tested locally; Flathub needs
+   an offline build with vendored Flutter artifacts. Public releases use integer
+   versions; internal/nightly builds use decimal versions. User-provided signing
    keystore.
 8. **License:** GPL-3.0-only with Section 7(b) attribution, same as the
    reference projects.
 9. **Real-device testing:** the user has an Android device and tests reminders,
    notifications, reboot and timezone behavior.
+10. **Application identity:** `app.sundial.Sundial` is the permanent Android
+    application id, Linux GTK application id, desktop-entry name and icon
+    namespace. It was migrated before the first public release; changing it
+    later would create a separate installation lineage.
 
 Remaining implementation choices: default week start, default reminder lead
 times, exact home-inventory fields and the first MCP tool set. Decide, document
@@ -1251,6 +1264,35 @@ status. The important architecture additions are:
 
 ### V2 product deltas
 
+- The phone shell is a stage, not a column: a tab keeps its full height and
+  scrolls behind the floating navigation shelf instead of ending on a hard line
+  above it. The Aero shelf is frosted glass in its own right: `navSurfaceOpacity`
+  keeps it translucent and the bar's `BackdropFilter` blurs the page running
+  under it, so content stays visible through the shelf. Both visual styles use
+  the glass shelf; performance mode keeps it solid and skips the blur. The
+  stage publishes the shelf's clearance through the bottom `MediaQuery`
+  padding, so Today, the space pages and Stats add it to their own scroll
+  padding and Plan keeps its toolbar above the bar.
+- The phone header is chrome floating over a full-height stage, mirroring
+  GymMane's `_CollapsedBar` (`EdgeBlur(height: top + 64, sigma: 14)`) and
+  Streak's shell. The shell is edge-to-edge at the top: the header owns the
+  status-bar inset, so its blur starts at the physical top and page content
+  scrolls under it. `EdgeBlur` in `lib/core/widgets/edge_blur.dart` runs the
+  reference `assets/shaders/edge_fade.frag` through two shader-masked
+  `BackdropFilter` layers (GymMane's original recipe, still used by Streak) and
+  fades the resolved page colour (dots, OLED, custom) over the same band, so a
+  card leaving the top dissolves instead of being cut on the header's bottom
+  edge. Backends without shader filters (Skia on Linux/Android, widget tests)
+  stack eight overlapping backdrop blurs whose cumulative radius ramps from
+  full at the edge to zero, rather than hard-edged strips. Performance mode
+  keeps the colour shade and skips the backdrop filters. The stage publishes
+  the header height through the top `MediaQuery` padding, so Today, the space
+  pages and Stats add it to their scroll padding and Plan keeps its toolbar
+  below the header. The band ignores pointers, so scrolling and
+  pull-to-refresh are unchanged. Streak's pages own their titles and scroll
+  them away, and GymMane only shows its collapsed bar after a scroll; Sundial
+  keeps the compact add/search/filter/settings header pinned and adopts the
+  reference edge frost around it.
 - Aero is a named, brightness-aware style pack, not only a palette: `SoftCard`,
   the nav bar, segmented controls, fields, switches, progress, calendar blocks
   and glass icon buttons gain the shared glass/gloss recipes. Aero also has its
@@ -1276,6 +1318,8 @@ status. The important architecture additions are:
   shadow. All ten list and export menus use it in both styles.
 - Preferences expose a searchable IANA time-zone picker. The chosen zone is the
   planning zone for new timed entries; display still follows the device zone.
+  Each row shows the zone's country flag (the primary country for multi-country
+  zones), with a globe for country-less zones such as `UTC` and `Etc/*`.
 - The launcher icon is the original sundial mark in two material sets: Classic
   (cream/sage/brass) and Aero (sky/glass/chrome/gold). Android ships both as
   activity aliases and Settings → Appearance → App icon switches them through
@@ -1284,7 +1328,7 @@ status. The important architecture additions are:
   `BackupService` strips it from exports. Linux ships both hicolor sets in
   `assets/icons/linux` and writes the selected set to
   `$XDG_DATA_HOME/icons/hicolor` (default `~/.local/share/icons/hicolor`) under
-  the desktop entry's unchanged `Icon=io.github.sundial` name. The desktop shell
+  the desktop entry's unchanged `Icon=app.sundial.Sundial` name. The desktop shell
   may need a logout/login to repaint it; the settings row states that. The
   design record and export pipeline are in `branding/README.md`;
   `tool/generate_icons.py` is the reproducible generator.
@@ -1305,8 +1349,9 @@ status. The important architecture additions are:
   `v2-aero-appearance-mobile.png`), the Classic/Aero menu captures
   (`v2-context-menu-mobile.png`, `v2-aero-context-menu-mobile.png`,
   `v2-aero-dark-context-menu-mobile.png`), the sync log
-  (`v2-sync-debug-mobile.png`), responsive navigation
-  (`nav-responsive-360-430.png`) and the Home feature set
+  (`v2-sync-debug-mobile.png`), the tag filter (`v2-tag-filter-mobile.png`),
+  the entry editor tag chips (`v2-entry-editor-tags-mobile.png`), responsive
+  navigation (`nav-responsive-360-430.png`) and the Home feature set
   (`v1.6-home-*.png`).
 
 ### Compliance v2 (2026-11-13)
@@ -1379,6 +1424,41 @@ paths the audit found unsafe. The row-by-row status is in
   `app_theme.dart`; screens consume tokens instead of raw numbers. The shared
   widget tests exercise the same radii, and the current Aero captures show them
   in place.
+
+## Pre-distribution audit (2026-11-26)
+
+A full code and device pass closed the defects reachable from normal use; the
+interactive evidence is in `docs/device-run-2026-11-26.md`.
+
+- **Global tag filter.** `openEntriesProvider` now applies the same filter as
+  the entry and shift providers, so Today, spaces, Stats and search results do
+  not keep showing untagged open tasks after a tag is selected.
+- **ICS import.** Android turns allowed extensions into Intent MIME filters;
+  `ics` did not map to `text/calendar` on API 29, so the picker greyed the file
+  out. The Android branch passes the real MIME type, while the other platforms
+  keep the extension filter.
+- **Tracked time.** Stats now watches `time_entry_records` instead of reading a
+  cached future, so a clock-in/out session appears without restarting the app.
+- **UTC entries.** `isKnownTimeZone('UTC')` is true again (the data exposes the
+  zone as `Etc/UTC`), so a backup containing an ICS `Z` time no longer fails
+  validation. Manual backup and ICS filenames use the local date, matching the
+  automatic backup name.
+- **Device-local settings on restore.** The importer keeps the target's LAN
+  port, sync dataset id and launcher icon. They are excluded from the payload
+  but belong to the install, so a restore no longer resets them.
+- **Reminders, entries, sync and home fixes.** Overnight shifts, deadline
+  reminder bases, multi-day reminder duplicates, occurrence-aware notification
+  taps, completion rescheduling, recurring list completion, scoped occurrence
+  edits, backup pre-write validation, stale-peer busy flags, LAN port
+  persistence, delete-all notification cleanup, purchase-history repair,
+  recurrence JSON failures, drag durations, habit delete confirmation, media-id
+  preservation and multi-day stats each have regression tests.
+
+The gate is 471 app tests and 115 core tests, with a clean analyzer, a clean
+format check over 268 files, and both debug builds passing. One manual backup
+export produced a 0-byte file while the app reported success; two later exports
+were correct. `file_picker` can report SAF success without a writable stream,
+so verify the exported size before relying on a backup.
 
 Still open: the user's real-device Aero visual and blur-performance pass
 (`docs/device-checklist.md`), LAN rebind after a network change,

@@ -24,7 +24,9 @@ The brief is still the design contract. The implementation lives in
   performance mode and by the platform reduce-motion flag.
 - Glass chrome across the shell: side rail, bottom navigation, sheets, dialogs,
   overflow menus, inputs, icon buttons, segmented controls, switches, progress
-  and the add button.
+  and the add button. The phone shelf is real frosted glass: the page scrolls
+  behind it and the shelf's own backdrop blur frosts what passes under it, so
+  cards and shift blocks stay visible as soft colour through the bar.
 - The shipped sundial launcher artwork as the brand mark and a glossy glyph
   treatment. No Microsoft, Apple or other proprietary Aero wallpaper, icon or
   font asset is bundled.
@@ -46,6 +48,7 @@ The brief is still the design contract. The implementation lives in
 | `iconTreatment` | Outline or glossy glyphs. |
 | `brandMark` | Which shipped launcher artwork the shell logo uses: Classic or Aero. |
 | `gloss`, `glassChrome`, `blurChrome` | Material switches for performance mode. |
+| `navSurfaceOpacity` | How much of the navigation shelf's chrome is painted. Below 1 the shelf is translucent and the blurred page reads through. |
 | `surfaceGradient`, `chromeGradient`, `selectedGradient`, `controlGradient`, `fieldGradient`, `skyGradient`, `glossGradient` | Generic recipes. A style with a gradient opts into the treatment automatically. |
 | `highlight`, `rim`, `glow`, `cardShadows`, `chromeShadows`, `horizonGlow` | Light source, rims and depth. |
 | `hasSurfaceGradient`, `hasChromeGradient`, `hasSelectedGradient`, `hasControlGradient`, `hasFieldGradient`, `hasSkyGradient` | Feature getters used by components instead of style-name checks. |
@@ -281,6 +284,17 @@ evidence.
 - `docs/screenshots/v2-aero-context-menu-mobile.png` (Aero inventory menu)
 - `docs/screenshots/v2-aero-dark-context-menu-mobile.png` (Aero dark inventory menu)
 - `docs/screenshots/v2-sync-debug-mobile.png` (developer sync log)
+- `docs/screenshots/v2-tag-filter-mobile.png` (tag filter with icons)
+- `docs/screenshots/v2-entry-editor-tags-mobile.png` (entry editor tag chips with
+  icons)
+- `docs/screenshots/v2-aero-nav-frost-mobile.png` (Aero shelf frost over a card
+  scrolling underneath it)
+- `docs/screenshots/v2-classic-nav-frost-mobile.png` (Classic shelf frost, same
+  scroll position)
+- `docs/screenshots/v2-header-frost-classic-mobile.png` (Classic: a card
+  dissolving under the phone header instead of being cut on a straight line)
+- `docs/screenshots/v2-header-frost-aero-mobile.png` (Aero: the same seam over
+  the sky and glass header)
 - `docs/screenshots/nav-responsive-360-430.png` (nav close-up: 360 dp icon-only
   and 430 dp labeled)
 

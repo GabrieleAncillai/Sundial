@@ -238,6 +238,23 @@ v12→v13 fixture. Screenshots: `v1.6-home-inventory-mobile.png`,
 
 ### v1.0 Device verification, polish and release
 
+- [x] Migrate the permanent Android/Linux identity to `app.sundial.Sundial`
+      before the first public release.
+- [x] Implement integer/decimal versioning from `pubspec.yaml` with generated
+      About version and public-tag validation.
+- [x] Harden the tagged release workflow with generated-file, format, test,
+      production-certificate and APK signature/package/version checks.
+- [ ] Build and smoke-test the signed Android release candidate.
+- [x] Build and signature-verify the split release APKs with the production
+      keystore.
+- [ ] Smoke-test the signed release APK on the Android device, including a clean
+      install and upgrade behaviour.
+- [x] Package Linux as AppImage with pinned tools, validated metadata and a
+      release-workflow artifact.
+- [x] Prepare and locally test the Flatpak manifest, sandbox permissions and
+      Flathub-shaped metadata.
+- [ ] Vendor the Flutter engine artifacts and pub cache as pinned sources so the
+      Flatpak builds offline; generate the submission bundle and open Flathub.
 - [ ] Run the full Android device checklist, including the new v0.7-v0.9 flows.
 - [ ] Record OEM battery behavior and fix what is fixable; document the rest.
 - [ ] Accessibility pass: screen reader walkthrough, contrast against the final
@@ -245,7 +262,7 @@ v12→v13 fixture. Screenshots: `v1.6-home-inventory-mobile.png`,
 - [ ] Performance pass on long recurring ranges and large calendars.
 - [ ] Final English/Spanish ARB pass, including new surfaces.
 - [ ] Update all docs, roadmap checkboxes and screenshots.
-- [ ] Tag `v1.0.0` only after the device checklist and signed CI release pass.
+- [ ] Tag `v1` only after the device checklist and signed CI release pass.
 
 **2026-11-09 device pass:** install, notifications on API 29, timezone, LAN
 (manual host/port), MCP, backup/CSV after the fix and app lock pass. The pass

@@ -118,7 +118,7 @@ which changes are yours and which are not.
   this shell, so always export the PATH line above.
 - Android builds need Java 21. Prefix build commands with:
   `export JAVA_HOME=/usr/lib/jvm/java-21-openjdk; export PATH="$JAVA_HOME/bin:$PATH"`
-- Package id: `io.github.sundial`. Launcher activity: `io.github.sundial/.MainActivity`
+- Package id: `app.sundial.Sundial`. Launcher activity: `app.sundial.Sundial/.MainActivity`
 - Current schema version: 16. Backup version: 16. Do not change either in this
   run.
 - The LAN server binds a private IPv4 address, or loopback if none exists.
@@ -179,9 +179,9 @@ Pull the phone database like this. WAL means a live copy can be stale, so always
 force-stop first:
 
 ```bash
-adb shell am force-stop io.github.sundial
-adb shell run-as io.github.sundial find . -name 'sundial.sqlite*'
-adb exec-out run-as io.github.sundial cat files/sundial.sqlite > /tmp/device-run/phone.sqlite
+adb shell am force-stop app.sundial.Sundial
+adb shell run-as app.sundial.Sundial find . -name 'sundial.sqlite*'
+adb exec-out run-as app.sundial.Sundial cat files/sundial.sqlite > /tmp/device-run/phone.sqlite
 ```
 
 Adjust the path to what `find` printed. If `-wal` and `-shm` files exist, pull
@@ -226,7 +226,7 @@ Record test counts and the analyzer result. Then build and install:
 export JAVA_HOME=/usr/lib/jvm/java-21-openjdk; export PATH="$JAVA_HOME/bin:$PATH"
 flutter build apk --debug
 adb install -r build/app/outputs/flutter-apk/app-debug.apk
-adb shell dumpsys package io.github.sundial | grep -E "versionName|versionCode|firstInstallTime|lastUpdateTime"
+adb shell dumpsys package app.sundial.Sundial | grep -E "versionName|versionCode|firstInstallTime|lastUpdateTime"
 ```
 
 **Pass:** analyzer clean, both suites green, install succeeds, and the installed
@@ -236,10 +236,10 @@ continue into UI testing with a broken baseline.
 ### Phase B - Launch, persistence and permission inventory
 
 ```bash
-adb shell am start -n io.github.sundial/.MainActivity
+adb shell am start -n app.sundial.Sundial/.MainActivity
 adb logcat -c
-adb shell dumpsys package io.github.sundial | grep -E "POST_NOTIFICATIONS|SCHEDULE_EXACT_ALARM|RECEIVE_BOOT_COMPLETED|WAKE_LOCK|FOREGROUND_SERVICE"
-adb shell appops get io.github.sundial SCHEDULE_EXACT_ALARM
+adb shell dumpsys package app.sundial.Sundial | grep -E "POST_NOTIFICATIONS|SCHEDULE_EXACT_ALARM|RECEIVE_BOOT_COMPLETED|WAKE_LOCK|FOREGROUND_SERVICE"
+adb shell appops get app.sundial.Sundial SCHEDULE_EXACT_ALARM
 adb shell dumpsys deviceidle whitelist | grep -i sundial
 adb shell dumpsys alarm | grep -i sundial | head -n 40
 ```
@@ -283,7 +283,7 @@ snooze and complete actions work and the underlying entry/reminder row changes
 accordingly in the database; quiet-hours suppression silences a Work reminder
 while a Personal one still fires.
 
-Repeat after `adb shell am force-stop io.github.sundial` to prove the alarm
+Repeat after `adb shell am force-stop app.sundial.Sundial` to prove the alarm
 survives process death.
 
 **Pass criteria are per-case.** Report each reminder separately. A posted

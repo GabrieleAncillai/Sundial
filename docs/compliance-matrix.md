@@ -1,20 +1,39 @@
 # Compliance v2 matrix
 
-Status: 2026-11-13, revalidated 2026-11-18 at the pre-PR head,
-`feat/compliance-v2`. This matrix records what was verified in this pass. It
-deliberately marks unfinished work as open instead of treating the
-product-polish claims as proof.
+Status: 2026-11-13, revalidated 2026-11-28 at the pre-release head.
+This matrix records what was verified in this pass. It deliberately marks
+unfinished work as open instead of treating product claims as proof.
 
 ## Gate results
 
 | Gate | Result |
 |---|---|
 | `flutter analyze --no-fatal-infos` | Pass, no issues |
-| Format check, CI command (generated files excluded) | Pass, 210 files |
-| `flutter test` | Pass, 271 tests |
-| `(cd packages/sundial_core && dart test)` | Pass, 95 tests |
+| Format check, CI command (generated files excluded) | Pass, 277 files, 0 changed |
+| `flutter test` | Pass, 488 tests |
+| `(cd packages/sundial_core && dart test)` | Pass, 115 tests |
+| `dart run tool/release_version.dart check-public-tag v1` | Pass |
 | `flutter build linux --debug` | Pass |
-| `JAVA_HOME=/usr/lib/jvm/java-21-openjdk flutter build apk --debug` | Pass |
+| `flutter build apk --debug` | Pass with JDK 24; APK package and launcher components use `app.sundial.Sundial` |
+| `flutter build linux --release` + `bash linux/package.sh 1` | Pass; 20 MB AppImage, release engine, AppStream metadata validated |
+| AppImage smoke run | Pass; packaged binary created its database under an isolated `XDG_DATA_HOME` |
+
+Revalidated on 2026-11-28 before distribution. The Android and Linux identity
+is now `app.sundial.Sundial`; `test/app_identity_test.dart` checks the native
+configuration, desktop metadata, icon assets and Linux platform channel. The APK
+manifest and Linux bundle were inspected after the debug builds. The production-
+signed CI release path has not run yet; no tag or release was published. The earlier
+interactive device sweep is in `docs/device-run-2026-11-26.md`: entry, job,
+project, home, habit, tag, shift, inventory, shopping, gadget, search, stats,
+calendar, import/export, backup, Devices, MCP, settings, notification-action and
+timezone checks all passed. Its code pass fixed the remaining open gaps it could
+reproduce:
+
+- the global tag filter now also filters open tasks, spaces and stats;
+- Android accepts `.ics` files in the import picker (real `text/calendar` MIME);
+- Stats reads tracked sessions as a live stream instead of a cached future;
+- backups containing `UTC` entries validate again, and manual backup/ICS
+  filenames use the local date.
 
 ## Responsive shell and navigation
 
@@ -37,7 +56,7 @@ product-polish claims as proof.
 | Four task shapes render | Met | timing expansion tests; `TaskCard` reads `Entry.timing` |
 | Clock-in tasks do not disappear | Met | `timing_data_test.dart`, `task_clock_test.dart` |
 | Deadline due marker | Met (existing) | `TaskCard`, `DayTimeline` |
-| Shift checklists reachable from the list view | Met | `ShiftChecklistSection` is rendered under shifts in Today list and timeline |
+| Shift checklists reachable from the list view | Met | `ShiftChecklistSection` is rendered under the shift tiles in Today list, and in the timeline's own checklist card |
 | Sleep hint remains | Met (existing) | `SleepWindowCard` |
 
 ## Work
@@ -122,7 +141,7 @@ product-polish claims as proof.
 | Interaction sounds off by default, two packs, seventeen cues, per-cue previews | Met | `lib/core/sound/sound_service.dart`, `tool/generate_sounds.dart`, Settings → Sound → Sound library; `test/sound_assets_test.dart`, `test/sound_service_test.dart` |
 | Alarm sound picker used by notifications | Partial | Android channels exist; Linux uses the desktop sound; device check pending |
 | Date format applied app-wide | Met (first pass) | full dates, month/year, calendar headers, shift preview and report labels use the preference |
-| Searchable IANA zone with offset/local time | Met (existing) | `timezone_picker.dart` |
+| Searchable IANA zone with flag, offset and local time | Met (existing) | `timezone_picker.dart`, `timezone_flags.dart` |
 | Week start | Met (existing) | settings |
 | Performance mode reduces blur/motion | Met (existing) | background and sheet motion |
 | Reminder defaults, work/quiet hours, sleep buffers | Met (existing) | settings + reminder planner |

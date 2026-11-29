@@ -4,7 +4,7 @@
 > The application id and raw notification/alarm resource names in this report
 > reflect the build tested at the time. The original captures were removed in
 > the 2026-11-24 docs cleanup; the findings below remain as the record. The
-> current application id is `io.github.sundial` and current resource names use
+> current application id is `app.sundial.Sundial` and current resource names use
 > `sundial_*`.
 
 Real-device verification of the v1.0 checklist. This run found and fixed two

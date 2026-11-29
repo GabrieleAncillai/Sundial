@@ -4,14 +4,184 @@ Keep this file current. A fresh context window should be able to resume from it.
 
 ## Current milestone
 
-The sync rework is underway. Phase 0 through Phase 5 of the sync rework
-shipped on 2026-11-21, including content-addressed media sync. The remaining work is the real-device multi-device and image pass,
-removing the transitional read-only snapshot path, and the optional Phase 4
-background listener.
+The v1.0 distribution pass is active. Application identity, integer/decimal
+versioning, tagged Android release safeguards, Linux AppImage packaging and a
+locally tested Flatpak manifest are implemented. The remaining work is Flathub's
+offline-source vendoring, the first signed CI release run, and the outstanding
+device/accessibility checks.
+
+The sync rework shipped Phase 0 through Phase 5 on 2026-11-21, including
+content-addressed media sync. Its remaining work is the real-device multi-device
+and image pass, removal of the transitional read-only snapshot path, and the
+optional Phase 4 background listener.
 
 Aero 2.0 shipped on 2026-11-23 as a first-class, brightness-aware style system;
 see the new entry below and `docs/aero-2.md`. The earlier “stop gate” notes are
 historical.
+
+A full pre-distribution sanity pass ran on 2026-11-26. It added 23 fixes with
+regression tests and an interactive device sweep. The current gate is 488 app
+tests and 115 core tests. See `docs/device-run-2026-11-26.md` for the PASS/FAIL
+table and the remaining caveats.
+
+The permanent Android and Linux identity migrated to `app.sundial.Sundial` on
+2026-11-27, before the first public release. Versioning, release-workflow
+hardening, AppImage packaging and the Flatpak sandbox pass followed on
+2026-11-28; Flathub offline-source vendoring is next. See
+`docs/distribution.md`.
+
+## 2026-11-28 Signed release candidate and workflow corrections
+
+- **Signed build.** With a local `android/key.properties` (mode 600),
+  `flutter build apk --release --split-per-abi --build-name=1 --build-number=10`
+  produced all three split APKs.
+- **Verification.** `apksigner` reports the v2 scheme true and certificate
+  SHA-256 `6de64eec…` (`CN=Sundial`) on every APK. `aapt2` reports
+  `app.sundial.Sundial`, versionName `1` and versionCodes `1010`, `2010` and
+  `4010`.
+- **Fingerprint correction.** The recorded fingerprint and checksum started
+  with `D6` instead of `6D`. `keytool` on the production keystore confirms
+  `6D:E6:4E:EC…`; the release workflow and `docs/release.md` now carry the
+  corrected value, guarded by a test.
+- **Release-workflow fixes.** The APK check expected the bare build number, but
+  Flutter offsets split-APK version codes per ABI (+1000/+2000/+4000). It also
+  grepped `Signer #1 certificate …`, while `apksigner` prints
+  `V2 Signer: certificate …`. Both checks now match the real output and require
+  a v2 or v3 signature.
+- **Gradle signing.** `key.properties` may quote values and may use `~/` in
+  `storeFile`; the loader strips quotes and expands the home prefix.
+- **Not run.** No Android device was attached, so the signed APK is not
+  installed and the device smoke test remains open.
+
+## 2026-11-28 Linux Flatpak packaging and sandbox pass
+
+- **Manifest.** `linux/flatpak/app.sundial.Sundial.yml` targets the Freedesktop
+  26.08 runtime/SDK with the llvm22 extension, the permanent app id, `command:
+  sundial` and the existing desktop/AppStream metadata. `build-local.sh` swaps
+  the release-tag source for the current working tree, skips `.git`, `build`,
+  `.dart_tool` and `doc-personal`, and keeps state under
+  `~/.cache/sundial/flatpak`.
+- **Permissions.** IPC, Wayland/X11, DRI, network (local replica sync and
+  loopback MCP), desktop notifications and the system Avahi bus. No home or host
+  filesystem access; import/export use the XDG desktop portal.
+- **Metadata.** The AppStream file gained a reverse-DNS developer id, the
+  `sundial` binary provides entry, an OARS content rating and the Sundial 1
+  release. `desktop-file-validate` and `appstreamcli validate` pass.
+- **Launcher icon.** `AppIconService` detects `FLATPAK_ID` and hides the launcher
+  override inside the sandbox, where the private `XDG_DATA_HOME` is invisible to
+  the host shell. Classic is the Flatpak icon. Covered by tests.
+- **Result.** `flatpak-builder` built and installed `app.sundial.Sundial`; the app
+  launched, stayed up, created
+  `~/.var/app/app.sundial.Sundial/data/app.sundial.Sundial/sundial.sqlite` and
+  seeded Personal, Work and Home. `flatpak info --show-permissions` shows the
+  intended limited set.
+- **Gate.** Analyzer clean; 496 app tests (8 new) and 115 core tests pass; format
+  check clean; Linux debug and Android debug builds pass. Flatpak metadata
+  validates.
+- **Not run.** Flathub does not yet get a submission: the build still passes
+  `--share=network` so Flutter can fetch its Dart SDK and engine artifacts, and
+  Flathub builds offline. Those artifacts and the pub cache need vendoring as
+  pinned sources. Portal import/export, notifications, LAN sync and MCP were not
+  manually exercised inside the sandbox yet; the permissions are present.
+
+## 2026-11-28 Release versioning, signing safeguards and Linux AppImage
+
+- **Versioning.** Public stable releases use integer tags (`v1`, `v2`); decimal
+  versions are internal/nightly only. `pubspec.yaml` is the source of truth and
+  `tool/release_version.dart` generates the About version. The release candidate
+  baseline is `1.0.0+10`, displayed as Sundial 1.
+- **Android workflow.** The release job is tag-only, uses the `release`
+  environment, requires all four signing secrets, checks the production
+  certificate fingerprint, and verifies every APK's package, version and
+  signature before publication. Generated-file and format gates run first.
+- **Linux AppImage.** `linux/package.sh` wraps the Flutter release bundle with
+  pinned, checksum-verified AppImage tools, validates desktop/AppStream metadata,
+  and produces `Sundial-1-x86_64.AppImage`. CI also installs `zsync` and attaches
+  the delta-update sidecar. No public tarball is produced.
+- **Metadata and attribution.** Added AppStream metadata and the Streak packaging
+  attribution to `CREDITS.md` and the English/Spanish About screen.
+- **Gate.** Analyzer clean; 488 app tests and 115 core tests pass; format check
+  covers 277 files with no changes; Linux and Android debug builds pass. The
+  clean Linux release build uses the 33 MB release engine and produces a 20 MB
+  AppImage. The packaged app launched and created its database under an isolated
+  `XDG_DATA_HOME`.
+- **Not run.** No tag was pushed, no release was published, and the production-
+  signed CI path has not executed yet. The local AppImage has no zsync sidecar
+  because `zsyncmake` is not installed locally; CI installs it.
+
+## 2026-11-27 Application identity migration
+
+- **Identity.** Android `applicationId`/namespace and Kotlin packages, the Linux
+  GTK application id, desktop entry, hicolor icon names and Linux window channel
+  now use `app.sundial.Sundial`. `lib/app_identity.dart` is the Dart source of
+  truth.
+- **Assets and metadata.** Renamed both hicolor sets at every size, moved the
+  Kotlin sources, renamed the `.desktop` file and updated `tool/generate_icons.py`.
+  Historical device-run records keep the identity of the build they tested.
+- **Regression coverage.** `test/app_identity_test.dart` checks Android, Linux,
+  desktop/icon metadata, the platform channel and the absence of the old id in
+  active identity sources. `test/app_icon_test.dart` covers the renamed icon
+  write path.
+- **Gate.** Analyzer clean; 476 app tests and 115 core tests pass; format check
+  covers 270 files with no changes; Linux and Android debug builds pass. APK
+  badging/XML inspection confirms the new package, activity aliases and widget
+  provider; the Linux bundle contains only the new desktop/icon names.
+
+## 2026-11-26 Pre-distribution sanity pass
+
+- **Code audit.** Reviewed the domain, database, repository, providers, editor,
+  calendar, shifts, stats, backup, sync, MCP, imports, settings and home
+  features against the shipped behaviour, then fixed every reachable defect
+  found with a test: reminder bases and multi-day duplicates, reminder taps on
+  recurring entries, completion refresh, recurring list completion, occurrence
+  scoping, backup pre-write validation, stale sync peers, LAN port persistence,
+  delete-all notifications, purchase history, recurrence JSON, drag duration,
+  habit delete, media ids, multi-day stats, tag filtering, ICS import,
+  tracked-time refresh, UTC backups and local-date filenames.
+- **Device sweep.** Exercised entry create/edit/delete, recurring overrides,
+  jobs, projects, homes, habits, tags and the global filter, shifts and
+  checklists, inventory, shopping and restock, gadgets, search, stats and CSV
+  export, month/week/day calendar modes, ICS/CSV/GymMane/companion imports, ICS
+  export, backup export/delete-all/restore, Devices unpair, MCP over a live
+  loopback call, theme/style/language/week-start/sound settings, reminder
+  delivery plus tap/complete/snooze actions, and a device timezone change and
+  restore.
+- **Gate.** `flutter analyze` clean; 471 app tests and 115 core tests pass; the
+  format check covers 268 files; Linux and Android debug builds pass.
+- **Known caveat.** One manual backup export produced a 0-byte file while the
+  app reported success. `file_picker`'s Android save path can return success
+  without a writable stream; two later exports were correct. Verify the file
+  size before relying on an export. Recorded in `docs/device-run-2026-11-26.md`.
+
+## 2026-11-25 Time zone flags
+
+- **Problem.** The searchable zone list named cities and offsets but gave no
+  visual anchor, so finding a familiar country meant reading every row.
+- **Fix.** `timezone_country_codes.dart` maps the bundled IANA zones to their
+  ISO country code (multi-country zones use the primary, most populous country
+  from `zone1970.tab`). `timeZoneFlagEmoji` turns that code into a
+  regional-indicator flag. The picker shows the flag on every row, including
+  the device row, and a globe icon for country-less zones such as `UTC` and
+  `Etc/*`.
+- **Evidence.** `test/timezone_flags_test.dart` covers the lookup, absent
+  flags and ISO code shape; `test/timezone_picker_test.dart` checks the flags
+  in the sheet.
+
+## 2026-11-24 Tag icons across the app
+
+- **Problem.** Tags carried an icon, but only the manager and the tag editor
+  rendered it. Entry-editor chips, shift-pattern chips and the filter sheet
+  showed a bare colour dot, so the icon looked vestigial.
+- **Fix.** `TagAvatar` is now the one tag visual: the chosen icon on a plate
+  tinted with the tag colour. The manager, editor preview, filter sheet, entry
+  editor and shift-pattern editor all use it. Tag `FilterChip`s drop the
+  Material checkmark, which would paint over the avatar when selected; the chip
+  fill still shows selection.
+- **Evidence.** `test/tag_avatar_test.dart` covers the avatar and the manager,
+  filter sheet and editor surfaces. `flutter analyze --no-fatal-infos` is clean,
+  the app suite (440 tests) and core suite (113 tests) pass. Screenshots:
+  `docs/screenshots/v2-tag-filter-mobile.png` and
+  `docs/screenshots/v2-entry-editor-tags-mobile.png`.
 
 ## 2026-11-24 Unattended device verification
 

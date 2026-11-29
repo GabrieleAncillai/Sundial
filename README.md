@@ -1,260 +1,347 @@
-# Sundial
+<div align="center">
 
-A local-first planner for life, work and home.
+<img src="branding/exports/penpot-classic.png" width="132" alt="Sundial icon" />
 
-Sundial is built for the week and month as they actually happen. One app,
-three spaces: **Personal**, **Work** and **Home**.
+<h1>Sundial</h1>
 
-Work shifts, house inventory and maintenance, personal admin and the dates that
-matter sit in one calendar, so collisions are visible before they become
-problems. Android is the daily driver. Linux desktop is where planning and the
-local agent run.
+<strong>A local-first planner for Personal, Work and Home.</strong>
 
-No account, no cloud, no telemetry. LAN sync and a local MCP endpoint are
-optional, automatic when possible, and never required for the core to work.
+Shifts, tasks, bills, birthdays, groceries and maintenance in one calm calendar.<br/>
+Android is the daily driver. Linux is the planning desk. Neither needs an account.
 
-**Status:** v0.9 shipped, then `feat/product-polish` rebuilt the product
-surface. `feat/compliance-v2` is the current branch: it preserves that surface
-and fixes the audit's data-integrity and security defects (entry shape
-preservation, read-only imports, one completion path, v10 repair, backup media,
-private LAN binding, MCP rebinding, scoped home data, stats reconciliation and
-more). The row-by-row status is in
-[docs/compliance-matrix.md](docs/compliance-matrix.md). Aero 2.0 is shipped as a
-first-class, brightness-aware style system; Classic remains the reference shell.
-The manual and extension guide is [docs/aero-2.md](docs/aero-2.md). Reboot
-rescheduling is blocked by EMUI and documented as an OEM limitation.
+<p>
+  <img alt="Flutter 3.38 and Dart 3.10" src="https://img.shields.io/badge/Flutter%203.38%20·%20Dart%203.10-02569B?style=flat&logo=flutter&logoColor=white" />
+  <img alt="Android" src="https://img.shields.io/badge/Android-3DDC84?style=flat&logo=android&logoColor=white" />
+  <img alt="Linux" src="https://img.shields.io/badge/Linux-FCC624?style=flat&logo=linux&logoColor=black" />
+  <img alt="Offline first" src="https://img.shields.io/badge/Offline--first-4F6D5A?style=flat&logo=shield&logoColor=white" />
+  <img alt="English and Spanish" src="https://img.shields.io/badge/English%20·%20Español-0B6E8A?style=flat" />
+  <img alt="GPL-3.0-only" src="https://img.shields.io/badge/License-GPL--3.0--only-C2410C?style=flat&logo=gnu&logoColor=white" />
+</p>
 
-## Docs
+<p>
+  <a href="https://github.com/GabrieleAncillai/Sundial/releases">
+    <img alt="Android APKs" src="https://img.shields.io/badge/Android%20APKs-3DDC84?style=for-the-badge&logo=android&logoColor=white" />
+  </a>
+  <a href="https://github.com/GabrieleAncillai/Sundial/releases">
+    <img alt="Linux AppImage" src="https://img.shields.io/badge/Linux%20AppImage-0B6E8A?style=for-the-badge&logo=linux&logoColor=white" />
+  </a>
+  <a href="#develop">
+    <img alt="Build from source" src="https://img.shields.io/badge/Build%20from%20source-4F6D5A?style=for-the-badge&logo=github&logoColor=white" />
+  </a>
+</p>
 
-- [Overview](docs/overview.md): the short version.
-- [Completion plan](docs/completion-plan.md): the active v0.6 → v1.0 milestones,
-  feature matrix, scenarios and acceptance criteria.
-- [Compliance audit](docs/compliance-audit.md): the constraint audit and open
-  findings.
-- [Compliance v2 matrix](docs/compliance-matrix.md): what the current branch
-  verifies and what remains open.
-- [Aero 2.0 style system](docs/aero-2.md): shipped light/dark style, manual and
-  extension guide for future styles.
-- [Full docs](docs/full-docs.md): architecture, data model, feature areas,
-  roadmap and decisions.
-- [Reference map](docs/reference-map.md): the exact GymMane and Streak files to
-  use for each area.
-- [Contributing](CONTRIBUTING.md): setup, layout, house style and tests.
-- [Release](docs/release.md): signing, split APKs and GitHub Releases.
-- [Android device checklist](docs/device-checklist.md): the v1.0 real-device
-  notification, reboot, battery, timezone, LAN, MCP and widget checks.
-- [Device run, 2026-11-09](docs/device-run-2026-11-09.md): the Huawei pass,
-  fixed defects, reboot limitation and screenshot evidence.
-- [Agent brief](AGENTS.md): self-contained kickoff prompt for a coding agent.
-- [Unattended kickoff](KICKSTART.md): quality-first prompt for a long,
-  unattended implementation run.
-- [Inspiration](inspiration/): screenshots and references for the visual
-  direction.
+<sub>
+  <a href="#features">Features</a> ·
+  <a href="#download">Download</a> ·
+  <a href="#privacy">Privacy</a> ·
+  <a href="#develop">Develop</a> ·
+  <a href="#documentation">Docs</a>
+</sub>
 
-## Working now
+<br/>
+<br/>
 
-- Today and Plan tabs, with the Today list/timeline switch, a full-surface
-  month calendar, per-space event and shift chips, a 24-hour timeline,
-  previous/next navigation, jump-to-today, a desktop week grid and a phone
-  week agenda.
-- A responsive shell. Phones keep the floating bottom navigation; wide windows
-  use a side rail that can sit on the left or right.
-- Today's friendly list/timeline switch with progress, priority chips,
-  context/project labels and clock-in/out for tracked tasks.
-- Space overviews for Work (jobs), Home (homes) and Personal (people/groups),
-  each with projects and dedicated detail screens. Work adds shifts, Home adds
-  inventory, shopping and gadgets, Personal adds habits with weekly targets or
-  monthly quotas.
-- A plan page that opens on a full-surface month calendar and folds into the
-  desktop week grid, the phone week agenda, or the phone week strip plus
-  selected-day timeline, with drag-to-move, resize and drag-to-create on the
-  grid.
-- A stats dashboard and Clockify-style summary/detailed PDF reports plus CSV.
-- Sectioned settings with search, Classic/Aero styles, System/Light/Dark
-  brightness, Aero light and dark, accent schemes, dots/grid/OLED/plain/custom
-  backgrounds, text size, date format, navigation side, performance mode and a
-  switchable Classic/Aero launcher icon. Android switches activity aliases
-  live; Linux writes a user-local hicolor override and takes effect after a
-  logout/login.
-- Original sundial launcher art in two materials: Classic (cream, sage, brass)
-  and Aero (sky, glass, chrome, gold), with adaptive and Android 13 monochrome
-  layers generated by `tool/generate_icons.py`.
-- Default categories with icons (Health, Fitness, Mindfulness, Productivity,
-  Learning, Finance), editable through the category manager.
-- Local media stickers for jobs, homes, people and projects, with crop,
-  background removal and a white outline.
-- Personal, Work and Home spaces, add/edit/soft-delete entries.
-- Timezone-aware timed entries and shift patterns. Device travel moves the
-  displayed local time; all-day dates never shift.
-- Flexible shifts: cycles longer than a week, several slots per day, overnight
-  slots, and free/override/extra date exceptions. A pattern editor previews the
-  next 28 days and blocks overlapping shifts. The calendar's day sheet sets any
-  pattern to usual, working or free for one date, which covers a weekend
-  decided week by week and a monthly free Saturday without one-off entries.
-- Daily, weekly, monthly and yearly recurrence with `until` and `count`,
-  expanded in the entry's stored IANA timezone.
-- Per-occurrence completion that survives travel and a database restart.
-- Tags with a manager, entry chips and a global tag filter.
-- Multiple reminders per entry, including custom times, Android notification
-  permission and exact-alarm handling, a 90-day queue rebuilt on
-  start/resume/timezone change, taps that open the entry, and snooze/complete
-  actions.
-- Work-hours visibility and quiet hours, with notification suppression and
-  persistent Work deadlines.
-- Settings for theme, English/Spanish, week start, hiding Work, work/quiet
-  hours, default reminders, sleep buffers, data backup, automatic backup
-  rotation, sync/MCP switches and About.
-- Versioned JSON backup and a validated, transactional restore, older schema
-  upgrades (3–15) and daily local copies with rotation.
-- Home inventory with a 124-item household catalog, product groups and
-  independent size variants (for example 5-gallon and 5-litre water bottles),
-  user-managed categories, locations and units with icons and colours, multiple
-  locations per variant, expiry dates, per-variant minimum stock, quick ±1
-  adjustments and purchase history.
-- A shopping list grouped by category that suggests restocking low, empty and
-  expired inventory, links a line to the exact variant it restocks, and still
-  handles one-off purchases. Checking a linked line updates stock; unchecking
-  reverses the recorded purchase.
-- Gadgets with interval-after-completion service schedules, a service log,
-  manual rescheduling that does not pretend the work was done, and optional
-  timed calendar blocks for the service.
-- A read-only GymMane schedule import for weekly gym blocks, and CSV
-  export/import for entries, shopping and inventory.
-- A soft sleep window on Today, with configurable commute, wind-down and wake
-  buffers.
-- Shift checklists whose completions stay independent for each shift date.
-- Read-only ICS import for local files, with TZID aliases, all-day and
-  multi-day events, `EXDATE`, `RECURRENCE-ID`, a documented RRULE subset and
-  update-on-reimport. A read-only ICS export shares the calendar without an
-  account.
-- Read-only companion JSON export import with a documented schema.
-- Optional LAN pairing: username + PBKDF2-hashed PIN, an in-app request that
-  the other device approves with its own PIN, a one-time six-digit visual code,
-  pinned self-signed TLS, signed queries and replay rejection. Manual host and
-  port entry is available when mDNS is blocked. The switch is off by default.
-  Paired devices hold full replicas merged by field-level LWW with tombstones;
-  pulls run on start, resume, discovery and a five-minute timer. First pairing
-  offers an explicit source choice with a PIN-gated, backed-up replacement.
-- mDNS discovery with a manual host/port fallback, automatic refresh on launch,
-  resume and discovery, a five-minute timer and manual refresh.
-- A Devices page with per-peer sync status, a “different plan” source choice,
-  a PIN-gated replace action, and a roster of devices learned from peers but
-  not directly paired.
-- A schema v15 sync foundation with per-field hybrid logical clocks, tombstones,
-  dependency-ordered snapshot pages, a delta feed and a transactional,
-  field-level apply engine. Source replacement is staged and backed up; the
-  old read-only snapshot endpoint/table are kept for one release and are no
-  longer read by the UI.
-- A device-local developer mode (Settings → Developer) unlocks a read-only sync
-  debug log of the HLC change feed, accepted field versions, tombstones and
-  peer cursors, with live updates and JSON copy.
-- Content-addressed context/project images over the same signed LAN transport
-  (protocol 4). The SHA-256 id travels in one atomic merge group; the local
-  `image_path` never leaves the device. Images live in an immutable
-  `media/cache/<sha256>.png`, normal pulls retry missing images without
-  blocking rows, source replacement verifies every image before clearing the
-  target, and backups carry the ids and bytes.
-- Optional local MCP endpoint on loopback with a bearer token, the full tool
-  set, streamable HTTP sessions and write tools behind a second setting.
-- Global search across entry titles and notes, tag names and household items.
-- An Android home-screen widget with today's plan and the next shift.
-- A reference-style visual foundation: Nunito, `SundialColors`/`SundialType`, component
-  themes, a shared UI kit, a floating shell and a dotted paper background.
-- Accessibility basics: semantics on calendar days and shifts, text scaling in
-  the calendar, keyboard shortcuts for search and tab switching.
-- A schema v1 through v15 migration path tested against real prior rows.
-- A pure Dart domain package with the timezone, recurrence, shift and sleep
-  rules.
-- Android debug APK, Linux debug build and a tagged release workflow for split
-  APKs and a Linux bundle.
+<a href="https://github.com/GabrieleAncillai/Sundial/actions/workflows/build.yml">
+  <img alt="Build status" src="https://github.com/GabrieleAncillai/Sundial/actions/workflows/build.yml/badge.svg" />
+</a>
 
-## Completion program
+</div>
 
-- v0.6: reference visual foundation, UI kit and shell. Done.
-- v0.7: day timeline, multi-day entries, recurrence exceptions, tagged shifts,
-  per-slot checklists, ICS export and real-file ICS hardening. Done.
-- v0.8: GymMane schedule import, automatic local backups with rotation, older
-  backup schemas, CSV interchange, home-tracking views. Done.
-- v0.9: full MCP tool set and sessions, persistent LAN snapshots, work-hours and
-  quiet-hours rules, custom reminder times and actions. Done.
-- Post-v0.9: schema v13 Home rework with product variants, the household
-  catalog, reference categories/locations/units, expiry and minimum stock,
-  inventory-linked shopping suggestions and gadget service logs. Done.
-- v1.0: device verification, accessibility/contrast audit, final docs and a
-  signed release.
+---
 
-## Planned after v1.0
+<div align="center">
+<a id="screenshots"></a>
 
-- A ContentProvider client for a specific companion app.
-- MCP over LAN with the same pinned transport.
-- Home-screen widget variants for other platforms.
+<img src="docs/screenshots/v2-aero-today-dark.png" width="190" alt="Today in the Aero dark style" />
+<img src="docs/screenshots/v2-classic-nav-frost-mobile.png" width="190" alt="Today in the Classic style" />
+<img src="docs/screenshots/v1.6-home-inventory-mobile.png" width="190" alt="Home inventory and shopping suggestions" />
 
-## Stack
+<sub><b>Aero</b> · <b>Classic</b> · <b>Home inventory</b></sub>
 
-- Flutter 3.38 / Dart 3.10
-- Drift + SQLite
-- Riverpod
-- Material 3
-- `cryptography` for PBKDF2/AES-GCM, `basic_utils` for the self-signed
-  certificate, `bonsoir` for mDNS
-- Android and Linux desktop from one codebase
+<br/>
+<br/>
 
-The stack audit is done: Sundial keeps Drift + Riverpod. The planner needs
-date-range queries, entry/completion joins and a transactional backup import,
-which the reference projects' local JSON stores do not provide directly.
-Riverpod's overrides keep the clock, timezone and database injectable in tests.
-There is no second state-management system. See
-[docs/full-docs.md](docs/full-docs.md).
+<img src="docs/screenshots/v2-aero-plan-desktop.png" width="860" alt="Sundial Plan calendar on Linux desktop" />
 
-## Layout
+<sub>One plan across phone and desktop, with two complete visual styles.</sub>
 
-```
-lib/
-  app/         MaterialApp and the shell
-  features/    calendar, shifts, home inventory, settings, backup, sync, mcp
-  models/      plain data classes that are not in sundial_core
-  screens/     one file per screen
-  services/    database, repository, platform side effects
-  state/       providers and app state
-  theme/       colors and text styles
-  widgets/     shared UI pieces
-packages/
-  sundial_core/  pure Dart domain model, recurrence and shift rules
-docs/
-inspiration/
-```
+</div>
 
-The core package has no Flutter imports on purpose. The UI, a future LAN server
-and the MCP adapter share the same rules. The target is Streak's feature-first
-layout as Sundial grows; see [docs/full-docs.md](docs/full-docs.md).
+---
 
-## Run
+## Overview
+
+Most obligations live in too many places: work calendars, chat, task boards, notes
+and memory. Sundial brings the day, week and month back together, so a late shift,
+a deadline and a family dinner do not stay invisible to each other.
+
+<table>
+<tr>
+<td width="33.33%" align="center" valign="top">
+
+<h3>Personal</h3>
+
+Bills, renewals, appointments, important dates, people and habits.
+
+</td>
+<td width="33.33%" align="center" valign="top">
+
+<h3>Work</h3>
+
+Jobs, projects, flexible shifts, time tracking and per-shift checklists.
+
+</td>
+<td width="33.33%" align="center" valign="top">
+
+<h3>Home</h3>
+
+Inventory, groceries, shopping, household obligations and maintenance.
+
+</td>
+</tr>
+</table>
+
+The point is not another to-do list. It is seeing the whole week in one place.
+
+## Features
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+<h3>Plan and calendar</h3>
+
+<ul>
+  <li>Today, month, week and a 24-hour day timeline.</li>
+  <li>Drag to move, resize or create entries on the desktop week grid.</li>
+  <li>Daily, weekly, monthly and yearly recurrence with skip dates and per-occurrence edits.</li>
+  <li>Completion for one occurrence without changing the rest of the series.</li>
+  <li>Timezone-aware timed entries; all-day dates stay dates when you travel.</li>
+  <li>Projects, priorities, tags, global search and tracked-time reports.</li>
+</ul>
+
+</td>
+<td width="50%" valign="top">
+
+<h3>Work and shifts</h3>
+
+<ul>
+  <li>Separate jobs and projects inside the Work space.</li>
+  <li>Fixed, rotating and arbitrary-length shift cycles.</li>
+  <li>Multiple slots per day, overnight shifts and date exceptions.</li>
+  <li>Shift checklists with independent completion for every date and slot.</li>
+  <li>Shifts appear as background blocks, never tasks to check off.</li>
+  <li>Clock-in, deadline, scheduled and anytime task shapes.</li>
+</ul>
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+<h3>Home and Personal</h3>
+
+<ul>
+  <li>Household inventory with product groups, sizes, units, locations and expiry dates.</li>
+  <li>Low-stock suggestions and shopping lines that restock the exact variant.</li>
+  <li>Gadget service schedules, history and interval-after-completion maintenance.</li>
+  <li>People and groups, personal projects and important dates.</li>
+  <li>Habits with weekly targets, monthly quotas and multiple daily check-ins.</li>
+  <li>A soft sleep window around your last and first commitments.</li>
+</ul>
+
+</td>
+<td width="50%" valign="top">
+
+<h3>Reminders and focus</h3>
+
+<ul>
+  <li>Multiple lead-time or custom-time reminders per entry.</li>
+  <li>Quiet hours and work-hours visibility without hiding urgent deadlines.</li>
+  <li>Android snooze and complete notification actions.</li>
+  <li>A home-screen widget with today's plan and the next shift.</li>
+  <li>Time tracking with pause, resume and explicit finish.</li>
+  <li>Summary and detailed PDF or CSV reports.</li>
+</ul>
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+<h3>Your data</h3>
+
+<ul>
+  <li>Versioned JSON backup with validated, transactional restore.</li>
+  <li>Automatic daily local backups with rotation.</li>
+  <li>CSV and iCalendar import/export.</li>
+  <li>Read-only GymMane schedule and companion JSON imports.</li>
+  <li>Media included in backups; pairing secrets never included.</li>
+  <li>SQLite storage with no cloud service or account.</li>
+</ul>
+
+</td>
+<td width="50%" valign="top">
+
+<h3>Optional connections</h3>
+
+<ul>
+  <li>Same-LAN replica sync between devices you pair yourself.</li>
+  <li>Pinned TLS, signed requests and field-level conflict handling.</li>
+  <li>Automatic pulls when paired devices are reachable.</li>
+  <li>Content-addressed image sync without exposing local file paths.</li>
+  <li>A loopback MCP endpoint for a desktop agent, with gated write tools.</li>
+  <li>Both features are off by default and never required by the planner.</li>
+</ul>
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+<h3>Make it yours</h3>
+
+<ul>
+  <li>Classic and Aero 2.0 visual styles, each with light and dark modes.</li>
+  <li>Backgrounds, accent schemes, text size and date format.</li>
+  <li>Classic and Aero launcher artwork.</li>
+  <li>Optional original interaction and alarm sounds.</li>
+  <li>English and Spanish throughout the shipped screens.</li>
+</ul>
+
+</td>
+<td width="50%" valign="top">
+
+<h3>Phone and desktop</h3>
+
+<ul>
+  <li>One Flutter codebase for Android and Linux.</li>
+  <li>Floating bottom navigation on phones.</li>
+  <li>A configurable side rail and desktop week grid on wide windows.</li>
+  <li>Keyboard search and tab shortcuts on desktop.</li>
+  <li>Semantics, text scaling and accessible icon actions.</li>
+  <li>A pure Dart domain package shared by storage, UI and integrations.</li>
+</ul>
+
+</td>
+</tr>
+</table>
+
+## Privacy
+
+> **Offline is the default, not a setting.** Sundial works in flight mode. There are
+> no accounts, ads, analytics, telemetry or cloud services.
+
+Your plan lives in SQLite on your device. Export a backup, CSV or calendar whenever
+you want a copy you control. Same-LAN sync and the loopback MCP endpoint are opt-in,
+local-only extensions; turning them off does not remove any planner feature.
+
+## Download
+
+The `v1` release workflow publishes signed split APKs, a Linux AppImage and checksums
+to [GitHub Releases](https://github.com/GabrieleAncillai/Sundial/releases).
+
+| Platform | Artifact | For |
+|---|---|---|
+| Android | `sundial-1-arm64-v8a.apk` | Modern 64-bit phones |
+| Android | `sundial-1-armeabi-v7a.apk` | Older 32-bit devices |
+| Android | `sundial-1-x86_64.apk` | x86_64 emulators and tablets |
+| Linux | `Sundial-1-x86_64.AppImage` | Most distributions; make it executable and run |
+| Flatpak | Local build | `bash linux/flatpak/build-local.sh`; Flathub submission is pending |
+
+[Obtainium](https://github.com/ImranR98/Obtainium) can follow this repository for
+Android updates. Verify downloads against `SHA256SUMS` and the signing fingerprint
+in [docs/release.md](docs/release.md).
+
+> **Upgrading from the old debug identity?** Export a backup before installing an
+> `app.sundial.Sundial` build over `io.github.sundial`. They are separate app
+> identities, and backups intentionally exclude pairing keys and other
+> device-local secrets. See [docs/distribution.md](docs/distribution.md).
+
+## Project status
+
+Sundial 1 (`1.0.0+10`) is in release preparation. The planner, Classic and Aero
+surfaces, Android and Linux packaging, and automated quality gates are in place.
+Final real-device checks and the first production-signed release run remain. The
+row-by-row evidence and open items are in
+[docs/compliance-matrix.md](docs/compliance-matrix.md).
+
+Known platform limitation: reboot rescheduling is blocked on the tested EMUI
+device. Opening Sundial rebuilds the reminder queue. The remaining notification,
+battery, timezone, LAN, MCP and widget checks are in
+[docs/device-checklist.md](docs/device-checklist.md).
+
+## Develop
+
+Requires **Flutter 3.38+ / Dart 3.10+**. JDK 21 is recommended for Android builds.
 
 ```bash
+git clone https://github.com/GabrieleAncillai/Sundial.git
+cd Sundial
 flutter pub get
 dart run build_runner build --force-jit
 flutter run -d linux
 ```
 
-`--force-jit` is needed on this Flutter version: build_runner 2.15 tries to
-AOT-compile the build script, and one transitive dependency ships a native build
-hook. JIT mode avoids that.
-
-## Test
+`--force-jit` avoids an AOT build_runner issue with a transitive native build hook.
+For Android, connect a device and run `flutter run`.
 
 ```bash
 flutter test
 (cd packages/sundial_core && dart test)
+flutter build linux --debug
+flutter build apk --debug
 ```
 
-## License
+Built with **Flutter, Dart, Drift/SQLite, Riverpod and Material 3**. Drift and
+Riverpod are retained for date-range queries, completion joins and transactional
+restore; the rationale is in [docs/full-docs.md](docs/full-docs.md).
 
-GPL-3.0-only, the same license as the primary references. See [LICENSE](LICENSE)
-and [ADDITIONAL_TERMS.md](ADDITIONAL_TERMS.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md) for architecture, formatting, migrations,
+localization, tests and release conventions.
 
-## Credits
+## Documentation
+
+**Product**
+
+- [Overview](docs/overview.md): the short product guide.
+- [Screenshots](docs/screenshots/): current Classic, Aero, responsive and Home captures.
+- [Aero 2.0](docs/aero-2.md): the visual style, manual and extension guide.
+- [Changelog](CHANGELOG.md): public release notes.
+
+**Development**
+
+- [Full docs](docs/full-docs.md): architecture, data model, features and decisions.
+- [Completion plan](docs/completion-plan.md): milestones, scenarios and acceptance criteria.
+- [Compliance audit](docs/compliance-audit.md) and
+  [compliance matrix](docs/compliance-matrix.md): constraints, evidence and open work.
+- [Reference map](docs/reference-map.md): the GymMane and Streak implementation used for each area.
+- [Contributing](CONTRIBUTING.md): setup, house style and tests.
+- [Agent brief](AGENTS.md) and [unattended kickoff](KICKSTART.md): project context for coding agents.
+
+**Release and devices**
+
+- [Distribution](docs/distribution.md): identity, versioning and release channels.
+- [Release](docs/release.md): signing, split APKs, AppImage and Flatpak packaging.
+- [Android device checklist](docs/device-checklist.md): the remaining real-device gate.
+- [Latest device run](docs/device-run-2026-11-26.md): interactive verification evidence.
+
+## License and credits
+
+Sundial is **GPL-3.0-only**. See [LICENSE](LICENSE),
+[ADDITIONAL_TERMS.md](ADDITIONAL_TERMS.md) and [CREDITS.md](CREDITS.md).
+
+> Based on Sundial by Gabriele Ancillai
 
 [GymMane](https://github.com/InlitX/GymMane) and
-[Streak](https://github.com/InlitX/streak) by [InlitX](https://github.com/InlitX)
-are the primary references for this project's structure, components, styles,
-navigation, notifications, motion and architecture. See [CREDITS.md](CREDITS.md).
+[Streak](https://github.com/InlitX/streak) by
+[InlitX](https://github.com/InlitX) are the primary design and architecture
+references. Sundial is an independent project and is not affiliated with or
+endorsed by InlitX. Adapted code and assets retain their GPL-3.0-only notices and
+attribution.
+
+---
+
+<div align="center">
+<sub>Built with Flutter, Drift and Riverpod · No account. No cloud. Your plan.</sub>
+</div>
