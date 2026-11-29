@@ -208,7 +208,7 @@ class SyncService {
       return;
     }
     try {
-      _port = await _server.start(identity: identity);
+      _port = await _startServer(identity);
       _running = true;
       _error = null;
       _listenToServer();
@@ -221,6 +221,24 @@ class SyncService {
       _error = '$error';
       _emit();
     }
+  }
+
+  /// Reuses the last successful LAN port so a peer that learned the endpoint
+  /// without mDNS can still reach this device after a restart. A busy or
+  /// malformed stored port falls back to an ephemeral one and records it.
+  Future<int> _startServer(LocalIdentity identity) async {
+    final stored = (await _repository.readSettings())['syncServerPort'];
+    final preferred = int.tryParse(stored ?? '');
+    if (preferred != null && preferred >= 1024 && preferred <= 65535) {
+      try {
+        return await _server.start(identity: identity, port: preferred);
+      } catch (_) {
+        // Another app may hold the old port; an ephemeral one still works.
+      }
+    }
+    final port = await _server.start(identity: identity);
+    await _repository.writeSetting('syncServerPort', '$port');
+    return port;
   }
 
   void _listenToServer() {
@@ -396,7 +414,10 @@ class SyncService {
   }
 
   Future<void> _setPeerError(String id, String error) async {
-    _updatePeer(id, (peer) => peer.copyWith(lastError: error));
+    // Every caller is a finished or failed pull. Clearing the busy flag here
+    // is what re-enables Refresh and Unpair for a peer that went offline; a
+    // copyWith that only sets lastError leaves the card in Syncing forever.
+    _updatePeer(id, (peer) => peer.copyWith(lastError: error, pulling: false, replacing: false));
   }
 
   void _mergeRoster(Iterable<SyncKnownDevice> devices, String localDeviceId) {

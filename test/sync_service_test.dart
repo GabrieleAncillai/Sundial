@@ -309,10 +309,25 @@ void main() {
     await hostServer.stop();
     await service.refresh();
     expect(service.state.value.deviceErrors[hostIdentity.deviceId], isNotNull);
+    final peer = service.state.value.peers[hostIdentity.deviceId];
+    expect(peer, isNotNull);
+    // A failed pull must not leave the card permanently busy: pulling disables
+    // Refresh and Unpair on the Devices page.
+    expect(peer!.pulling, isFalse);
+    expect(peer.lastError, isNotNull);
     final local = await guestDb
         .watchEntriesBetween(LocalDate.parse('2026-11-09'), LocalDate.parse('2026-11-09'), 'Europe/Madrid')
         .first;
     expect(local.single.entry.title, 'Local plan');
+  });
+
+  test('reuses the last LAN port across a restart', () async {
+    await service.start();
+    final first = service.state.value.port;
+    expect(first, greaterThan(0));
+    await service.stop();
+    await service.start();
+    expect(service.state.value.port, first);
   });
 
   test('reports a missing identity without failing', () async {
