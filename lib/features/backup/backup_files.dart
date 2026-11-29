@@ -9,7 +9,7 @@ import 'package:file_picker/file_picker.dart';
 /// Returns the chosen path, or null when the user cancelled or no file picker
 /// is available (a bare Linux session without zenity/kdialog, for example).
 Future<String?> saveBackupFile(String json, {required String dialogTitle}) async {
-  final now = DateTime.now().toUtc();
+  final now = DateTime.now();
   final name =
       'sundial-backup-${now.year.toString().padLeft(4, '0')}'
       '${now.month.toString().padLeft(2, '0')}'

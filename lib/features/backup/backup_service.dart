@@ -54,6 +54,7 @@ class BackupService {
     'appLockBlockedUntil',
     'syncDatasetId',
     'appIconStyle',
+    'syncServerPort',
   };
 
   final AppDatabase _database;
@@ -640,6 +641,13 @@ class BackupService {
     // Media the outgoing plan referenced is the only set the restore may
     // remove. A backup without media must never wipe unrelated local files.
     final previousMedia = await _referencedMediaPaths();
+    // Device-local settings describe this install, not the plan being
+    // restored: the LAN port, dataset id and launcher icon must survive an
+    // import even though they are excluded from the payload itself.
+    final localSettings = <String, String>{
+      for (final row in await _database.select(_database.settingRecords).get())
+        if (deviceLocalSettingKeys.contains(row.key)) row.key: row.value,
+    };
 
     await _database.transaction(() async {
       await _database.delete(_database.habitCompletionRecords).go();
@@ -1151,6 +1159,14 @@ class BackupService {
             .into(_database.settingRecords)
             .insert(SettingRecordsCompanion.insert(key: entry.key, value: '${entry.value}'));
       }
+      for (final entry in localSettings.entries) {
+        await _database
+            .into(_database.settingRecords)
+            .insert(
+              SettingRecordsCompanion.insert(key: entry.key, value: entry.value),
+              mode: InsertMode.insertOrIgnore,
+            );
+      }
     });
 
     // Older payloads carry category, location and unit text but no reference
@@ -1228,17 +1244,75 @@ class BackupService {
       if (zone != null && zone.isNotEmpty && !isKnownTimeZone(zone)) {
         throw BackupFormatException('entry has an unknown timezone');
       }
-      final rawRecurrence = row['recurrenceJson'];
-      if (rawRecurrence != null) {
-        if (rawRecurrence is! String) throw BackupFormatException('entry recurrence is invalid');
-        try {
-          final decoded = jsonDecode(rawRecurrence);
-          if (decoded is! Map) throw const FormatException('not an object');
-          RecurrenceRule.fromJson(Map<String, Object?>.from(decoded));
-        } on Object {
-          throw BackupFormatException('entry recurrence is invalid');
-        }
+      final recurrenceJson = _optionalString(row, 'recurrenceJson');
+
+      // Rebuild the domain object before touching the database. The importer
+      // writes rows directly, so this is the only guard against a plausible
+      // looking payload whose shape throws every time the entry is read (for
+      // example allDay with a start minute). Such a row would otherwise be
+      // committed and break the plan after the old data was already cleared.
+      try {
+        final recurrence = recurrenceJson == null
+            ? null
+            : RecurrenceRule.fromJson(Map<String, Object?>.from(jsonDecode(recurrenceJson) as Map));
+        Entry(
+          id: _string(row, 'id'),
+          spaceId: _string(row, 'spaceId'),
+          title: _string(row, 'title'),
+          notes: _optionalString(row, 'notes') ?? '',
+          kind: EntryKind.values.byName(kind),
+          date: _validatedEntryDate(row, 'dateKey'),
+          endDate: _validatedEntryDate(row, 'endDateKey'),
+          startMinute: _optionalInteger(row, 'startMinute'),
+          endMinute: _optionalInteger(row, 'endMinute'),
+          timeZone: zone,
+          contextId: _optionalString(row, 'contextId'),
+          projectId: _optionalString(row, 'projectId'),
+          icon: _optionalString(row, 'icon') ?? '',
+          priority: EntryPriority.values.byName(_optionalString(row, 'priority') ?? 'none'),
+          completedAt: _optionalDateTime(row, 'completedAt'),
+          allDay: _boolean(row, 'allDay'),
+          source: _optionalString(row, 'source'),
+          externalId: _optionalString(row, 'externalId'),
+          readOnly: _optionalBoolean(row, 'readOnly') ?? false,
+          lastCompletedAt: _optionalDateTime(row, 'lastCompletedAt'),
+          repeatAfterCompletionDays: _optionalInteger(row, 'repeatAfterCompletionDays'),
+          status: EntryStatus.values.byName(status),
+          recurrence: recurrence,
+          createdAt: _dateTime(row, 'createdAt'),
+          updatedAt: _dateTime(row, 'updatedAt'),
+          deletedAt: _optionalDateTime(row, 'deletedAt'),
+          startAt: _optionalDateTime(row, 'startAt'),
+          endAt: _optionalDateTime(row, 'endAt'),
+        );
+      } on BackupFormatException {
+        rethrow;
+      } on Object catch (error) {
+        throw BackupFormatException('entry ${row['id']} is invalid: $error');
       }
+    }
+  }
+
+  /// Validates a compact date key instead of constructing an impossible date
+  /// such as 2026-13-40. The app's row mapper would otherwise accept it and
+  /// fail later while expanding the calendar.
+  static LocalDate? _validatedEntryDate(Map<String, Object?> row, String key) {
+    if (row[key] == null) return null;
+    return _validatedDateKey(_integer(row, key), key);
+  }
+
+  static LocalDate _validatedDateKey(int raw, String key) {
+    final year = raw ~/ 10000;
+    final month = (raw ~/ 100) % 100;
+    final day = raw % 100;
+    try {
+      return LocalDate.parse(
+        '${year.toString().padLeft(4, '0')}-'
+        '${month.toString().padLeft(2, '0')}-'
+        '${day.toString().padLeft(2, '0')}',
+      );
+    } on FormatException {
+      throw BackupFormatException('$key is not a calendar date');
     }
   }
 
@@ -1338,7 +1412,7 @@ class BackupService {
 
   static int _dateKey(Map<String, Object?> row, String key) {
     final value = row[key];
-    if (value is int) return value;
+    if (value is int) return _validatedDateKey(value, key).key;
     if (value is String && value.isNotEmpty) {
       try {
         return LocalDate.parse(value).key;

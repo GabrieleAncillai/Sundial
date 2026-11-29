@@ -273,6 +273,32 @@ void main() {
     expect((await target.watchHabitCompletions().first)['walk']?[LocalDate.parse('2026-11-09')], 2);
   });
 
+  test('a UTC-timed entry survives a backup round-trip', () async {
+    final now = DateTime.utc(2026, 11, 1, 8);
+    final date = LocalDate.parse('2026-11-10');
+    await source.saveEntry(
+      Entry(
+        id: 'utc',
+        spaceId: 'personal',
+        title: 'UTC meeting',
+        date: date,
+        startMinute: 15 * 60,
+        endMinute: 16 * 60,
+        timeZone: 'UTC',
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+
+    final exported = await BackupService(source).exportJson();
+    final target = AppDatabase(NativeDatabase.memory(), defaultTimeZone: 'Europe/Madrid');
+    addTearDown(target.close);
+    await BackupService(target).importJson(exported);
+
+    final occurrences = await target.watchEntriesBetween(date, date, 'UTC').first;
+    expect(occurrences.single.entry.timeZone, 'UTC');
+  });
+
   test('backups embed and restore sticker media', () async {
     final mediaDir = await Directory.systemTemp.createTemp('sundial-media');
     addTearDown(() => mediaDir.delete(recursive: true));
@@ -701,6 +727,10 @@ void main() {
       (row) => row['status'] = 'pending',
       (row) => row['timeZone'] = 'Mars/Olympus',
       (row) => row['recurrenceJson'] = '{"frequency":"hourly"}',
+      // Shapes that pass the field-by-field checks but cannot become an Entry.
+      (row) => row['startMinute'] = 9 * 60,
+      (row) => row['dateKey'] = 20261340,
+      (row) => row['repeatAfterCompletionDays'] = 0,
     ]) {
       final payload = jsonDecode(await BackupService(source).exportJson()) as Map<String, Object?>;
       final entries = payload['entries']! as List<Object?>;
@@ -802,6 +832,17 @@ void main() {
     expect(await target.ensureSyncDatasetId(), isNot('source-dataset'));
   });
 
+  test('excludes the device-local sync port from backups', () async {
+    await source.writeSetting('syncServerPort', '45678');
+    final exported = await BackupService(source).exportJson();
+    expect(exported, isNot(contains('syncServerPort')));
+
+    final target = AppDatabase(NativeDatabase.memory(), defaultTimeZone: 'Europe/Madrid');
+    addTearDown(target.close);
+    await BackupService(target).importJson(exported);
+    expect((await target.readSettings()).containsKey('syncServerPort'), isFalse);
+  });
+
   test('excludes the launcher icon choice from backups', () async {
     await source.writeSetting(SettingsKeys.appIconStyle, AppIconStyle.aero.name);
     final exported = await BackupService(source).exportJson();
@@ -811,6 +852,21 @@ void main() {
     addTearDown(target.close);
     await BackupService(target).importJson(exported);
     expect((await target.readSettings()).containsKey(SettingsKeys.appIconStyle), isFalse);
+  });
+
+  test('an import keeps the target device-local settings', () async {
+    final target = AppDatabase(NativeDatabase.memory(), defaultTimeZone: 'Europe/Madrid');
+    addTearDown(target.close);
+    await target.writeSetting('syncServerPort', '41234');
+    await target.writeSetting(SettingsKeys.appIconStyle, AppIconStyle.aero.name);
+    await target.writeSetting('syncDatasetId', 'dataset-target');
+
+    await BackupService(target).importJson(await BackupService(source).exportJson());
+
+    final settings = await target.readSettings();
+    expect(settings['syncServerPort'], '41234');
+    expect(settings[SettingsKeys.appIconStyle], AppIconStyle.aero.name);
+    expect(settings['syncDatasetId'], 'dataset-target');
   });
 
   test('upgrades a v4 payload with home items and shopping', () async {
