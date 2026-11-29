@@ -316,6 +316,7 @@ localization, tests and release conventions.
 - [Compliance audit](docs/compliance-audit.md) and
   [compliance matrix](docs/compliance-matrix.md): constraints, evidence and open work.
 - [Reference map](docs/reference-map.md): the GymMane and Streak implementation used for each area.
+- [Dependency refresh](docs/dependency-refresh.md): ordered upgrades, gates and the R8 plan.
 - [Contributing](CONTRIBUTING.md): setup, house style and tests.
 - [Agent brief](AGENTS.md) and [unattended kickoff](KICKSTART.md): project context for coding agents.
 

@@ -65,6 +65,28 @@ hardening, AppImage packaging and the Flatpak sandbox pass followed on
   real-device/official-client smoke pass. Backup import, delete-all, pairing and
   device settings remain deliberately manual.
 
+## 2026-11-29 Distribution hardening: P1 and P2
+
+- **Bounded lists.** `SundialPagedList` caps a card at its first page and
+  reveals the rest on request. Search, both shopping groups, maintenance and
+  inventory variants use it, so a 500-row result cannot build 500 widgets up
+  front. Search still reaches every match; it just builds one page at a time.
+- **Settings split.** The 505-line `SettingsDetailPage.build` is now 37 lines
+  with five section methods. The widget tree is unchanged.
+- **MCP schema.** The four copies of the pagination schema became one
+  `mcpPaginationProperties` constant.
+- **Stricter gate.** `strict-casts`, `strict-inference`, `strict-raw-types` and
+  `unawaited_futures` are enabled and clean. CI and the release workflow use
+  `flutter analyze --fatal-infos`; CI publishes `coverage/lcov.info`.
+- **Dependency plan.** `docs/dependency-refresh.md` orders the Drift, sqlite3,
+  file_picker, bonsoir and notification upgrades and explains why R8 waits for
+  a release APK and the notification device pass.
+- **Deferred.** The 378-line entry-editor `build` still needs the same section
+  split. The dead `CalendarPage`/`MonthGrid`/`WeekStrip`/`DayDetail` subtree is
+  test-only and is the next cleanup; it was not removed in this change because
+  its nine widget tests cover those widgets and need a PlanPage equivalent
+  first.
+
 ## 2026-11-29 Calendar query pruning and indexes (schema v17)
 
 - **Query.** `watchEntriesBetween`/`loadEntriesBetween` now keep only rows that
