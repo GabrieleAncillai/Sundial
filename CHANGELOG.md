@@ -1,0 +1,50 @@
+# Changelog
+
+Sundial's public releases use integer versions. Decimal versions such as `1.43`
+are internal builds and do not get a public entry.
+
+## Sundial 1 — 2026-11-28
+
+First stable release. Sundial is a local-first planner for commitments across
+Personal, Work and Home, with no account, cloud or telemetry.
+
+### Planner
+
+- Today, Plan and Calendar surfaces with month, week and day modes, drag-to-move
+  and drag-to-create, a 24-hour timeline, shifts and entry markers.
+- Personal, Work and Home spaces, with tags, jobs, projects, homes, people and
+  habits; per-occurrence completion for recurring entries.
+- Timezone-aware timed entries and shifts, all-day dates that never shift, and a
+  soft sleep window.
+- Flexible shift patterns: cycles longer than a week, multiple slots per day,
+  overnight slots, date exceptions and per-shift checklists.
+- Reminders, quiet/work hours, Android notification actions and an Android
+  home-screen widget.
+- Home inventory, shopping, low-stock and maintenance tracking.
+- Global search, CSV export/import, ICS import/export, GymMane and companion
+  imports, and versioned JSON backup with validated restore.
+- Optional local PIN lock, same-LAN replica sync between paired devices and a
+  loopback MCP endpoint. All three are opt-in; the planner works fully without
+  them.
+- English and Spanish.
+
+### Packaging and platforms
+
+- Android split-per-ABI release APKs signed with the production keystore;
+  Obtainium can follow the repository.
+- Linux x86_64 AppImage built from the Flutter release bundle with pinned,
+  checksum-verified tools and validated desktop/AppStream metadata.
+- Flatpak manifest with limited sandbox permissions, built and smoke-tested
+  locally. Flathub submission waits on vendored offline Flutter artifacts.
+- Permanent application identity `app.sundial.Sundial` on Android and Linux.
+  The old `io.github.sundial` debug install is a separate app: export a backup
+  before switching, and recreate device pairing and app-lock secrets because
+  backups exclude them.
+
+### Known limitations
+
+- ICS import supports a documented RRULE subset; unsupported events are skipped.
+- The GymMane import is read-only and uses a one-hour block for each routine.
+- Reboot rescheduling is blocked on the tested EMUI device; launching the app
+  rebuilds the queue.
+- Flathub and optional Android stores are not yet available.

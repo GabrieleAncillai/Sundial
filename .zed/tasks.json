@@ -65,21 +65,21 @@
   },
   {
     "label": "lint: format",
-    "command": "find lib test packages/sundial_core/lib packages/sundial_core/test -type f -name '*.dart' -not -name '*.g.dart' -print0 | xargs -0 dart format --line-length 110",
+    "command": "find lib test tool packages/sundial_core/lib packages/sundial_core/test -type f -name '*.dart' -not -name '*.g.dart' -print0 | xargs -0 dart format --line-length 110",
     "use_new_terminal": false,
     "allow_concurrent_runs": false,
     "save": "all"
   },
   {
     "label": "lint: format check",
-    "command": "find lib test packages/sundial_core/lib packages/sundial_core/test -type f -name '*.dart' -not -name '*.g.dart' -not -name 'app_localizations*.dart' -print0 | xargs -0 dart format --line-length 110 --output=none --set-exit-if-changed",
+    "command": "find lib test tool packages/sundial_core/lib packages/sundial_core/test -type f -name '*.dart' -not -name '*.g.dart' -not -name 'app_localizations*.dart' -print0 | xargs -0 dart format --line-length 110 --output=none --set-exit-if-changed",
     "use_new_terminal": false,
     "allow_concurrent_runs": false,
     "save": "none"
   },
   {
     "label": "verify: all",
-    "command": "flutter analyze --no-fatal-infos && flutter test && (cd packages/sundial_core && dart test) && flutter build linux --debug && flutter build apk --debug",
+    "command": "dart run tool/release_version.dart check && flutter analyze --no-fatal-infos && flutter test && (cd packages/sundial_core && dart test) && flutter build linux --debug && flutter build apk --debug",
     "use_new_terminal": false,
     "allow_concurrent_runs": false,
     "save": "all"
@@ -99,6 +99,27 @@
     "save": "all"
   },
   {
+    "label": "build: linux appimage",
+    "command": "flutter build linux --release && bash linux/package.sh",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "save": "none"
+  },
+  {
+    "label": "build: linux flatpak",
+    "command": "bash linux/flatpak/build-local.sh",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "save": "none"
+  },
+  {
+    "label": "lint: linux packaging",
+    "command": "desktop-file-validate linux/packaging/app.sundial.Sundial.desktop && appstreamcli validate linux/packaging/app.sundial.Sundial.metainfo.xml",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "save": "none"
+  },
+  {
     "label": "build: apk debug",
     "command": "if [ -d /usr/lib/jvm/java-21-openjdk ]; then export JAVA_HOME=/usr/lib/jvm/java-21-openjdk; export PATH=\"$JAVA_HOME/bin:$PATH\"; fi; flutter build apk --debug",
     "use_new_terminal": false,
@@ -107,7 +128,7 @@
   },
   {
     "label": "build: apk release",
-    "command": "if [ -d /usr/lib/jvm/java-21-openjdk ]; then export JAVA_HOME=/usr/lib/jvm/java-21-openjdk; export PATH=\"$JAVA_HOME/bin:$PATH\"; fi; flutter build apk --release --split-per-abi",
+    "command": "if [ -d /usr/lib/jvm/java-21-openjdk ]; then export JAVA_HOME=/usr/lib/jvm/java-21-openjdk; export PATH=\"$JAVA_HOME/bin:$PATH\"; fi; VERSION=$(dart run tool/release_version.dart display); BUILD=$(dart run tool/release_version.dart build); flutter build apk --release --split-per-abi --build-name=\"$VERSION\" --build-number=\"$BUILD\" --split-debug-info=build/symbols",
     "use_new_terminal": false,
     "allow_concurrent_runs": false,
     "save": "all"
