@@ -25,7 +25,24 @@ The Home inventory catalog adapts the *concept* of GymMane's nutrition library
 (`lib/services/food_library.dart` and the seeded TSV data): a searchable,
 localized library with defaults and art that the user can extend. The household
 item data, icons and screens are original to Sundial and remain GPL-3.0-only.
-No GymMane code or data files are copied.
+No GymMane data files are copied.
+
+The phone shell's softened top edge is adapted from the reference shells:
+GymMane's `EdgeBlur` (`lib/widgets/glass.dart`) and its
+`assets/shaders/edge_fade.frag`, which Streak ships as well. Sundial's
+`lib/core/widgets/edge_blur.dart` keeps the same GPL-3.0-only license and is
+adapted to Sundial's resolved page colour and performance switch.
+
+The Linux AppImage packaging flow in `linux/package.sh` is adapted from
+Streak's `linux/package.sh` (GPL-3.0-only, by InlitX). It keeps the same license
+and attribution, with Sundial-specific identity, pinned checksums, AppStream
+metadata and release-workflow integration.
+
+The Flatpak manifest in `linux/flatpak/` follows Streak's
+`linux/flatpak/flatpak-flutter.yml` structure (GPL-3.0-only, by InlitX): the
+Freedesktop runtime plus llvm22 SDK extension, a source build of the Flutter SDK
+and the app, and the bundle installed under `/app`. Sundial adds the permanent
+app id, its sandbox permissions, file names and metadata.
 
 Sundial itself is GPL-3.0-only; see [LICENSE](LICENSE) and
 [ADDITIONAL_TERMS.md](ADDITIONAL_TERMS.md).
@@ -50,6 +67,9 @@ Sundial itself is GPL-3.0-only; see [LICENSE](LICENSE) and
   icon or platform asset is copied. Regenerate it with
   `python3 tool/generate_icons.py`; the design record and source boards are
   described in `branding/README.md`.
+- **`assets/shaders/edge_fade.frag`** is adapted from GymMane and Streak
+  (GPL-3.0-only, by InlitX). It masks the edge backdrop blur that dissolves page
+  content under the phone shell's chrome.
 
 Fonts, icons, illustrations, sounds and sample data are credited here when they
 are added. Do not copy an asset without recording its source and license.

@@ -65,7 +65,7 @@ from the Zed settings file and must never print or commit that token.
 - `drawable-{mdpi..xxxhdpi}/ic_launcher_monochrome.png`.
 - `mipmap-anydpi-v26` adaptive XML and `mipmap-anydpi-v33` XML with
   `<monochrome>`.
-- `assets/icons/linux/hicolor/{16..512}/apps/io.github.sundial[.aero].png`
+- `assets/icons/linux/hicolor/{16..512}/apps/app.sundial.Sundial[.aero].png`
   and the `.desktop` entry.
 
 The adaptive foreground is scaled to 0.78 of the 108 dp canvas so the sun stays
@@ -93,14 +93,14 @@ switch itself is correct once the launcher refreshes.
 ## Linux
 
 Both hicolor sets ship in `assets/icons/linux/hicolor`:
-`io.github.sundial.png` (Classic) and `io.github.sundial.aero.png` (Aero).
+`app.sundial.Sundial.png` (Classic) and `app.sundial.Sundial.aero.png` (Aero).
 `linux/CMakeLists.txt` installs the tree into the bundle's `share/icons`, and
-the `.desktop` entry uses `Icon=io.github.sundial`.
+the `.desktop` entry uses `Icon=app.sundial.Sundial`.
 
 The picker is available on Linux. The app writes the selected set to the user's
 XDG data directory (`$XDG_DATA_HOME/icons/hicolor` or
 `~/.local/share/icons/hicolor`) under the unchanged name
-`io.github.sundial.png`, so the existing desktop entry resolves the new icon.
+`app.sundial.Sundial.png`, so the existing desktop entry resolves the new icon.
 It re-applies the stored choice on launch and only writes files that differ.
 
 The desktop shell may cache the old icon. Settings states that a logout/login

@@ -301,8 +301,9 @@ is part of the work, not a blocker.
 4. **Optional network.** LAN sync and MCP are off by default, local/LAN only, and
    must never be required to open, edit or complete the plan.
 5. **GPL-3.0-only, same as GymMane and Streak.** Keep `LICENSE`,
-   `ADDITIONAL_TERMS.md`, `CREDITS.md` and the About screen attribution. Do not
-   change the package id or license without explicit approval.
+   `ADDITIONAL_TERMS.md`, `CREDITS.md` and the About screen attribution. The
+   permanent package/application id is `app.sundial.Sundial`; do not change it or
+   the license without explicit approval.
 6. **Android + Linux.** Both must keep building. A feature that breaks either
    target is not done.
 7. **No new dependency without a reason.** Prefer the reference projects'

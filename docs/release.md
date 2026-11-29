@@ -1,38 +1,65 @@
 # Release
 
-Sundial ships from GitHub Releases. Obtainium can follow the repository, and the
-Linux bundle is published next to the APKs. F-Droid, IzzyOnDroid and OpenAPK are
-optional and only after the GitHub release is stable.
+Sundial ships Android from GitHub Releases. Obtainium follows the repository for
+updates. Linux distribution targets **AppImage and Flathub**; no public tarball is
+published.
 
-The release workflow is `.github/workflows/release.yml`. It runs on a `v*` tag,
-runs both test suites, builds split APKs and the Linux bundle, and publishes
-them with `SHA256SUMS`.
+The release workflow is `.github/workflows/release.yml`. It runs only on a `v*`
+tag, validates the tag against `pubspec.yaml`, verifies generated sources and
+formatting, runs both test suites, builds signed split APKs, verifies every APK's
+package/version and production certificate, builds and validates the Linux
+AppImage, and publishes the APKs, AppImage and `SHA256SUMS`.
+
+The Linux deliverable is `Sundial-<version>-x86_64.AppImage`. No tarball is
+published. The Flatpak manifest is prepared and tested locally; Flathub needs
+pinned offline Flutter artifacts before submission (see below).
 
 ## Version
 
-Before tagging:
+Public stable releases use integer product versions: **Sundial 1**, **Sundial 2**,
+and so on. Internal or nightly builds use decimal versions such as `1.1`, `1.2`
+and `1.43`.
 
-1. Update `version:` in `pubspec.yaml`, for example `0.5.0+5`. The build number
-   must increase for every Android release.
-2. Update `lib/app_version.dart` to the same semantic version, without the build
-   number.
-3. Update the status line in `README.md` and `docs/full-docs.md`.
-4. Run the full gate from `AGENTS.md`.
+Flutter requires a semantic version in `pubspec.yaml`; that value is the internal
+technical representation:
+
+| Release | Public name | `pubspec.yaml` | Tag |
+|---|---|---|---|
+| First stable | Sundial 1 | `1.0.0+10` | `v1` |
+| Nightly | 1.43 | `1.43.0+<next>` | Internal artifacts only |
+| Next stable | Sundial 2 | `2.0.0+<next>` | `v2` |
+
+The Android build number after `+` must increase for every release. Decimal
+versions are internal/nightly only and are rejected by the public release
+workflow; integer tags are stable public releases.
+
+`pubspec.yaml` is the source of truth. After changing it, regenerate the About
+version and validate the result:
+
+```bash
+dart run tool/release_version.dart write
+dart run tool/release_version.dart check
+dart run tool/release_version.dart check-public-tag v1
+```
+
+`lib/app_version.dart` is generated and must not be edited by hand.
 
 ## Android signing
 
-Release signing is a user-provided step. The repository ships no key and no
-password. A debug-signed build is not a production release.
+Release signing is user-provided. The repository ships no key and no password. A
+debug-signed build is not a production release.
 
-Create the key once and keep it outside the repository:
+The production keystore uses alias `sundial`. Its public certificate SHA-256
+fingerprint is:
 
-```bash
-keytool -genkey -v \
-  -keystore ~/keys/sundial-release.jks \
-  -keyalg RSA -keysize 4096 -validity 10000 -alias sundial
+```text
+6D:E6:4E:EC:C0:5A:8C:75:DC:28:96:B9:E2:F6:DA:12:25:9D:AB:3B:1B:7B:C8:C7:A8:82:34:8D:BF:B2:41:44
 ```
 
-`android/key.properties` is gitignored. For a local release build:
+Keep the keystore outside the repository and make an encrypted off-machine
+backup. Store the passwords separately in a password manager.
+
+`android/key.properties` is gitignored. For a local signed release build:
 
 ```properties
 storePassword=...
@@ -41,24 +68,42 @@ keyAlias=sundial
 storeFile=/home/you/keys/sundial-release.jks
 ```
 
-The Gradle file uses this file when it exists and falls back to the debug key
-otherwise, so local release builds stay runnable during development.
+Quoted values are accepted, and `storeFile` may use `~/`. Restrict the file to
+your user with `chmod 600 android/key.properties`.
 
-For CI, add these repository secrets:
+The Gradle file uses this file when it exists and falls back to the debug key
+otherwise, so local release builds stay runnable during development. Never
+publish that fallback build.
+
+For CI, the release job uses the GitHub environment `release`. Add these as
+environment secrets under **Settings → Environments → release**:
 
 - `ANDROID_KEYSTORE_BASE64`: `base64 -w0 ~/keys/sundial-release.jks`
 - `ANDROID_STORE_PASSWORD`
-- `ANDROID_KEY_ALIAS`
+- `ANDROID_KEY_ALIAS` — exactly `sundial`
 - `ANDROID_KEY_PASSWORD`
 
-The workflow refuses to publish a release without the keystore secret.
+The workflow refuses to build unless all four secrets are present, checks the
+keystore fingerprint before building, and verifies every APK with `apksigner`
+afterward. Environment reviewers and deployment branch/tag rules are optional
+and configured in GitHub; they apply only while the job references `release`.
 
 ## Local commands
 
+Set the public Android version name explicitly; Flutter's pubspec version remains
+the technical semver value:
+
 ```bash
-flutter build apk --release --split-per-abi
+VERSION="$(dart run tool/release_version.dart display)"
+BUILD="$(dart run tool/release_version.dart build)"
+flutter build apk --release --split-per-abi \
+  --build-name="$VERSION" \
+  --build-number="$BUILD" \
+  --split-debug-info=build/symbols
 flutter build linux --release
-sha256sum build/app/outputs/flutter-apk/app-*-release.apk
+bash linux/package.sh
+sha256sum build/app/outputs/flutter-apk/app-*-release.apk \
+  build/linux/package/Sundial-*.AppImage
 ```
 
 APK outputs:
@@ -67,56 +112,142 @@ APK outputs:
 - `app-arm64-v8a-release.apk`
 - `app-x86_64-release.apk`
 
-The Linux bundle is `build/linux/x64/release/bundle/`. Archive it with:
+Flutter adds the ABI offset to each split APK's `versionCode`: +1000 for
+armeabi-v7a, +2000 for arm64-v8a and +4000 for x86_64. With build number 10 the
+three APKs carry 1010, 2010 and 4010. The release workflow checks these per-ABI
+codes, not the bare build number.
+
+Verify a signed APK before installing or publishing it:
 
 ```bash
-tar -czf sundial-linux-x64.tar.gz -C build/linux/x64/release/bundle .
+apksigner verify --verbose --print-certs \
+  build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+```
+
+The signer digest must match the production fingerprint above.
+
+### Linux AppImage
+
+Build the x86_64 AppImage with:
+
+```bash
+flutter build linux --release
+bash linux/package.sh
+```
+
+The script requires `curl`, `sha256sum`, `desktop-file-validate` and
+`appstreamcli`. It downloads pinned, checksum-verified AppImage tools, validates
+the desktop/AppStream metadata and writes:
+
+```text
+build/linux/package/Sundial-1-x86_64.AppImage
+```
+
+Install `zsync` to include delta-update metadata; CI installs it and publishes
+the `.AppImage.zsync` sidecar with the AppImage. No Linux tarball is produced.
+To run the result:
+
+```bash
+chmod +x build/linux/package/Sundial-1-x86_64.AppImage
+./build/linux/package/Sundial-1-x86_64.AppImage
 ```
 
 ### Linux desktop integration
 
-`bundle/share/` carries `applications/io.github.sundial.desktop` and both
-hicolor sets (`io.github.sundial.png` for Classic and
-`io.github.sundial.aero.png` for Aero). A desktop session only reads them after
-they are installed into an XDG data directory. For a local bundle:
+The Linux release bundle is `build/linux/x64/release/bundle/`. It carries
+`share/applications/app.sundial.Sundial.desktop` and both hicolor sets
+(`app.sundial.Sundial.png` for Classic and `app.sundial.Sundial.aero.png` for
+Aero). AppImage packaging reuses this tree and adds AppStream metadata from
+`linux/packaging/app.sundial.Sundial.metainfo.xml`.
+
+For a local bundle check:
 
 ```bash
 mkdir -p ~/.local/bin ~/.local/share/applications ~/.local/share/icons
 install -m 755 build/linux/x64/release/bundle/sundial ~/.local/bin/sundial
 cp -r build/linux/x64/release/bundle/share/icons/hicolor ~/.local/share/icons/
-cp build/linux/x64/release/bundle/share/applications/io.github.sundial.desktop \
+cp build/linux/x64/release/bundle/share/applications/app.sundial.Sundial.desktop \
   ~/.local/share/applications/
 update-desktop-database ~/.local/share/applications 2>/dev/null || true
 gtk-update-icon-cache ~/.local/share/icons/hicolor 2>/dev/null || true
 ```
 
 The entry uses `Exec=sundial`, so `~/.local/bin` must be on `PATH`. It uses
-`Icon=io.github.sundial`; the in-app picker writes the chosen set to
+`Icon=app.sundial.Sundial`; the in-app picker writes the chosen set to
 `$XDG_DATA_HOME/icons/hicolor` (default `~/.local/share/icons/hicolor`) under
 that name, so the entry does not need editing. The app re-applies the choice on
 launch. Log out and back in if the shell keeps the old icon; GNOME/KDE cache
-app icons across sessions.
+app icons across sessions. The Flatpak sandbox has a private `XDG_DATA_HOME`, so
+the icon switch is hidden there and the Flatpak always uses Classic.
 
-The copied `share/icons` tree is the fallback/initial icon. The app can
-recreate both sets in the user data directory; the bundle copy is still
-required for a desktop that looks up the icon before the app has run.
+### Linux Flatpak
+
+The Flathub-shaped manifest is `linux/flatpak/app.sundial.Sundial.yml`. It uses
+the Freedesktop 26.08 runtime and SDK, the llvm22 extension, the permanent app id
+and the same desktop/AppStream metadata as the AppImage. Permissions are limited
+to Wayland/X11, DRI, IPC, the network (same-LAN replica sync and loopback MCP),
+desktop notifications and the system Avahi service for mDNS discovery. It asks
+for no home or host filesystem access; import and export use the XDG desktop
+portal through `file_picker`.
+
+Build and install the current working tree:
+
+```bash
+bash linux/flatpak/build-local.sh
+flatpak run app.sundial.Sundial
+```
+
+The script swaps the release-tag source for a local directory source and keeps
+the build directory outside the checkout. It needs `flatpak-builder` plus the
+runtime, SDK and llvm22 extension:
+
+```bash
+flatpak install --user flathub \
+  org.freedesktop.Platform//26.08 org.freedesktop.Sdk//26.08 \
+  org.freedesktop.Sdk.Extension.llvm22//26.08
+```
+
+Pass `--install-deps-from=flathub` to `build-local.sh` to let flatpak-builder
+install anything missing instead.
+
+The Flatpak keeps its database under `~/.var/app/app.sundial.Sundial/data/`, so
+it is separate from a bundle or AppImage install. The launcher-icon switch is
+hidden inside the sandbox: writing the selected hicolor set to the private
+`XDG_DATA_HOME` has no effect on the host desktop. Classic is the Flatpak icon.
+
+**Flathub blocker.** The manifest passes `--share=network` to the build so
+Flutter can fetch its Dart SDK and engine artifacts on first build. Flathub
+builds offline. Before submission, vendor those artifacts and the pub cache as
+pinned sources (for example with `flatpak-flutter`) and remove the build
+argument. Runtime, extension, permissions, desktop entry and AppStream metadata
+are already in their submission shape.
 
 ## Tag and publish
 
+For the first stable release:
+
 ```bash
-git tag -a v0.5.0 -m "Sundial 0.5.0"
-git push origin v0.5.0
+git tag -a v1 -m "Sundial 1"
+git push origin v1
 ```
 
-The workflow publishes the APKs, the Linux archive and `SHA256SUMS`. Check the
-release page, install the arm64 APK on the device, and verify that the About
-screen shows the same version.
+For internal/nightly builds, use a decimal version such as `1.43`. Do not publish it
+with a public `v*` release tag; the release workflow rejects decimal versions. Do
+not use `v1.0.0`; the public stable tag is the integer `v1`.
+
+The workflow publishes the three APKs, the Linux AppImage and `SHA256SUMS`. Check
+the release page, install the arm64 APK on the device, verify the production
+certificate, and confirm the About screen shows **Sundial 1**. Download and run
+the AppImage on Linux; flatpak-builder installs the same app id from the local
+manifest for sandbox testing. Flathub submission follows once the offline Flutter
+sources are vendored.
 
 ## Obtainium
 
 Point Obtainium at the GitHub repository and use the release assets. Prefer the
 `arm64-v8a` APK for modern phones. The version code comes from the `+N` build
-number in `pubspec.yaml`.
+number in `pubspec.yaml`; the displayed version name is the integer or decimal
+product version.
 
 ## F-Droid and other stores (optional)
 
@@ -126,16 +257,23 @@ There is no store metadata in the repository yet. If the project is submitted:
 - No accounts, ads, tracking, telemetry or non-free dependencies.
 - F-Droid requires a reproducible build from a tagged source archive and its own
   signing key. Do not reuse the developer keystore for F-Droid.
-- The package id is `io.github.sundial` and must not change.
+- The package id is `app.sundial.Sundial` and must not change.
 
 ## Release checklist
 
+- [ ] `dart run tool/release_version.dart check-public-tag <tag>` passes.
 - [ ] `flutter analyze --no-fatal-infos` is clean.
 - [ ] `flutter test` and `(cd packages/sundial_core && dart test)` pass.
+- [ ] Generated sources and formatting are clean.
 - [ ] Both debug builds pass before the release build.
 - [ ] Version and build number are bumped.
-- [ ] The release APK is signed with the user's key, not the debug key.
+- [ ] The release APK is signed with the production fingerprint, not the debug key.
+- [ ] APK package id, version name and per-ABI version code match the tag.
 - [ ] `SHA256SUMS` matches the uploaded files.
 - [ ] The About screen shows the license and upstream attribution.
+- [ ] Linux AppImage metadata validates and the packaged app smoke-runs.
+- [ ] The Flatpak builds, launches and seeds its own database in the sandbox.
+- [ ] The Flatpak requests no home filesystem access and hides the icon switch.
+- [ ] `.AppImage.zsync` is attached when built with `zsync`.
 - [ ] Backup export/import was tried on the release build.
 - [ ] The real-device notification checklist was run.

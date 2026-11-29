@@ -133,10 +133,14 @@ Drift migration and a migration test. Timezone changes need DST/travel tests.
 
 ## Release
 
-Distribution follows the reference projects: GitHub Releases and Obtainium
-first, optional F-Droid/IzzyOnDroid/OpenAPK, local APKs for testing. Release
-signing uses a user-provided keystore. Do not call a debug-signed build a
-production release.
+Distribution targets GitHub Releases and Obtainium for Android, and AppImage plus
+Flathub for Linux. The permanent application id is `app.sundial.Sundial`; do not
+change it without explicit approval. Public stable versions are integer tags;
+decimal versions are internal/nightly only. `pubspec.yaml` is the version source;
+regenerate `lib/app_version.dart` with `dart run tool/release_version.dart write`.
+Release signing uses a user-provided keystore. Do not call a debug-signed build a
+production release. See `docs/distribution.md` for versioning and channel
+decisions.
 
 ## Pull requests
 
