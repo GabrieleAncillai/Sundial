@@ -1,4 +1,4 @@
-// Headless LAN peer for the unattended device run.
+// Headless LAN peer for device sync testing.
 //
 // Boots the real database, identity, LAN server, sync store and engine against
 // an explicit data directory, executes a JSON step script and prints one JSON

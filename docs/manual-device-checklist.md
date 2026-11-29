@@ -1,8 +1,9 @@
 # Manual device checklist
 
 The residual v1.0 device gate: only the items an agent cannot complete on its
-own. Everything else on `docs/device-checklist.md` is covered by the unattended
-run in `docs/unattended-device-run.md`.
+own. Everything else on `docs/device-checklist.md` is covered by the
+agent-driven pass. That runbook is deliberately local and uncommitted, because
+it contains device credentials.
 
 Target: HUAWEI MAR-LX3A, Android 10 / API 29 (EMUI). Because API 29 predates the
 Android 12 exact-alarm and Android 13 notification permissions, those two matrix
