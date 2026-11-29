@@ -15,9 +15,15 @@ the build input; a fresh checkout never floats these packages on its own.
 
 ## Order
 
+**Prerequisite: the Flutter/Dart pin.** Both workflows set
+`FLUTTER_VERSION: 3.38.7` (Dart 3.10.7). Riverpod 3.4.1 and later require Dart
+3.12, so step 1 cannot resolve until Flutter is upgraded and the CI pin is
+bumped with it. Every row below assumes that prerequisite is settled first.
+
 | Step | Package | Current | Target | Risk | Why this order |
 |---|---|---|---|---|---|
-| 1 | `flutter_riverpod` / `riverpod` | 3.3.2 | 3.5.0 | Low | Minor release, no codegen. Run the app and core tests. |
+| 0 | Flutter / Dart | 3.38.7 / 3.10.7 | Dart >= 3.12 | High | Raise the SDK and the two CI pins together. Re-run all builds and the device checklist before touching a package. |
+| 1 | `flutter_riverpod` / `riverpod` | 3.3.2 | 3.5.0 | Low | Currently blocked: `flutter_riverpod >=3.4.1` requires Dart >=3.12.0. Do this immediately after step 0. |
 | 2 | `intl` | 0.20.2 | 0.20.3 | Low | Patch release used only for formatting. |
 | 3 | `drift` + `drift_dev` | 2.31.0 | 2.35.4 | Medium | Regenerate with `build_runner --force-jit`, run every migration test, then a v16 file upgrade on the device. |
 | 4 | `sqlite3` + `sqlite3_flutter_libs` | 2.9.4 / 0.5.42 | 3.x / remove | High | `sqlite3_flutter_libs` is end-of-life after `sqlite3` 3.x. Follow `UPGRADING_TO_V3.md`; verify the Linux bundle and Android ABI packaging, not just `flutter test`. |

@@ -80,7 +80,8 @@ hardening, AppImage packaging and the Flatpak sandbox pass followed on
   `flutter analyze --fatal-infos`; CI publishes `coverage/lcov.info`.
 - **Dependency plan.** `docs/dependency-refresh.md` orders the Drift, sqlite3,
   file_picker, bonsoir and notification upgrades and explains why R8 waits for
-  a release APK and the notification device pass.
+  a release APK and the notification device pass. The Riverpod minor is blocked
+  because 3.4.1+ needs Dart 3.12 while the project and CI pin Dart 3.10.7.
 - **Deferred.** The 378-line entry-editor `build` still needs the same section
   split. The dead `CalendarPage`/`MonthGrid`/`WeekStrip`/`DayDetail` subtree is
   test-only and is the next cleanup; it was not removed in this change because
