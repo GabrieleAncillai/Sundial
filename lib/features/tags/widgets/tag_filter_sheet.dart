@@ -9,7 +9,7 @@ import '../../../state/providers.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_typography.dart';
 import '../pages/tags_page.dart';
-import '../tag_colors.dart';
+import 'tag_avatar.dart';
 
 Future<void> showTagFilterSheet(BuildContext context) async {
   final manage = await showAppSheet<bool>(context: context, builder: (context) => const _TagFilterSheet());
@@ -63,11 +63,7 @@ class _TagFilterSheet extends ConsumerWidget {
                         },
                       ),
                     ),
-                    Container(
-                      width: 10,
-                      height: 10,
-                      decoration: BoxDecoration(color: tagColor(tag.colorValue), shape: BoxShape.circle),
-                    ),
+                    TagAvatar(icon: tag.icon, colorValue: tag.colorValue, size: 26),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Padding(

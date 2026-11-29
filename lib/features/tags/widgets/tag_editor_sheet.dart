@@ -9,10 +9,10 @@ import '../../../core/sound/sound_service.dart';
 import '../../../core/widgets/ui_kit.dart';
 import '../../../state/providers.dart';
 import '../../../theme/app_colors.dart';
-import '../../../theme/app_radii.dart';
 import '../../../theme/app_typography.dart';
 import '../../spaces/widgets/space_controls.dart';
 import '../tag_colors.dart';
+import 'tag_avatar.dart';
 
 Future<void> showTagEditor(BuildContext context, {Tag? tag, required List<Space> spaces}) =>
     showAppSheet<void>(
@@ -107,15 +107,7 @@ class _TagEditorSheetState extends ConsumerState<TagEditorSheet> {
               const SizedBox(height: 16),
               Row(
                 children: [
-                  Container(
-                    width: 38,
-                    height: 38,
-                    decoration: BoxDecoration(
-                      color: tagColor(_color).withValues(alpha: 0.16),
-                      borderRadius: BorderRadius.circular(SundialRadii.sm),
-                    ),
-                    child: Icon(SundialIcons.resolve(_icon), size: 20, color: tagColor(_color)),
-                  ),
+                  TagAvatar(icon: _icon, colorValue: _color, size: 38, circular: false),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
