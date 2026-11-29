@@ -51,6 +51,33 @@ void main() {
     expect(picked, 'Europe/Madrid');
   });
 
+  testWidgets('shows the country flag for each zone', (tester) async {
+    await openPicker(
+      tester,
+      onOpen: (context) {
+        showTimeZonePicker(
+          context,
+          selected: 'Europe/Madrid',
+          title: 'Time zone',
+          searchHint: 'Search city or region',
+          deviceLabel: 'Device time zone',
+          deviceZone: 'Europe/Madrid',
+        );
+      },
+    );
+
+    await tester.enterText(find.byType(TextField), 'Madrid');
+    await tester.pumpAndSettle();
+
+    // The device zone and the Madrid row both resolve to Spain.
+    expect(find.text('🇪🇸'), findsNWidgets(2));
+
+    await tester.enterText(find.byType(TextField), 'Bogota');
+    await tester.pumpAndSettle();
+
+    expect(find.text('🇨🇴'), findsOneWidget);
+  });
+
   testWidgets('device row returns an empty zone id', (tester) async {
     String? picked;
     await openPicker(

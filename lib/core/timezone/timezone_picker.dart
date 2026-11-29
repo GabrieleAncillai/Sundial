@@ -9,6 +9,7 @@ import '../../theme/app_typography.dart';
 import '../widgets/app_sheet.dart';
 import '../widgets/sundial_search_field.dart';
 import '../widgets/pressable.dart';
+import 'timezone_flags.dart';
 
 /// Opens a searchable IANA time-zone picker.
 ///
@@ -98,6 +99,7 @@ class _TimeZonePickerSheetState extends State<_TimeZonePickerSheet> {
       region: '',
       offset: offset,
       localTime: local,
+      flag: timeZoneFlagEmoji(widget.deviceZone),
       searchText: '${widget.deviceLabel} ${widget.deviceZone} $offset'.toLowerCase(),
     );
   }
@@ -120,6 +122,7 @@ class _TimeZonePickerSheetState extends State<_TimeZonePickerSheet> {
           region: region,
           offset: offset,
           localTime: local,
+          flag: timeZoneFlagEmoji(id),
           searchText: '$id $city $region $offset'.toLowerCase(),
         ),
       );
@@ -155,6 +158,7 @@ class _TimeZonePickerSheetState extends State<_TimeZonePickerSheet> {
             title: widget.deviceLabel,
             subtitle: deviceSubtitle,
             time: timeFormat.format(_device.localTime),
+            flag: _device.flag,
             selected: widget.selected.isEmpty,
             onTap: () => Navigator.of(context).pop(''),
           ),
@@ -176,6 +180,7 @@ class _TimeZonePickerSheetState extends State<_TimeZonePickerSheet> {
                       title: zone.city,
                       subtitle: zone.subtitle,
                       time: timeFormat.format(zone.localTime),
+                      flag: zone.flag,
                       selected: zone.id == widget.selected,
                       onTap: () => Navigator.of(context).pop(zone.id),
                     );
@@ -194,6 +199,7 @@ class _ZoneOption {
     required this.region,
     required this.offset,
     required this.localTime,
+    required this.flag,
     required this.searchText,
   });
 
@@ -202,6 +208,7 @@ class _ZoneOption {
   final String region;
   final String offset;
   final tz.TZDateTime localTime;
+  final String? flag;
   final String searchText;
 
   String get subtitle => region.isEmpty ? offset : '$region · $offset';
@@ -214,6 +221,7 @@ class _ZoneRow extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.time,
+    required this.flag,
     required this.selected,
     required this.onTap,
   });
@@ -221,6 +229,7 @@ class _ZoneRow extends StatelessWidget {
   final String title;
   final String subtitle;
   final String time;
+  final String? flag;
   final bool selected;
   final VoidCallback onTap;
 
@@ -240,6 +249,23 @@ class _ZoneRow extends StatelessWidget {
         ),
         child: Row(
           children: [
+            ExcludeSemantics(
+              child: SizedBox(
+                width: 26,
+                child: flag == null
+                    ? Icon(Icons.public, size: 16, color: c.textSecondary)
+                    : Text(
+                        flag!,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 17,
+                          height: 1.1,
+                          fontFamilyFallback: ['Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji'],
+                        ),
+                      ),
+              ),
+            ),
+            const SizedBox(width: 8),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
