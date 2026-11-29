@@ -378,6 +378,7 @@
   },
   "basedOnSundial": "Basado en Sundial por Gabriele Ancillai",
   "inspiredBy": "Inspirado en GymMane y Streak de InlitX",
+  "linuxPackagingCredit": "El empaquetado AppImage para Linux adapta Streak de InlitX (GPL-3.0-only).",
   "version": "Versión {version}",
   "@version": {
     "placeholders": {
@@ -1091,6 +1092,8 @@
   "addProject": "Añadir proyecto",
   "addHabit": "Añadir hábito",
   "editHabit": "Editar hábito",
+  "deleteHabitQuestion": "¿Eliminar este hábito?",
+  "deleteHabitBody": "El hábito y su historial de registros desaparecerán de tu plan.",
   "habitName": "Nombre del hábito",
   "habitTargetPeriod": "Periodo del objetivo",
   "targetPerWeek": "Objetivo semanal",

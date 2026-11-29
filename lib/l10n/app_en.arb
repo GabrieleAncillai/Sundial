@@ -378,6 +378,7 @@
   },
   "basedOnSundial": "Based on Sundial by Gabriele Ancillai",
   "inspiredBy": "Inspired by GymMane and Streak by InlitX",
+  "linuxPackagingCredit": "Linux AppImage packaging adapted from Streak by InlitX (GPL-3.0-only).",
   "version": "Version {version}",
   "@version": {
     "placeholders": {
@@ -1091,6 +1092,8 @@
   "addProject": "Add project",
   "addHabit": "Add habit",
   "editHabit": "Edit habit",
+  "deleteHabitQuestion": "Delete this habit?",
+  "deleteHabitBody": "It and its check-in history will disappear from your plan.",
   "habitName": "Habit name",
   "habitTargetPeriod": "Target period",
   "targetPerWeek": "Target per week",

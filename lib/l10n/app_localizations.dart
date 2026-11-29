@@ -1076,6 +1076,12 @@ abstract class AppLocalizations {
   /// **'Inspired by GymMane and Streak by InlitX'**
   String get inspiredBy;
 
+  /// No description provided for @linuxPackagingCredit.
+  ///
+  /// In en, this message translates to:
+  /// **'Linux AppImage packaging adapted from Streak by InlitX (GPL-3.0-only).'**
+  String get linuxPackagingCredit;
+
   /// No description provided for @version.
   ///
   /// In en, this message translates to:
@@ -3241,6 +3247,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Edit habit'**
   String get editHabit;
+
+  /// No description provided for @deleteHabitQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this habit?'**
+  String get deleteHabitQuestion;
+
+  /// No description provided for @deleteHabitBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It and its check-in history will disappear from your plan.'**
+  String get deleteHabitBody;
 
   /// No description provided for @habitName.
   ///

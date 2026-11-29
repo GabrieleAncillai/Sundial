@@ -576,6 +576,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get inspiredBy => 'Inspired by GymMane and Streak by InlitX';
 
   @override
+  String get linuxPackagingCredit => 'Linux AppImage packaging adapted from Streak by InlitX (GPL-3.0-only).';
+
+  @override
   String version(String version) {
     return 'Version $version';
   }
@@ -1774,6 +1777,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get editHabit => 'Edit habit';
+
+  @override
+  String get deleteHabitQuestion => 'Delete this habit?';
+
+  @override
+  String get deleteHabitBody => 'It and its check-in history will disappear from your plan.';
 
   @override
   String get habitName => 'Habit name';

@@ -581,6 +581,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get inspiredBy => 'Inspirado en GymMane y Streak de InlitX';
 
   @override
+  String get linuxPackagingCredit =>
+      'El empaquetado AppImage para Linux adapta Streak de InlitX (GPL-3.0-only).';
+
+  @override
   String version(String version) {
     return 'Versión $version';
   }
@@ -1787,6 +1791,12 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get editHabit => 'Editar hábito';
+
+  @override
+  String get deleteHabitQuestion => '¿Eliminar este hábito?';
+
+  @override
+  String get deleteHabitBody => 'El hábito y su historial de registros desaparecerán de tu plan.';
 
   @override
   String get habitName => 'Nombre del hábito';
