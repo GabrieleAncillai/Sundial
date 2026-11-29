@@ -66,481 +66,13 @@ class SettingsDetailPage extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (section == SettingsDetailSection.appearance)
-            SettingsSection(
-              highlight: highlight,
-              title: l10n.appearanceSection,
-              children: [
-                SettingsChoiceRow(
-                  icon: Icons.palette_outlined,
-                  title: l10n.style,
-                  choice: SundialSegmented<SundialVisualStyle>(
-                    segments: [
-                      SundialSegment(value: SundialVisualStyle.classic, label: l10n.styleClassic),
-                      SundialSegment(value: SundialVisualStyle.aero, label: l10n.styleAero),
-                    ],
-                    selected: settings.visualStyle,
-                    onChanged: controller.setVisualStyle,
-                    compact: true,
-                  ),
-                ),
-                if (appIcons.isSupported)
-                  SettingsAppIconRow(
-                    title: l10n.appIcon,
-                    subtitle: l10n.appIconSubtitle,
-                    hint: appIcons.isLinux ? l10n.appIconHintLinux : l10n.appIconHint,
-                    classicLabel: l10n.appIconClassic,
-                    aeroLabel: l10n.appIconAero,
-                    selected: settings.appIconStyle,
-                    onChanged: (value) async {
-                      await controller.setAppIconStyle(value);
-                      final applied = await appIcons.apply(value);
-                      if (!context.mounted) return;
-                      if (!applied) {
-                        ScaffoldMessenger.of(
-                          context,
-                        ).showSnackBar(SnackBar(content: Text(l10n.appIconApplyFailed)));
-                      } else if (appIcons.isLinux) {
-                        ScaffoldMessenger.of(
-                          context,
-                        ).showSnackBar(SnackBar(content: Text(l10n.appIconHintLinux)));
-                      }
-                    },
-                  ),
-                SettingsChoiceRow(
-                  icon: Icons.brightness_6_outlined,
-                  title: l10n.brightness,
-                  choice: SundialSegmented<ThemeMode>(
-                    segments: [
-                      SundialSegment(value: ThemeMode.system, label: l10n.themeSystem),
-                      SundialSegment(value: ThemeMode.light, label: l10n.themeLight),
-                      SundialSegment(value: ThemeMode.dark, label: l10n.themeDark),
-                    ],
-                    selected: settings.resolvedThemeMode == ThemeMode.dark
-                        ? ThemeMode.dark
-                        : settings.themeMode,
-                    onChanged: controller.setThemeMode,
-                    compact: true,
-                  ),
-                ),
-                SettingsNavRow(
-                  icon: Icons.texture_outlined,
-                  title: l10n.background,
-                  value: _backgroundLabel(l10n, settings.backgroundStyle),
-                  onTap: () => _pickBackground(context, controller, settings.backgroundStyle),
-                ),
-                if (settings.backgroundStyle == SundialBackgroundStyle.custom)
-                  SettingsNavRow(
-                    icon: Icons.colorize_outlined,
-                    title: l10n.customBackgroundColor,
-                    value:
-                        '#'
-                        '${(settings.backgroundCustomColor & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}',
-                    onTap: () async {
-                      final picked = await showColorPicker(
-                        context,
-                        selected: settings.backgroundCustomColor,
-                        title: l10n.customBackgroundColor,
-                      );
-                      if (picked != null) await controller.setBackgroundCustomColor(picked);
-                    },
-                  ),
-                SettingsNavRow(
-                  icon: Icons.format_size,
-                  title: l10n.textSize,
-                  value: _textScaleLabel(l10n, settings.textScale),
-                  onTap: () => _pickTextScale(context, controller, settings.textScale),
-                ),
-              ],
-            ),
+            _appearanceSection(context, l10n, settings, controller, appIcons),
           if (section == SettingsDetailSection.preferences)
-            SettingsSection(
-              highlight: highlight,
-              title: l10n.preferencesSection,
-              children: [
-                SettingsChoiceRow(
-                  icon: Icons.translate,
-                  title: l10n.language,
-                  choice: SundialSegmented<String>(
-                    segments: [
-                      SundialSegment(value: 'system', label: l10n.languageSystem),
-                      SundialSegment(value: 'en', label: l10n.languageEnglish),
-                      SundialSegment(value: 'es', label: l10n.languageSpanish),
-                    ],
-                    selected: settings.locale?.languageCode ?? 'system',
-                    onChanged: (value) => controller.setLocale(value == 'system' ? null : Locale(value)),
-                    compact: true,
-                  ),
-                ),
-                SettingsNavRow(
-                  icon: Icons.public,
-                  title: l10n.timeZone,
-                  subtitle: l10n.timezoneSubtitle,
-                  value: settings.timezoneOverride.isEmpty
-                      ? ref.watch(deviceTimeZoneProvider)
-                      : settings.timezoneOverride,
-                  valueBelow: true,
-                  onTap: () => _pickTimeZone(context, ref, settings),
-                ),
-                SettingsNavRow(
-                  icon: Icons.event_outlined,
-                  title: l10n.dateFormatLabel,
-                  value: _dateFormatLabel(l10n, settings.dateFormat),
-                  onTap: () => _pickDateFormat(context, controller, settings.dateFormat),
-                ),
-                SettingsChoiceRow(
-                  icon: Icons.calendar_view_week_outlined,
-                  title: l10n.weekStartsOn,
-                  choice: SundialSegmented<int>(
-                    segments: [
-                      SundialSegment(value: DateTime.monday, label: l10n.weekStartMonday),
-                      SundialSegment(value: DateTime.saturday, label: l10n.weekStartSaturday),
-                      SundialSegment(value: DateTime.sunday, label: l10n.weekStartSunday),
-                    ],
-                    selected: settings.weekStart,
-                    onChanged: controller.setWeekStart,
-                    compact: true,
-                  ),
-                ),
-                SettingsNavRow(
-                  icon: Icons.view_sidebar_outlined,
-                  title: l10n.navigationSide,
-                  value: settings.navSide == SundialNavSide.left ? l10n.navLeft : l10n.navRight,
-                  onTap: () => _pickNavSide(context, controller, settings.navSide),
-                ),
-                SettingsSwitchRow(
-                  icon: Icons.speed_outlined,
-                  title: l10n.performanceMode,
-                  subtitle: l10n.performanceModeSubtitle,
-                  value: settings.performanceMode,
-                  onChanged: controller.setPerformanceMode,
-                ),
-              ],
-            ),
-          if (section == SettingsDetailSection.preferences)
-            SettingsSection(
-              highlight: highlight,
-              title: l10n.soundSection,
-              children: [
-                SettingsSwitchRow(
-                  icon: Icons.volume_up_outlined,
-                  title: l10n.interactionSounds,
-                  subtitle: l10n.interactionSoundsSubtitle,
-                  value: settings.soundsEnabled,
-                  onChanged: (value) async {
-                    await controller.setSoundsEnabled(value);
-                    if (value) {
-                      ref.read(soundControllerProvider).play(UiSound.toggleOn, force: true);
-                    }
-                  },
-                ),
-                SettingsChoiceRow(
-                  icon: Icons.graphic_eq,
-                  title: l10n.soundPackLabel,
-                  choice: SundialSegmented<SundialSoundPack>(
-                    segments: [
-                      SundialSegment(value: SundialSoundPack.soft, label: l10n.soundPackSoft),
-                      SundialSegment(value: SundialSoundPack.aero, label: l10n.soundPackAero),
-                    ],
-                    selected: settings.soundPack,
-                    silent: true,
-                    onChanged: (value) {
-                      controller.setSoundPack(value);
-                      ref.read(soundControllerProvider).play(UiSound.complete, force: true);
-                    },
-                    compact: true,
-                  ),
-                ),
-                SettingsNavRow(
-                  icon: Icons.play_circle_outline,
-                  title: l10n.soundLibrary,
-                  subtitle: l10n.soundLibrarySubtitle,
-                  onTap: () => _openSoundLibrary(context),
-                ),
-                SettingsChoiceRow(
-                  icon: Icons.alarm_outlined,
-                  title: l10n.alarmSounds,
-                  subtitle: l10n.alarmSoundsSubtitle,
-                  choice: SundialSegmented<SundialAlarmSound>(
-                    segments: [
-                      SundialSegment(value: SundialAlarmSound.soft, label: l10n.alarmSoundSoft),
-                      SundialSegment(value: SundialAlarmSound.chime, label: l10n.alarmSoundChime),
-                      SundialSegment(value: SundialAlarmSound.bright, label: l10n.alarmSoundBright),
-                    ],
-                    selected: settings.alarmSound,
-                    silent: true,
-                    onChanged: (value) {
-                      controller.setAlarmSound(value);
-                      ref.read(soundControllerProvider).previewAlarm(value);
-                      ref.read(reminderCoordinatorProvider).reschedule();
-                    },
-                    compact: true,
-                  ),
-                ),
-              ],
-            ),
-          if (section == SettingsDetailSection.preferences)
-            SettingsSection(
-              highlight: highlight,
-              title: l10n.plannerSection,
-              children: [
-                SettingsSwitchRow(
-                  icon: Icons.work_outline,
-                  title: l10n.hideWorkSpace,
-                  subtitle: l10n.hideWorkSpaceSubtitle,
-                  value: settings.hideWorkSpace,
-                  onChanged: controller.setHideWorkSpace,
-                ),
-                SettingsSwitchRow(
-                  icon: Icons.schedule_outlined,
-                  title: l10n.workHours,
-                  subtitle: l10n.workHoursSubtitle,
-                  value: settings.workHoursEnabled,
-                  onChanged: (value) async {
-                    await controller.setWorkHoursEnabled(value);
-                    await ref.read(reminderCoordinatorProvider).reschedule();
-                  },
-                ),
-                if (settings.workHoursEnabled)
-                  SettingsNavRow(
-                    icon: Icons.timelapse_outlined,
-                    title: l10n.hoursWindow,
-                    value: _windowLabel(context, settings.workHoursStartMinute, settings.workHoursEndMinute),
-                    onTap: () => _showHours(
-                      context,
-                      ref,
-                      title: l10n.workHours,
-                      start: settings.workHoursStartMinute,
-                      end: settings.workHoursEndMinute,
-                      onSave: (start, end) async {
-                        await controller.setWorkHours(startMinute: start, endMinute: end);
-                        await ref.read(reminderCoordinatorProvider).reschedule();
-                      },
-                    ),
-                  ),
-                SettingsSwitchRow(
-                  icon: Icons.nightlight_outlined,
-                  title: l10n.quietHours,
-                  subtitle: l10n.quietHoursSubtitle,
-                  value: settings.quietHoursEnabled,
-                  onChanged: (value) async {
-                    await controller.setQuietHoursEnabled(value);
-                    await ref.read(reminderCoordinatorProvider).reschedule();
-                  },
-                ),
-                if (settings.quietHoursEnabled)
-                  SettingsNavRow(
-                    icon: Icons.do_not_disturb_on_outlined,
-                    title: l10n.hoursWindow,
-                    value: _windowLabel(
-                      context,
-                      settings.quietHoursStartMinute,
-                      settings.quietHoursEndMinute,
-                    ),
-                    onTap: () => _showHours(
-                      context,
-                      ref,
-                      title: l10n.quietHours,
-                      start: settings.quietHoursStartMinute,
-                      end: settings.quietHoursEndMinute,
-                      onSave: (start, end) async {
-                        await controller.setQuietHours(startMinute: start, endMinute: end);
-                        await ref.read(reminderCoordinatorProvider).reschedule();
-                      },
-                    ),
-                  ),
-                SettingsNavRow(
-                  icon: Icons.notifications_outlined,
-                  title: l10n.defaultReminders,
-                  subtitle: l10n.defaultRemindersSubtitle,
-                  value: settings.defaultReminderOffsets.isEmpty
-                      ? l10n.notSet
-                      : l10n.selectedCount(settings.defaultReminderOffsets.length),
-                  onTap: () => _showDefaultReminders(context, ref),
-                ),
-              ],
-            ),
-          if (section == SettingsDetailSection.preferences)
-            SettingsSection(
-              highlight: highlight,
-              title: l10n.sleepWindow,
-              children: [
-                SettingsSwitchRow(
-                  icon: Icons.bedtime_outlined,
-                  title: l10n.sleepWindow,
-                  subtitle: l10n.sleepWindowSubtitle,
-                  value: settings.sleepEnabled,
-                  onChanged: controller.setSleepEnabled,
-                ),
-                SettingsNavRow(
-                  icon: Icons.timer_outlined,
-                  title: l10n.sleepBuffers,
-                  subtitle: l10n.sleepBuffersSummary(
-                    settings.sleepCommuteMinutes,
-                    settings.sleepWindDownMinutes,
-                    settings.sleepWakeBufferMinutes,
-                  ),
-                  onTap: () => _showSleepBuffers(context, ref),
-                ),
-              ],
-            ),
-          if (section == SettingsDetailSection.preferences)
-            SettingsSection(
-              highlight: highlight,
-              title: l10n.librarySection,
-              children: [
-                SettingsNavRow(
-                  icon: Icons.sell_outlined,
-                  title: l10n.tagsManager,
-                  subtitle: l10n.tagsManagerSubtitle,
-                  onTap: () =>
-                      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const TagsPage())),
-                ),
-                SettingsNavRow(
-                  icon: Icons.schedule,
-                  title: l10n.shiftPatterns,
-                  subtitle: l10n.shiftPatternsSubtitle,
-                  onTap: () => Navigator.of(
-                    context,
-                  ).push(MaterialPageRoute<void>(builder: (_) => const ShiftPatternsPage())),
-                ),
-                SettingsNavRow(
-                  icon: Icons.inventory_2_outlined,
-                  title: l10n.homeInventory,
-                  subtitle: l10n.homeInventorySubtitle,
-                  onTap: () => Navigator.of(
-                    context,
-                  ).push(MaterialPageRoute<void>(builder: (_) => const HomeInventoryPage())),
-                ),
-                SettingsNavRow(
-                  icon: Icons.shopping_cart_outlined,
-                  title: l10n.shoppingList,
-                  subtitle: l10n.shoppingListSubtitle,
-                  onTap: () => Navigator.of(
-                    context,
-                  ).push(MaterialPageRoute<void>(builder: (_) => const ShoppingListPage())),
-                ),
-                SettingsNavRow(
-                  icon: Icons.build_outlined,
-                  title: l10n.maintenance,
-                  subtitle: l10n.maintenanceSubtitle,
-                  onTap: () => Navigator.of(
-                    context,
-                  ).push(MaterialPageRoute<void>(builder: (_) => const MaintenancePage())),
-                ),
-              ],
-            ),
-          if (section == SettingsDetailSection.data)
-            SettingsSection(
-              highlight: highlight,
-              title: l10n.dataAndBackup,
-              children: [
-                SettingsSwitchRow(
-                  icon: Icons.backup_outlined,
-                  title: l10n.automaticBackups,
-                  subtitle: l10n.automaticBackupsSubtitle,
-                  value: settings.autoBackupEnabled,
-                  onChanged: controller.setAutoBackupEnabled,
-                ),
-                if (settings.autoBackupEnabled)
-                  SettingsNavRow(
-                    icon: Icons.history,
-                    title: l10n.keepBackups,
-                    value: '${settings.autoBackupKeep}',
-                    onTap: () => _showKeepBackups(context, ref),
-                  ),
-                SettingsNavRow(
-                  icon: Icons.upload_file_outlined,
-                  title: l10n.exportBackup,
-                  subtitle: l10n.exportBackupSubtitle,
-                  onTap: () => _exportBackup(context, ref),
-                ),
-                SettingsNavRow(
-                  icon: Icons.download_outlined,
-                  title: l10n.importBackup,
-                  subtitle: l10n.importBackupSubtitle,
-                  onTap: () => _importBackup(context, ref),
-                ),
-                SettingsNavRow(
-                  icon: Icons.event_available_outlined,
-                  title: l10n.importCalendar,
-                  subtitle: l10n.importCalendarSubtitle,
-                  onTap: () => _importCalendar(context, ref),
-                ),
-                SettingsNavRow(
-                  icon: Icons.devices_other_outlined,
-                  title: l10n.importCompanion,
-                  subtitle: l10n.importCompanionSubtitle,
-                  onTap: () => _importCompanion(context, ref),
-                ),
-                SettingsNavRow(
-                  icon: Icons.fitness_center,
-                  title: l10n.gymmaneImport,
-                  subtitle: l10n.gymmaneImportSubtitle,
-                  onTap: () => _importGymMane(context, ref),
-                ),
-                SettingsNavRow(
-                  icon: Icons.table_view_outlined,
-                  title: l10n.exportCsv,
-                  subtitle: l10n.exportCsvSubtitle,
-                  onTap: () => _exportCsv(context, ref),
-                ),
-                SettingsNavRow(
-                  icon: Icons.table_view,
-                  title: l10n.importCsv,
-                  subtitle: l10n.importCsvSubtitle,
-                  onTap: () => _importCsv(context, ref),
-                ),
-                SettingsNavRow(
-                  icon: Icons.ios_share_outlined,
-                  title: l10n.exportCalendar,
-                  subtitle: l10n.exportCalendarSubtitle,
-                  onTap: () => _exportCalendar(context, ref),
-                ),
-                SettingsNavRow(
-                  icon: Icons.delete_forever_outlined,
-                  title: l10n.deleteAllData,
-                  subtitle: l10n.deleteAllDataSubtitle,
-                  onTap: () => _deleteAllData(context, ref),
-                ),
-              ],
-            ),
-          if (section == SettingsDetailSection.about)
-            SettingsSection(
-              highlight: highlight,
-              title: l10n.about,
-              children: [
-                SettingsNavRow(
-                  icon: Icons.info_outline,
-                  title: l10n.about,
-                  subtitle: l10n.aboutSubtitle,
-                  onTap: () =>
-                      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AboutPage())),
-                ),
-              ],
-            ),
+            ..._preferencesSections(context, ref, l10n, settings, controller),
+          if (section == SettingsDetailSection.data) _dataSection(context, ref, l10n, settings, controller),
+          if (section == SettingsDetailSection.about) _aboutSection(context, l10n),
           if (section == SettingsDetailSection.developer)
-            SettingsSection(
-              highlight: highlight,
-              title: l10n.developerSection,
-              children: [
-                SettingsSwitchRow(
-                  icon: Icons.developer_mode,
-                  title: l10n.developerOptions,
-                  subtitle: l10n.developerOptionsSubtitle,
-                  value: settings.developerOptionsEnabled,
-                  onChanged: controller.setDeveloperOptionsEnabled,
-                ),
-                if (settings.developerOptionsEnabled)
-                  SettingsNavRow(
-                    icon: Icons.sync_problem,
-                    title: l10n.syncDebugLog,
-                    subtitle: l10n.syncDebugLogSubtitle,
-                    onTap: () => Navigator.of(
-                      context,
-                    ).push(MaterialPageRoute<void>(builder: (_) => const SyncDebugPage())),
-                  ),
-              ],
-            ),
+            _developerSection(context, l10n, settings, controller),
         ],
       ),
     );
@@ -556,6 +88,499 @@ class SettingsDetailPage extends ConsumerWidget {
         SettingsDetailSection.developer => l10n.developerSection,
       },
       child: content,
+    );
+  }
+
+  Widget _appearanceSection(
+    BuildContext context,
+    AppLocalizations l10n,
+    AppSettings settings,
+    SettingsController controller,
+    AppIconService appIcons,
+  ) {
+    return SettingsSection(
+      highlight: highlight,
+      title: l10n.appearanceSection,
+      children: [
+        SettingsChoiceRow(
+          icon: Icons.palette_outlined,
+          title: l10n.style,
+          choice: SundialSegmented<SundialVisualStyle>(
+            segments: [
+              SundialSegment(value: SundialVisualStyle.classic, label: l10n.styleClassic),
+              SundialSegment(value: SundialVisualStyle.aero, label: l10n.styleAero),
+            ],
+            selected: settings.visualStyle,
+            onChanged: controller.setVisualStyle,
+            compact: true,
+          ),
+        ),
+        if (appIcons.isSupported)
+          SettingsAppIconRow(
+            title: l10n.appIcon,
+            subtitle: l10n.appIconSubtitle,
+            hint: appIcons.isLinux ? l10n.appIconHintLinux : l10n.appIconHint,
+            classicLabel: l10n.appIconClassic,
+            aeroLabel: l10n.appIconAero,
+            selected: settings.appIconStyle,
+            onChanged: (value) async {
+              await controller.setAppIconStyle(value);
+              final applied = await appIcons.apply(value);
+              if (!context.mounted) return;
+              if (!applied) {
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.appIconApplyFailed)));
+              } else if (appIcons.isLinux) {
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.appIconHintLinux)));
+              }
+            },
+          ),
+        SettingsChoiceRow(
+          icon: Icons.brightness_6_outlined,
+          title: l10n.brightness,
+          choice: SundialSegmented<ThemeMode>(
+            segments: [
+              SundialSegment(value: ThemeMode.system, label: l10n.themeSystem),
+              SundialSegment(value: ThemeMode.light, label: l10n.themeLight),
+              SundialSegment(value: ThemeMode.dark, label: l10n.themeDark),
+            ],
+            selected: settings.resolvedThemeMode == ThemeMode.dark ? ThemeMode.dark : settings.themeMode,
+            onChanged: controller.setThemeMode,
+            compact: true,
+          ),
+        ),
+        SettingsNavRow(
+          icon: Icons.texture_outlined,
+          title: l10n.background,
+          value: _backgroundLabel(l10n, settings.backgroundStyle),
+          onTap: () => _pickBackground(context, controller, settings.backgroundStyle),
+        ),
+        if (settings.backgroundStyle == SundialBackgroundStyle.custom)
+          SettingsNavRow(
+            icon: Icons.colorize_outlined,
+            title: l10n.customBackgroundColor,
+            value:
+                '#'
+                '${(settings.backgroundCustomColor & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}',
+            onTap: () async {
+              final picked = await showColorPicker(
+                context,
+                selected: settings.backgroundCustomColor,
+                title: l10n.customBackgroundColor,
+              );
+              if (picked != null) await controller.setBackgroundCustomColor(picked);
+            },
+          ),
+        SettingsNavRow(
+          icon: Icons.format_size,
+          title: l10n.textSize,
+          value: _textScaleLabel(l10n, settings.textScale),
+          onTap: () => _pickTextScale(context, controller, settings.textScale),
+        ),
+      ],
+    );
+  }
+
+  List<Widget> _preferencesSections(
+    BuildContext context,
+    WidgetRef ref,
+    AppLocalizations l10n,
+    AppSettings settings,
+    SettingsController controller,
+  ) {
+    return [
+      SettingsSection(
+        highlight: highlight,
+        title: l10n.preferencesSection,
+        children: [
+          SettingsChoiceRow(
+            icon: Icons.translate,
+            title: l10n.language,
+            choice: SundialSegmented<String>(
+              segments: [
+                SundialSegment(value: 'system', label: l10n.languageSystem),
+                SundialSegment(value: 'en', label: l10n.languageEnglish),
+                SundialSegment(value: 'es', label: l10n.languageSpanish),
+              ],
+              selected: settings.locale?.languageCode ?? 'system',
+              onChanged: (value) => controller.setLocale(value == 'system' ? null : Locale(value)),
+              compact: true,
+            ),
+          ),
+          SettingsNavRow(
+            icon: Icons.public,
+            title: l10n.timeZone,
+            subtitle: l10n.timezoneSubtitle,
+            value: settings.timezoneOverride.isEmpty
+                ? ref.watch(deviceTimeZoneProvider)
+                : settings.timezoneOverride,
+            valueBelow: true,
+            onTap: () => _pickTimeZone(context, ref, settings),
+          ),
+          SettingsNavRow(
+            icon: Icons.event_outlined,
+            title: l10n.dateFormatLabel,
+            value: _dateFormatLabel(l10n, settings.dateFormat),
+            onTap: () => _pickDateFormat(context, controller, settings.dateFormat),
+          ),
+          SettingsChoiceRow(
+            icon: Icons.calendar_view_week_outlined,
+            title: l10n.weekStartsOn,
+            choice: SundialSegmented<int>(
+              segments: [
+                SundialSegment(value: DateTime.monday, label: l10n.weekStartMonday),
+                SundialSegment(value: DateTime.saturday, label: l10n.weekStartSaturday),
+                SundialSegment(value: DateTime.sunday, label: l10n.weekStartSunday),
+              ],
+              selected: settings.weekStart,
+              onChanged: controller.setWeekStart,
+              compact: true,
+            ),
+          ),
+          SettingsNavRow(
+            icon: Icons.view_sidebar_outlined,
+            title: l10n.navigationSide,
+            value: settings.navSide == SundialNavSide.left ? l10n.navLeft : l10n.navRight,
+            onTap: () => _pickNavSide(context, controller, settings.navSide),
+          ),
+          SettingsSwitchRow(
+            icon: Icons.speed_outlined,
+            title: l10n.performanceMode,
+            subtitle: l10n.performanceModeSubtitle,
+            value: settings.performanceMode,
+            onChanged: controller.setPerformanceMode,
+          ),
+        ],
+      ),
+      SettingsSection(
+        highlight: highlight,
+        title: l10n.soundSection,
+        children: [
+          SettingsSwitchRow(
+            icon: Icons.volume_up_outlined,
+            title: l10n.interactionSounds,
+            subtitle: l10n.interactionSoundsSubtitle,
+            value: settings.soundsEnabled,
+            onChanged: (value) async {
+              await controller.setSoundsEnabled(value);
+              if (value) {
+                ref.read(soundControllerProvider).play(UiSound.toggleOn, force: true);
+              }
+            },
+          ),
+          SettingsChoiceRow(
+            icon: Icons.graphic_eq,
+            title: l10n.soundPackLabel,
+            choice: SundialSegmented<SundialSoundPack>(
+              segments: [
+                SundialSegment(value: SundialSoundPack.soft, label: l10n.soundPackSoft),
+                SundialSegment(value: SundialSoundPack.aero, label: l10n.soundPackAero),
+              ],
+              selected: settings.soundPack,
+              silent: true,
+              onChanged: (value) {
+                controller.setSoundPack(value);
+                ref.read(soundControllerProvider).play(UiSound.complete, force: true);
+              },
+              compact: true,
+            ),
+          ),
+          SettingsNavRow(
+            icon: Icons.play_circle_outline,
+            title: l10n.soundLibrary,
+            subtitle: l10n.soundLibrarySubtitle,
+            onTap: () => _openSoundLibrary(context),
+          ),
+          SettingsChoiceRow(
+            icon: Icons.alarm_outlined,
+            title: l10n.alarmSounds,
+            subtitle: l10n.alarmSoundsSubtitle,
+            choice: SundialSegmented<SundialAlarmSound>(
+              segments: [
+                SundialSegment(value: SundialAlarmSound.soft, label: l10n.alarmSoundSoft),
+                SundialSegment(value: SundialAlarmSound.chime, label: l10n.alarmSoundChime),
+                SundialSegment(value: SundialAlarmSound.bright, label: l10n.alarmSoundBright),
+              ],
+              selected: settings.alarmSound,
+              silent: true,
+              onChanged: (value) {
+                controller.setAlarmSound(value);
+                ref.read(soundControllerProvider).previewAlarm(value);
+                ref.read(reminderCoordinatorProvider).reschedule();
+              },
+              compact: true,
+            ),
+          ),
+        ],
+      ),
+      SettingsSection(
+        highlight: highlight,
+        title: l10n.plannerSection,
+        children: [
+          SettingsSwitchRow(
+            icon: Icons.work_outline,
+            title: l10n.hideWorkSpace,
+            subtitle: l10n.hideWorkSpaceSubtitle,
+            value: settings.hideWorkSpace,
+            onChanged: controller.setHideWorkSpace,
+          ),
+          SettingsSwitchRow(
+            icon: Icons.schedule_outlined,
+            title: l10n.workHours,
+            subtitle: l10n.workHoursSubtitle,
+            value: settings.workHoursEnabled,
+            onChanged: (value) async {
+              await controller.setWorkHoursEnabled(value);
+              await ref.read(reminderCoordinatorProvider).reschedule();
+            },
+          ),
+          if (settings.workHoursEnabled)
+            SettingsNavRow(
+              icon: Icons.timelapse_outlined,
+              title: l10n.hoursWindow,
+              value: _windowLabel(context, settings.workHoursStartMinute, settings.workHoursEndMinute),
+              onTap: () => _showHours(
+                context,
+                ref,
+                title: l10n.workHours,
+                start: settings.workHoursStartMinute,
+                end: settings.workHoursEndMinute,
+                onSave: (start, end) async {
+                  await controller.setWorkHours(startMinute: start, endMinute: end);
+                  await ref.read(reminderCoordinatorProvider).reschedule();
+                },
+              ),
+            ),
+          SettingsSwitchRow(
+            icon: Icons.nightlight_outlined,
+            title: l10n.quietHours,
+            subtitle: l10n.quietHoursSubtitle,
+            value: settings.quietHoursEnabled,
+            onChanged: (value) async {
+              await controller.setQuietHoursEnabled(value);
+              await ref.read(reminderCoordinatorProvider).reschedule();
+            },
+          ),
+          if (settings.quietHoursEnabled)
+            SettingsNavRow(
+              icon: Icons.do_not_disturb_on_outlined,
+              title: l10n.hoursWindow,
+              value: _windowLabel(context, settings.quietHoursStartMinute, settings.quietHoursEndMinute),
+              onTap: () => _showHours(
+                context,
+                ref,
+                title: l10n.quietHours,
+                start: settings.quietHoursStartMinute,
+                end: settings.quietHoursEndMinute,
+                onSave: (start, end) async {
+                  await controller.setQuietHours(startMinute: start, endMinute: end);
+                  await ref.read(reminderCoordinatorProvider).reschedule();
+                },
+              ),
+            ),
+          SettingsNavRow(
+            icon: Icons.notifications_outlined,
+            title: l10n.defaultReminders,
+            subtitle: l10n.defaultRemindersSubtitle,
+            value: settings.defaultReminderOffsets.isEmpty
+                ? l10n.notSet
+                : l10n.selectedCount(settings.defaultReminderOffsets.length),
+            onTap: () => _showDefaultReminders(context, ref),
+          ),
+        ],
+      ),
+      SettingsSection(
+        highlight: highlight,
+        title: l10n.sleepWindow,
+        children: [
+          SettingsSwitchRow(
+            icon: Icons.bedtime_outlined,
+            title: l10n.sleepWindow,
+            subtitle: l10n.sleepWindowSubtitle,
+            value: settings.sleepEnabled,
+            onChanged: controller.setSleepEnabled,
+          ),
+          SettingsNavRow(
+            icon: Icons.timer_outlined,
+            title: l10n.sleepBuffers,
+            subtitle: l10n.sleepBuffersSummary(
+              settings.sleepCommuteMinutes,
+              settings.sleepWindDownMinutes,
+              settings.sleepWakeBufferMinutes,
+            ),
+            onTap: () => _showSleepBuffers(context, ref),
+          ),
+        ],
+      ),
+      SettingsSection(
+        highlight: highlight,
+        title: l10n.librarySection,
+        children: [
+          SettingsNavRow(
+            icon: Icons.sell_outlined,
+            title: l10n.tagsManager,
+            subtitle: l10n.tagsManagerSubtitle,
+            onTap: () =>
+                Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const TagsPage())),
+          ),
+          SettingsNavRow(
+            icon: Icons.schedule,
+            title: l10n.shiftPatterns,
+            subtitle: l10n.shiftPatternsSubtitle,
+            onTap: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute<void>(builder: (_) => const ShiftPatternsPage())),
+          ),
+          SettingsNavRow(
+            icon: Icons.inventory_2_outlined,
+            title: l10n.homeInventory,
+            subtitle: l10n.homeInventorySubtitle,
+            onTap: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute<void>(builder: (_) => const HomeInventoryPage())),
+          ),
+          SettingsNavRow(
+            icon: Icons.shopping_cart_outlined,
+            title: l10n.shoppingList,
+            subtitle: l10n.shoppingListSubtitle,
+            onTap: () =>
+                Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ShoppingListPage())),
+          ),
+          SettingsNavRow(
+            icon: Icons.build_outlined,
+            title: l10n.maintenance,
+            subtitle: l10n.maintenanceSubtitle,
+            onTap: () =>
+                Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const MaintenancePage())),
+          ),
+        ],
+      ),
+    ];
+  }
+
+  Widget _dataSection(
+    BuildContext context,
+    WidgetRef ref,
+    AppLocalizations l10n,
+    AppSettings settings,
+    SettingsController controller,
+  ) {
+    return SettingsSection(
+      highlight: highlight,
+      title: l10n.dataAndBackup,
+      children: [
+        SettingsSwitchRow(
+          icon: Icons.backup_outlined,
+          title: l10n.automaticBackups,
+          subtitle: l10n.automaticBackupsSubtitle,
+          value: settings.autoBackupEnabled,
+          onChanged: controller.setAutoBackupEnabled,
+        ),
+        if (settings.autoBackupEnabled)
+          SettingsNavRow(
+            icon: Icons.history,
+            title: l10n.keepBackups,
+            value: '${settings.autoBackupKeep}',
+            onTap: () => _showKeepBackups(context, ref),
+          ),
+        SettingsNavRow(
+          icon: Icons.upload_file_outlined,
+          title: l10n.exportBackup,
+          subtitle: l10n.exportBackupSubtitle,
+          onTap: () => _exportBackup(context, ref),
+        ),
+        SettingsNavRow(
+          icon: Icons.download_outlined,
+          title: l10n.importBackup,
+          subtitle: l10n.importBackupSubtitle,
+          onTap: () => _importBackup(context, ref),
+        ),
+        SettingsNavRow(
+          icon: Icons.event_available_outlined,
+          title: l10n.importCalendar,
+          subtitle: l10n.importCalendarSubtitle,
+          onTap: () => _importCalendar(context, ref),
+        ),
+        SettingsNavRow(
+          icon: Icons.devices_other_outlined,
+          title: l10n.importCompanion,
+          subtitle: l10n.importCompanionSubtitle,
+          onTap: () => _importCompanion(context, ref),
+        ),
+        SettingsNavRow(
+          icon: Icons.fitness_center,
+          title: l10n.gymmaneImport,
+          subtitle: l10n.gymmaneImportSubtitle,
+          onTap: () => _importGymMane(context, ref),
+        ),
+        SettingsNavRow(
+          icon: Icons.table_view_outlined,
+          title: l10n.exportCsv,
+          subtitle: l10n.exportCsvSubtitle,
+          onTap: () => _exportCsv(context, ref),
+        ),
+        SettingsNavRow(
+          icon: Icons.table_view,
+          title: l10n.importCsv,
+          subtitle: l10n.importCsvSubtitle,
+          onTap: () => _importCsv(context, ref),
+        ),
+        SettingsNavRow(
+          icon: Icons.ios_share_outlined,
+          title: l10n.exportCalendar,
+          subtitle: l10n.exportCalendarSubtitle,
+          onTap: () => _exportCalendar(context, ref),
+        ),
+        SettingsNavRow(
+          icon: Icons.delete_forever_outlined,
+          title: l10n.deleteAllData,
+          subtitle: l10n.deleteAllDataSubtitle,
+          onTap: () => _deleteAllData(context, ref),
+        ),
+      ],
+    );
+  }
+
+  Widget _aboutSection(BuildContext context, AppLocalizations l10n) {
+    return SettingsSection(
+      highlight: highlight,
+      title: l10n.about,
+      children: [
+        SettingsNavRow(
+          icon: Icons.info_outline,
+          title: l10n.about,
+          subtitle: l10n.aboutSubtitle,
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AboutPage())),
+        ),
+      ],
+    );
+  }
+
+  Widget _developerSection(
+    BuildContext context,
+    AppLocalizations l10n,
+    AppSettings settings,
+    SettingsController controller,
+  ) {
+    return SettingsSection(
+      highlight: highlight,
+      title: l10n.developerSection,
+      children: [
+        SettingsSwitchRow(
+          icon: Icons.developer_mode,
+          title: l10n.developerOptions,
+          subtitle: l10n.developerOptionsSubtitle,
+          value: settings.developerOptionsEnabled,
+          onChanged: controller.setDeveloperOptionsEnabled,
+        ),
+        if (settings.developerOptionsEnabled)
+          SettingsNavRow(
+            icon: Icons.sync_problem,
+            title: l10n.syncDebugLog,
+            subtitle: l10n.syncDebugLogSubtitle,
+            onTap: () =>
+                Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SyncDebugPage())),
+          ),
+      ],
     );
   }
 
