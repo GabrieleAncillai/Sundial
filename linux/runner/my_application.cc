@@ -18,7 +18,7 @@ struct _MyApplication {
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
 
 static const char kWindowTitle[] = "Sundial";
-static const char kWindowChannel[] = "io.github.sundial/window";
+static const char kWindowChannel[] = "app.sundial.Sundial/window";
 
 // Called when first Flutter frame received.
 static void first_frame_cb(MyApplication* self, FlView* view) {
