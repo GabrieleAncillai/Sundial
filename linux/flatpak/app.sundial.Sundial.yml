@@ -1,0 +1,63 @@
+# Flatpak manifest for Sundial. Bump the Sundial source tag with each public
+# release. `build-local.sh` builds the current working tree instead.
+app-id: app.sundial.Sundial
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.llvm22
+command: sundial
+separate-locales: false
+finish-args:
+  - --share=ipc
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --device=dri
+  # LAN replica sync and the optional loopback MCP endpoint are local-only and
+  # off by default, but both need the host network namespace.
+  - --share=network
+  # Reminder notifications through the host notification service.
+  - --talk-name=org.freedesktop.Notifications
+  # mDNS discovery for LAN sync talks to Avahi on the system bus.
+  - --system-talk-name=org.freedesktop.Avahi
+modules:
+  - name: sundial
+    buildsystem: simple
+    build-options:
+      # Flutter downloads its Dart SDK and engine artifacts on the first build.
+      # Flathub submissions need those pinned as sources and this flag removed;
+      # see docs/release.md before submitting.
+      build-args:
+        - --share=network
+      arch:
+        x86_64:
+          env:
+            BUNDLE_PATH: build/linux/x64/release/bundle
+        aarch64:
+          env:
+            BUNDLE_PATH: build/linux/arm64/release/bundle
+      append-path: /usr/lib/sdk/llvm22/bin:/run/build/sundial/flutter/bin
+      prepend-ld-library-path: /usr/lib/sdk/llvm22/lib
+      env:
+        PUB_CACHE: /run/build/sundial/.pub-cache
+    build-commands:
+      - flutter --version
+      - flutter pub get
+      - flutter build linux --release --no-pub
+      - test -x "$BUNDLE_PATH/sundial"
+      - install -Dm755 "$BUNDLE_PATH/sundial" /app/bin/sundial
+      - cp -r "$BUNDLE_PATH/lib" /app/bin/lib
+      - cp -r "$BUNDLE_PATH/data" /app/bin/data
+      - cp -r "$BUNDLE_PATH/share/." /app/share/
+      - install -d /app/share/licenses/app.sundial.Sundial
+      - install -m644 LICENSE ADDITIONAL_TERMS.md CREDITS.md /app/share/licenses/app.sundial.Sundial/
+    sources:
+      # BEGIN SUNDIAL SOURCE
+      - type: git
+        url: https://github.com/GabrieleAncillai/Sundial.git
+        tag: v1
+      # END SUNDIAL SOURCE
+      - type: git
+        url: https://github.com/flutter/flutter.git
+        tag: 3.38.7
+        dest: flutter
