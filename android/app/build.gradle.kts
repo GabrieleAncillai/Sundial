@@ -1,3 +1,4 @@
+import java.io.File
 import java.io.FileInputStream
 import java.util.Properties
 
@@ -14,8 +15,23 @@ if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(FileInputStream(keystorePropertiesFile))
 }
 
+// Properties files keep quotes as literal characters. Accept values pasted as
+// shell-style strings, and expand a leading ~ in the keystore path.
+fun signingValue(key: String): String =
+    (keystoreProperties[key] as String).trim().removeSurrounding("\"").removeSurrounding("'")
+
+fun signingFile(value: String): File {
+    val path = value.trim().removeSurrounding("\"").removeSurrounding("'")
+    val expanded = when {
+        path == "~" -> System.getProperty("user.home")
+        path.startsWith("~/") -> System.getProperty("user.home") + path.substring(1)
+        else -> path
+    }
+    return file(expanded)
+}
+
 android {
-    namespace = "io.github.sundial"
+    namespace = "app.sundial.Sundial"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -32,7 +48,7 @@ android {
     defaultConfig {
         // The package id is part of the shipped identity. Do not change it
         // without explicit approval.
-        applicationId = "io.github.sundial"
+        applicationId = "app.sundial.Sundial"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -44,10 +60,10 @@ android {
     signingConfigs {
         if (keystorePropertiesFile.exists()) {
             create("release") {
-                keyAlias = keystoreProperties["keyAlias"] as String
-                keyPassword = keystoreProperties["keyPassword"] as String
-                storeFile = file(keystoreProperties["storeFile"] as String)
-                storePassword = keystoreProperties["storePassword"] as String
+                keyAlias = signingValue("keyAlias")
+                keyPassword = signingValue("keyPassword")
+                storeFile = signingFile(keystoreProperties["storeFile"] as String)
+                storePassword = signingValue("storePassword")
             }
         }
     }

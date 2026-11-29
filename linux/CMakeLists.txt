@@ -7,7 +7,7 @@ project(runner LANGUAGES CXX)
 set(BINARY_NAME "sundial")
 # The unique GTK application identifier for this application. See:
 # https://wiki.gnome.org/HowDoI/ChooseApplicationID
-set(APPLICATION_ID "io.github.sundial")
+set(APPLICATION_ID "app.sundial.Sundial")
 
 # Explicitly opt in to modern CMake behaviors to avoid warnings with recent
 # versions of CMake.
@@ -125,8 +125,10 @@ install(DIRECTORY "${PROJECT_BUILD_DIR}/${FLUTTER_ASSET_DIR_NAME}"
 # can install the same share/ tree under /usr.
 install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/../assets/icons/linux/hicolor"
   DESTINATION "share/icons" COMPONENT Runtime)
-install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/packaging/io.github.sundial.desktop"
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/packaging/app.sundial.Sundial.desktop"
   DESTINATION "share/applications" COMPONENT Runtime)
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/packaging/app.sundial.Sundial.metainfo.xml"
+  DESTINATION "share/metainfo" COMPONENT Runtime)
 
 # Install the AOT library on non-Debug builds only.
 if(NOT CMAKE_BUILD_TYPE MATCHES "Debug")

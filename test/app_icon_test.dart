@@ -71,8 +71,8 @@ void main() {
       expect(await service.apply(AppIconStyle.aero), isTrue);
 
       for (final size in [16, 24, 32, 48, 64, 128, 256, 512]) {
-        final target = File('${dataHome.path}/icons/hicolor/${size}x$size/apps/io.github.sundial.png');
-        final source = File('assets/icons/linux/hicolor/${size}x$size/apps/io.github.sundial.aero.png');
+        final target = File('${dataHome.path}/icons/hicolor/${size}x$size/apps/app.sundial.Sundial.png');
+        final source = File('assets/icons/linux/hicolor/${size}x$size/apps/app.sundial.Sundial.aero.png');
         expect(target.existsSync(), isTrue, reason: target.path);
         expect(target.readAsBytesSync(), source.readAsBytesSync(), reason: target.path);
       }
@@ -81,14 +81,27 @@ void main() {
       cache.writeAsStringSync('stale');
       expect(await service.apply(AppIconStyle.classic), isTrue);
       expect(cache.existsSync(), isFalse);
-      final classic = File('${dataHome.path}/icons/hicolor/256x256/apps/io.github.sundial.png');
-      final classicSource = File('assets/icons/linux/hicolor/256x256/apps/io.github.sundial.png');
+      final classic = File('${dataHome.path}/icons/hicolor/256x256/apps/app.sundial.Sundial.png');
+      final classicSource = File('assets/icons/linux/hicolor/256x256/apps/app.sundial.Sundial.png');
       expect(classic.readAsBytesSync(), classicSource.readAsBytesSync());
     });
   });
 
   test('apply is a no-op outside Android and Linux', () async {
     expect(await const AppIconService(platform: TargetPlatform.windows).apply(AppIconStyle.aero), isFalse);
+  });
+
+  test('the flatpak sandbox hides the launcher override', () async {
+    const service = AppIconService(platform: TargetPlatform.linux, isFlatpak: true);
+    expect(service.isFlatpak, isTrue);
+    expect(service.isSupported, isFalse);
+    expect(await service.apply(AppIconStyle.aero), isFalse);
+  });
+
+  test('linux outside flatpak keeps the launcher override', () {
+    const service = AppIconService(platform: TargetPlatform.linux, isFlatpak: false);
+    expect(service.isFlatpak, isFalse);
+    expect(service.isSupported, isTrue);
   });
 
   testWidgets('the icon row reports the tapped style', (tester) async {
@@ -200,13 +213,13 @@ void main() {
     }
 
     for (final size in [16, 24, 32, 48, 64, 128, 256, 512]) {
-      for (final name in ['io.github.sundial', 'io.github.sundial.aero']) {
+      for (final name in ['app.sundial.Sundial', 'app.sundial.Sundial.aero']) {
         final file = File('assets/icons/linux/hicolor/${size}x$size/apps/$name.png');
         expect(file.existsSync(), isTrue, reason: file.path);
         expect(_isPng(file), isTrue, reason: file.path);
       }
     }
-    expect(File('linux/packaging/io.github.sundial.desktop').existsSync(), isTrue);
+    expect(File('linux/packaging/app.sundial.Sundial.desktop').existsSync(), isTrue);
   });
 
   test('the manifest exposes exactly one enabled alias per icon and no duplicate launcher', () {

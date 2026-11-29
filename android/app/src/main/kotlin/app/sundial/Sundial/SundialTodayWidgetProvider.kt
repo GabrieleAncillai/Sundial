@@ -1,4 +1,4 @@
-package io.github.sundial
+package app.sundial.Sundial
 
 import android.appwidget.AppWidgetManager
 import android.content.Context

@@ -29,6 +29,7 @@ DENSITIES = {
 LEGACY_SIZES = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
 ADAPTIVE_SIZES = {"mdpi": 108, "hdpi": 162, "xhdpi": 216, "xxhdpi": 324, "xxxhdpi": 432}
 LINUX_SIZES = [16, 24, 32, 48, 64, 128, 256, 512]
+APP_ID = "app.sundial.Sundial"
 
 # The foreground is scaled inside the 108 dp adaptive canvas so the sun stays
 # inside the circular safe area. The background remains full-bleed.
@@ -120,8 +121,8 @@ def main() -> None:
 
     for size in LINUX_SIZES:
         for variant, icon_name in (
-            ("classic", "io.github.sundial"),
-            ("aero", "io.github.sundial.aero"),
+            ("classic", APP_ID),
+            ("aero", f"{APP_ID}.aero"),
         ):
             target = LINUX_ICONS / f"{size}x{size}/apps/{icon_name}.png"
             save(resized(full[variant], size), target)
@@ -134,7 +135,7 @@ def main() -> None:
         canvas.paste(preview, (44, 44), preview)
         canvas.save(EXPORTS / f"adaptive-{variant}-preview.png", "PNG", optimize=True)
 
-    desktop = ROOT / "linux/packaging/io.github.sundial.desktop"
+    desktop = ROOT / "linux/packaging" / f"{APP_ID}.desktop"
     desktop.parent.mkdir(parents=True, exist_ok=True)
     desktop.write_text(
         "[Desktop Entry]\n"
@@ -143,10 +144,10 @@ def main() -> None:
         "GenericName=Planner\n"
         "Comment=A local-first planner for life, work and home.\n"
         "Exec=sundial\n"
-        "Icon=io.github.sundial\n"
+        f"Icon={APP_ID}\n"
         "Terminal=false\n"
-        "Categories=Office;Utility;\n"
-        "StartupWMClass=io.github.sundial\n",
+        "Categories=Office;ProjectManagement;\n"
+        f"StartupWMClass={APP_ID}\n",
         encoding="utf-8",
     )
 

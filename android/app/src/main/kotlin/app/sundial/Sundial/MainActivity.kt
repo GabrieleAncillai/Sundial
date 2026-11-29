@@ -1,4 +1,4 @@
-package io.github.sundial
+package app.sundial.Sundial
 
 import android.content.ComponentName
 import android.content.pm.PackageManager
