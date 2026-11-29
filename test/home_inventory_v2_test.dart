@@ -271,6 +271,23 @@ void main() {
     );
   });
 
+  test('unchecking a mistaken purchase clears its last-purchased time', () async {
+    await database.saveHomeItem(const HomeItem(id: 'soap', name: 'Soap', quantity: 0, unit: 'Bar'));
+    await database.saveShoppingItem(
+      const ShoppingItem(id: 'buy-soap', name: 'Soap', quantity: 2, homeItemId: 'soap'),
+    );
+
+    await database.setShoppingChecked('buy-soap', true);
+    var item = (await database.watchHomeItems().first).single;
+    expect(item.quantity, 2);
+    expect(item.lastPurchasedAt, isNotNull);
+
+    await database.setShoppingChecked('buy-soap', false);
+    item = (await database.watchHomeItems().first).single;
+    expect(item.quantity, 0);
+    expect(item.lastPurchasedAt, isNull, reason: 'the reversed purchase never happened');
+  });
+
   test('archiving a variant unlinks its shopping lines', () async {
     await database.saveHomeItem(
       const HomeItem(id: 'water-gallon', name: 'Drinking water', quantity: 2, unit: 'Bottle'),

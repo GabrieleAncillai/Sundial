@@ -18,6 +18,9 @@ class ShiftChecklistSection extends ConsumerStatefulWidget {
     required this.date,
     required this.slotKey,
     this.dayIndex,
+    this.title,
+    this.subtitle,
+    this.accentColor,
   });
 
   final String patternId;
@@ -26,6 +29,16 @@ class ShiftChecklistSection extends ConsumerStatefulWidget {
 
   /// Cycle day of the shift, so per-day checklist items can be filtered.
   final int? dayIndex;
+
+  /// Shift identity shown ahead of the count. Needed where several checklists
+  /// share one card, such as the timeline's grouped checklist section.
+  final String? title;
+
+  /// Extra context under [title], typically the shift's time range.
+  final String? subtitle;
+
+  /// Colour of the matching shift block, used as a leading accent rail.
+  final Color? accentColor;
 
   @override
   ConsumerState<ShiftChecklistSection> createState() => _ShiftChecklistSectionState();
@@ -88,16 +101,52 @@ class _ShiftChecklistSectionState extends ConsumerState<ShiftChecklistSection> {
         final done = snapshot.data ?? const <String>{};
         final completed = items.where((item) => done.contains(item.id)).length;
 
+        final progress = context.l10n.checklistDone(completed, items.length);
+        final title = widget.title;
+
         return Padding(
           padding: const EdgeInsets.only(left: 16, bottom: 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                '${context.l10n.shiftChecklist} · '
-                '${context.l10n.checklistDone(completed, items.length)}',
-                style: SundialType.label(10.5, color: c.textTertiary),
-              ),
+              if (title == null)
+                Text(
+                  '${context.l10n.shiftChecklist} · $progress',
+                  style: SundialType.label(10.5, color: c.textTertiary),
+                )
+              else
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (widget.accentColor != null)
+                      Container(
+                        width: 3,
+                        height: 30,
+                        margin: const EdgeInsets.only(top: 1, right: 8),
+                        decoration: BoxDecoration(
+                          color: widget.accentColor,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: SundialType.body(12.5, weight: FontWeight.w700, color: c.text),
+                          ),
+                          Text(
+                            [if (widget.subtitle != null) widget.subtitle!, progress].join(' · '),
+                            style: SundialType.label(10.5, color: c.textTertiary),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               for (final item in items)
                 CheckboxListTile(
                   dense: true,

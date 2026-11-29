@@ -100,16 +100,26 @@ final habitCompletionsProvider = StreamProvider<Map<String, HabitCompletions>>(
   (ref) => ref.watch(repositoryProvider).watchHabitCompletions(),
 );
 
-final openEntriesProvider = StreamProvider.family<List<Entry>, LocalDate>(
-  (ref, until) => ref.watch(repositoryProvider).watchOpenEntries(until),
+final openEntriesProvider = StreamProvider.family<List<Entry>, LocalDate>((ref, until) {
+  final filter = ref.watch(tagFilterProvider);
+  final knownTags = ref.watch(tagsProvider).value;
+  return ref.watch(repositoryProvider).watchOpenEntries(until).map((items) {
+    final active = knownTags == null ? filter : filter.intersection(knownTags.map((tag) => tag.id).toSet());
+    if (active.isEmpty) return items;
+    return items.where((item) => item.tagIds.any(active.contains)).toList();
+  });
+});
+
+final entryCompletionsProvider = StreamProvider<Map<String, Set<LocalDate>>>(
+  (ref) => ref.watch(repositoryProvider).watchEntryCompletions(),
 );
 
 final entryTimeProvider = StreamProvider.family<List<TimeEntry>, String>(
   (ref, entryId) => ref.watch(repositoryProvider).watchTimeEntriesForEntry(entryId),
 );
 
-final timeEntriesRangeProvider = FutureProvider.family<List<TimeEntry>, ({DateTime start, DateTime end})>(
-  (ref, range) => ref.watch(repositoryProvider).readTimeEntriesBetween(range.start, range.end),
+final timeEntriesRangeProvider = StreamProvider.family<List<TimeEntry>, ({DateTime start, DateTime end})>(
+  (ref, range) => ref.watch(repositoryProvider).watchTimeEntriesBetween(range.start, range.end),
 );
 
 /// Entries referenced by tracked sessions, even when they are outside the

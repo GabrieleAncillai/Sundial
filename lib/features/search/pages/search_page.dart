@@ -151,6 +151,7 @@ class _Results extends ConsumerWidget {
     final spaces = ref.watch(spacesProvider).value ?? fallbackSpaces;
     final viewerTimeZone = ref.watch(deviceTimeZoneProvider);
     final today = localDateAt(ref.watch(nowProvider), viewerTimeZone);
+    final completions = ref.watch(entryCompletionsProvider).value ?? const <String, Set<LocalDate>>{};
 
     return ListView(
       padding: const EdgeInsets.only(bottom: 24),
@@ -164,18 +165,31 @@ class _Results extends ConsumerWidget {
               children: [
                 for (var index = 0; index < results.entries.length; index++) ...[
                   if (index > 0) const Divider(height: 1, indent: 44),
-                  EntryTile(
-                    occurrence: EntryOccurrence(
-                      date: results.entries[index].date ?? today,
-                      displayDate: results.entries[index].date == null
-                          ? today
-                          : results.entries[index].displayDateIn(viewerTimeZone),
-                      entry: results.entries[index],
-                      completed: results.entries[index].status == EntryStatus.done,
-                      startAt: results.entries[index].startAt,
-                      endAt: results.entries[index].endAt,
-                    ),
-                    spaces: spaces,
+                  Builder(
+                    builder: (context) {
+                      final entry = results.entries[index];
+                      final date = entry.recurrence != null
+                          ? (entry.recurrence!.nextOnOrAfter(today, entry.date ?? today) ??
+                                entry.date ??
+                                today)
+                          : (entry.date ?? today);
+                      final completed = entry.recurrence != null
+                          ? (completions[entry.id]?.contains(date) ?? false)
+                          : entry.status == EntryStatus.done;
+                      return EntryTile(
+                        occurrence: EntryOccurrence(
+                          date: date,
+                          displayDate: entry.recurrence != null
+                              ? date
+                              : (entry.date == null ? today : entry.displayDateIn(viewerTimeZone)),
+                          entry: entry,
+                          completed: completed,
+                          startAt: entry.startAt,
+                          endAt: entry.endAt,
+                        ),
+                        spaces: spaces,
+                      );
+                    },
                   ),
                 ],
               ],

@@ -64,6 +64,8 @@ class AboutPage extends StatelessWidget {
               _CreditLine(text: l10n.basedOnSundial),
               const SizedBox(height: 4),
               _CreditLine(text: l10n.inspiredBy),
+              const SizedBox(height: 4),
+              _CreditLine(text: l10n.linuxPackagingCredit),
             ],
           ),
         ),

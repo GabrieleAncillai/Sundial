@@ -233,6 +233,7 @@ class _HabitEditorSheetState extends ConsumerState<_HabitEditorSheet> {
       spaceId: 'personal',
       contextId: existing?.contextId ?? widget.contextId,
       name: name,
+      description: existing?.description ?? '',
       colorValue: _color,
       icon: _icon,
       targetCount: _period == HabitTargetPeriod.week
@@ -241,6 +242,8 @@ class _HabitEditorSheetState extends ConsumerState<_HabitEditorSheet> {
       targetPeriod: _period,
       weekdays: {..._weekdays},
       position: existing?.position ?? 0,
+      archived: existing?.archived ?? false,
+      createdAt: existing?.createdAt,
     );
     try {
       await ref.read(repositoryProvider).saveHabit(habit);
@@ -262,6 +265,24 @@ class _HabitEditorSheetState extends ConsumerState<_HabitEditorSheet> {
   Future<void> _delete() async {
     final habit = widget.habit;
     if (habit == null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(context.l10n.deleteHabitQuestion),
+        content: Text(context.l10n.deleteHabitBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(context.l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(context.l10n.delete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
     setState(() => _busy = true);
     await ref.read(repositoryProvider).deleteHabit(habit.id);
     if (!mounted) return;

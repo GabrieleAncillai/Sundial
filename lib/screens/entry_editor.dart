@@ -15,6 +15,7 @@ import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
 import '../features/entries/widgets/repeat_editor_sheet.dart';
 import '../features/reminders/widgets/reminder_offset_sheet.dart';
+import '../features/tags/widgets/tag_avatar.dart';
 import '../models/reminder.dart';
 import '../state/providers.dart';
 import '../state/settings_controller.dart';
@@ -217,9 +218,14 @@ class _EntryEditorSheetState extends ConsumerState<EntryEditorSheet> {
     setState(() {
       _series = series;
       _initialOverride = override;
+      // A custom occurrence opens scoped to itself. Editing it without the
+      // switch would otherwise write the custom title or time into the whole
+      // series and silently drop the time change.
+      _onlyThisOccurrence = override != null;
       _recurrence = series.recurrence;
       _skipDates = {...?series.recurrence?.skipDates};
       _date = override?.effectiveDate ?? date ?? series.date ?? _date;
+      _endDate = series.endDate;
       _startMinute = override?.startMinute ?? series.startMinute;
       _endMinute = override?.endMinute ?? series.endMinute;
       _allDay = override?.allDay ?? series.allDay;
@@ -227,6 +233,10 @@ class _EntryEditorSheetState extends ConsumerState<EntryEditorSheet> {
       _notesController.text = override?.notes ?? series.notes;
     });
   }
+
+  /// Whether the form currently stores only title, notes and timing as an
+  /// occurrence override. The remaining fields belong to the series.
+  bool get _scopeToOccurrence => _onlyThisOccurrence && _series != null;
 
   void _setOnlyThisOccurrence(bool value) {
     final series = _series;
@@ -237,9 +247,35 @@ class _EntryEditorSheetState extends ConsumerState<EntryEditorSheet> {
     final override = _initialOverride;
     setState(() {
       _onlyThisOccurrence = value;
-      _titleController.text = value ? (override?.title ?? series.title) : series.title;
-      _notesController.text = value ? (override?.notes ?? series.notes) : series.notes;
+      if (value) {
+        // Restore a previously stored override if there is one. With no
+        // override, keep what the user has already typed: those edits become
+        // the new occurrence values.
+        if (override != null) {
+          _titleController.text = override.title ?? series.title;
+          _notesController.text = override.notes ?? series.notes;
+          _date = override.effectiveDate;
+          _startMinute = override.startMinute ?? series.startMinute;
+          _endMinute = override.endMinute ?? series.endMinute;
+          _allDay = override.allDay ?? series.allDay;
+        }
+        return;
+      }
+      // Returning to the whole series must also drop the override values from
+      // the form, otherwise saving would move or retime every occurrence.
+      _titleController.text = series.title;
+      _notesController.text = series.notes;
+      _date = series.date ?? _date;
+      _endDate = series.endDate;
+      _startMinute = series.startMinute;
+      _endMinute = series.endMinute;
+      _allDay = series.allDay;
     });
+  }
+
+  Widget _seriesLocked(Widget child) {
+    if (!_scopeToOccurrence) return child;
+    return IgnorePointer(child: Opacity(opacity: 0.55, child: child));
   }
 
   Future<void> _loadReminders(String entryId) async {
@@ -350,96 +386,104 @@ class _EntryEditorSheetState extends ConsumerState<EntryEditorSheet> {
                 decoration: InputDecoration(labelText: l10n.notesOptional, alignLabelWithHint: true),
               ),
               const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: SundialSelectField(
-                      label: l10n.space,
-                      valueLabel: _spaceName(_spaceId),
-                      leading: Container(
-                        width: 9,
-                        height: 9,
-                        decoration: BoxDecoration(color: _spaceColor(_spaceId), shape: BoxShape.circle),
-                      ),
-                      onTap: () => _pickSpace(context),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: SundialSelectField(
-                      label: l10n.type,
-                      valueLabel: entryKindLabel(context, _kind),
-                      leading: const Icon(Icons.category_outlined),
-                      onTap: () => _pickKind(context),
-                    ),
-                  ),
-                ],
-              ),
-              if (contexts.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                SundialSelectField(
-                  label: l10n.context,
-                  valueLabel: _contextName(contexts, _contextId) ?? l10n.noContext,
-                  leading: _contextColor(contexts, _contextId) == null
-                      ? const Icon(Icons.work_outline)
-                      : Container(
-                          width: 9,
-                          height: 9,
-                          decoration: BoxDecoration(
-                            color: _contextColor(contexts, _contextId),
-                            shape: BoxShape.circle,
+              _seriesLocked(
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: SundialSelectField(
+                            label: l10n.space,
+                            valueLabel: _spaceName(_spaceId),
+                            leading: Container(
+                              width: 9,
+                              height: 9,
+                              decoration: BoxDecoration(color: _spaceColor(_spaceId), shape: BoxShape.circle),
+                            ),
+                            onTap: () => _pickSpace(context),
                           ),
                         ),
-                  onTap: () => _pickContext(context, contexts),
-                ),
-              ],
-              if (projects.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                SundialSelectField(
-                  label: l10n.project,
-                  valueLabel: _projectName(projects, _projectId) ?? l10n.noProject,
-                  leading: const Icon(Icons.folder_outlined),
-                  onTap: () => _pickProject(context, projects),
-                ),
-              ],
-              const SizedBox(height: 12),
-              if (availableTags.isNotEmpty) ...[
-                Text(l10n.tagsManager, style: SundialType.label(12.5, color: c.textSecondary)),
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    for (final tag in availableTags)
-                      FilterChip(
-                        label: Text(tag.name),
-                        selected: _tagIds.contains(tag.id),
-                        avatar: CircleAvatar(backgroundColor: Color(tag.colorValue), radius: 5),
-                        onSelected: (selected) => setState(() {
-                          if (selected) {
-                            _tagIds.add(tag.id);
-                          } else {
-                            _tagIds.remove(tag.id);
-                          }
-                        }),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: SundialSelectField(
+                            label: l10n.type,
+                            valueLabel: entryKindLabel(context, _kind),
+                            leading: const Icon(Icons.category_outlined),
+                            onTap: () => _pickKind(context),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (contexts.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      SundialSelectField(
+                        label: l10n.context,
+                        valueLabel: _contextName(contexts, _contextId) ?? l10n.noContext,
+                        leading: _contextColor(contexts, _contextId) == null
+                            ? const Icon(Icons.work_outline)
+                            : Container(
+                                width: 9,
+                                height: 9,
+                                decoration: BoxDecoration(
+                                  color: _contextColor(contexts, _contextId),
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                        onTap: () => _pickContext(context, contexts),
                       ),
+                    ],
+                    if (projects.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      SundialSelectField(
+                        label: l10n.project,
+                        valueLabel: _projectName(projects, _projectId) ?? l10n.noProject,
+                        leading: const Icon(Icons.folder_outlined),
+                        onTap: () => _pickProject(context, projects),
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    if (availableTags.isNotEmpty) ...[
+                      Text(l10n.tagsManager, style: SundialType.label(12.5, color: c.textSecondary)),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          for (final tag in availableTags)
+                            FilterChip(
+                              label: Text(tag.name),
+                              selected: _tagIds.contains(tag.id),
+                              showCheckmark: false,
+                              avatar: TagAvatar(icon: tag.icon, colorValue: tag.colorValue),
+                              onSelected: (selected) => setState(() {
+                                if (selected) {
+                                  _tagIds.add(tag.id);
+                                } else {
+                                  _tagIds.remove(tag.id);
+                                }
+                              }),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                    Text(l10n.priority, style: SundialType.label(12.5, color: c.textSecondary)),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (final priority in EntryPriority.values)
+                          ChoiceChip(
+                            label: Text(_priorityLabel(context, priority)),
+                            selected: _priority == priority,
+                            onSelected: (_) => setState(() => _priority = priority),
+                          ),
+                      ],
+                    ),
                   ],
                 ),
-                const SizedBox(height: 12),
-              ],
-              Text(l10n.priority, style: SundialType.label(12.5, color: c.textSecondary)),
-              const SizedBox(height: 6),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  for (final priority in EntryPriority.values)
-                    ChoiceChip(
-                      label: Text(_priorityLabel(context, priority)),
-                      selected: _priority == priority,
-                      onSelected: (_) => setState(() => _priority = priority),
-                    ),
-                ],
               ),
               const SizedBox(height: 12),
               SwitchListTile(
@@ -480,19 +524,26 @@ class _EntryEditorSheetState extends ConsumerState<EntryEditorSheet> {
               ),
               if (_allDay || (_startMinute != null && _endMinute != null)) ...[
                 const SizedBox(height: 10),
-                SundialDateField(
-                  icon: Icons.date_range_outlined,
-                  label: l10n.endDate,
-                  valueLabel: _endDate == null
-                      ? l10n.singleDay
-                      : formatFullDate(context, _endDate!.toDateTime()),
-                  onTap: _pickEndDate,
-                  onClear: _endDate == null ? null : () => setState(() => _endDate = null),
-                  clearTooltip: l10n.singleDay,
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 4, 0, 0),
-                  child: Text(l10n.multiDayHint, style: SundialType.body(11, color: c.textTertiary)),
+                _seriesLocked(
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SundialDateField(
+                        icon: Icons.date_range_outlined,
+                        label: l10n.endDate,
+                        valueLabel: _endDate == null
+                            ? l10n.singleDay
+                            : formatFullDate(context, _endDate!.toDateTime()),
+                        onTap: _pickEndDate,
+                        onClear: _endDate == null ? null : () => setState(() => _endDate = null),
+                        clearTooltip: l10n.singleDay,
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(4, 4, 0, 0),
+                        child: Text(l10n.multiDayHint, style: SundialType.body(11, color: c.textTertiary)),
+                      ),
+                    ],
+                  ),
                 ),
               ],
               if (!_allDay) ...[
@@ -517,11 +568,13 @@ class _EntryEditorSheetState extends ConsumerState<EntryEditorSheet> {
                   onChanged: (minute) => setState(() => _applyEnd(minute)),
                 ),
                 const SizedBox(height: 10),
-                SundialSelectField(
-                  label: l10n.timeZone,
-                  valueLabel: _timeZone,
-                  leading: const Icon(Icons.public),
-                  onTap: () => _pickTimeZone(context),
+                _seriesLocked(
+                  SundialSelectField(
+                    label: l10n.timeZone,
+                    valueLabel: _timeZone,
+                    leading: const Icon(Icons.public),
+                    onTap: () => _pickTimeZone(context),
+                  ),
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(4, 6, 0, 0),
@@ -532,11 +585,13 @@ class _EntryEditorSheetState extends ConsumerState<EntryEditorSheet> {
                 ),
               ],
               const SizedBox(height: 12),
-              SundialSelectField(
-                label: l10n.repeat,
-                valueLabel: _repeatSummary(context),
-                leading: const Icon(Icons.repeat),
-                onTap: () => _editRepeat(context),
+              _seriesLocked(
+                SundialSelectField(
+                  label: l10n.repeat,
+                  valueLabel: _repeatSummary(context),
+                  leading: const Icon(Icons.repeat),
+                  onTap: () => _editRepeat(context),
+                ),
               ),
               if (widget.entry?.recurrence != null && widget.initialDate != null) ...[
                 SwitchListTile(
@@ -566,43 +621,52 @@ class _EntryEditorSheetState extends ConsumerState<EntryEditorSheet> {
                 ),
               ],
               const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(l10n.reminders, style: SundialType.label(12.5, color: c.textSecondary)),
-                  ),
-                  TextButton.icon(
-                    onPressed: _saving ? null : _editReminders,
-                    icon: const Icon(Icons.notifications_outlined, size: 18),
-                    label: Text(l10n.addReminder),
-                  ),
-                ],
-              ),
-              if (_remindersLoadFailed)
-                Text(l10n.remindersUnavailable, style: SundialType.body(11.5, color: c.danger))
-              else if (_reminderOffsets.isEmpty && _reminderTimes.isEmpty)
-                Text(l10n.remindersOff, style: SundialType.body(11.5, color: c.textTertiary))
-              else
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
+              _seriesLocked(
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    for (final offset in (_reminderOffsets.toList()..sort()))
-                      InputChip(
-                        label: Text(reminderOffsetLabel(context, offset)),
-                        onDeleted: _saving ? null : () => setState(() => _reminderOffsets.remove(offset)),
-                      ),
-                    for (final minute in (_reminderTimes.toList()..sort()))
-                      InputChip(
-                        label: Text(
-                          MaterialLocalizations.of(
-                            context,
-                          ).formatTimeOfDay(TimeOfDay(hour: minute ~/ 60, minute: minute % 60)),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(l10n.reminders, style: SundialType.label(12.5, color: c.textSecondary)),
                         ),
-                        onDeleted: _saving ? null : () => setState(() => _reminderTimes.remove(minute)),
+                        TextButton.icon(
+                          onPressed: _saving ? null : _editReminders,
+                          icon: const Icon(Icons.notifications_outlined, size: 18),
+                          label: Text(l10n.addReminder),
+                        ),
+                      ],
+                    ),
+                    if (_remindersLoadFailed)
+                      Text(l10n.remindersUnavailable, style: SundialType.body(11.5, color: c.danger))
+                    else if (_reminderOffsets.isEmpty && _reminderTimes.isEmpty)
+                      Text(l10n.remindersOff, style: SundialType.body(11.5, color: c.textTertiary))
+                    else
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          for (final offset in (_reminderOffsets.toList()..sort()))
+                            InputChip(
+                              label: Text(reminderOffsetLabel(context, offset)),
+                              onDeleted: _saving
+                                  ? null
+                                  : () => setState(() => _reminderOffsets.remove(offset)),
+                            ),
+                          for (final minute in (_reminderTimes.toList()..sort()))
+                            InputChip(
+                              label: Text(
+                                MaterialLocalizations.of(
+                                  context,
+                                ).formatTimeOfDay(TimeOfDay(hour: minute ~/ 60, minute: minute % 60)),
+                              ),
+                              onDeleted: _saving ? null : () => setState(() => _reminderTimes.remove(minute)),
+                            ),
+                        ],
                       ),
                   ],
                 ),
+              ),
               const SizedBox(height: 20),
               FilledButton(
                 onPressed: _saving || !_remindersLoaded ? null : _save,
@@ -708,6 +772,7 @@ class _EntryEditorSheetState extends ConsumerState<EntryEditorSheet> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l10n.endAfterStartError)));
       return;
     }
+    final fromOccurrence = _series != null && widget.initialDate != null;
     final singleOccurrence = _onlyThisOccurrence && base?.recurrence != null && widget.initialDate != null;
 
     setState(() => _saving = true);
@@ -733,12 +798,15 @@ class _EntryEditorSheetState extends ConsumerState<EntryEditorSheet> {
           ),
       ];
       recurrence = series.recurrence!.copyWith(skipDates: _skipDates, overrides: overrides);
+    } else if (fromOccurrence && recurrence != null) {
+      // Choosing the whole series means the custom occurrence must stop
+      // overriding the values being saved. Leaving it would keep the old title
+      // or time on this date and make the series edit look half-applied.
+      final original = widget.initialDate!;
+      recurrence = recurrence.copyWith(
+        overrides: [...recurrence.overrides.where((override) => override.date != original)],
+      );
     }
-
-    // Editing an occurrence must not move the series anchor or rewrite its
-    // times. Timing changes stay scoped to the occurrence.
-    final fromOccurrence = _series != null && widget.initialDate != null;
-    final writeSeriesTiming = !fromOccurrence || _initialOverride == null;
 
     final entry = base == null
         ? Entry(
@@ -763,19 +831,23 @@ class _EntryEditorSheetState extends ConsumerState<EntryEditorSheet> {
             updatedAt: now,
           )
         : base.copyWith(
-            spaceId: _spaceId,
+            spaceId: singleOccurrence ? base.spaceId : _spaceId,
             title: singleOccurrence ? base.title : title,
             notes: singleOccurrence ? base.notes : notes,
-            kind: _kind,
+            kind: singleOccurrence ? base.kind : _kind,
             contextId: singleOccurrence ? base.contextId : _contextId,
             projectId: singleOccurrence ? base.projectId : _projectId,
-            priority: _priority,
-            tagIds: _tagIds,
+            priority: singleOccurrence ? base.priority : _priority,
+            tagIds: singleOccurrence ? base.tagIds : _tagIds,
             recurrence: recurrence,
-            repeatAfterCompletionDays: _repeatAfterCompletion ? (_repeatDays <= 0 ? 1 : _repeatDays) : null,
+            repeatAfterCompletionDays: singleOccurrence
+                ? base.repeatAfterCompletionDays
+                : (_repeatAfterCompletion ? (_repeatDays <= 0 ? 1 : _repeatDays) : null),
             updatedAt: now.toUtc(),
           );
-    final resolved = singleOccurrence || !writeSeriesTiming
+    // A single occurrence keeps the series' anchor and timing; its own values
+    // live in the override. Every other mode writes the form's timing.
+    final resolved = singleOccurrence
         ? entry
         : entry.copyWith(
             date: _date,
@@ -788,9 +860,14 @@ class _EntryEditorSheetState extends ConsumerState<EntryEditorSheet> {
 
     try {
       final repository = ref.read(repositoryProvider);
-      await repository.saveEntry(resolved, removedTagIds: base?.tagIds.difference(_tagIds));
+      await repository.saveEntry(
+        resolved,
+        removedTagIds: singleOccurrence ? null : base?.tagIds.difference(_tagIds),
+      );
       // A failed reminder read must not silently erase reminders on save.
-      if (!_remindersLoadFailed) {
+      // Reminders belong to the series, so an occurrence-scoped edit leaves
+      // them untouched.
+      if (!_remindersLoadFailed && !singleOccurrence) {
         final reminders = [
           ..._disabledReminders,
           for (final offset in _reminderOffsets)
@@ -810,7 +887,9 @@ class _EntryEditorSheetState extends ConsumerState<EntryEditorSheet> {
           removedReminderIds: _initialReminderIds.difference(finalIds),
         );
       }
-      if (!_remindersLoadFailed && (_reminderOffsets.isNotEmpty || _reminderTimes.isNotEmpty)) {
+      if (!_remindersLoadFailed &&
+          !singleOccurrence &&
+          (_reminderOffsets.isNotEmpty || _reminderTimes.isNotEmpty)) {
         final allowed = await ref.read(notificationServiceProvider).ensurePermissions();
         if (!allowed && mounted) {
           ScaffoldMessenger.of(

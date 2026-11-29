@@ -41,6 +41,13 @@ void main() {
       expect(instant, DateTime.utc(2026, 3, 9, 5));
     });
 
+    test('UTC and GMT are valid identifiers even though the data names them Etc/UTC', () {
+      expect(isKnownTimeZone('UTC'), isTrue);
+      expect(isKnownTimeZone('GMT'), isTrue);
+      expect(instantAt(LocalDate.parse('2026-11-09'), 9 * 60, 'UTC'), DateTime.utc(2026, 11, 9, 9));
+      expect(localMinuteAt(DateTime.utc(2026, 11, 9, 9), 'UTC'), 9 * 60);
+    });
+
     test('unknown timezone ids fall back to UTC instead of crashing', () {
       final instant = instantAt(LocalDate.parse('2026-11-09'), 9 * 60, 'Not/AZone');
 

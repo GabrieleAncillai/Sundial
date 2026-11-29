@@ -23,6 +23,32 @@ import '../widgets/week_time_grid.dart';
 
 enum _PlanView { month, week, day }
 
+/// End minute for a block moved on the week grid.
+///
+/// The grid passes the block's current duration, which already includes an
+/// occurrence override. Recomputing from the series template would silently
+/// reset a custom 2-hour occurrence back to the series' 1-hour length.
+@visibleForTesting
+int? movedEndMinute({
+  required Entry series,
+  RecurrenceOverride? previous,
+  required int start,
+  required int end,
+}) {
+  if (series.timing == EntryTiming.clockIn || series.timing == EntryTiming.anytime) return null;
+  if (series.endDate != null) return previous?.endMinute ?? series.endMinute;
+  if (previous != null) {
+    final previousStart = previous.startMinute;
+    final previousEnd = previous.endMinute;
+    if (previousStart != null && previousEnd != null) return start + (previousEnd - previousStart);
+    if (previousStart != null && previousEnd == null) return null;
+  }
+  final templateStart = series.startMinute;
+  final templateEnd = series.endMinute;
+  if (templateStart == null || templateEnd == null) return end;
+  return start + (templateEnd - templateStart);
+}
+
 class PlanPage extends ConsumerStatefulWidget {
   const PlanPage({super.key});
 
@@ -107,7 +133,14 @@ class _PlanPageState extends ConsumerState<PlanPage> with SingleTickerProviderSt
     final shiftsError = monthShiftsState.error ?? timelineShiftsState.error;
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(desktop ? 20 : 16, 10, desktop ? 16 : 16, 8),
+      // The floating shelf sits over the stage, so the plan keeps its toolbar
+      // above it through the clearance the shell publishes.
+      padding: EdgeInsets.fromLTRB(
+        desktop ? 20 : 16,
+        10 + MediaQuery.paddingOf(context).top,
+        desktop ? 16 : 16,
+        8 + MediaQuery.paddingOf(context).bottom,
+      ),
       child: Column(
         children: [
           _PlanHeader(
@@ -447,11 +480,13 @@ class _PlanPageState extends ConsumerState<PlanPage> with SingleTickerProviderSt
     final targetEnd = storedZone != null && storedZone != deviceZone && series.timing == EntryTiming.deadline
         ? localMinuteAt(instantAt(date, end, deviceZone), storedZone)
         : end;
-    final shapedEnd = _movedEnd(series, targetStart, targetEnd);
+    final previous = series.recurrence == null
+        ? null
+        : _existingOverride(series.recurrence!, occurrence.date);
+    final shapedEnd = movedEndMinute(series: series, previous: previous, start: targetStart, end: targetEnd);
     try {
       if (series.recurrence != null) {
         final rule = series.recurrence!;
-        final previous = _existingOverride(rule, occurrence.date);
         final overrides = [
           for (final override in rule.overrides)
             if (override.date != occurrence.date) override,
@@ -492,17 +527,6 @@ class _PlanPageState extends ConsumerState<PlanPage> with SingleTickerProviderSt
         context,
       ).showSnackBar(SnackBar(content: Text(context.l10n.couldNotMoveEntry('$error'))));
     }
-  }
-
-  /// End minute for a moved block. A multi-day timed entry keeps its template
-  /// end on the shifted end date; a single-day entry keeps its duration.
-  int? _movedEnd(Entry series, int start, int end) {
-    if (series.timing == EntryTiming.clockIn || series.timing == EntryTiming.anytime) return null;
-    if (series.endDate != null) return series.endMinute;
-    final templateStart = series.startMinute;
-    final templateEnd = series.endMinute;
-    if (templateStart == null || templateEnd == null) return end;
-    return start + (templateEnd - templateStart);
   }
 
   RecurrenceOverride? _existingOverride(RecurrenceRule rule, LocalDate date) {

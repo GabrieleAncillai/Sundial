@@ -860,7 +860,13 @@ class AppDatabase extends _$AppDatabase {
         contextRecords,
       )..where((row) => row.id.equals(context.id))).getSingleOrNull();
       final before = existing == null ? null : spec.serialize(existing);
-      final imageMediaId = await _cacheImagePath(context.imagePath);
+      final cachedMediaId = await _cacheImagePath(context.imagePath);
+      // Editing another field must not drop the content address when the local
+      // display copy is temporarily missing (for example after a failed media
+      // fetch). Only a removed or changed image clears or replaces it.
+      final imageMediaId = context.imagePath == null
+          ? null
+          : cachedMediaId ?? (context.imagePath == existing?.imagePath ? existing?.imageMediaId : null);
       await into(contextRecords).insertOnConflictUpdate(
         ContextRecordsCompanion(
           id: Value(context.id),
@@ -1150,7 +1156,10 @@ class AppDatabase extends _$AppDatabase {
         projectRecords,
       )..where((row) => row.id.equals(project.id))).getSingleOrNull();
       final before = existing == null ? null : spec.serialize(existing);
-      final imageMediaId = await _cacheImagePath(project.imagePath);
+      final cachedMediaId = await _cacheImagePath(project.imagePath);
+      final imageMediaId = project.imagePath == null
+          ? null
+          : cachedMediaId ?? (project.imagePath == existing?.imagePath ? existing?.imageMediaId : null);
       await into(projectRecords).insertOnConflictUpdate(
         ProjectRecordsCompanion(
           id: Value(project.id),
@@ -1344,6 +1353,17 @@ class AppDatabase extends _$AppDatabase {
     return rows.map(_timeEntryFromRow).toList()..sort((a, b) => a.startedAt.compareTo(b.startedAt));
   }
 
+  Stream<List<TimeEntry>> watchTimeEntriesBetween(DateTime startUtc, DateTime endUtc) {
+    final query = select(timeEntryRecords)
+      ..where((row) => row.startedAt.isBiggerOrEqualValue(startUtc.toUtc()))
+      ..where((row) => row.startedAt.isSmallerThanValue(endUtc.toUtc()));
+    return query.watch().map((rows) {
+      final entries = rows.map(_timeEntryFromRow).toList()
+        ..sort((a, b) => a.startedAt.compareTo(b.startedAt));
+      return entries;
+    });
+  }
+
   Future<TimeEntry?> readOpenTimeEntry(String entryId, {int? occurrenceDateKey}) async {
     final query = select(timeEntryRecords)
       ..where((row) => row.entryId.equals(entryId))
@@ -1461,6 +1481,18 @@ class AppDatabase extends _$AppDatabase {
         AS count
       ''', variables: seededTags).getSingle();
     return row.read<int>('count') > 0;
+  }
+
+  /// Completion dates for every entry. Surfaces outside the calendar use this
+  /// to show the state of the next recurring occurrence.
+  Stream<Map<String, Set<LocalDate>>> watchEntryCompletions() {
+    return (select(completionRecords)).watch().map((rows) {
+      final result = <String, Set<LocalDate>>{};
+      for (final row in rows) {
+        (result[row.entryId] ??= <LocalDate>{}).add(LocalDate.fromKey(row.dateKey));
+      }
+      return result;
+    });
   }
 
   Stream<List<EntryOccurrence>> watchEntriesBetween(LocalDate start, LocalDate end, String viewerTimeZone) {
@@ -2568,6 +2600,7 @@ class AppDatabase extends _$AppDatabase {
           await recordSyncDelete(purchaseSpec, purchase.id, lastRow: purchaseSpec.serialize(purchase));
           await (delete(homePurchaseRecords)..where((row) => row.id.equals(purchase.id))).go();
         }
+        await _restoreLastPurchasedAt(homeIds, now);
         for (final homeId in homeIds) {
           await recordSyncAfter(homeSpec, homeId, before: homeBefores[homeId]);
         }
@@ -2578,6 +2611,23 @@ class AppDatabase extends _$AppDatabase {
       );
       await recordSyncAfter(shoppingSpec, id, before: shoppingBefore);
     });
+  }
+
+  /// Recomputes `lastPurchasedAt` from the remaining purchase rows after a
+  /// mistaken purchase is reversed. Without this an unchecked line keeps
+  /// claiming the item was bought today.
+  Future<void> _restoreLastPurchasedAt(Set<String> homeIds, DateTime now) async {
+    for (final homeId in homeIds) {
+      final latest =
+          await (select(homePurchaseRecords)
+                ..where((row) => row.homeItemId.equals(homeId))
+                ..orderBy([(row) => OrderingTerm.desc(row.purchasedAt)])
+                ..limit(1))
+              .getSingleOrNull();
+      await (update(homeItemRecords)..where((row) => row.id.equals(homeId))).write(
+        HomeItemRecordsCompanion(lastPurchasedAt: Value(latest?.purchasedAt), updatedAt: Value(now)),
+      );
+    }
   }
 
   /// Applies a manual stock adjustment and keeps a purchase row for increases.

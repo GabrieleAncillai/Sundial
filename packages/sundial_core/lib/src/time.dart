@@ -10,7 +10,12 @@ import 'local_date.dart';
 void initializeTimeZones() => tzdata.initializeTimeZones();
 
 /// Whether [timeZoneId] exists in the loaded IANA database.
+///
+/// The bundled database exposes the zero-offset zone as `Etc/UTC`, but `UTC`
+/// is a valid IANA identifier that imported calendars and older rows use. It
+/// must stay accepted, not look like a corrupt value to backup validation.
 bool isKnownTimeZone(String timeZoneId) {
+  if (timeZoneId == 'UTC' || timeZoneId == 'GMT') return true;
   try {
     tz.getLocation(timeZoneId);
     return true;

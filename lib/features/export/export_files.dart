@@ -35,7 +35,7 @@ Future<String?> savePdfFile(Uint8List bytes, {required String dialogTitle, requi
 
 /// Writes an iCalendar file through the platform save dialog.
 Future<String?> saveIcsFile(String content, {required String dialogTitle}) async {
-  final now = DateTime.now().toUtc();
+  final now = DateTime.now();
   final name =
       'sundial-calendar-${now.year.toString().padLeft(4, '0')}'
       '${now.month.toString().padLeft(2, '0')}'

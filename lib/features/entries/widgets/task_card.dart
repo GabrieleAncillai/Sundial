@@ -32,14 +32,27 @@ class TaskCard extends ConsumerWidget {
     final style = context.style;
     final now = ref.watch(nowProvider);
     final timeZone = ref.watch(deviceTimeZoneProvider);
+    final today = localDateAt(now.toUtc(), timeZone);
     final contexts = ref.watch(contextsProvider(null)).value ?? const <PlannerContext>[];
     final projects = ref.watch(projectsProvider(null)).value ?? const <Project>[];
     final entryTimes = ref.watch(entryTimeProvider(entry.id)).value ?? const <TimeEntry>[];
+    final entryCompletions = ref.watch(entryCompletionsProvider).value ?? const <String, Set<LocalDate>>{};
     final spaces = ref.watch(spacesProvider).value ?? fallbackSpaces;
     final sessions = _relevant(entryTimes);
     final tracked = sessions.fold(Duration.zero, (total, item) => total + item.durationAt(now.toUtc()));
     final running = sessions.any((item) => item.isRunning);
-    final completed = occurrence?.completed ?? entry.isDone;
+    final recurringDate = occurrence?.date ?? _nextOccurrenceDate(today);
+    final completed =
+        occurrence?.completed ??
+        (entry.recurrence != null
+            ? recurringDate != null && (entryCompletions[entry.id]?.contains(recurringDate) ?? false)
+            : entry.isDone);
+    // A list card shows the next uncompleted recurring occurrence. An ended
+    // series, or one whose next occurrence is already checked, has nothing
+    // left to show here; the calendar still owns its history.
+    if (occurrence == null && entry.recurrence != null && (recurringDate == null || completed)) {
+      return const SizedBox.shrink();
+    }
     final plannerContext = _contextFor(contexts);
     final project = _projectFor(projects);
     final startAt = occurrence?.startAt ?? entry.startAt;
@@ -74,7 +87,7 @@ class TaskCard extends ConsumerWidget {
               _Check(
                 completed: completed,
                 color: Color(plannerContext?.colorValue ?? _spaceColor(spaces)),
-                onTap: () => _toggleComplete(ref, timeZone),
+                onTap: () => _toggleComplete(ref, timeZone, completed),
               ),
             const SizedBox(width: 11),
             Expanded(
@@ -203,14 +216,23 @@ class TaskCard extends ConsumerWidget {
         .toList();
   }
 
-  EntryOccurrence _asOccurrence(String timeZone) {
+  LocalDate? _nextOccurrenceDate(LocalDate today) {
+    final recurrence = entry.recurrence;
+    final anchor = entry.date;
+    if (recurrence == null || anchor == null) return null;
+    return recurrence.nextOnOrAfter(today, anchor);
+  }
+
+  EntryOccurrence _asOccurrence(LocalDate today) {
     final existing = occurrence;
     if (existing != null) return existing;
-    final today = localDateAt(DateTime.now().toUtc(), timeZone);
-    // Maintenance and recurring cards in open lists must act on today, not on
-    // the series anchor. Using the anchor would advance the wrong due date or
-    // complete the original occurrence.
-    final date = entry.isMaintenance || entry.recurrence != null ? today : (entry.date ?? today);
+    // Maintenance and recurring cards in open lists act on their next real
+    // date, never on an arbitrary "today" that may not be an occurrence.
+    final date = entry.isMaintenance
+        ? today
+        : entry.recurrence != null
+        ? (_nextOccurrenceDate(today) ?? today)
+        : (entry.date ?? today);
     return EntryOccurrence(
       date: date,
       displayDate: date,
@@ -221,18 +243,22 @@ class TaskCard extends ConsumerWidget {
     );
   }
 
-  Future<void> _toggleComplete(WidgetRef ref, String timeZone) async {
+  Future<void> _toggleComplete(WidgetRef ref, String timeZone, bool completed) async {
     if (entry.readOnly) return;
-    final completed = occurrence?.completed ?? entry.isDone;
     final repository = ref.read(repositoryProvider);
-    await repository.setCompletion(_asOccurrence(timeZone), completed: !completed);
+    final today = localDateAt(ref.read(nowProvider).toUtc(), timeZone);
+    await repository.setCompletion(_asOccurrence(today), completed: !completed);
+    // The queue was built before this change; drop the completed occurrence
+    // now instead of waiting for the next app resume.
+    await ref.read(reminderCoordinatorProvider).reschedule();
     ref.read(soundControllerProvider).play(completed ? UiSound.uncomplete : UiSound.complete);
   }
 
   Future<void> _toggleClock(WidgetRef ref, String timeZone) async {
     if (entry.readOnly) return;
     final repository = ref.read(repositoryProvider);
-    final occ = _asOccurrence(timeZone);
+    final today = localDateAt(ref.read(nowProvider).toUtc(), timeZone);
+    final occ = _asOccurrence(today);
     final running = _relevant(
       ref.read(entryTimeProvider(entry.id)).value ?? const <TimeEntry>[],
     ).any((item) => item.isRunning);
@@ -246,7 +272,8 @@ class TaskCard extends ConsumerWidget {
 
   Future<void> _finish(WidgetRef ref, String timeZone) async {
     if (entry.readOnly) return;
-    final occ = _asOccurrence(timeZone);
+    final today = localDateAt(ref.read(nowProvider).toUtc(), timeZone);
+    final occ = _asOccurrence(today);
     await ref.read(repositoryProvider).finishTracked(occ, at: DateTime.now().toUtc());
     await ref.read(reminderCoordinatorProvider).reschedule();
     ref.read(soundControllerProvider).play(UiSound.finish);

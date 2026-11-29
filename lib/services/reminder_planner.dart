@@ -48,8 +48,23 @@ List<PlannedReminder> planReminders({
     final reminders = remindersByEntry[entry.id];
     if (reminders == null || reminders.isEmpty) continue;
 
+    // A timed multi-day entry is drawn on every day it covers, but its
+    // reminders describe one start (or a chosen clock time on the start day).
+    // Planning them for every display copy would fire identical notifications
+    // at the same instant. All-day multi-day items intentionally remind daily.
+    final timedStart = occurrence.startAt;
+    if (!entry.allDay &&
+        timedStart != null &&
+        localDateAt(timedStart, deviceTimeZone) != occurrence.displayDate) {
+      continue;
+    }
+
+    // A deadline has no start: its offsets count back from the due instant.
+    // All-day items have neither instant and keep the 09:00 local anchor.
     final base =
-        occurrence.startAt ?? instantAt(occurrence.displayDate, allDayReminderMinute, deviceTimeZone);
+        occurrence.startAt ??
+        occurrence.endAt ??
+        instantAt(occurrence.displayDate, allDayReminderMinute, deviceTimeZone);
     for (final reminder in reminders) {
       if (!reminder.enabled) continue;
       final fireAt = reminder.timeMinute != null

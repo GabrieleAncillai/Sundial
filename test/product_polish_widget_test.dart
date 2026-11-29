@@ -18,6 +18,7 @@ import 'package:sundial/screens/today_screen.dart';
 import 'package:sundial/services/app_database.dart';
 import 'package:sundial/state/providers.dart';
 import 'package:sundial/state/settings_controller.dart';
+import 'package:sundial/widgets/entry_widgets.dart';
 import 'package:sundial_core/sundial_core.dart';
 import 'package:sqlite3/open.dart';
 
@@ -140,6 +141,17 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(DayTimeline), findsOneWidget);
+    // The timeline renders every hour and scrolls with the page instead of
+    // trapping the drag in its own scroll view.
+    expect(
+      find.descendant(of: find.byType(DayTimeline), matching: find.byType(SingleChildScrollView)),
+      findsNothing,
+    );
+    expect(
+      tester.getSize(find.byKey(const ValueKey('day-timeline-content'))).height,
+      DayTimeline.hourHeight * 24,
+    );
+    expect(find.text('11:00 PM'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 1));
   });
@@ -169,6 +181,41 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('Count the till'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('Today timeline does not repeat the shift section', (tester) async {
+    await database.saveShiftPattern(
+      ShiftPattern(
+        id: 'shift',
+        spaceId: 'work',
+        name: 'Evening',
+        timeZone: 'Europe/Madrid',
+        cycleDays: 7,
+        anchorDate: today,
+        slots: const [ShiftSlot(dayIndex: 0, startMinute: 15 * 60, endMinute: 23 * 60, label: 'Floor')],
+      ),
+    );
+    await database.saveShiftChecklistItems('shift', const [
+      ShiftChecklistItem(id: 'item', patternId: 'shift', label: 'Count the till'),
+    ]);
+
+    await tester.pumpWidget(host(const TodayScreen()));
+    await tester.pumpAndSettle();
+    expect(find.byType(ShiftTile), findsOneWidget);
+
+    await tester.tap(find.text('Timeline'));
+    await tester.pumpAndSettle();
+
+    // The timeline draws the shift as a block and keeps its own checklist
+    // card, so the list-style shift tiles must not stack above it.
+    expect(find.byType(ShiftTile), findsNothing);
+    expect(find.text('Count the till'), findsOneWidget);
+    // Each grouped checklist names its shift so two checklists in one card are
+    // still distinguishable.
+    expect(find.text('Evening · Floor'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 1));
@@ -206,6 +253,25 @@ void main() {
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 1));
+  });
+
+  test('stats counts a multi-day span as one task', () {
+    final entry = Entry(
+      id: 'trip',
+      spaceId: 'personal',
+      title: 'Trip',
+      date: today,
+      endDate: today.addDays(4),
+      allDay: true,
+      createdAt: now,
+      updatedAt: now,
+    );
+    final occurrences = [
+      for (var offset = 0; offset <= 4; offset++)
+        EntryOccurrence(date: today, displayDate: today.addDays(offset), entry: entry),
+    ];
+
+    expect(uniqueTaskOccurrences(occurrences), hasLength(1));
   });
 
   testWidgets('stats opens on a month and accepts a quarter range', (tester) async {

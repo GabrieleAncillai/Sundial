@@ -257,6 +257,11 @@ class ShiftPattern {
   ///
   /// Occurrence dates are in the pattern's timezone. [viewerTimeZone] only
   /// changes the reported display date; it never changes the schedule itself.
+  ///
+  /// An overnight shift is emitted once for every viewer day it covers, so the
+  /// after-midnight tail is drawn on the following day's timeline. Every copy
+  /// keeps the pattern's [ShiftOccurrence.date] and slot, which is what shift
+  /// checklists and completion use.
   List<ShiftOccurrence> occurrencesBetween(LocalDate start, LocalDate end, {String? viewerTimeZone}) {
     if (!enabled || start.isAfter(end)) return const <ShiftOccurrence>[];
 
@@ -267,16 +272,22 @@ class ShiftPattern {
       for (final slot in slotsFor(cursor)) {
         final startAt = instantAt(cursor, slot.startMinute, timeZone);
         final endAt = instantAt(cursor, slot.endMinute, timeZone);
-        result.add(
-          ShiftOccurrence(
-            date: cursor,
-            displayDate: localDateAt(startAt, viewer),
-            pattern: this,
-            slot: slot,
-            startAt: startAt,
-            endAt: endAt,
-          ),
-        );
+        final firstDisplay = localDateAt(startAt, viewer);
+        final lastDisplay = localDateAt(endAt.subtract(const Duration(seconds: 1)), viewer);
+        var display = firstDisplay;
+        while (display.isOnOrBefore(lastDisplay)) {
+          result.add(
+            ShiftOccurrence(
+              date: cursor,
+              displayDate: display,
+              pattern: this,
+              slot: slot,
+              startAt: startAt,
+              endAt: endAt,
+            ),
+          );
+          display = display.addDays(1);
+        }
       }
       cursor = cursor.addDays(1);
     }

@@ -194,6 +194,162 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
+  testWidgets('a custom occurrence opens scoped and saves its own timing', (tester) async {
+    tester.view.physicalSize = const ui.Size(800, 1500);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final tomorrow = today.addDays(1);
+    final series = Entry(
+      id: 'watering',
+      spaceId: 'personal',
+      title: 'Water plants',
+      date: today,
+      startMinute: 9 * 60,
+      endMinute: 10 * 60,
+      timeZone: 'Europe/Madrid',
+      recurrence: RecurrenceRule(
+        frequency: RecurrenceFrequency.daily,
+        overrides: [
+          RecurrenceOverride(
+            date: tomorrow,
+            startMinute: 11 * 60,
+            endMinute: 12 * 60,
+            title: 'Custom watering',
+          ),
+        ],
+      ),
+      createdAt: now,
+      updatedAt: now,
+    );
+    await database.saveEntry(series);
+    final occurrence = expandEntries(
+      entries: [series],
+      start: tomorrow,
+      end: tomorrow,
+      viewerTimeZone: 'Europe/Madrid',
+    ).single;
+
+    await tester.pumpWidget(
+      host(
+        Builder(
+          builder: (context) => Center(
+            child: TextButton(
+              onPressed: () => showEntryEditor(
+                context,
+                entry: occurrence.entry,
+                initialDate: occurrence.date,
+                spaces: fallbackSpaces,
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+        const AppSettings(),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    await scrollTo(tester, find.text('Only this occurrence'));
+    expect(
+      tester.widget<SwitchListTile>(find.widgetWithText(SwitchListTile, 'Only this occurrence')).value,
+      isTrue,
+    );
+    await tester.enterText(find.byType(TextField).first, 'Custom watering edited');
+    await scrollTo(tester, find.byTooltip('Clear end'));
+    await tester.tap(find.byTooltip('Clear end'));
+    await tester.pumpAndSettle();
+    await scrollTo(tester, find.text('Save changes'));
+    await tester.tap(find.text('Save changes'));
+    await tester.pumpAndSettle();
+
+    final saved = await database.readEntry('watering');
+    expect(saved!.title, 'Water plants');
+    expect(saved.startMinute, 9 * 60);
+    expect(saved.endMinute, 10 * 60);
+    final override = saved.recurrence!.overrides.singleWhere((item) => item.date == tomorrow);
+    expect(override.title, 'Custom watering edited');
+    expect(override.startMinute, 11 * 60);
+    expect(override.endMinute, isNull);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('switching an occurrence back to the series removes its override', (tester) async {
+    tester.view.physicalSize = const ui.Size(800, 1500);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final tomorrow = today.addDays(1);
+    final series = Entry(
+      id: 'watering',
+      spaceId: 'personal',
+      title: 'Water plants',
+      date: today,
+      startMinute: 9 * 60,
+      endMinute: 10 * 60,
+      timeZone: 'Europe/Madrid',
+      recurrence: RecurrenceRule(
+        frequency: RecurrenceFrequency.daily,
+        overrides: [
+          RecurrenceOverride(
+            date: tomorrow,
+            startMinute: 11 * 60,
+            endMinute: 12 * 60,
+            title: 'Custom watering',
+          ),
+        ],
+      ),
+      createdAt: now,
+      updatedAt: now,
+    );
+    await database.saveEntry(series);
+    final occurrence = expandEntries(
+      entries: [series],
+      start: tomorrow,
+      end: tomorrow,
+      viewerTimeZone: 'Europe/Madrid',
+    ).single;
+
+    await tester.pumpWidget(
+      host(
+        Builder(
+          builder: (context) => Center(
+            child: TextButton(
+              onPressed: () => showEntryEditor(
+                context,
+                entry: occurrence.entry,
+                initialDate: occurrence.date,
+                spaces: fallbackSpaces,
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+        const AppSettings(),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    await scrollTo(tester, find.text('Only this occurrence'));
+    await tester.tap(find.widgetWithText(SwitchListTile, 'Only this occurrence'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'Water the series');
+    await scrollTo(tester, find.text('Save changes'));
+    await tester.tap(find.text('Save changes'));
+    await tester.pumpAndSettle();
+
+    final saved = await database.readEntry('watering');
+    expect(saved!.title, 'Water the series');
+    expect(saved.startMinute, 9 * 60);
+    expect(saved.endMinute, 10 * 60);
+    expect(saved.recurrence!.overrides, isEmpty);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   testWidgets('a read-only entry opens without edit or delete controls', (tester) async {
     final entry = Entry(
       id: 'imported',

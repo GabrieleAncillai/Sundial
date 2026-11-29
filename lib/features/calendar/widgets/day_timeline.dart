@@ -13,6 +13,7 @@ import '../../../theme/app_colors.dart';
 import '../../../theme/app_radii.dart';
 import '../../../theme/app_typography.dart';
 import '../../../theme/sundial_style.dart';
+import '../../../widgets/entry_widgets.dart';
 import '../../calendar/widgets/open_end_entry_block.dart';
 import '../../shifts/shift_block_layout.dart';
 import '../../shifts/shift_block_painter.dart';
@@ -79,11 +80,11 @@ class _DayTimelineState extends ConsumerState<DayTimeline> {
     super.dispose();
   }
 
-  /// Opens near the current time on today, and near the first booked item on
-  /// other days. Starting at midnight hides the part of the day people care
-  /// about.
+  /// Opens the fill-mode timeline near the current time on today, and near the
+  /// first booked item on other days. Page-flow timelines render in full and
+  /// leave scrolling to the page.
   void _jumpToRelevantHour() {
-    if (!mounted || !_scroll.hasClients) return;
+    if (!mounted || !widget.fill || !_scroll.hasClients) return;
     final timeZone = ref.read(deviceTimeZoneProvider);
     final now = ref.read(nowProvider);
     final dayStart = instantAt(widget.day, 0, timeZone);
@@ -123,118 +124,121 @@ class _DayTimelineState extends ConsumerState<DayTimeline> {
     final timedEntries = entries.where((entry) => entry.startAt != null).toList();
     final timelineHeight = DayTimeline.hourHeight * 24;
     final nowOffset = now.difference(dayStart).inMinutes / 60 * DayTimeline.hourHeight;
-    final viewportHeight = (MediaQuery.sizeOf(context).height * 0.55).clamp(360.0, 640.0);
+
+    // Outside fill mode the timeline renders every hour and lets the page
+    // scroll: a nested scroll view would trap the gesture in the card.
+    final timelineContent = Container(
+      key: const ValueKey('day-timeline-content'),
+      height: timelineHeight,
+      color: c.surfaceAlt.withValues(alpha: 0.45),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final shiftRenders = _shiftRenders(shifts, dayStart, dayEnd, constraints.maxWidth, context);
+          return Stack(
+            children: [
+              for (var hour = 0; hour <= 24; hour++)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: hour * DayTimeline.hourHeight,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(
+                        width: 52,
+                        child: Transform.translate(
+                          offset: Offset(0, hour == 0 ? 2 : -6),
+                          child: Text(
+                            hour == 24 ? '' : TimeOfDay(hour: hour, minute: 0).format(context),
+                            textAlign: TextAlign.right,
+                            style: SundialType.label(9.5, color: c.textTertiary),
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: Container(
+                          margin: const EdgeInsets.only(top: 6),
+                          height: 1,
+                          color: hour == 24 ? Colors.transparent : c.border,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              if (shiftRenders.isNotEmpty)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: CustomPaint(
+                      painter: ShiftBlockPainter(
+                        blocks: [
+                          for (final render in shiftRenders)
+                            ShiftBlockPaint(
+                              rect: render.rect,
+                              fillColor: render.fillColor,
+                              stripeColor: render.stripeColor,
+                            ),
+                        ],
+                        cornerRadius: 10,
+                        stripeWidth: 3,
+                      ),
+                    ),
+                  ),
+                ),
+              for (final render in shiftRenders)
+                Positioned(
+                  left: render.rect.left + 7,
+                  top: render.labelTop,
+                  width: math.max(0.0, render.rect.width - 10),
+                  child: IgnorePointer(
+                    child: Text(
+                      render.shift.pattern.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: SundialType.body(11, weight: FontWeight.w700, color: c.text),
+                    ),
+                  ),
+                ),
+              for (final entry in timedEntries)
+                _entryBlock(context, entry, dayStart, dayEnd, timeZone, c, timelineHeight),
+              for (final entry in deadlineEntries)
+                _deadlineBlock(context, entry, dayStart, dayEnd, timeZone, c, timelineHeight),
+              if (now.isAfter(dayStart) && now.isBefore(dayEnd))
+                Positioned(
+                  left: 52,
+                  right: 8,
+                  top: nowOffset.clamp(0, timelineHeight - 1),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(color: c.danger, shape: BoxShape.circle),
+                      ),
+                      Expanded(child: Container(height: 1.4, color: c.danger)),
+                    ],
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    );
 
     Widget timelineCard() => ClipRRect(
       borderRadius: BorderRadius.circular(SundialRadii.lg),
-      child: ScrollbarTheme(
-        data: ScrollbarThemeData(
-          thumbColor: WidgetStatePropertyAll(c.textTertiary.withValues(alpha: 0.35)),
-          thickness: const WidgetStatePropertyAll(3),
-        ),
-        child: Scrollbar(
-          controller: _scroll,
-          radius: const Radius.circular(2),
-          child: SingleChildScrollView(
-            controller: _scroll,
-            child: Container(
-              height: timelineHeight,
-              color: c.surfaceAlt.withValues(alpha: 0.45),
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final shiftRenders = _shiftRenders(shifts, dayStart, dayEnd, constraints.maxWidth, context);
-                  return Stack(
-                    children: [
-                      for (var hour = 0; hour <= 24; hour++)
-                        Positioned(
-                          left: 0,
-                          right: 0,
-                          top: hour * DayTimeline.hourHeight,
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              SizedBox(
-                                width: 52,
-                                child: Transform.translate(
-                                  offset: Offset(0, hour == 0 ? 2 : -6),
-                                  child: Text(
-                                    hour == 24 ? '' : TimeOfDay(hour: hour, minute: 0).format(context),
-                                    textAlign: TextAlign.right,
-                                    style: SundialType.label(9.5, color: c.textTertiary),
-                                  ),
-                                ),
-                              ),
-                              Expanded(
-                                child: Container(
-                                  margin: const EdgeInsets.only(top: 6),
-                                  height: 1,
-                                  color: hour == 24 ? Colors.transparent : c.border,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      if (shiftRenders.isNotEmpty)
-                        Positioned.fill(
-                          child: IgnorePointer(
-                            child: CustomPaint(
-                              painter: ShiftBlockPainter(
-                                blocks: [
-                                  for (final render in shiftRenders)
-                                    ShiftBlockPaint(
-                                      rect: render.rect,
-                                      fillColor: render.fillColor,
-                                      stripeColor: render.stripeColor,
-                                    ),
-                                ],
-                                cornerRadius: 10,
-                                stripeWidth: 3,
-                              ),
-                            ),
-                          ),
-                        ),
-                      for (final render in shiftRenders)
-                        Positioned(
-                          left: render.rect.left + 7,
-                          top: render.labelTop,
-                          width: math.max(0.0, render.rect.width - 10),
-                          child: IgnorePointer(
-                            child: Text(
-                              render.shift.pattern.name,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: SundialType.body(11, weight: FontWeight.w700, color: c.text),
-                            ),
-                          ),
-                        ),
-                      for (final entry in timedEntries)
-                        _entryBlock(context, entry, dayStart, dayEnd, timeZone, c, timelineHeight),
-                      for (final entry in deadlineEntries)
-                        _deadlineBlock(context, entry, dayStart, dayEnd, timeZone, c, timelineHeight),
-                      if (now.isAfter(dayStart) && now.isBefore(dayEnd))
-                        Positioned(
-                          left: 52,
-                          right: 8,
-                          top: nowOffset.clamp(0, timelineHeight - 1),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 8,
-                                height: 8,
-                                decoration: BoxDecoration(color: c.danger, shape: BoxShape.circle),
-                              ),
-                              Expanded(child: Container(height: 1.4, color: c.danger)),
-                            ],
-                          ),
-                        ),
-                    ],
-                  );
-                },
+      child: widget.fill
+          ? ScrollbarTheme(
+              data: ScrollbarThemeData(
+                thumbColor: WidgetStatePropertyAll(c.textTertiary.withValues(alpha: 0.35)),
+                thickness: const WidgetStatePropertyAll(3),
               ),
-            ),
-          ),
-        ),
-      ),
+              child: Scrollbar(
+                controller: _scroll,
+                radius: const Radius.circular(2),
+                child: SingleChildScrollView(controller: _scroll, child: timelineContent),
+              ),
+            )
+          : timelineContent,
     );
 
     final empty = timedEntries.isEmpty && deadlineEntries.isEmpty && shifts.isEmpty && allDayEntries.isEmpty;
@@ -308,7 +312,7 @@ class _DayTimelineState extends ConsumerState<DayTimeline> {
         else if (empty)
           AppEmptyState(icon: Icons.event_available_outlined, title: l10n.noEntriesOnDay, compact: true)
         else
-          SizedBox(height: viewportHeight, child: timelineCard()),
+          timelineCard(),
         if (!widget.fill && shifts.isNotEmpty) ...[
           const SizedBox(height: 12),
           SoftCard(
@@ -324,6 +328,11 @@ class _DayTimelineState extends ConsumerState<DayTimeline> {
                       date: shift.date,
                       slotKey: shift.slotKey,
                       dayIndex: shift.pattern.cycleIndexFor(shift.date),
+                      title: shift.slot.label.isEmpty
+                          ? shift.pattern.name
+                          : '${shift.pattern.name} · ${shift.slot.label}',
+                      subtitle: formatShiftTime(context, shift, timeZone),
+                      accentColor: shiftColor(context, shift.pattern, widget.contexts),
                     ),
                   ),
               ],

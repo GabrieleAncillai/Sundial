@@ -26,6 +26,39 @@ void main() {
     return database;
   }
 
+  test('moving a recurring occurrence keeps its override duration', () {
+    final entry = Entry(
+      id: 'series',
+      spaceId: 'personal',
+      title: 'Series',
+      date: LocalDate.parse('2026-11-09'),
+      startMinute: 9 * 60,
+      endMinute: 10 * 60,
+      timeZone: 'Europe/Madrid',
+      recurrence: const RecurrenceRule(frequency: RecurrenceFrequency.daily),
+      createdAt: DateTime.utc(2026, 11, 1),
+      updatedAt: DateTime.utc(2026, 11, 1),
+    );
+    const previous = RecurrenceOverride(
+      date: LocalDate(2026, 11, 10),
+      startMinute: 11 * 60,
+      endMinute: 13 * 60,
+    );
+
+    expect(
+      movedEndMinute(series: entry, previous: previous, start: 12 * 60, end: 14 * 60),
+      14 * 60,
+      reason: 'the custom two-hour occurrence must keep two hours',
+    );
+    expect(
+      movedEndMinute(series: entry, start: 12 * 60, end: 13 * 60),
+      13 * 60,
+      reason: 'a series without an override keeps its template duration',
+    );
+    const clockIn = RecurrenceOverride(date: LocalDate(2026, 11, 11), startMinute: 11 * 60);
+    expect(movedEndMinute(series: entry, previous: clockIn, start: 12 * 60, end: 13 * 60), isNull);
+  });
+
   test('an all-day task dated today is in both open and range queries', () async {
     final db = await seededDatabase();
     addTearDown(db.close);

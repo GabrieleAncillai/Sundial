@@ -1080,6 +1080,9 @@ class SettingsDetailPage extends ConsumerWidget {
     }
     var filesCleared = false;
     if (cleared) {
+      // The database no longer contains these reminders; leaving the OS queue
+      // alone would let deleted entries keep notifying.
+      await ref.read(reminderCoordinatorProvider).cancelAll();
       try {
         await ref.read(autoBackupServiceProvider).deleteAll();
         await deleteAllStickerImages();

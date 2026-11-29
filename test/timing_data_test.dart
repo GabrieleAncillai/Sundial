@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sundial/models/home_item.dart';
 import 'package:sundial/models/shift_checklist.dart';
 import 'package:sundial/models/shopping_item.dart';
+import 'package:sundial/models/time_entry.dart';
 import 'package:sundial/services/app_database.dart';
 import 'package:sundial/services/planner_repository.dart';
 import 'package:sundial_core/sundial_core.dart';
@@ -175,6 +176,30 @@ void main() {
       ),
       throwsArgumentError,
     );
+  });
+
+  test('an overnight shift appears on both calendar days', () async {
+    await database.saveShiftPattern(
+      ShiftPattern(
+        id: 'night',
+        spaceId: 'work',
+        name: 'Night',
+        timeZone: 'Europe/Madrid',
+        cycleDays: 7,
+        anchorDate: day,
+        slots: const [ShiftSlot(dayIndex: 0, label: 'Night', startMinute: 22 * 60, endMinute: 30 * 60)],
+      ),
+    );
+
+    final monday = await database.watchShiftsBetween(day, day, 'Europe/Madrid').first;
+    final tuesday = await database.watchShiftsBetween(day.addDays(1), day.addDays(1), 'Europe/Madrid').first;
+
+    expect(monday, hasLength(1));
+    expect(tuesday, hasLength(1));
+    expect(monday.single.displayDate, day);
+    expect(tuesday.single.displayDate, day.addDays(1));
+    expect(tuesday.single.date, day, reason: 'the tail belongs to the same shift');
+    expect(tuesday.single.slotKey, monday.single.slotKey);
   });
 
   test('shift checklists keep the cycle-day scope', () async {
@@ -423,5 +448,34 @@ void main() {
     expect(await database.watchTags().first, isNotEmpty);
     expect(await database.watchShoppingItems().first, isEmpty);
     expect(await database.watchHomeItems().first, isEmpty);
+  });
+
+  test('tracked time streams as a session starts and ends', () async {
+    await database.saveEntry(
+      Entry(
+        id: 'clock',
+        spaceId: 'personal',
+        title: 'Clock',
+        date: day,
+        startMinute: 9 * 60,
+        timeZone: 'Europe/Madrid',
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+    final stream = database.watchTimeEntriesBetween(DateTime.utc(2026, 11, 9), DateTime.utc(2026, 11, 10));
+    final events = <List<TimeEntry>>[];
+    final subscription = stream.listen(events.add);
+    addTearDown(subscription.cancel);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(events.last, isEmpty);
+
+    await database.startTimeEntry(entryId: 'clock', at: now);
+    await database.stopTimeEntry('clock', at: now.add(const Duration(minutes: 3)));
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+
+    final session = events.last.single;
+    expect(session.endedAt, isNotNull);
+    expect(session.durationAt(now.add(const Duration(minutes: 5))), const Duration(minutes: 3));
   });
 }

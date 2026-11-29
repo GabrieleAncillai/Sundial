@@ -66,7 +66,12 @@ class SpaceOverviewPage extends ConsumerWidget {
         : SundialIcons.homeRecommended;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
+      padding: EdgeInsets.fromLTRB(
+        20,
+        14 + MediaQuery.paddingOf(context).top,
+        20,
+        28 + MediaQuery.paddingOf(context).bottom,
+      ),
       children: [
         Row(
           children: [

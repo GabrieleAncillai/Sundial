@@ -269,6 +269,57 @@ void main() {
     expect(shifts.map((shift) => shift.pattern.id).toSet(), {'a'});
   });
 
+  test('the tag filter also filters open tasks', () async {
+    final database = AppDatabase(NativeDatabase.memory(), defaultTimeZone: 'Europe/Madrid');
+    addTearDown(database.close);
+    await database.seedDefaults();
+    final monday = LocalDate.parse('2026-11-09');
+    final now = DateTime.utc(2026, 11, 9, 8);
+    await database.saveTag(const Tag(id: 'chore', name: 'Chore', colorValue: 0xFF4A6FA5));
+    await database.saveEntry(
+      Entry(
+        id: 'tagged',
+        spaceId: 'personal',
+        title: 'Tagged',
+        date: monday,
+        allDay: true,
+        tagIds: const {'chore'},
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+    await database.saveEntry(
+      Entry(
+        id: 'loose',
+        spaceId: 'personal',
+        title: 'Loose',
+        date: monday,
+        allDay: true,
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+
+    final container = ProviderContainer(
+      overrides: [
+        databaseProvider.overrideWithValue(database),
+        initialSettingsProvider.overrideWithValue(const AppSettings()),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    var open = await _waitForOpenEntries(container, monday);
+    expect(open.map((entry) => entry.id).toSet(), {'tagged', 'loose'});
+
+    container.read(tagFilterProvider.notifier).toggle('chore');
+    open = await _waitForOpenEntries(
+      container,
+      monday,
+      matches: (entries) => entries.every((entry) => entry.id == 'tagged'),
+    );
+    expect(open.map((entry) => entry.id).toSet(), {'tagged'});
+  });
+
   test('tag filters toggle and clear', () {
     final database = AppDatabase(NativeDatabase.memory());
     addTearDown(database.close);
@@ -284,6 +335,25 @@ void main() {
     filter.clear();
     expect(container.read(tagFilterProvider), isEmpty);
   });
+}
+
+Future<List<Entry>> _waitForOpenEntries(
+  ProviderContainer container,
+  LocalDate date, {
+  bool Function(List<Entry>)? matches,
+}) async {
+  final completer = Completer<List<Entry>>();
+  final subscription = container.listen(openEntriesProvider(date), (previous, next) {
+    if (next.hasValue && !completer.isCompleted) {
+      final value = next.requireValue;
+      if (matches == null || matches(value)) completer.complete(value);
+    }
+  }, fireImmediately: true);
+  try {
+    return await completer.future;
+  } finally {
+    subscription.close();
+  }
 }
 
 Future<List<ShiftOccurrence>> _waitForShifts(

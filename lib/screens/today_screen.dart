@@ -74,12 +74,22 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
         ref.invalidate(openEntriesProvider(today));
       },
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
+        // The shell publishes the floating shelf's clearance through the bottom
+        // MediaQuery padding, so the last card clears the bar instead of
+        // scrolling under it.
+        padding: EdgeInsets.fromLTRB(
+          20,
+          14 + MediaQuery.paddingOf(context).top,
+          20,
+          28 + MediaQuery.paddingOf(context).bottom,
+        ),
         children: [
           _TodayTopBar(date: today, mode: _mode, onModeChanged: (value) => setState(() => _mode = value)),
           const SizedBox(height: 14),
           if (total > 0) _ProgressCard(done: done, total: total),
-          if (shifts.isNotEmpty) ...[
+          // Timeline mode already shows the shifts as blocks plus its own
+          // checklist card, so the list-style section would repeat it.
+          if (_mode == _TodayMode.list && shifts.isNotEmpty) ...[
             const SizedBox(height: 14),
             SectionLabel(l10n.shiftsSection),
             for (final item in shifts) ...[
@@ -118,7 +128,6 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                       occurrences: occurrences,
                       extras: extras,
                       spaces: spaces,
-                      shifts: shifts,
                     )
                   : _TodayTimeline(
                       key: const ValueKey('today-timeline'),
@@ -260,18 +269,11 @@ class _ProgressCard extends StatelessWidget {
 }
 
 class _TodayList extends StatelessWidget {
-  const _TodayList({
-    super.key,
-    required this.occurrences,
-    required this.extras,
-    required this.spaces,
-    required this.shifts,
-  });
+  const _TodayList({super.key, required this.occurrences, required this.extras, required this.spaces});
 
   final List<EntryOccurrence> occurrences;
   final List<Entry> extras;
   final List<Space> spaces;
-  final List<ShiftOccurrence> shifts;
 
   @override
   Widget build(BuildContext context) {

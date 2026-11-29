@@ -29,11 +29,13 @@ class NotificationService {
   bool _ready = false;
   String _deviceTimeZone = 'UTC';
   SundialAlarmSound _alarmSound = SundialAlarmSound.chime;
-  String? _pendingEntryId;
+  (String, LocalDate?)? _pendingEntry;
   (String, String, LocalDate?)? _pendingAction;
 
-  /// Called when a notification is tapped while the app is running.
-  void Function(String entryId)? onOpenEntry;
+  /// Called when a notification is tapped while the app is running. The date is
+  /// the occurrence the reminder belonged to, so a recurring series opens on
+  /// the notified day rather than on its anchor.
+  void Function(String entryId, LocalDate? date)? onOpenEntry;
 
   /// Called for the snooze/complete action buttons where the platform supports
   /// them. The callback runs on the app side, never in the notification helper.
@@ -85,10 +87,10 @@ class NotificationService {
 
   void setAlarmSound(SundialAlarmSound sound) => _alarmSound = sound;
 
-  String? takePendingEntry() {
-    final id = _pendingEntryId;
-    _pendingEntryId = null;
-    return id;
+  (String, LocalDate?)? takePendingEntry() {
+    final pending = _pendingEntry;
+    _pendingEntry = null;
+    return pending;
   }
 
   (String, String, LocalDate?)? takePendingAction() {
@@ -136,7 +138,7 @@ class NotificationService {
           if (actionId == snoozeAction || actionId == completeAction) {
             _pendingAction = (actionId!, payload.$1, payload.$2);
           } else {
-            _pendingEntryId = payload.$1;
+            _pendingEntry = (payload.$1, payload.$2);
           }
         }
       }
@@ -274,9 +276,9 @@ class NotificationService {
     }
     final callback = onOpenEntry;
     if (callback != null) {
-      callback(payload.$1);
+      callback(payload.$1, payload.$2);
     } else {
-      _pendingEntryId = payload.$1;
+      _pendingEntry = (payload.$1, payload.$2);
     }
   }
 

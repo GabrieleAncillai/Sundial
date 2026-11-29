@@ -15,6 +15,7 @@ import '../../../theme/app_radii.dart';
 import '../../../theme/app_typography.dart';
 import '../../../models/shift_checklist.dart';
 import '../../../state/providers.dart';
+import '../../tags/widgets/tag_avatar.dart';
 
 class ShiftPatternEditorPage extends ConsumerStatefulWidget {
   const ShiftPatternEditorPage({super.key, this.pattern, this.contextId});
@@ -296,7 +297,8 @@ class _ShiftPatternEditorPageState extends ConsumerState<ShiftPatternEditorPage>
                       FilterChip(
                         label: Text(tag.name),
                         selected: _tagIds.contains(tag.id),
-                        avatar: CircleAvatar(backgroundColor: Color(tag.colorValue), radius: 5),
+                        showCheckmark: false,
+                        avatar: TagAvatar(icon: tag.icon, colorValue: tag.colorValue),
                         onSelected: (selected) => setState(() {
                           if (selected) {
                             _tagIds.add(tag.id);

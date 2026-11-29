@@ -23,6 +23,17 @@ import '../report_writer.dart';
 
 enum _StatsRange { week, month, quarter, year }
 
+/// One row per task occurrence, collapsing the per-day copies the calendar
+/// uses to draw multi-day spans.
+@visibleForTesting
+List<EntryOccurrence> uniqueTaskOccurrences(Iterable<EntryOccurrence> occurrences) {
+  final byKey = <String, EntryOccurrence>{};
+  for (final occurrence in occurrences) {
+    byKey.putIfAbsent('${occurrence.entry.id}|${occurrence.date.key}', () => occurrence);
+  }
+  return byKey.values.toList();
+}
+
 class StatsPage extends ConsumerStatefulWidget {
   const StatsPage({super.key});
 
@@ -65,12 +76,16 @@ class _StatsPageState extends ConsumerState<StatsPage> {
             )
             .value ??
         const <String, Entry>{};
-    final occurrences = (entriesState.value ?? const <EntryOccurrence>[]).where((occurrence) {
+    final visibleOccurrences = (entriesState.value ?? const <EntryOccurrence>[]).where((occurrence) {
       if (occurrence.displayDate.isBefore(start) || occurrence.displayDate.isAfter(end)) return false;
       if (occurrence.entry.spaceId != 'work') return true;
       if (settings.hideWorkSpace) return false;
       return true;
-    }).toList();
+    });
+    // The calendar draws a multi-day occurrence once per day. Stats count it as
+    // one task; otherwise a five-day trip would dilute the completion rate five
+    // times.
+    final occurrences = uniqueTaskOccurrences(visibleOccurrences);
     final allEntries = <String, Entry>{
       for (final occurrence in occurrences) occurrence.entry.id: occurrence.entry,
       ...trackedEntries,
@@ -83,7 +98,14 @@ class _StatsPageState extends ConsumerState<StatsPage> {
       return entry.isDeadline && due != null && due.isBefore(now.toUtc()) && entry.status == EntryStatus.open;
     }).length;
     final shifts = ref.watch(shiftsProvider((start: start, end: end))).value ?? const <ShiftOccurrence>[];
-    final shiftTime = shifts.fold(Duration.zero, (sum, shift) => sum + shift.endAt.difference(shift.startAt));
+    // An overnight shift is emitted once per day it covers so every timeline
+    // can draw its tail. Sum its duration once, not once per display copy.
+    final countedShifts = <String>{};
+    var shiftTime = Duration.zero;
+    for (final shift in shifts) {
+      final key = '${shift.pattern.id}|${shift.date.key}|${shift.slotKey}';
+      if (countedShifts.add(key)) shiftTime += shift.endAt.difference(shift.startAt);
+    }
     final dailyValues = _dailyValues(start, end, occurrences);
 
     return RefreshIndicator(
@@ -99,7 +121,12 @@ class _StatsPageState extends ConsumerState<StatsPage> {
         );
       },
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
+        padding: EdgeInsets.fromLTRB(
+          20,
+          14 + MediaQuery.paddingOf(context).top,
+          20,
+          28 + MediaQuery.paddingOf(context).bottom,
+        ),
         children: [
           Row(
             children: [

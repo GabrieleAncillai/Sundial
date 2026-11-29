@@ -224,6 +224,10 @@ class PlannerRepository {
 
   Future<bool> hasUserData() => _database.hasUserData();
 
+  /// Completion dates for every entry, used by list surfaces that show a
+  /// recurring task without a calendar occurrence.
+  Stream<Map<String, Set<LocalDate>>> watchEntryCompletions() => _database.watchEntryCompletions();
+
   /// Entries whose viewer-local date falls between [start] and [end].
   Stream<List<EntryOccurrence>> watchEntries(LocalDate start, LocalDate end, String viewerTimeZone) =>
       _database.watchEntriesBetween(start, end, viewerTimeZone);
@@ -300,6 +304,9 @@ class PlannerRepository {
 
   Future<List<TimeEntry>> readTimeEntriesBetween(DateTime startUtc, DateTime endUtc) =>
       _database.readTimeEntriesBetween(startUtc, endUtc);
+
+  Stream<List<TimeEntry>> watchTimeEntriesBetween(DateTime startUtc, DateTime endUtc) =>
+      _database.watchTimeEntriesBetween(startUtc, endUtc);
 
   Future<TimeEntry> clockIn(EntryOccurrence occurrence, {DateTime? at}) => _database.startTimeEntry(
     entryId: occurrence.entry.id,

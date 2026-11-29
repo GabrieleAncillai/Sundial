@@ -47,6 +47,37 @@ void main() {
     expect(plans.last.fireAt, DateTime.utc(2026, 3, 2, 13, 50));
   });
 
+  test('counts a deadline reminder back from its due time', () {
+    final entry = Entry(
+      id: 'taxes',
+      spaceId: 'personal',
+      title: 'File taxes',
+      date: monday,
+      endMinute: 17 * 60,
+      timeZone: 'America/New_York',
+      createdAt: createdAt,
+      updatedAt: createdAt,
+    );
+    final occurrences = expandEntries(
+      entries: [entry],
+      start: monday,
+      end: monday,
+      viewerTimeZone: 'America/New_York',
+    );
+    final plans = planReminders(
+      occurrences: occurrences,
+      remindersByEntry: {
+        entry.id: [const Reminder(id: 'r60', entryId: 'taxes', offsetMinutes: 60)],
+      },
+      now: DateTime.utc(2026, 3, 2, 0),
+      deviceTimeZone: 'America/New_York',
+    );
+
+    expect(plans, hasLength(1));
+    // 16:00 New York is 21:00 UTC on the same day.
+    expect(plans.single.fireAt, DateTime.utc(2026, 3, 2, 21));
+  });
+
   test('counts all-day reminders from 09:00 local and can cross to the day before', () {
     final entry = Entry(
       id: 'taxes',
@@ -234,6 +265,38 @@ void main() {
     expect(plans, hasLength(2));
     expect(plans[0].fireAt, DateTime.utc(2026, 3, 7, 13));
     expect(plans[1].fireAt, DateTime.utc(2026, 3, 8, 12));
+  });
+
+  test('a timed multi-day entry reminds once, not once per display day', () {
+    final entry = Entry(
+      id: 'conference',
+      spaceId: 'personal',
+      title: 'Conference',
+      date: LocalDate.parse('2026-01-01'),
+      endDate: LocalDate.parse('2026-01-03'),
+      startMinute: 9 * 60,
+      endMinute: 18 * 60,
+      timeZone: 'Europe/Madrid',
+      createdAt: createdAt,
+      updatedAt: createdAt,
+    );
+    final occurrences = expandEntries(
+      entries: [entry],
+      start: LocalDate.parse('2026-01-01'),
+      end: LocalDate.parse('2026-01-03'),
+      viewerTimeZone: 'Europe/Madrid',
+    );
+    final plans = planReminders(
+      occurrences: occurrences,
+      remindersByEntry: {
+        entry.id: [const Reminder(id: 'r60', entryId: 'conference', offsetMinutes: 60)],
+      },
+      now: DateTime.utc(2026, 1, 1),
+      deviceTimeZone: 'Europe/Madrid',
+    );
+
+    expect(plans, hasLength(1));
+    expect(plans.single.fireAt, DateTime.utc(2026, 1, 1, 7));
   });
 
   test('a multi-day window reminds on every day and stops when completed', () {

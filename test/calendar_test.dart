@@ -154,6 +154,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(DayTimeline), findsOneWidget);
+    expect(
+      find.descendant(of: find.byType(DayTimeline), matching: find.byType(SingleChildScrollView)),
+      findsNothing,
+    );
     expect(find.text('Dentist'), findsWidgets);
     expect(find.text('Bar'), findsWidgets);
     expect(find.text('12:00 PM'), findsOneWidget);

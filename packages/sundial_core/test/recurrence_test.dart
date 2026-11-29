@@ -145,6 +145,38 @@ void main() {
       const rule = RecurrenceRule(frequency: RecurrenceFrequency.weekly, weekdays: {1, 3});
       expect(rule.describe(), 'Every week on Mon, Wed');
     });
+
+    test('rejects malformed JSON values instead of asserting later', () {
+      for (final payload in <Map<String, Object?>>[
+        {'frequency': 'daily', 'interval': 0},
+        {'frequency': 'monthly', 'monthDay': 0},
+        {'frequency': 'daily', 'count': 0},
+        {
+          'frequency': 'weekly',
+          'weekdays': [0],
+        },
+        {
+          'frequency': 'monthly',
+          'ordinalWeekdays': [
+            {'weekday': 8, 'ordinal': 1},
+          ],
+        },
+        {
+          'frequency': 'daily',
+          'overrides': [
+            {'date': '2026-11-09', 'startMinute': -1},
+          ],
+        },
+        {
+          'frequency': 'daily',
+          'overrides': [
+            {'date': '2026-11-09', 'endMinute': 3000},
+          ],
+        },
+      ]) {
+        expect(() => RecurrenceRule.fromJson(payload), throwsFormatException);
+      }
+    });
   });
 
   group('advanced rules', () {

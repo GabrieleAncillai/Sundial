@@ -33,7 +33,13 @@ class WeekdayOrdinal {
   factory WeekdayOrdinal.fromJson(Map<String, Object?> json) {
     final weekday = json['weekday'];
     final ordinal = json['ordinal'];
-    if (weekday is! int || ordinal is! int) {
+    if (weekday is! int ||
+        ordinal is! int ||
+        weekday < 1 ||
+        weekday > 7 ||
+        ordinal == 0 ||
+        ordinal < -5 ||
+        ordinal > 5) {
       throw const FormatException('Invalid weekday ordinal');
     }
     return WeekdayOrdinal(weekday: weekday, ordinal: ordinal);
@@ -111,14 +117,29 @@ class RecurrenceOverride {
     final rawAllDay = json['allDay'];
     final rawTitle = json['title'];
     final rawNotes = json['notes'];
+    if (rawStart != null && (rawStart is! int || rawStart < 0 || rawStart >= 1440)) {
+      throw const FormatException('Override startMinute is out of range');
+    }
+    if (rawEnd != null && (rawEnd is! int || rawEnd < 0 || rawEnd > 2880)) {
+      throw const FormatException('Override endMinute is out of range');
+    }
+    if (rawAllDay != null && rawAllDay is! bool) {
+      throw const FormatException('Override allDay is not a boolean');
+    }
+    if (rawTitle != null && rawTitle is! String) {
+      throw const FormatException('Override title is not a string');
+    }
+    if (rawNotes != null && rawNotes is! String) {
+      throw const FormatException('Override notes is not a string');
+    }
     return RecurrenceOverride(
       date: LocalDate.parse(rawDate),
       dateOverride: rawDateOverride is String ? LocalDate.parse(rawDateOverride) : null,
-      startMinute: rawStart is int ? rawStart : null,
-      endMinute: rawEnd is int ? rawEnd : null,
-      allDay: rawAllDay is bool ? rawAllDay : null,
-      title: rawTitle is String ? rawTitle : null,
-      notes: rawNotes is String ? rawNotes : null,
+      startMinute: rawStart as int?,
+      endMinute: rawEnd as int?,
+      allDay: rawAllDay as bool?,
+      title: rawTitle as String?,
+      notes: rawNotes as String?,
     );
   }
 
@@ -405,6 +426,19 @@ class RecurrenceRule {
     final rawMonthDay = json['monthDay'];
     final rawCount = json['count'];
     final rawUntil = json['until'];
+    final rawInterval = json['interval'];
+    final interval = rawInterval is int ? rawInterval : 1;
+    if (interval < 1) throw const FormatException('Recurrence interval must be positive');
+    if (rawMonthDay != null &&
+        (rawMonthDay is! int || rawMonthDay == 0 || rawMonthDay < -31 || rawMonthDay > 31)) {
+      throw const FormatException('monthDay is out of range');
+    }
+    if (rawCount != null && (rawCount is! int || rawCount < 1)) {
+      throw const FormatException('count must be positive');
+    }
+    if (rawUntil != null && rawUntil is! String) {
+      throw const FormatException('until is not a date');
+    }
     final rawSkipDates = json['skipDates'];
     final skipDates = <LocalDate>{};
     if (rawSkipDates is List) {
@@ -440,11 +474,11 @@ class RecurrenceRule {
 
     return RecurrenceRule(
       frequency: frequency,
-      interval: json['interval'] as int? ?? 1,
+      interval: interval,
       weekdays: weekdays,
-      monthDay: rawMonthDay is int ? rawMonthDay : null,
-      until: rawUntil is String ? LocalDate.parse(rawUntil) : null,
-      count: rawCount is int ? rawCount : null,
+      monthDay: rawMonthDay as int?,
+      until: rawUntil == null ? null : LocalDate.parse(rawUntil as String),
+      count: rawCount as int?,
       skipDates: skipDates,
       overrides: overrides,
       ordinalWeekdays: ordinals,

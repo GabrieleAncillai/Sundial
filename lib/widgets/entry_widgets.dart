@@ -98,7 +98,6 @@ class EntryTile extends ConsumerWidget {
                       if (entry.isMaintenance) {
                         final today = localDateAt(ref.read(nowProvider), ref.read(deviceTimeZoneProvider));
                         await ref.read(repositoryProvider).completeMaintenanceEntry(entry.id, today);
-                        await ref.read(reminderCoordinatorProvider).reschedule();
                       } else if (entry.recurrence == null) {
                         await ref
                             .read(repositoryProvider)
@@ -108,6 +107,9 @@ class EntryTile extends ConsumerWidget {
                             .read(repositoryProvider)
                             .setOccurrenceCompleted(entry.id, occurrence.date, value == true);
                       }
+                      // Completing or reopening changes which reminders should
+                      // still fire, so rebuild the queue immediately.
+                      await ref.read(reminderCoordinatorProvider).reschedule();
                       if (!context.mounted) return;
                       playUiSound(context, value == true ? UiSound.complete : UiSound.uncomplete);
                     } catch (error) {

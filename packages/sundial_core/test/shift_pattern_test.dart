@@ -116,10 +116,15 @@ void main() {
         slots: const [ShiftSlot(dayIndex: 0, label: 'Night', startMinute: 1320, endMinute: 1800)],
       );
 
-      final occurrence = pattern.occurrencesBetween(monday, monday).single;
+      final occurrences = pattern.occurrencesBetween(monday, monday);
+      expect(occurrences, hasLength(2));
+      final occurrence = occurrences.first;
       expect(occurrence.startAt, DateTime.utc(2026, 11, 10, 3));
       expect(occurrence.endAt, DateTime.utc(2026, 11, 10, 11));
       expect(occurrence.slot.crossesMidnight, isTrue);
+      expect(occurrences.map((item) => item.displayDate), [monday, monday.addDays(1)]);
+      expect(occurrences.every((item) => item.date == monday), isTrue);
+      expect(occurrences.every((item) => item.slot.key == occurrence.slot.key), isTrue);
     });
 
     test('a viewer in another timezone sees the shift on its local date', () {
