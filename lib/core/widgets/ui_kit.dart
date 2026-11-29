@@ -11,6 +11,7 @@ export 'sundial_nav_bar.dart';
 export 'sundial_nav_stage.dart';
 export 'sundial_notice.dart';
 export 'sundial_page.dart';
+export 'sundial_paged_list.dart';
 export 'sundial_progress.dart';
 export 'sundial_search_field.dart';
 export 'sundial_select_field.dart';

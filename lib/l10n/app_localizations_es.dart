@@ -2807,6 +2807,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String get productsCountOne => '1 producto';
 
   @override
+  String showMoreCount(int count) {
+    return 'Mostrar $count más';
+  }
+
+  @override
   String variantsCount(int count) {
     return '$count tamaños';
   }

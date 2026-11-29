@@ -5138,6 +5138,12 @@ abstract class AppLocalizations {
   /// **'1 product'**
   String get productsCountOne;
 
+  /// No description provided for @showMoreCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Show {count} more'**
+  String showMoreCount(int count);
+
   /// No description provided for @variantsCount.
   ///
   /// In en, this message translates to:

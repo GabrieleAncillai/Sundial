@@ -1587,6 +1587,8 @@
   "productsCount": "{count} productos",
   "@productsCount": {"placeholders": {"count": {"type": "int"}}},
   "productsCountOne": "1 producto",
+  "showMoreCount": "Mostrar {count} más",
+  "@showMoreCount": {"placeholders": {"count": {"type": "int"}}},
   "variantsCount": "{count} tamaños",
   "@variantsCount": {"placeholders": {"count": {"type": "int"}}},
   "variantsCountOne": "1 tamaño",

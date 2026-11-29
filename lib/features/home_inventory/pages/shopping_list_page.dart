@@ -145,29 +145,20 @@ class _ShoppingListPageState extends ConsumerState<ShoppingListPage> {
                     SoftCard(
                       padding: const EdgeInsets.symmetric(vertical: 4),
                       clip: true,
-                      child: Column(
-                        children: [
-                          for (var index = 0; index < group.items.length; index++) ...[
-                            if (index > 0) const Divider(height: 1, indent: 50),
-                            _ShoppingRow(
-                              item: group.items[index],
-                              linked: homeById[group.items[index].homeItemId],
-                              units: units,
-                              onChecked: (value) =>
-                                  _setChecked(context, ref, group.items[index], homeById, units, value),
-                              onEdit: () => showShoppingItemSheet(
-                                context,
-                                item: group.items[index],
-                                contextId: widget.contextId,
-                              ),
-                              onDelete: () => _delete(context, ref, group.items[index].id),
-                              onMoveUp: () =>
-                                  ref.read(repositoryProvider).moveShoppingItem(group.items[index].id, -1),
-                              onMoveDown: () =>
-                                  ref.read(repositoryProvider).moveShoppingItem(group.items[index].id, 1),
-                            ),
-                          ],
-                        ],
+                      child: SundialPagedList<ShoppingItem>(
+                        items: group.items,
+                        dividerIndent: 50,
+                        itemBuilder: (context, item, index) => _ShoppingRow(
+                          item: item,
+                          linked: homeById[item.homeItemId],
+                          units: units,
+                          onChecked: (value) => _setChecked(context, ref, item, homeById, units, value),
+                          onEdit: () =>
+                              showShoppingItemSheet(context, item: item, contextId: widget.contextId),
+                          onDelete: () => _delete(context, ref, item.id),
+                          onMoveUp: () => ref.read(repositoryProvider).moveShoppingItem(item.id, -1),
+                          onMoveDown: () => ref.read(repositoryProvider).moveShoppingItem(item.id, 1),
+                        ),
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -190,25 +181,17 @@ class _ShoppingListPageState extends ConsumerState<ShoppingListPage> {
                   SoftCard(
                     padding: const EdgeInsets.symmetric(vertical: 4),
                     clip: true,
-                    child: Column(
-                      children: [
-                        for (var index = 0; index < bought.length; index++) ...[
-                          if (index > 0) const Divider(height: 1, indent: 50),
-                          _ShoppingRow(
-                            item: bought[index],
-                            linked: homeById[bought[index].homeItemId],
-                            units: units,
-                            onChecked: (value) =>
-                                _setChecked(context, ref, bought[index], homeById, units, value),
-                            onEdit: () => showShoppingItemSheet(
-                              context,
-                              item: bought[index],
-                              contextId: widget.contextId,
-                            ),
-                            onDelete: () => _delete(context, ref, bought[index].id),
-                          ),
-                        ],
-                      ],
+                    child: SundialPagedList<ShoppingItem>(
+                      items: bought,
+                      dividerIndent: 50,
+                      itemBuilder: (context, item, index) => _ShoppingRow(
+                        item: item,
+                        linked: homeById[item.homeItemId],
+                        units: units,
+                        onChecked: (value) => _setChecked(context, ref, item, homeById, units, value),
+                        onEdit: () => showShoppingItemSheet(context, item: item, contextId: widget.contextId),
+                        onDelete: () => _delete(context, ref, item.id),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 12),

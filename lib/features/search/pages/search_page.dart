@@ -161,38 +161,30 @@ class _Results extends ConsumerWidget {
           SoftCard(
             padding: const EdgeInsets.symmetric(vertical: 4),
             clip: true,
-            child: Column(
-              children: [
-                for (var index = 0; index < results.entries.length; index++) ...[
-                  if (index > 0) const Divider(height: 1, indent: 44),
-                  Builder(
-                    builder: (context) {
-                      final entry = results.entries[index];
-                      final date = entry.recurrence != null
-                          ? (entry.recurrence!.nextOnOrAfter(today, entry.date ?? today) ??
-                                entry.date ??
-                                today)
-                          : (entry.date ?? today);
-                      final completed = entry.recurrence != null
-                          ? (completions[entry.id]?.contains(date) ?? false)
-                          : entry.status == EntryStatus.done;
-                      return EntryTile(
-                        occurrence: EntryOccurrence(
-                          date: date,
-                          displayDate: entry.recurrence != null
-                              ? date
-                              : (entry.date == null ? today : entry.displayDateIn(viewerTimeZone)),
-                          entry: entry,
-                          completed: completed,
-                          startAt: entry.startAt,
-                          endAt: entry.endAt,
-                        ),
-                        spaces: spaces,
-                      );
-                    },
+            child: SundialPagedList<Entry>(
+              items: results.entries,
+              dividerIndent: 44,
+              itemBuilder: (context, entry, index) {
+                final date = entry.recurrence != null
+                    ? (entry.recurrence!.nextOnOrAfter(today, entry.date ?? today) ?? entry.date ?? today)
+                    : (entry.date ?? today);
+                final completed = entry.recurrence != null
+                    ? (completions[entry.id]?.contains(date) ?? false)
+                    : entry.status == EntryStatus.done;
+                return EntryTile(
+                  occurrence: EntryOccurrence(
+                    date: date,
+                    displayDate: entry.recurrence != null
+                        ? date
+                        : (entry.date == null ? today : entry.displayDateIn(viewerTimeZone)),
+                    entry: entry,
+                    completed: completed,
+                    startAt: entry.startAt,
+                    endAt: entry.endAt,
                   ),
-                ],
-              ],
+                  spaces: spaces,
+                );
+              },
             ),
           ),
         ],
@@ -202,13 +194,10 @@ class _Results extends ConsumerWidget {
           SoftCard(
             padding: const EdgeInsets.symmetric(vertical: 4),
             clip: true,
-            child: Column(
-              children: [
-                for (var index = 0; index < results.homeItems.length; index++) ...[
-                  if (index > 0) const Divider(height: 1, indent: 52),
-                  _HomeTile(item: results.homeItems[index]),
-                ],
-              ],
+            child: SundialPagedList<HomeItem>(
+              items: results.homeItems,
+              dividerIndent: 52,
+              itemBuilder: (context, item, index) => _HomeTile(item: item),
             ),
           ),
         ],

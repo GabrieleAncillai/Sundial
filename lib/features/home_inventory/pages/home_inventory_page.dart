@@ -371,16 +371,18 @@ class _ProductCard extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 4),
-          for (var index = 0; index < group.variants.length; index++) ...[
-            if (index > 0) const Divider(height: 1, indent: 38),
-            _VariantRow(
-              variant: group.variants[index],
+          SundialPagedList<HomeItem>(
+            items: group.variants,
+            initialVisible: 12,
+            dividerIndent: 38,
+            itemBuilder: (context, variant, index) => _VariantRow(
+              variant: variant,
               units: units,
               locations: locations,
               today: today,
               groupSize: group.variants.length,
             ),
-          ],
+          ),
         ],
       ),
     );

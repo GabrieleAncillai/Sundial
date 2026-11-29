@@ -85,17 +85,14 @@ class MaintenancePage extends ConsumerWidget {
                   SoftCard(
                     padding: const EdgeInsets.symmetric(vertical: 4),
                     clip: true,
-                    child: Column(
-                      children: [
-                        for (var index = 0; index < due.length; index++) ...[
-                          if (index > 0) const Divider(height: 1, indent: 52),
-                          _GadgetRow(
-                            gadget: due[index],
-                            today: today,
-                            overdue: (due[index].date ?? today).isBefore(today),
-                          ),
-                        ],
-                      ],
+                    child: SundialPagedList<Entry>(
+                      items: due,
+                      dividerIndent: 52,
+                      itemBuilder: (context, gadget, index) => _GadgetRow(
+                        gadget: gadget,
+                        today: today,
+                        overdue: (gadget.date ?? today).isBefore(today),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -105,13 +102,11 @@ class MaintenancePage extends ConsumerWidget {
                   SoftCard(
                     padding: const EdgeInsets.symmetric(vertical: 4),
                     clip: true,
-                    child: Column(
-                      children: [
-                        for (var index = 0; index < upcoming.length; index++) ...[
-                          if (index > 0) const Divider(height: 1, indent: 52),
-                          _GadgetRow(gadget: upcoming[index], today: today, overdue: false),
-                        ],
-                      ],
+                    child: SundialPagedList<Entry>(
+                      items: upcoming,
+                      dividerIndent: 52,
+                      itemBuilder: (context, gadget, index) =>
+                          _GadgetRow(gadget: gadget, today: today, overdue: false),
                     ),
                   ),
                 ],
