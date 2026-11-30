@@ -4,3 +4,6 @@ template-arb-file: app_en.arb
 output-localization-file: app_localizations.dart
 output-class: AppLocalizations
 nullable-getter: false
+# Flutter 3.50 still generates the deprecated Material/Cupertino delegates.
+# Remove this once gen-l10n emits the material_ui delegates directly.
+header: '// ignore_for_file: deprecated_member_use'

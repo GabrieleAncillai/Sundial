@@ -293,8 +293,9 @@ flutter build linux --debug
 flutter build apk --debug
 ```
 
-On this machine, Gradle 8.14 needs Java 21. The Zed Android tasks already prefer
-`/usr/lib/jvm/java-21-openjdk` when it exists. A real Android device is
+On this machine, Gradle 9.5 and AGP 9.3.1 build with the default JDK. The Zed
+Android tasks only set `JAVA_HOME` when `/usr/lib/jvm/java-21-openjdk/bin/java`
+exists; CI uses Temurin 21. A real Android device is
 available for notification, reminder and timezone testing; real-device testing
 is part of the work, not a blocker.
 

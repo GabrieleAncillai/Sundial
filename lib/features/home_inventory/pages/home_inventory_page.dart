@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sundial_core/sundial_core.dart';
 
@@ -234,9 +234,8 @@ class _HomeInventoryPageState extends ConsumerState<HomeInventoryPage> {
   Future<void> _openCatalog(BuildContext context, WidgetRef ref) async {
     final homeId = await chooseHomeScope(context, ref, contextId: widget.contextId);
     if (homeId == null || !context.mounted) return;
-    await Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (_) => HouseholdCatalogPage(homeId: homeId)));
+    await Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => HouseholdCatalogPage(homeId: homeId)));
   }
 }
 

@@ -2,7 +2,7 @@ import 'dart:ffi';
 import 'dart:ui' as ui;
 
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sundial/core/i18n/l10n.dart';
@@ -78,7 +78,7 @@ void main() {
         child: MaterialApp(
           theme: SundialTheme.light,
           locale: const Locale('en'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: const [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
           supportedLocales: AppLocalizations.supportedLocales,
           home: const McpPage(),
         ),

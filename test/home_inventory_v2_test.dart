@@ -1,7 +1,7 @@
 import 'dart:ffi' hide Size;
 
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sundial/core/i18n/l10n.dart';
@@ -574,7 +574,7 @@ void main() {
         child: MaterialApp(
           theme: SundialTheme.light,
           locale: const Locale('en'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: const [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: Builder(
@@ -621,7 +621,7 @@ void main() {
         child: MaterialApp(
           theme: SundialTheme.light,
           locale: const Locale('en'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: const [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(body: HomeItemSheet(item: item, updateGroup: true)),
         ),
@@ -663,7 +663,7 @@ Widget _inventoryApp({required List<HomeItem> items, required DateTime now}) {
     child: MaterialApp(
       theme: SundialTheme.light,
       locale: const Locale('en'),
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: const [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
       supportedLocales: AppLocalizations.supportedLocales,
       home: const HomeInventoryPage(),
     ),
@@ -684,7 +684,7 @@ Widget _catalogApp({required HomeItem existing, required DateTime now}) {
     child: MaterialApp(
       theme: SundialTheme.light,
       locale: const Locale('en'),
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: const [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
       supportedLocales: AppLocalizations.supportedLocales,
       home: const HouseholdCatalogPage(homeId: 'home'),
     ),

@@ -38,8 +38,10 @@ class McpToolContext {
   }
 }
 
-typedef McpToolHandler =
-    Future<Map<String, Object?>> Function(McpToolContext context, Map<String, Object?> arguments);
+typedef McpToolHandler = Future<Map<String, Object?>> Function(
+  McpToolContext context,
+  Map<String, Object?> arguments,
+);
 
 /// One feature-owned tool module. The server aggregates catalogs and handlers;
 /// feature modules never perform transport, authentication or SQL work.

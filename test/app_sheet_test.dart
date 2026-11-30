@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sundial/core/i18n/l10n.dart';
 import 'package:sundial/core/widgets/app_sheet.dart';
@@ -9,7 +9,7 @@ void main() {
   Widget host(Future<void> Function(BuildContext context) onOpen) => MaterialApp(
     theme: SundialTheme.light,
     locale: const Locale('en'),
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    localizationsDelegates: const [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
     supportedLocales: AppLocalizations.supportedLocales,
     home: Scaffold(
       body: Builder(

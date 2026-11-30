@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:sundial_core/sundial_core.dart';
 
 import '../../../core/i18n/date_labels.dart';
@@ -346,9 +346,8 @@ class _RepeatEditorSheetState extends State<_RepeatEditorSheet> {
 
   void _save() {
     if (_afterCompletion) {
-      Navigator.of(
-        context,
-      ).pop(RepeatSelection(afterCompletion: true, intervalDays: _intervalDays <= 0 ? 1 : _intervalDays));
+      Navigator.of(context)
+          .pop(RepeatSelection(afterCompletion: true, intervalDays: _intervalDays <= 0 ? 1 : _intervalDays));
       return;
     }
     final frequency = _frequency;

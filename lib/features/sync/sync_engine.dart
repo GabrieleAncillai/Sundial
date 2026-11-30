@@ -60,14 +60,11 @@ class SyncPullResult {
 /// reported to the caller, which has to ask the user for a source.
 class SyncEngine {
   SyncEngine({
-    required SyncStore store,
-    required SyncTransport transport,
-    int snapshotPageSize = SyncStore.defaultSnapshotLimit,
-    int changesPageSize = SyncStore.defaultChangesLimit,
-  }) : _store = store,
-       _transport = transport,
-       _snapshotPageSize = snapshotPageSize,
-       _changesPageSize = changesPageSize;
+    required this._store,
+    required this._transport,
+    this._snapshotPageSize = SyncStore.defaultSnapshotLimit,
+    this._changesPageSize = SyncStore.defaultChangesLimit,
+  });
 
   final SyncStore _store;
   final SyncTransport _transport;

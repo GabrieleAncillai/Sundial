@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The rectangle and colours of one shift block.
 class ShiftBlockPaint {

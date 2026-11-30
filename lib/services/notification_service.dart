@@ -16,9 +16,7 @@ class NotificationService {
   NotificationService() : _plugin = FlutterLocalNotificationsPlugin();
 
   @visibleForTesting
-  NotificationService.withPlugin(this._plugin, {String deviceTimeZone = 'UTC'})
-    : _deviceTimeZone = deviceTimeZone,
-      _ready = true;
+  NotificationService.withPlugin(this._plugin, {this._deviceTimeZone = 'UTC'}) : _ready = true;
 
   static const channelId = 'sundial_reminders';
   static const channelName = 'Sundial reminders';

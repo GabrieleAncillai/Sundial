@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:sundial_core/sundial_core.dart';
@@ -130,9 +130,8 @@ class TaskCard extends ConsumerWidget {
                       else if (endAt != null && entry.date != null)
                         _Meta(
                           icon: Icons.flag_outlined,
-                          text: DateFormat.Hm(
-                            Localizations.localeOf(context).toLanguageTag(),
-                          ).format(localDateTimeAt(endAt, timeZone)),
+                          text: DateFormat.Hm(Localizations.localeOf(context).toLanguageTag())
+                              .format(localDateTimeAt(endAt, timeZone)),
                           color: c.warning,
                         )
                       else if (entry.timing == EntryTiming.anytime)
@@ -259,9 +258,8 @@ class TaskCard extends ConsumerWidget {
     final repository = ref.read(repositoryProvider);
     final today = localDateAt(ref.read(nowProvider).toUtc(), timeZone);
     final occ = _asOccurrence(today);
-    final running = _relevant(
-      ref.read(entryTimeProvider(entry.id)).value ?? const <TimeEntry>[],
-    ).any((item) => item.isRunning);
+    final running = _relevant(ref.read(entryTimeProvider(entry.id)).value ?? const <TimeEntry>[])
+        .any((item) => item.isRunning);
     if (running) {
       await repository.clockOut(occ);
     } else {

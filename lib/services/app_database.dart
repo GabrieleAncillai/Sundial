@@ -1432,17 +1432,15 @@ class AppDatabase extends _$AppDatabase {
 
   Future<void> writeSetting(String key, String value) async {
     if (key != 'weekStart') {
-      await into(
-        settingRecords,
-      ).insertOnConflictUpdate(SettingRecordsCompanion.insert(key: key, value: value));
+      await into(settingRecords)
+          .insertOnConflictUpdate(SettingRecordsCompanion.insert(key: key, value: value));
       return;
     }
     await transaction(() async {
       final spec = syncEntity('setting');
       final before = await readSyncRow(spec, key);
-      await into(
-        settingRecords,
-      ).insertOnConflictUpdate(SettingRecordsCompanion.insert(key: key, value: value));
+      await into(settingRecords)
+          .insertOnConflictUpdate(SettingRecordsCompanion.insert(key: key, value: value));
       await recordSyncAfter(spec, key, before: before);
     });
   }
@@ -1548,13 +1546,13 @@ class AppDatabase extends _$AppDatabase {
   /// unscheduled and overdue work that must stay visible.
   Stream<List<Entry>> watchOpenEntries(LocalDate until) {
     final query =
-        select(
-          entryRecords,
-        ).join([leftOuterJoin(entryTagRecords, entryTagRecords.entryId.equalsExp(entryRecords.id))])..where(
-          entryRecords.deletedAt.isNull() &
-              entryRecords.status.isNotIn([EntryStatus.done.name, EntryStatus.cancelled.name]) &
-              (entryRecords.dateKey.isNull() | entryRecords.dateKey.isSmallerOrEqualValue(until.key)),
-        );
+        select(entryRecords)
+            .join([leftOuterJoin(entryTagRecords, entryTagRecords.entryId.equalsExp(entryRecords.id))])
+          ..where(
+            entryRecords.deletedAt.isNull() &
+                entryRecords.status.isNotIn([EntryStatus.done.name, EntryStatus.cancelled.name]) &
+                (entryRecords.dateKey.isNull() | entryRecords.dateKey.isSmallerOrEqualValue(until.key)),
+          );
 
     return query.watch().map((rows) {
       final entryRows = <String, EntryRow>{};
@@ -2462,9 +2460,8 @@ class AppDatabase extends _$AppDatabase {
           );
         }
       }
-      await into(
-        settingRecords,
-      ).insertOnConflictUpdate(SettingRecordsCompanion.insert(key: 'homeReferenceSeeded', value: 'true'));
+      await into(settingRecords)
+          .insertOnConflictUpdate(SettingRecordsCompanion.insert(key: 'homeReferenceSeeded', value: 'true'));
     });
   }
 
@@ -3826,9 +3823,8 @@ class AppDatabase extends _$AppDatabase {
       await m.createTable(shiftPatternTagRecords);
     }
 
-    final completionColumns = await customSelect(
-      'PRAGMA table_info(shift_checklist_completion_records)',
-    ).get();
+    final completionColumns = await customSelect('PRAGMA table_info(shift_checklist_completion_records)')
+        .get();
     final completionNames = completionColumns.map((row) => row.read<String>('name')).toSet();
     if (!completionNames.contains('slot_key')) {
       await customStatement('ALTER TABLE shift_checklist_completion_records RENAME TO _completion_v5');
@@ -4007,6 +4003,8 @@ class AppDatabase extends _$AppDatabase {
       // The draft table carried NOT NULL columns the shipped model never
       // writes. Rebuild it so new contexts can be inserted after migration.
       if (contextColumns.contains('kind')) {
+        // Drift's supported rebuild API is still marked experimental.
+        // ignore: experimental_member_use
         await m.alterTable(TableMigration(contextRecords));
         tableNames = await tables();
       }
@@ -4029,6 +4027,8 @@ class AppDatabase extends _$AppDatabase {
       // The draft session table kept a NOT NULL updated_at that the shipped
       // model does not write. Rebuild it instead of leaving inserts broken.
       if (timeColumns.contains('updated_at')) {
+        // Drift's supported rebuild API is still marked experimental.
+        // ignore: experimental_member_use
         await m.alterTable(TableMigration(timeEntryRecords));
         tableNames = await tables();
       }
@@ -4038,6 +4038,7 @@ class AppDatabase extends _$AppDatabase {
       final projectColumns = await columnsOf('project_records');
       if (projectColumns.contains('space_unit_id')) {
         await m.alterTable(
+          // ignore: experimental_member_use
           TableMigration(
             projectRecords,
             newColumns: [projectRecords.contextId],
@@ -4057,6 +4058,7 @@ class AppDatabase extends _$AppDatabase {
           entryColumns.contains('sort_order');
       if (draft) {
         await m.alterTable(
+          // ignore: experimental_member_use
           TableMigration(
             entryRecords,
             newColumns: [
@@ -4081,6 +4083,7 @@ class AppDatabase extends _$AppDatabase {
       final habitColumns = await columnsOf('habit_records');
       if (habitColumns.contains('space_unit_id')) {
         await m.alterTable(
+          // ignore: experimental_member_use
           TableMigration(
             habitRecords,
             newColumns: [

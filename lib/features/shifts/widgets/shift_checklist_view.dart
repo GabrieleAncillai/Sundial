@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sundial_core/sundial_core.dart';
 
@@ -80,9 +80,8 @@ class _ShiftChecklistSectionState extends ConsumerState<ShiftChecklistSection> {
     } catch (error) {
       if (!mounted) return;
       playUiSound(context, UiSound.error);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(context.l10n.couldNotSave('$error'))));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.l10n.couldNotSave('$error'))));
     }
   }
 
@@ -148,13 +147,16 @@ class _ShiftChecklistSectionState extends ConsumerState<ShiftChecklistSection> {
                   ],
                 ),
               for (final item in items)
-                CheckboxListTile(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  controlAffinity: ListTileControlAffinity.leading,
-                  value: done.contains(item.id),
-                  title: Text(item.label, style: SundialType.body(13, color: c.text)),
-                  onChanged: (value) => _toggle(item, value == true),
+                Material(
+                  type: MaterialType.transparency,
+                  child: CheckboxListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    value: done.contains(item.id),
+                    title: Text(item.label, style: SundialType.body(13, color: c.text)),
+                    onChanged: (value) => _toggle(item, value == true),
+                  ),
                 ),
             ],
           ),

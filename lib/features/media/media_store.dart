@@ -87,7 +87,7 @@ Future<void> deleteAllStickerImages() async {
 /// Delayed peers may still ask for the old hash, so v1 has no cache garbage
 /// collection beyond an explicit clear-all.
 class MediaStore {
-  MediaStore({Directory? directory}) : _directory = directory;
+  MediaStore({this._directory});
 
   static const mime = mediaPngMime;
   static const maxBytes = maxMediaBytes;

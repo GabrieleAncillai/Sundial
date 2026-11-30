@@ -72,9 +72,8 @@ void main() {
     addTearDown(target.close);
     await target.seedDefaults();
     await target.saveTag(const Tag(id: 'job', spaceId: 'work', name: 'Job A', colorValue: 0xFF4A6FA5));
-    final report = await CsvInterchangeService(
-      PlannerRepository(target),
-    ).importEntries(csv, defaultTimeZone: 'Europe/Madrid');
+    final report = await CsvInterchangeService(PlannerRepository(target))
+        .importEntries(csv, defaultTimeZone: 'Europe/Madrid');
     expect(report.imported, 1);
 
     final entries = await target
@@ -121,15 +120,13 @@ void main() {
       await database.saveEntry(entry);
     }
 
-    final csv = await CsvInterchangeService(
-      repository,
-    ).exportEntries(start: day, end: day, viewerTimeZone: 'Europe/Madrid');
+    final csv = await CsvInterchangeService(repository)
+        .exportEntries(start: day, end: day, viewerTimeZone: 'Europe/Madrid');
     final target = AppDatabase(NativeDatabase.memory(), defaultTimeZone: 'Europe/Madrid');
     addTearDown(target.close);
     await target.seedDefaults();
-    await CsvInterchangeService(
-      PlannerRepository(target),
-    ).importEntries(csv, defaultTimeZone: 'Europe/Madrid');
+    await CsvInterchangeService(PlannerRepository(target))
+        .importEntries(csv, defaultTimeZone: 'Europe/Madrid');
 
     final imported = (await target.watchEntriesBetween(day, day, 'Europe/Madrid').first).map(
       (item) => item.entry,

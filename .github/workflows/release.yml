@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  FLUTTER_VERSION: '3.38.7'
+  FLUTTER_VERSION: '3.50.1'
   ANDROID_RELEASE_FINGERPRINT: '6D:E6:4E:EC:C0:5A:8C:75:DC:28:96:B9:E2:F6:DA:12:25:9D:AB:3B:1B:7B:C8:C7:A8:82:34:8D:BF:B2:41:44'
   ANDROID_RELEASE_SHA256: '6de64eecc05a8c75dc2896b9e2f6da12259dab3b1b7bc8c7a882348dbfb24144'
 
@@ -63,6 +63,10 @@ jobs:
 
       - name: Install dependencies
         run: flutter pub get --enforce-lockfile
+
+      - name: Install domain package dependencies
+        run: dart pub get
+        working-directory: packages/sundial_core
 
       - name: Validate release version
         id: version

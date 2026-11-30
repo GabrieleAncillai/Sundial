@@ -10,7 +10,7 @@ Shifts, tasks, bills, birthdays, groceries and maintenance in one calm calendar.
 Android is the daily driver. Linux is the planning desk. Neither needs an account.
 
 <p>
-  <img alt="Flutter 3.38 and Dart 3.10" src="https://img.shields.io/badge/Flutter%203.38%20·%20Dart%203.10-02569B?style=flat&logo=flutter&logoColor=white" />
+  <img alt="Flutter 3.50 and Dart 3.14" src="https://img.shields.io/badge/Flutter%203.50%20·%20Dart%203.14-02569B?style=flat&logo=flutter&logoColor=white" />
   <img alt="Android" src="https://img.shields.io/badge/Android-3DDC84?style=flat&logo=android&logoColor=white" />
   <img alt="Linux" src="https://img.shields.io/badge/Linux-FCC624?style=flat&logo=linux&logoColor=black" />
   <img alt="Offline first" src="https://img.shields.io/badge/Offline--first-4F6D5A?style=flat&logo=shield&logoColor=white" />
@@ -273,7 +273,8 @@ battery, timezone, LAN, MCP and widget checks are in
 
 ## Develop
 
-Requires **Flutter 3.38+ / Dart 3.10+**. JDK 21 is recommended for Android builds.
+Requires **Flutter 3.50+ / Dart 3.14+**. Android builds use Gradle 9.5, AGP 9.3.1
+and JDK 21 (CI uses Temurin 21).
 
 ```bash
 git clone https://github.com/GabrieleAncillai/Sundial.git

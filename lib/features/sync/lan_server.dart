@@ -35,14 +35,11 @@ class LanServerException implements Exception {
 /// the local repository.
 class LanServer {
   LanServer({
-    required PlannerRepository repository,
-    required SyncStore syncStore,
-    required String Function() deviceTimeZone,
+    required this._repository,
+    required this._syncStore,
+    required this._deviceTimeZone,
     DateTime Function()? clock,
-  }) : _repository = repository,
-       _syncStore = syncStore,
-       _deviceTimeZone = deviceTimeZone,
-       _clock = clock ?? DateTime.now;
+  }) : _clock = clock ?? DateTime.now;
 
   /// Protocol 4 adds the content-addressed media endpoint. Pairing requires it:
   /// a protocol-3 peer cannot resolve context or project images.

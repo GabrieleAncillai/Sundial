@@ -20,19 +20,16 @@ import 'mcp_tool_service.dart';
 /// to [McpToolService] and then to the same [PlannerRepository] as the UI.
 class McpServer {
   McpServer({
-    required PlannerRepository repository,
-    required String Function() deviceTimeZone,
-    required AppSettings Function() settings,
+    required this._repository,
+    required this._deviceTimeZone,
+    required this._settings,
     DateTime Function()? clock,
     Future<void> Function()? afterWrite,
     this.rateLimitCapacity = 120,
     this.rateLimitRefill = const Duration(milliseconds: 500),
     this.maxConcurrentRequests = 8,
     this.readTimeout = const Duration(seconds: 30),
-  }) : _repository = repository,
-       _deviceTimeZone = deviceTimeZone,
-       _settings = settings,
-       _clock = clock ?? DateTime.now,
+  }) : _clock = clock ?? DateTime.now,
        _afterWrite = afterWrite ?? (() async {}) {
     _sessions = McpSessionStore(clock: _clock, lifetime: sessionLifetime);
     _rateLimiter = McpRateLimiter(

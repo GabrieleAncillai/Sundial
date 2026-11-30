@@ -14,10 +14,7 @@ import '../models/app_icon_style.dart';
 /// to a user-local override while keeping the name `app.sundial.Sundial`. Desktop
 /// shells may cache icons until the next session, which the settings UI states.
 class AppIconService {
-  const AppIconService({String? linuxDataHome, TargetPlatform? platform, bool? isFlatpak})
-    : _linuxDataHome = linuxDataHome,
-      _platform = platform,
-      _isFlatpak = isFlatpak;
+  const AppIconService({this._linuxDataHome, this._platform, this._isFlatpak});
 
   static const _channel = MethodChannel('sundial/app_icon');
   static const _linuxSizes = [16, 24, 32, 48, 64, 128, 256, 512];

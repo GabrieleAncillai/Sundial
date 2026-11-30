@@ -12,16 +12,12 @@ import 'home_widget_service.dart';
 /// writes share the same path so an agent edit updates the widget too.
 class HomeWidgetRefresh {
   HomeWidgetRefresh({
-    required PlannerRepository repository,
-    required HomeWidgetService widgetService,
-    required String Function() deviceTimeZone,
-    required AppSettings Function() settings,
-    required DateTime Function() clock,
-  }) : _repository = repository,
-       _widgetService = widgetService,
-       _deviceTimeZone = deviceTimeZone,
-       _settings = settings,
-       _clock = clock;
+    required this._repository,
+    required this._widgetService,
+    required this._deviceTimeZone,
+    required this._settings,
+    required this._clock,
+  });
 
   final PlannerRepository _repository;
   final HomeWidgetService _widgetService;

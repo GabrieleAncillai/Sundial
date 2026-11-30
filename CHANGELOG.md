@@ -3,6 +3,14 @@
 Sundial's public releases use integer versions. Decimal versions such as `1.43`
 are internal builds and do not get a public entry.
 
+## Unreleased
+
+- Toolchain: Flutter 3.50.1 / Dart 3.14.0, Gradle 9.5.0, AGP 9.3.1 and Kotlin
+  2.4.20. Android keeps the temporary Kotlin/DSL bridge until the remaining
+  plugins support AGP 9 built-in Kotlin.
+- Fixed the Flutter 3.44 `ListTile` assertion in sheets and the shift checklist.
+  No data or backup format changes.
+
 ## Sundial 1 — 2026-11-28
 
 First stable release. Sundial is a local-first planner for commitments across

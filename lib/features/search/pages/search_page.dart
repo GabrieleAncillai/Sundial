@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sundial_core/sundial_core.dart';
 
@@ -226,9 +226,9 @@ class _HomeTile extends StatelessWidget {
         children: [
           Expanded(
             child: Pressable(
-              onTap: () => Navigator.of(
-                context,
-              ).push(MaterialPageRoute<void>(builder: (_) => const HomeInventoryPage())),
+              onTap: () =>
+                  Navigator.of(context)
+                      .push(MaterialPageRoute<void>(builder: (_) => const HomeInventoryPage())),
               child: Row(
                 children: [
                   Container(

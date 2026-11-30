@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Sundial's hand-authored palette. Screens should read these tokens through
 /// `context.mc` instead of deriving colours from generated Material roles.

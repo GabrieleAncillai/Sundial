@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sundial_core/sundial_core.dart';
 
@@ -299,9 +299,9 @@ class SpaceOverviewPage extends ConsumerWidget {
             icon: Icons.inventory_2_outlined,
             title: l10n.homeInventory,
             subtitle: l10n.homeInventorySubtitle,
-            onTap: () => Navigator.of(
-              context,
-            ).push(MaterialPageRoute<void>(builder: (_) => const HomeInventoryPage())),
+            onTap: () =>
+                Navigator.of(context)
+                    .push(MaterialPageRoute<void>(builder: (_) => const HomeInventoryPage())),
           ),
           const SizedBox(height: 8),
           _QuickLink(

@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 env:
-  FLUTTER_VERSION: '3.38.7'
+  FLUTTER_VERSION: '3.50.1'
 
 jobs:
   build:
@@ -37,6 +37,10 @@ jobs:
 
       - name: Install dependencies
         run: flutter pub get
+
+      - name: Install domain package dependencies
+        run: dart pub get
+        working-directory: packages/sundial_core
 
       - name: Analyze
         run: flutter analyze --fatal-infos

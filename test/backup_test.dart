@@ -487,9 +487,9 @@ void main() {
       ),
     );
 
-    final payload =
-        jsonDecode(await BackupService(sourceDb, mediaDirectory: sourceMedia).exportJson())
-            as Map<String, Object?>;
+    final payload = jsonDecode(
+      await BackupService(sourceDb, mediaDirectory: sourceMedia).exportJson(),
+    ) as Map<String, Object?>;
     payload['schemaVersion'] = 14;
     for (final row in (payload['contexts'] as List).cast<Map<String, Object?>>()) {
       row.remove('imageMediaId');

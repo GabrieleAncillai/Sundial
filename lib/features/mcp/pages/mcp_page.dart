@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -65,9 +65,9 @@ class _McpPageState extends ConsumerState<McpPage> {
                   Text(l10n.identityRequired),
                   const SizedBox(height: 12),
                   FilledButton.tonal(
-                    onPressed: () => Navigator.of(
-                      context,
-                    ).push(MaterialPageRoute<void>(builder: (_) => const DevicesPage())),
+                    onPressed: () =>
+                        Navigator.of(context)
+                            .push(MaterialPageRoute<void>(builder: (_) => const DevicesPage())),
                     child: Text(l10n.pairingIdentity),
                   ),
                 ],
@@ -91,9 +91,8 @@ class _McpPageState extends ConsumerState<McpPage> {
                       await controller.setMcpEnabled(false);
                       await ref.read(serviceCoordinatorProvider).apply(ref.read(settingsProvider));
                       if (context.mounted) {
-                        ScaffoldMessenger.of(
-                          context,
-                        ).showSnackBar(SnackBar(content: Text(context.l10n.mcpStartFailed(error))));
+                        ScaffoldMessenger.of(context)
+                            .showSnackBar(SnackBar(content: Text(context.l10n.mcpStartFailed(error))));
                       }
                     }
                     _refreshStatus();
@@ -153,9 +152,8 @@ class _McpPageState extends ConsumerState<McpPage> {
                             onPressed: () async {
                               await Clipboard.setData(ClipboardData(text: identity.mcpToken));
                               if (context.mounted) {
-                                ScaffoldMessenger.of(
-                                  context,
-                                ).showSnackBar(SnackBar(content: Text(l10n.copied)));
+                                ScaffoldMessenger.of(context)
+                                    .showSnackBar(SnackBar(content: Text(l10n.copied)));
                               }
                             },
                             icon: const Icon(Icons.copy, size: 18),
@@ -180,9 +178,8 @@ class _McpPageState extends ConsumerState<McpPage> {
                                 await controller.setMcpEnabled(false);
                                 await coordinator.apply(ref.read(settingsProvider));
                                 if (context.mounted) {
-                                  ScaffoldMessenger.of(
-                                    context,
-                                  ).showSnackBar(SnackBar(content: Text(l10n.mcpStartFailed(error))));
+                                  ScaffoldMessenger.of(context)
+                                      .showSnackBar(SnackBar(content: Text(l10n.mcpStartFailed(error))));
                                 }
                               }
                               _refreshStatus();

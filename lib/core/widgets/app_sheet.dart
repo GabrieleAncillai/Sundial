@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter, TileMode;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../theme/app_colors.dart';
 import '../../theme/app_radii.dart';
@@ -102,11 +102,11 @@ Future<T?> _showWideDialog<T>({
 class _AppSheetDialogRoute<T> extends PopupRoute<T> {
   _AppSheetDialogRoute({
     required this.builder,
-    required String barrierLabel,
+    required this._barrierLabel,
     required this.isDismissible,
     required this.useSafeArea,
     required this.reduceMotion,
-  }) : _barrierLabel = barrierLabel;
+  });
 
   final WidgetBuilder builder;
   final String _barrierLabel;
@@ -290,7 +290,10 @@ class AppSheet extends StatelessWidget {
               gradient: style.glossGradient,
             )
           : null,
-      child: scroll ? SingleChildScrollView(child: content) : content,
+      child: Material(
+        type: MaterialType.transparency,
+        child: scroll ? SingleChildScrollView(child: content) : content,
+      ),
     );
   }
 }

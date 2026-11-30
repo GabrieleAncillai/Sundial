@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sundial_core/sundial_core.dart';
 
@@ -22,9 +22,8 @@ class ShiftPatternsPage extends ConsumerWidget {
     final spaceNames = {for (final space in spaces) space.id: space.name};
 
     void openEditor([ShiftPattern? pattern]) {
-      Navigator.of(
-        context,
-      ).push(MaterialPageRoute<void>(builder: (_) => ShiftPatternEditorPage(pattern: pattern)));
+      Navigator.of(context)
+          .push(MaterialPageRoute<void>(builder: (_) => ShiftPatternEditorPage(pattern: pattern)));
     }
 
     return SundialPage(

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sundial_core/sundial_core.dart';
 
@@ -166,9 +166,8 @@ class _ShiftDaySheetState extends ConsumerState<ShiftDaySheet> {
       await ref.read(repositoryProvider).setShiftDayOverride(pattern.id, widget.date, exception);
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(context.l10n.couldNotSave('$error'))));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.l10n.couldNotSave('$error'))));
     } finally {
       if (mounted) setState(() => _savingId = null);
     }
@@ -232,9 +231,9 @@ class _ShiftTimesDialogState extends State<_ShiftTimesDialog> {
       actions: [
         TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l10n.cancel)),
         FilledButton(
-          onPressed: () => Navigator.of(
-            context,
-          ).pop((startMinute: _startMinute, endMinute: _overnight ? _endMinute + 1440 : _endMinute)),
+          onPressed: () =>
+              Navigator.of(context)
+                  .pop((startMinute: _startMinute, endMinute: _overnight ? _endMinute + 1440 : _endMinute)),
           child: Text(l10n.save),
         ),
       ],

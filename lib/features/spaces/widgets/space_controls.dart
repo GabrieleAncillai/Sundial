@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/i18n/l10n.dart';
 import '../../../core/icons/sundial_icons.dart';

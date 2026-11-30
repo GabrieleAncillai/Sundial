@@ -22,7 +22,7 @@ historical.
 A full pre-distribution sanity pass ran on 2026-11-26. It added 23 fixes with
 regression tests and an interactive device sweep. The MCP endpoint was hardened
 on 2026-11-29 and the planner gained windowed calendar reads and secondary
-indexes; the current gate is 593 app tests and 124 core tests. See
+indexes; the current gate is 595 app tests and 124 core tests. See
 `docs/device-run-2026-11-26.md` for the earlier PASS/FAIL table and the
 remaining caveats.
 
@@ -31,6 +31,31 @@ The permanent Android and Linux identity migrated to `app.sundial.Sundial` on
 hardening, AppImage packaging and the Flatpak sandbox pass followed on
 2026-11-28; Flathub offline-source vendoring is next. See
 `docs/distribution.md`.
+
+## 2026-11-29 Flutter 3.50.1 toolchain upgrade
+
+- **SDK.** Flutter 3.50.1 / Dart 3.14.0 replaced 3.38.7 / 3.10.7. CI
+  (`build.yml`, `release.yml`) and the Flatpak Flutter tag pin 3.50.1.
+- **Android.** Gradle 9.5.0, AGP 9.3.1 and Kotlin 2.4.20. The app no longer
+  applies `kotlin-android`; it uses the `kotlin.compilerOptions` DSL. The
+  temporary `android.builtInKotlin=false` and `android.newDsl=false` bridges
+  remain until `bonsoir_android`, `file_picker` and `home_widget` support
+  built-in Kotlin.
+- **Framework fixes.** Flutter 3.44's `ListTile`-inside-a-colored-box assertion
+  required a transparent `Material` in `AppSheet` and around the shift
+  checklist tiles. No schema, backup or data migration was needed.
+- **Design packages.** Flutter 3.50 moved the Material/Cupertino widgets into
+  `material_ui`/`cupertino_ui`. Added both as direct dependencies and migrated
+  every affected import (139 files). `l10n.yaml` carries a temporary
+  `header:` ignore for generated localizations until the deprecated `MaterialApp`
+  APIs they reference are regenerated upstream (flutter issue #191072).
+- **Validation.** `flutter analyze --fatal-infos` is clean, with the five Drift
+  `TableMigration` uses scoped to `experimental_member_use`. 595 app tests and
+  124 core tests pass. Linux debug and Android debug builds pass. Both
+  workflows and the Zed `deps: pub get` task now resolve `packages/sundial_core`
+  separately, which the fresh-checkout analyzer needs. A real-device
+  notification/widget/sync pass remains.
+- **Formatting.** Dart 3.14 reformatted 31 files; the format gate is clean.
 
 ## 2026-11-29 MCP production hardening
 
@@ -80,8 +105,8 @@ hardening, AppImage packaging and the Flatpak sandbox pass followed on
   `flutter analyze --fatal-infos`; CI publishes `coverage/lcov.info`.
 - **Dependency plan.** `docs/dependency-refresh.md` orders the Drift, sqlite3,
   file_picker, bonsoir and notification upgrades and explains why R8 waits for
-  a release APK and the notification device pass. The Riverpod minor is blocked
-  because 3.4.1+ needs Dart 3.12 while the project and CI pin Dart 3.10.7.
+  a release APK and the notification device pass. The Riverpod minor landed
+  with the Flutter 3.50.1 upgrade (3.5.0); `intl` also moved to 0.20.3.
 - **Deferred.** The 378-line entry-editor `build` still needs the same section
   split. The dead `CalendarPage`/`MonthGrid`/`WeekStrip`/`DayDetail` subtree is
   test-only and is the next cleanup; it was not removed in this change because

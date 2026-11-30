@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sundial_core/sundial_core.dart';
 import 'package:uuid/uuid.dart';
@@ -225,9 +225,8 @@ class _ProjectEditorSheetState extends ConsumerState<_ProjectEditorSheet> {
       if (!mounted) return;
       setState(() => _busy = false);
       playUiSound(context, UiSound.error);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(context.l10n.couldNotSave('$error'))));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.l10n.couldNotSave('$error'))));
       return;
     }
     if (!mounted) return;

@@ -55,7 +55,7 @@ flutter run -d linux
 AOT-compile the build script, and one transitive dependency ships a native build
 hook. JIT mode avoids that.
 
-Requires Flutter 3.38+ (Dart 3.10+). Android is the primary target; Linux desktop
+Requires Flutter 3.50+ (Dart 3.14+). Android is the primary target; Linux desktop
 is the second.
 
 ## Where things live

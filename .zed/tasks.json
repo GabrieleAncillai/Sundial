@@ -2,7 +2,7 @@
 [
   {
     "label": "deps: pub get",
-    "command": "flutter pub get",
+    "command": "flutter pub get && cd packages/sundial_core && dart pub get",
     "use_new_terminal": false,
     "allow_concurrent_runs": false,
     "save": "none"
@@ -121,21 +121,21 @@
   },
   {
     "label": "build: apk debug",
-    "command": "if [ -d /usr/lib/jvm/java-21-openjdk ]; then export JAVA_HOME=/usr/lib/jvm/java-21-openjdk; export PATH=\"$JAVA_HOME/bin:$PATH\"; fi; flutter build apk --debug",
+    "command": "if [ -x /usr/lib/jvm/java-21-openjdk/bin/java ]; then export JAVA_HOME=/usr/lib/jvm/java-21-openjdk; export PATH=\"$JAVA_HOME/bin:$PATH\"; fi; flutter build apk --debug",
     "use_new_terminal": false,
     "allow_concurrent_runs": false,
     "save": "all"
   },
   {
     "label": "build: apk release",
-    "command": "if [ -d /usr/lib/jvm/java-21-openjdk ]; then export JAVA_HOME=/usr/lib/jvm/java-21-openjdk; export PATH=\"$JAVA_HOME/bin:$PATH\"; fi; VERSION=$(dart run tool/release_version.dart display); BUILD=$(dart run tool/release_version.dart build); flutter build apk --release --split-per-abi --build-name=\"$VERSION\" --build-number=\"$BUILD\" --split-debug-info=build/symbols",
+    "command": "if [ -x /usr/lib/jvm/java-21-openjdk/bin/java ]; then export JAVA_HOME=/usr/lib/jvm/java-21-openjdk; export PATH=\"$JAVA_HOME/bin:$PATH\"; fi; VERSION=$(dart run tool/release_version.dart display); BUILD=$(dart run tool/release_version.dart build); flutter build apk --release --split-per-abi --build-name=\"$VERSION\" --build-number=\"$BUILD\" --split-debug-info=build/symbols",
     "use_new_terminal": false,
     "allow_concurrent_runs": false,
     "save": "all"
   },
   {
     "label": "deploy: apk to device",
-    "command": "if [ -d /usr/lib/jvm/java-21-openjdk ]; then export JAVA_HOME=/usr/lib/jvm/java-21-openjdk; export PATH=\"$JAVA_HOME/bin:$PATH\"; fi; flutter build apk --debug && flutter install --debug",
+    "command": "if [ -x /usr/lib/jvm/java-21-openjdk/bin/java ]; then export JAVA_HOME=/usr/lib/jvm/java-21-openjdk; export PATH=\"$JAVA_HOME/bin:$PATH\"; fi; flutter build apk --debug && flutter install --debug",
     "use_new_terminal": false,
     "allow_concurrent_runs": false,
     "save": "all"

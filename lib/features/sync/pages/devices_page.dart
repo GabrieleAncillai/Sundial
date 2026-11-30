@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -201,9 +201,9 @@ class _DevicesBody extends ConsumerWidget {
                   child: Text(l10n.pairDevice, style: SundialType.title(16, color: context.mc.text)),
                 ),
                 FilledButton.tonalIcon(
-                  onPressed: () => Navigator.of(
-                    context,
-                  ).push(MaterialPageRoute<void>(builder: (_) => const PairDevicePage())),
+                  onPressed: () =>
+                      Navigator.of(context)
+                          .push(MaterialPageRoute<void>(builder: (_) => const PairDevicePage())),
                   icon: const Icon(Icons.add_link, size: 18),
                   label: Text(l10n.pair),
                 ),

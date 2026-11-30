@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../../theme/app_colors.dart';
@@ -74,9 +74,8 @@ String formatTimeInput(int minute, {required bool use24Hour}) {
 /// Values of 1440 or more are shown on the next day.
 String formatMinuteLabel(BuildContext context, int minute, {String? overnightSuffix}) {
   final normalized = minute % 1440;
-  final label = MaterialLocalizations.of(
-    context,
-  ).formatTimeOfDay(TimeOfDay(hour: normalized ~/ 60, minute: normalized % 60));
+  final label = MaterialLocalizations.of(context)
+      .formatTimeOfDay(TimeOfDay(hour: normalized ~/ 60, minute: normalized % 60));
   return minute >= 1440 && overnightSuffix != null ? '$label $overnightSuffix' : label;
 }
 

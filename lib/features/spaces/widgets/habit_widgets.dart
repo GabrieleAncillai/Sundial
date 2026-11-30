@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:sundial_core/sundial_core.dart';
@@ -191,9 +191,8 @@ class _HabitEditorSheetState extends ConsumerState<_HabitEditorSheet> {
           TextButton.icon(
             onPressed: _busy
                 ? null
-                : () => Navigator.of(
-                    context,
-                  ).push(MaterialPageRoute<void>(builder: (_) => HabitHistoryPage(habit: widget.habit!))),
+                : () => Navigator.of(context)
+                      .push(MaterialPageRoute<void>(builder: (_) => HabitHistoryPage(habit: widget.habit!))),
             icon: const Icon(Icons.history, size: 18),
             label: Text(l10n.habitHistory),
           ),
@@ -251,9 +250,8 @@ class _HabitEditorSheetState extends ConsumerState<_HabitEditorSheet> {
       if (!mounted) return;
       setState(() => _busy = false);
       playUiSound(context, UiSound.error);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(context.l10n.couldNotSave('$error'))));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.l10n.couldNotSave('$error'))));
       return;
     }
     if (mounted) {

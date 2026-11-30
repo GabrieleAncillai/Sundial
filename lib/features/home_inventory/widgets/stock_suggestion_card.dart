@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/i18n/l10n.dart';
@@ -133,9 +133,8 @@ class StockSuggestionCard extends ConsumerWidget {
   }
 
   void _showAdded(BuildContext context, int added) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(context.l10n.shoppingItemsCount(added))));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(context.l10n.shoppingItemsCount(added))));
   }
 }
 

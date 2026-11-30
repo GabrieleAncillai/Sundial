@@ -733,8 +733,10 @@ home-screen widget shows today's plan.
 
 ## 8. Platform, stack, architecture and references
 
-Flutter 3.38 and Dart 3.10, one codebase for Android and Linux desktop. Drift
-over SQLite for storage, Riverpod for state, Material 3 for the UI.
+Flutter 3.50 and Dart 3.14, one codebase for Android and Linux desktop. Drift
+over SQLite for storage, Riverpod for state, Material 3 for the UI. Android
+builds use Gradle 9.5.0, AGP 9.3.1 and Kotlin 2.4.20; the legacy Kotlin and DSL
+bridges remain until the remaining plugins support AGP 9 built-in Kotlin.
 
 GymMane and Streak by InlitX are the primary references for this project. They
 already solve most of the problems Sundial has, and they are the default answer for

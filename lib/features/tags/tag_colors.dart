@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Tag colors offered by the editor. Values are ARGB ints so they can live in
 /// the pure domain and the database without Flutter imports.

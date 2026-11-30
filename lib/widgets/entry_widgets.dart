@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sundial_core/sundial_core.dart';
 
@@ -115,9 +115,8 @@ class EntryTile extends ConsumerWidget {
                     } catch (error) {
                       if (!context.mounted) return;
                       playUiSound(context, UiSound.error);
-                      ScaffoldMessenger.of(
-                        context,
-                      ).showSnackBar(SnackBar(content: Text(context.l10n.couldNotComplete('$error'))));
+                      ScaffoldMessenger.of(context)
+                          .showSnackBar(SnackBar(content: Text(context.l10n.couldNotComplete('$error'))));
                     }
                   },
                   semanticLabel: context.l10n.markAsDone(entry.title),

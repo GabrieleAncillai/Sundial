@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:sundial_core/sundial_core.dart';
 
@@ -242,9 +242,8 @@ class _WeekTimeGridState extends State<WeekTimeGrid> {
                                 top: hour * hourHeight - 5,
                                 right: 6,
                                 child: Text(
-                                  DateFormat.Hm(
-                                    Localizations.localeOf(context).toLanguageTag(),
-                                  ).format(DateTime(2020, 1, 1, hour)),
+                                  DateFormat.Hm(Localizations.localeOf(context).toLanguageTag())
+                                      .format(DateTime(2020, 1, 1, hour)),
                                   style: SundialType.label(9, color: c.textTertiary),
                                 ),
                               ),
@@ -957,9 +956,9 @@ class _EntryCard extends StatelessWidget {
     );
   }
 
-  static String _formatMinute(BuildContext context, int minute) => DateFormat.Hm(
-    Localizations.localeOf(context).toLanguageTag(),
-  ).format(DateTime(2020, 1, 1, minute ~/ 60 % 24, minute % 60));
+  static String _formatMinute(BuildContext context, int minute) =>
+      DateFormat.Hm(Localizations.localeOf(context).toLanguageTag())
+          .format(DateTime(2020, 1, 1, minute ~/ 60 % 24, minute % 60));
 }
 
 Color _spaceColorFor(BuildContext context, EntryOccurrence occurrence, List<Space> spaces) {

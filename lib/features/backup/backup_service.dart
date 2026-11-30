@@ -34,7 +34,7 @@ class BackupVersionException implements Exception {
 /// timestamps, IANA zones, recurrence rules and soft deletes are preserved so
 /// a round trip is lossless.
 class BackupService {
-  BackupService(this._database, {Directory? mediaDirectory}) : _mediaDirectory = mediaDirectory;
+  BackupService(this._database, {this._mediaDirectory});
 
   static const appTag = 'sundial';
   static const currentSchemaVersion = 16;

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sundial_core/sundial_core.dart';
 
@@ -426,17 +426,17 @@ class SettingsDetailPage extends ConsumerWidget {
             icon: Icons.schedule,
             title: l10n.shiftPatterns,
             subtitle: l10n.shiftPatternsSubtitle,
-            onTap: () => Navigator.of(
-              context,
-            ).push(MaterialPageRoute<void>(builder: (_) => const ShiftPatternsPage())),
+            onTap: () =>
+                Navigator.of(context)
+                    .push(MaterialPageRoute<void>(builder: (_) => const ShiftPatternsPage())),
           ),
           SettingsNavRow(
             icon: Icons.inventory_2_outlined,
             title: l10n.homeInventory,
             subtitle: l10n.homeInventorySubtitle,
-            onTap: () => Navigator.of(
-              context,
-            ).push(MaterialPageRoute<void>(builder: (_) => const HomeInventoryPage())),
+            onTap: () =>
+                Navigator.of(context)
+                    .push(MaterialPageRoute<void>(builder: (_) => const HomeInventoryPage())),
           ),
           SettingsNavRow(
             icon: Icons.shopping_cart_outlined,
@@ -709,9 +709,8 @@ class SettingsDetailPage extends ConsumerWidget {
     final timeZone = ref.read(deviceTimeZoneProvider);
     final today = localDateAt(ref.read(nowProvider), timeZone);
     try {
-      final report = await GymManeImportService(
-        ref.read(repositoryProvider),
-      ).importJson(source, spaceId: space.id, today: today, timeZone: timeZone);
+      final report = await GymManeImportService(ref.read(repositoryProvider))
+          .importJson(source, spaceId: space.id, today: today, timeZone: timeZone);
       messenger.showSnackBar(
         SnackBar(
           content: Text(
@@ -808,9 +807,8 @@ class SettingsDetailPage extends ConsumerWidget {
     try {
       final timeZone = ref.read(deviceTimeZoneProvider);
       final today = localDateAt(ref.read(nowProvider), timeZone);
-      final csv = await CsvInterchangeService(
-        ref.read(repositoryProvider),
-      ).exportEntries(start: today.addDays(-30), end: today.addDays(365), viewerTimeZone: timeZone);
+      final csv = await CsvInterchangeService(ref.read(repositoryProvider))
+          .exportEntries(start: today.addDays(-30), end: today.addDays(365), viewerTimeZone: timeZone);
       final path = await saveCsvFile(csv, dialogTitle: l10n.exportCsv, fileName: _csvFileName('entries'));
       if (path == null) return;
       messenger.showSnackBar(SnackBar(content: Text(l10n.csvExported(path))));
@@ -857,9 +855,8 @@ class SettingsDetailPage extends ConsumerWidget {
     }
     if (source == null) return;
     try {
-      final report = await CsvInterchangeService(
-        ref.read(repositoryProvider),
-      ).importEntries(source, defaultTimeZone: ref.read(deviceTimeZoneProvider));
+      final report = await CsvInterchangeService(ref.read(repositoryProvider))
+          .importEntries(source, defaultTimeZone: ref.read(deviceTimeZoneProvider));
       await ref.read(reminderCoordinatorProvider).reschedule();
       messenger.showSnackBar(
         SnackBar(
@@ -1191,9 +1188,8 @@ class SettingsDetailPage extends ConsumerWidget {
     if (spaceId == null) return;
 
     try {
-      final report = await CompanionImportService(
-        ref.read(repositoryProvider),
-      ).importText(source, spaceId: spaceId, defaultTimeZone: ref.read(deviceTimeZoneProvider));
+      final report = await CompanionImportService(ref.read(repositoryProvider))
+          .importText(source, spaceId: spaceId, defaultTimeZone: ref.read(deviceTimeZoneProvider));
       final skipped = report.duplicates + report.skipped.length;
       messenger.showSnackBar(
         SnackBar(
@@ -1215,9 +1211,8 @@ class SettingsDetailPage extends ConsumerWidget {
     try {
       final timeZone = ref.read(deviceTimeZoneProvider);
       final today = localDateAt(ref.read(nowProvider), timeZone);
-      final content = await IcsExportService(
-        ref.read(repositoryProvider),
-      ).exportRange(start: today.addDays(-30), end: today.addDays(180), viewerTimeZone: timeZone);
+      final content = await IcsExportService(ref.read(repositoryProvider))
+          .exportRange(start: today.addDays(-30), end: today.addDays(180), viewerTimeZone: timeZone);
       final path = await saveIcsFile(content, dialogTitle: l10n.exportCalendar);
       if (path == null) return;
       messenger.showSnackBar(SnackBar(content: Text(l10n.calendarExported(path))));

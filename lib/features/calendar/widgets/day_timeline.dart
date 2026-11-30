@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:sundial_core/sundial_core.dart';
@@ -355,9 +355,8 @@ class _DayTimelineState extends ConsumerState<DayTimeline> {
     final due = entry.endAt!;
     if (due.isBefore(dayStart) || !due.isBefore(dayEnd)) return const SizedBox.shrink();
     final top = (due.difference(dayStart).inMinutes / 60 * DayTimeline.hourHeight).clamp(0.0, height - 22);
-    final time = DateFormat.Hm(
-      Localizations.localeOf(context).toLanguageTag(),
-    ).format(localDateTimeAt(due, timeZone));
+    final time = DateFormat.Hm(Localizations.localeOf(context).toLanguageTag())
+        .format(localDateTimeAt(due, timeZone));
     return Positioned(
       left: 72,
       right: 20,
@@ -512,9 +511,9 @@ class _DayTimelineState extends ConsumerState<DayTimeline> {
     );
   }
 
-  String _time(BuildContext context, DateTime instant, String timeZone) => DateFormat.Hm(
-    Localizations.localeOf(context).toLanguageTag(),
-  ).format(localDateTimeAt(instant, timeZone));
+  String _time(BuildContext context, DateTime instant, String timeZone) =>
+      DateFormat.Hm(Localizations.localeOf(context).toLanguageTag())
+          .format(localDateTimeAt(instant, timeZone));
 }
 
 class _ShiftRender {

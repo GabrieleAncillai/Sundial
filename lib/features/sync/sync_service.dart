@@ -120,26 +120,17 @@ class SyncState {
 /// read-only snapshots. A failure never touches the local plan.
 class SyncService {
   SyncService({
-    required PlannerRepository repository,
-    required IdentityService identityService,
-    required LanClient client,
-    required LanServer server,
-    required PeerDiscovery discovery,
-    required SyncStore store,
-    required SyncEngine engine,
-    Future<void> Function()? backupBeforeReplace,
+    required this._repository,
+    required this._identityService,
+    required this._client,
+    required this._server,
+    required this._discovery,
+    required this._store,
+    required this._engine,
+    this._backupBeforeReplace,
     DateTime Function()? clock,
-    Duration pairingPollInterval = const Duration(seconds: 2),
-  }) : _repository = repository,
-       _identityService = identityService,
-       _client = client,
-       _server = server,
-       _discovery = discovery,
-       _store = store,
-       _engine = engine,
-       _backupBeforeReplace = backupBeforeReplace,
-       _clock = clock ?? DateTime.now,
-       _pairingPollInterval = pairingPollInterval;
+    this._pairingPollInterval = const Duration(seconds: 2),
+  }) : _clock = clock ?? DateTime.now;
 
   final PlannerRepository _repository;
   final IdentityService _identityService;

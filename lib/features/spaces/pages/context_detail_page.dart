@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sundial_core/sundial_core.dart';
 
@@ -142,27 +142,27 @@ class ContextDetailPage extends ConsumerWidget {
               icon: Icons.inventory_2_outlined,
               title: l10n.homeInventory,
               subtitle: l10n.homeInventorySubtitle,
-              onTap: () => Navigator.of(
-                context,
-              ).push(MaterialPageRoute<void>(builder: (_) => HomeInventoryPage(contextId: contextId))),
+              onTap: () =>
+                  Navigator.of(context)
+                      .push(MaterialPageRoute<void>(builder: (_) => HomeInventoryPage(contextId: contextId))),
             ),
             const SizedBox(height: 8),
             _LinkRow(
               icon: Icons.shopping_cart_outlined,
               title: l10n.shoppingList,
               subtitle: l10n.shoppingListSubtitle,
-              onTap: () => Navigator.of(
-                context,
-              ).push(MaterialPageRoute<void>(builder: (_) => ShoppingListPage(contextId: contextId))),
+              onTap: () =>
+                  Navigator.of(context)
+                      .push(MaterialPageRoute<void>(builder: (_) => ShoppingListPage(contextId: contextId))),
             ),
             const SizedBox(height: 8),
             _LinkRow(
               icon: Icons.build_outlined,
               title: l10n.gadgetsSection,
               subtitle: l10n.maintenanceSubtitle,
-              onTap: () => Navigator.of(
-                context,
-              ).push(MaterialPageRoute<void>(builder: (_) => MaintenancePage(contextId: contextId))),
+              onTap: () =>
+                  Navigator.of(context)
+                      .push(MaterialPageRoute<void>(builder: (_) => MaintenancePage(contextId: contextId))),
             ),
             const SizedBox(height: 22),
             _ProjectsBlock(
@@ -227,9 +227,9 @@ class _ShiftsSection extends ConsumerWidget {
         icon: Icons.schedule,
         title: l10n.newShiftPattern,
         subtitle: l10n.shiftPatternsSubtitle,
-        onTap: () => Navigator.of(
-          context,
-        ).push(MaterialPageRoute<void>(builder: (_) => ShiftPatternEditorPage(contextId: contextId))),
+        onTap: () =>
+            Navigator.of(context)
+                .push(MaterialPageRoute<void>(builder: (_) => ShiftPatternEditorPage(contextId: contextId))),
       );
     }
     return Column(
@@ -242,17 +242,15 @@ class _ShiftsSection extends ConsumerWidget {
               title: pattern.name,
               subtitle: '${l10n.cycleLengthValue(pattern.cycleDays)} · ${pattern.timeZone}',
               color: c.work,
-              onTap: () => Navigator.of(
-                context,
-              ).push(MaterialPageRoute<void>(builder: (_) => ShiftPatternEditorPage(pattern: pattern))),
+              onTap: () => Navigator.of(context)
+                  .push(MaterialPageRoute<void>(builder: (_) => ShiftPatternEditorPage(pattern: pattern))),
             ),
           ),
         Align(
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
-            onPressed: () => Navigator.of(
-              context,
-            ).push(MaterialPageRoute<void>(builder: (_) => ShiftPatternEditorPage(contextId: contextId))),
+            onPressed: () => Navigator.of(context)
+                .push(MaterialPageRoute<void>(builder: (_) => ShiftPatternEditorPage(contextId: contextId))),
             icon: const Icon(Icons.add, size: 18),
             label: Text(l10n.newShiftPattern),
           ),

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sundial_core/sundial_core.dart';
 import 'package:uuid/uuid.dart';
@@ -301,9 +301,8 @@ class _EntryEditorSheetState extends ConsumerState<EntryEditorSheet> {
         _remindersLoaded = true;
         _remindersLoadFailed = true;
       });
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(context.l10n.couldNotLoadReminders('$error'))));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.l10n.couldNotLoadReminders('$error'))));
     }
   }
 
@@ -656,9 +655,8 @@ class _EntryEditorSheetState extends ConsumerState<EntryEditorSheet> {
                           for (final minute in (_reminderTimes.toList()..sort()))
                             InputChip(
                               label: Text(
-                                MaterialLocalizations.of(
-                                  context,
-                                ).formatTimeOfDay(TimeOfDay(hour: minute ~/ 60, minute: minute % 60)),
+                                MaterialLocalizations.of(context)
+                                    .formatTimeOfDay(TimeOfDay(hour: minute ~/ 60, minute: minute % 60)),
                               ),
                               onDeleted: _saving ? null : () => setState(() => _reminderTimes.remove(minute)),
                             ),
@@ -892,9 +890,8 @@ class _EntryEditorSheetState extends ConsumerState<EntryEditorSheet> {
           (_reminderOffsets.isNotEmpty || _reminderTimes.isNotEmpty)) {
         final allowed = await ref.read(notificationServiceProvider).ensurePermissions();
         if (!allowed && mounted) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text(context.l10n.notificationPermissionDenied)));
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(context.l10n.notificationPermissionDenied)));
         }
       }
       await ref.read(reminderCoordinatorProvider).reschedule();
@@ -903,9 +900,8 @@ class _EntryEditorSheetState extends ConsumerState<EntryEditorSheet> {
       ref.read(soundControllerProvider).play(UiSound.error);
       if (!mounted) return;
       setState(() => _saving = false);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(context.l10n.couldNotSave('$error'))));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.l10n.couldNotSave('$error'))));
       return;
     }
 
@@ -944,9 +940,8 @@ class _EntryEditorSheetState extends ConsumerState<EntryEditorSheet> {
       ref.read(soundControllerProvider).play(UiSound.error);
       if (!mounted) return;
       setState(() => _saving = false);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(context.l10n.couldNotDelete('$error'))));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.l10n.couldNotDelete('$error'))));
       return;
     }
 
