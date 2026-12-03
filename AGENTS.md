@@ -1,7 +1,14 @@
 # Sundial: kickoff brief for a coding agent
 
+> **Current status (2026-12-03):** this brief describes the v0.9 baseline and
+> the v0.6 -> v1.0 completion program. Sundial has since shipped the
+> product-polish surface (jobs, projects, homes, habits, Stats, Aero/Classic)
+> and removed the optional app lock. For the shipped state use
+> `docs/progress.md`, `docs/compliance-matrix.md` and
+> `docs/device-checklist.md`.
+
 > This file is both the project guide and a self-contained prompt. Paste it as
-> the first message to a new coding agent, or point the agent at this file.
+the first message to a new coding agent, or point the agent at this file.
 > It assumes the agent can read and edit the repository.
 
 ## 0. Your role

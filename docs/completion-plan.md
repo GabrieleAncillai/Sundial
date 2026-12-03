@@ -1,13 +1,11 @@
 # Sundial completion plan
 
-Status: active. Baseline v0.9 plus the schema v14 sync foundation. The sync
-rework supersedes the query-only sync scope;
-Phase 0 (manual address), Phase 1 (pairing request, PIN approval, plan
-handshake), Phase 2 (v14 schema, replica store, signed snapshot/changes
-transport) and Phase 3 (scheduled pulls, source replacement, Devices status
-and mesh tests) are shipped. Remaining: the real-device multi-device pass,
-removal of the transitional read-only snapshot path, and optional Phase 4
-background pairing. Last updated 2026-11-21.
+Status: v1.0 milestone record (`1.0.0+10`). The v0.6 through v1.0 milestones
+below are shipped; this file remains as the acceptance record. The current
+constraint evidence is in [compliance-matrix.md](compliance-matrix.md) and the
+remaining device gate is in [device-checklist.md](device-checklist.md). The
+optional Phase 4 background pairing and the removal of the transitional
+read-only snapshot path are post-1.0 work. Last updated 2026-12-03.
 
 This is the working plan that takes Sundial from the v0.5 release candidate to a
 daily-usable v1.0. It is deliberately broader than the original v1.0 gate: the
@@ -289,13 +287,12 @@ v12→v13 fixture. Screenshots: `v1.6-home-inventory-mobile.png`,
 - [ ] Update all docs, roadmap checkboxes and screenshots.
 - [ ] Tag `v1` only after the device checklist and signed CI release pass.
 
-**2026-11-09 device pass:** install, notifications on API 29, timezone, LAN
-(manual host/port), MCP, backup/CSV after the fix and app lock pass. The pass
-fixed an app-lock bypass, notification actions/snooze and CSV import
-duplication. The widget and OEM battery checks still need the user. Reboot
-rescheduling fails on EMUI because `BOOT_COMPLETED` does not reach the plugin
-receiver; a manual launch rebuilds the queue without duplicates. Evidence and
-the full table are in `docs/device-run-2026-11-09.md`.
+**Device verification:** the 2026-11-26 interactive pass covered the shipped
+feature surface. The current gate and the remaining human-only checks are in
+[docs/device-checklist.md](device-checklist.md), with the evidence in
+[device-run-2026-11-26.md](device-run-2026-11-26.md). Reboot rescheduling fails
+on EMUI because `BOOT_COMPLETED` does not reach the plugin receiver; a manual
+launch rebuilds the queue without duplicates.
 
 ## 6. Feature matrix
 

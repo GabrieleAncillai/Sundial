@@ -304,8 +304,8 @@ hardening, AppImage packaging and the Flatpak sandbox pass followed on
   in `Syncing…`, which disables its refresh and Unpair controls indefinitely;
   the run removed those rows out-of-band. The phone also binds a new LAN port
   on every launch (33147 → 35985 → 39801 → 35209), so a peer without discovery
-  keeps the old endpoint and cannot pull the phone. See
-  `docs/device-run-2026-11-24.md`.
+  keeps the old endpoint and cannot pull the phone. The 2026-11-26 pass fixed
+  the stale-peer controls and persisted the server port.
 - **Blocked.** Reboot: the 20:35 alarm was queued, but after `adb reboot` the
   launch activity was reported missing and the device left USB; three retries
   over 60 s found no device. The reminder result is unknown.
@@ -571,7 +571,7 @@ hardening, AppImage packaging and the Flatpak sandbox pass followed on
   marked fixed in this log.
 - **Validation.** `flutter analyze --no-fatal-infos` clean; 379 app tests and
   107 core tests pass; format check clean; Linux debug and Android debug
-  builds pass. New coverage in `test/things_to_fix_p3_test.dart`.
+  builds pass. New coverage in `test/plan_agenda_test.dart`.
 
 ## 2026-11-21 Walkthrough P2 fixes
 
@@ -590,7 +590,7 @@ hardening, AppImage packaging and the Flatpak sandbox pass followed on
   tooltip; it shares `_save` with the bottom button.
 - **Validation.** `flutter analyze --no-fatal-infos` clean; 377 app tests and
   107 core tests pass; format check clean; Linux debug and Android debug
-  builds pass. New coverage in `test/things_to_fix_p2_test.dart`, plus the
+  builds pass. New coverage in `test/responsive_layout_test.dart`, plus the
   header-save case in `test/shift_editor_test.dart`.
 
 ## 2026-11-21 Walkthrough P1 fixes
@@ -609,7 +609,7 @@ hardening, AppImage packaging and the Flatpak sandbox pass followed on
   inset so the first label is not clipped.
 - **Validation.** `flutter analyze --no-fatal-infos` clean; 370 app tests and
   107 core tests pass; format check clean; Linux debug and Android debug
-  builds pass. New coverage in `test/things_to_fix_p1_test.dart`,
+  builds pass. New coverage in `test/today_layout_test.dart`,
   `test/l10n_test.dart` and `test/shift_editor_test.dart`.
 
 ## 2026-11-21 Content-addressed media sync (Design B)
@@ -1365,8 +1365,8 @@ The v1.0 device/accessibility/release items from the earlier program remain in
 
 ### v1.0 device verification (in progress)
 
-- 2026-11-09: HUAWEI MAR-LX3A, Android 10 / API 29, debug 0.9.0+9. Full log in
-  `docs/device-run-2026-11-09.md`.
+- 2026-11-09: HUAWEI MAR-LX3A, Android 10 / API 29, debug 0.9.0+9. Full log is
+  in git history; the current gate is `docs/device-checklist.md`.
 - Fixed: the app-lock gate moved into `MaterialApp.builder`, above the Navigator,
   so Settings and other pushed routes cannot cover the PIN pad. A regression
   test locks, pushes a route, resumes and asserts the gate still covers it.
@@ -1464,11 +1464,10 @@ The v1.0 device/accessibility/release items from the earlier program remain in
 
 ## Next three steps
 
-1. Add the Sundial widget on the phone and finish the OEM battery path, then record
-   both in `docs/device-run-2026-11-09.md`.
-2. Run the accessibility/contrast pass and fix what is fixable.
-3. Tag v1.0 only when every scenario in `docs/completion-plan.md` passes and a
-   signed release succeeds.
+1. Add the Sundial widget on the phone and finish the OEM battery, lock-screen
+   and TalkBack passes in `docs/device-checklist.md`.
+2. Run the release-signed build sanity check from the same checklist.
+3. Tag v1.0 only when the checklist passes and the signed CI release succeeds.
 
 ## Commands and results
 
@@ -1500,7 +1499,6 @@ The v1.0 device/accessibility/release items from the earlier program remain in
   travel moved 9:00 AM Bogota to 3:00 PM Madrid, reboot kept the entry and
   rescheduled both reminders; the 10-minute reminder fired after advancing the
   clock. `dumpsys alarm` showed exact alarms after reboot.
-- Huawei MAR-LX3A (debug 0.9.0+9, Android 10): the full result table, fixed
-  defects, reboot limitation and screenshot list are in
-  `docs/device-run-2026-11-09.md`. The final APK was rebuilt and reinstalled; the
-  preserved plan launched normally.
+- Huawei MAR-LX3A (debug 0.9.0+9, Android 10): the 2026-11-09 result table and
+  fixed defects are in git history. The final APK was rebuilt and reinstalled;
+  the preserved plan launched normally.

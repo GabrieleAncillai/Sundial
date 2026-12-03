@@ -1,230 +1,76 @@
 # Android device checklist
 
 This is the last v1.0 gate. Run it on the real Android device with a debug or
-release build. Record the build version and the device model next to each item.
+signed release build, and record the date, build version, result and one line of
+evidence for each item.
 
-Run instructions: [manual-device-checklist.md](manual-device-checklist.md) for
-the items that need a human. The agent-driven pass used a local, uncommitted
-runbook.
+Target: HUAWEI MAR-LX3A, Android 10 / API 29 (EMUI). API 29 predates the Android
+12 exact-alarm and Android 13 notification runtime permissions, so those two
+matrix items are **N/A** on this phone, not passes. The Pixel 9 emulator
+baseline at the end of this file covers those paths.
 
-## Latest run
+The build under test is `1.0.0+10` with application id `app.sundial.Sundial`.
 
-2026-11-24, HUAWEI MAR-LX3A, Android 10 / API 29, debug 0.9.0+9. The
-unattended pass is in
-[device-run-2026-11-24.md](device-run-2026-11-24.md). It passed the baseline,
-relative reminder delivery, notification tap, clean phone-initiated pairing,
-source replacement, deltas and tombstones both ways, and the context/project
-image lifecycle. It failed the unpair check (a stale peer pins the Devices page
-in `pulling`) and was blocked at reboot when the phone left USB. Timezone, Doze,
-quiet hours, desktop-initiated pairing and payload-secrecy inspection remain
-open.
+## Latest verification
 
-2026-11-09, HUAWEI MAR-LX3A, Android 10 / API 29, debug 0.9.0+9. The full log
-is in [device-run-2026-11-09.md](device-run-2026-11-09.md). Summary: install,
-notifications (except the Android 13/12 paths, N/A on API 29), timezone, LAN,
-MCP, backup/CSV after the fix, and app lock pass. Reboot fails because EMUI does
-not deliver `BOOT_COMPLETED` to the app. The widget and OEM battery checks still
-need the user. Checkboxes below reflect that run; unchecked boxes are not
-passes.
+2026-11-26: full interactive pass on the HUAWEI device, plus the code fixes and
+regression tests listed in
+[device-run-2026-11-26.md](device-run-2026-11-26.md). The pass covered entries,
+time tracking, shifts, jobs, projects, homes, habits, tags, inventory, shopping,
+gadgets, search, stats, calendar, ICS, CSV, GymMane and companion import,
+backup/restore, delete-all, Devices, MCP, settings, notification delivery/actions
+and timezone travel. It did not repeat the two-device sync pass, configure the
+widget, or run the OEM battery, Doze, lock-screen, TalkBack or reboot checks.
 
-## 2026-11-21 UI and replica verification
-
-Run on the HUAWEI MAR-LX3A (Android 10) with debug 0.9.0 and the Linux debug
-bundle on the same LAN. This pass covered the walkthrough fixes and the v14
-replica path, not the notification, reboot or battery items.
-
-- [x] Today, search, reminder labels, stats, tags, settings, phone Plan modes
-      and space pages match the fixes recorded in `docs/progress.md` at 360 dp.
-- [x] Spanish navigation, Devices, nearby pairing and device-address screens
-      fit at 360 dp.
-- [x] The Spanish search hint fits after the second shortening.
-- [x] Manual host/port pairing UI is present; the identity is the phone name,
-      not `localhost`; the paired endpoint renders as IPv4 plus port.
-- [x] An entry created on the phone reached the desktop through a scheduled
-      pull. Its completion and deletion propagated (soft delete plus
-      tombstone) without opening the Devices page.
-- [x] The phone Home inventory shows the desktop's replicated “Huevos” row.
-- [ ] Clean-pair approval/rejection, source replacement, IPv6-only endpoints
-      and image sync were not re-run because the devices were already paired.
-- [ ] Notification, reboot, battery, widget and timezone items were not re-run
-      in this pass. The 2026-11-09 results and the remaining failures above
-      still stand.
-
-Desktop screenshots are unavailable in this Wayland session; the desktop pass
-was launch, logs and database verification.
-
-## 2026-11-24 Unattended verification
-
-Run on the HUAWEI MAR-LX3A with debug 0.9.0+9 and a headless Linux peer
-(`tool/device_peer`). Full detail and evidence are in
-[device-run-2026-11-24.md](device-run-2026-11-24.md).
-
-- [x] Analyzer clean, 432 app tests and 113 core tests pass, APK installs with
-      `versionName=0.9.0 versionCode=9`.
-- [x] The app launches without a fatal log. API 29 correctly reports the
-      Android 13 notification permission and Android 12 exact-alarm access as
-      N/A.
-- [x] A relative reminder scheduled for 19:47 posted at 19:47:00 on
-      `sundial_reminders_chime` with `Snooze 10 minutes` and `Mark complete`.
-- [x] Tapping the notification opened the matching entry editor.
-- [x] A clean first-time phone-initiated pairing succeeded at protocol 4; both
-      sides stored the peer and the phone reported the different-plan state.
-- [x] Source replacement wrote `sundial-auto-20261124-195809.json`, kept
-      identity/pairing/device-local settings, brought entries, tags, a shift,
-      home inventory, a context, a project and the staged image, and matched the
-      peer dataset id.
-- [x] A peer edit reached the phone on startup (no Devices visit) and a phone
-      edit reached the peer; a peer delete propagated as a tombstone.
-- [x] Context and project images add, replace, remove and re-fetch by SHA-256;
-      the card renders the image and falls back to the icon when it is missing.
-- [ ] Unpair/re-pair. **FAIL:** with the old cross-network peer unreachable, the
-      card stayed on `Syncing…` and the per-device refresh and Unpair actions
-      were disabled. The stale rows were removed out-of-band; re-pair was not
-      run.
-- [ ] Reboot reminder. **BLOCKED:** the 20:35 alarm was queued, but after
-      `adb reboot` the activity manager reported the launch activity missing and
-      the device left USB; three retries over 60 s found no device.
-- [ ] Absolute reminder post, snooze/complete actions, process-death survival,
-      quiet hours, timezone, Doze and payload-secrecy inspection were deferred.
-
-Known finding: the phone binds a different LAN port on each launch (33147,
-35985, 39801, 35209 observed), while a paired peer stores the port from
-pairing. Discovery can refresh it, but a peer without discovery cannot reach
-the phone until the endpoint is updated.
-
-Human items from `docs/manual-device-checklist.md` are unchanged.
-
-## Appearance and Aero 2.0
-
-- [ ] Open Settings → Appearance and confirm the separate **Style**
-      (Classic/Aero) and **Brightness** (System/Light/Dark) rows.
-- [ ] Switch Classic → Aero in light and dark. Confirm the sky, glass chrome,
-      glossy cards, nav pill, progress and original sundial mark render.
-- [ ] On a 360 dp phone, confirm the six-tab bar drops its labels, shows the
-      larger icons, and keeps the selected lens inside the glass shelf at Today
-      and the last tab. Long-press a tab and confirm its tooltip label appears.
-- [ ] On a 430 dp phone (or resize a desktop window above the 60 dp slot
-      breakpoint), confirm labels return and "Estadísticas" stays inside the
-      selected lens.
-- [ ] Leave the Aero background running for several minutes and confirm the
-      sky and bokeh loop does not visibly jump.
-- [ ] Scroll a long Today list and the month/week Plan at 360 dp. Check the
-      Aero text remains readable over the environment.
-- [ ] Turn Performance mode on. Confirm blur, bubbles and gloss transitions
-      stop while selected states remain visible.
-- [ ] Select OLED black with Aero. Confirm the app resolves to the dark Aero
-      surface and stays readable.
-- [ ] Rotate or reopen the app and confirm the selected style and brightness
-      survive a restart.
-
-## Launcher icon
-
-- [ ] Settings → Appearance shows the **App icon** row with Classic and Aero
-      previews. Confirm the selected card has the accent ring and check badge.
-- [ ] Switch Classic → Aero and back. Confirm the launcher entry is replaced
-      with the matching icon and the app still opens. If the launcher caches the
-      old icon, restart the launcher and check again.
-- [ ] Force-stop and reopen the app. Confirm the stored choice is re-applied
-      (the alias state is restored on launch).
-- [ ] On Android 13+, enable themed icons and confirm the monochrome sundial
-      layer is used instead of the colour icon.
-- [ ] Back up, clear app data and restore. Confirm the backup does not carry the
-      launcher choice and the default Classic alias comes back.
-- [ ] Place the icon at 48, 32 and 24 px on light and dark home screens under a
-      circle and a rounded-square mask. Confirm the sun stays inside the mask
-      and the gnomon remains readable.
-
-## Interaction sounds
-
-- [ ] Settings → Sound: turn interaction sounds on and confirm the switch cues.
-- [ ] Switch between Soft and Aero and confirm each pack previews after the
-      change.
-- [ ] Open Sound library and preview every group. Confirm each cue is distinct
-      and the Soft pack is noticeably quieter.
-- [ ] Complete a task on Today and reopen it. Confirm the completion and undo
-      cues differ from the toggle cues.
-- [ ] Tick a shift checklist item, a habit, and a shopping line. Confirm the
-      check cue, then the uncheck cue when each is reversed.
-- [ ] Start, pause and finish a tracked task. Confirm the three timer cues
-      differ.
-- [ ] Switch tabs, open and close a sheet, change a segmented control and use
-      a page back button. Confirm the navigation, open, back and select cues.
-- [ ] Relaunch the app with sounds already on and tap immediately. Confirm the
-      first cue is not delayed by loading.
-- [ ] Enable silent mode / Do Not Disturb and confirm interaction cues follow
-      the device's sonification policy.
-
-## Emulator baseline (already verified)
-
-On 2026-11-09, on a Pixel 9 emulator (Google Play image) with a debug build of
-0.5.0:
-
-- The app launched and persisted Personal/Work/Home data.
-- Creating an entry requested the Android 13+ notification permission and then
-  opened the exact-alarm special access screen. Enabling it made the reminders
-  exact.
-- Two default reminders (1 hour and 10 minutes before) were delivered as a
-  grouped notification at the scheduled minute.
-- Changing the device timezone from America/Bogota to Europe/Madrid moved the
-  timed entry from 9:00 AM to 3:00 PM. All-day dates are covered by the widget
-  and unit tests; the emulator run had no all-day entry.
-- Rebooting the emulator kept the entry, and the app rebuilt the reminder queue:
-  both reminders were present in `dumpsys alarm` after boot, and the 10-minute
-  reminder fired after the clock was advanced.
-- The release APK also builds split per ABI and the Linux release bundle builds.
-
-The Pixel 9 baseline above is historical and still covers the Android 13/12
-paths. On the physical Huawei device, notifications, timezone, real-reboot
-recovery (manual launch only) and LAN with the manual host/port fallback are now
-recorded in the 2026-11-09 run. Still open there: OEM battery optimization and
-the home-screen widget.
+Earlier runs (2026-11-09 and 2026-11-24) are in git history. Their open findings
+are carried forward below; do not treat an old PASS as a current one.
 
 ## Install and first launch
 
-- [x] Install the arm64 APK (or `flutter install` for a debug build).
-- [x] The app opens offline, with Personal, Work and Home and no sample entries.
-- [x] The About screen shows v0.9.0, GPL-3.0-only and the InlitX attribution.
+- [ ] Install the arm64 APK (or `flutter install` for a debug build).
+- [ ] The app opens offline, with Personal, Work and Home and no sample entries.
+- [ ] The About screen shows the build version, GPL-3.0-only and the InlitX
+      attribution.
+- [ ] The backup directory and the Settings → Data rows point at a writable
+      location on the device.
 
 ## Notifications
 
-- [x] N/A on the 2026-11-09 run: Android 10 does not have the Android 13 runtime
-      notification permission. The emulator baseline below covers it.
-- [x] N/A on the 2026-11-09 run: Android 10 does not have Android 12 exact-alarm
-      special access. The emulator baseline below covers it.
-- [x] Create an entry 10 minutes in the future with a 5-minute reminder.
-      Lock the screen. The reminder arrives on time.
+- [x] Create an entry 10 minutes in the future with a 5-minute reminder. Lock
+      the screen. The reminder arrives on time. (2026-11-26)
 - [x] Create a second reminder on the same entry and verify both arrive.
 - [x] Tap the notification while the app is closed; the entry editor opens.
 - [x] Tap the notification while the app is open; no duplicate screen stack.
-- [x] Edit the entry time, then verify the old notification is gone and the new
-      time is scheduled.
-- [x] Add an "at a time" reminder (for example 08:00) and verify it fires on the
-      occurrence day at that local time.
+- [x] Edit the entry time, then verify the old alarm is gone and the new time is
+      scheduled.
+- [x] Add an "at a time" reminder and verify it fires on the occurrence day at
+      that local time.
 - [x] Enable quiet hours around the reminder time and verify it is suppressed
       after the next queue rebuild.
 - [x] Enable work hours and create a Work reminder outside them; verify it is
       suppressed while the task remains visible as a deadline if it is.
-- [x] On Android, use the notification's Snooze action; it fires again in about
-      ten minutes. Use Complete and verify the entry (or one occurrence) is
-      marked done.
+- [x] Use the notification's Snooze action; it fires again about ten minutes
+      later. Use Complete and verify the entry or one occurrence is done.
+      (2026-11-26)
+- [ ] Android 13+: grant the notification permission after a fresh install, and
+      deny it once to confirm the app explains the consequence. The emulator
+      baseline covers this.
+- [ ] Android 12+: exercise the exact-alarm special access flow. The emulator
+      baseline covers this.
 
 ## Reboot
 
-- [ ] **FAIL on EMUI 10.** With reminders queued, reboot without opening the app.
-      The queued alarms remain in `scheduled_notifications.xml`, but the process
-      does not start, no alarm is registered and no reminder fires. EMUI does
-      not deliver `BOOT_COMPLETED` to the app. The queue only returns after a
-      manual launch; this is not a pass.
+- [ ] **FAIL on EMUI 10; decision needed.** With reminders queued, reboot
+      without opening the app. The queued alarms remain in
+      `scheduled_notifications.xml`, but the process does not start, no alarm is
+      registered and no reminder fires. EMUI does not deliver `BOOT_COMPLETED`
+      to the app. Choose one:
+      - (a) accept the limitation and document "open the app once after a
+        reboot";
+      - (b) schedule a manufacturer-agnostic bootstrap (WorkManager or a
+        first-launch rebuild) before v1.0.
 - [x] Open the app after reboot and confirm the queue rebuilds without
-      duplicates. Exactly the two upcoming alarms were rebuilt.
-
-## Battery optimization
-
-- [ ] **BLOCKED.** The app is whitelisted and in the active bucket, but the boot
-      receiver still did not run. The exact EMUI App launch path and a
-      restricted-bucket 30-minute reminder test still need the user.
-- [ ] If it is delayed, exclude Sundial from optimization and repeat the test.
-      Record the exact OEM setting path.
+      duplicates.
 
 ## Timezone change
 
@@ -239,59 +85,35 @@ the home-screen widget.
 - [x] Enable work and quiet hours, then repeat the timezone change. The windows
       are evaluated in the new device zone after the resume rebuild.
 
-## LAN pairing and query
+## Backup and import
 
-Manual host/port is the supported fallback here; the phone reports "Network
-discovery is unavailable" and mDNS could not be used.
+- [x] Export a backup, change or delete an entry, import the backup, and verify
+      the original state returns.
+- [x] Pair the devices, export a backup, and import it into a fresh install.
+      The pairing is not restored and both devices still open normally.
+- [x] Enable automatic local backups, background and resume Sundial, and confirm
+      a `sundial-auto-*.json` file exists in the app support `backups` folder
+      (use `adb shell run-as` on a debug build).
+- [ ] Change the copy count, let several days pass or adjust the clock, and
+      confirm older copies are removed. Not forced yet.
+- [x] Import a GymMane `gymmane.json` backup and confirm the weekly blocks are
+      read-only. A backup without `trainAt` must produce all-day blocks.
+- [x] Export and re-import entries CSV without duplicating rows. Shopping and
+      inventory CSV are covered by the unit round-trip test; they were not
+      re-run on the device.
+- [ ] Verify the exported file is non-zero before relying on it. One manual
+      export wrote a 0-byte file while reporting success; the next exports were
+      correct. This is an upstream `file_picker`/SAF limitation.
 
-Old code-display flow (2026-11-09 run, before the pairing request rework):
+## LAN discovery, pairing and replica sync
 
-- [x] Set a username and PIN on both devices. The PIN is at least four digits.
-- [x] On device A, open Devices, show a code, and unlock with the PIN.
-- [x] Device B finds A over mDNS, or connects with A's address and port.
-- [x] Enter the code on B; both devices show the pairing.
-- [x] A's today view and next shift appear on B's Devices page after refresh.
-- [x] Kill and reopen B while A is offline; B still shows A's last read-only
-      snapshot and never merges it into B's plan.
-- [x] Turn on airplane mode, open B, and verify B's own plan still works. Turn
-      airplane mode off and refresh; A's snapshot returns.
-- [x] Unpair on one device and verify queries are rejected and the cached
-      snapshot is removed.
-
-Pairing request flow (protocol 4, started 2026-11-21):
-
-- [x] Both devices use the same username and each has its own PIN.
-- [x] On A, open Devices, send a pairing request to B (discovered, or B's
-      address and port from B's Devices page).
-- [ ] B shows the approval card while Sundial is open. The device name,
-      fingerprint and six-digit code match on both screens.
-- [ ] Reject on B; A shows that B rejected the request.
-- [ ] Send again and approve on B with B's PIN. Both devices report the pairing
-      and the Devices page offers the source choice for the two plans.
-- [ ] Send a request with a different username on one device; it is refused with
-      a "same username" message.
-- [ ] Leave a request unanswered for five minutes; A reports that it expired.
-- [ ] Close Sundial on B and send a request from A; A reports the expiry and the
-      user must open Sundial on B. This is the documented background limit.
-
-Notes from the 2026-11-21 pairing start:
-
-- The first attempt used the old protocol-2 Linux build. Both devices must run
-  the current build; `/sundial/v1/info` reports protocol 4.
-- Avahi on Linux advertised the desktop's IPv6 link-local address first, while
-  the server listens on IPv4, so the phone showed "Could not reach the device".
-  The fix advertises the bound IPv4 in the `ip4` TXT attribute and prefers it on
-  the client. The nearby list now shows the IPv4 address.
-
-## Replica sync (v14, not yet run on a physical second device)
-
-Use two physical devices or one device plus the Linux desktop. Automated tests
-cover the mesh, replacement, rollback and transport; this pass validates the
-real UI and LAN behavior.
+Use two physical devices, or one device plus the Linux desktop. Manual host/port
+is the supported fallback when the phone reports "Network discovery is
+unavailable".
 
 - [x] Both devices run protocol 4 and the same username.
 - [x] Nearby devices shows an animated search state and resolves the desktop
-      over IPv4 (not the IPv6 link-local address).
+      over IPv4, not the IPv6 link-local address.
 - [x] A pairing request from the phone reaches the desktop's approval card.
 - [ ] Approve the request on the desktop with the desktop PIN and verify the
       six-digit code matches on both screens.
@@ -318,7 +140,7 @@ real UI and LAN behavior.
 The old `/sundial/v1/query` snapshot endpoint and `remote_snapshot_records` are
 kept for one release and are no longer read by the Devices page.
 
-## Context and project images (schema v15, protocol 4)
+## Context and project images
 
 Prerequisite: both devices run the same build. A protocol-3 peer is refused with
 the "needs a Sundial update" message. Use the existing context/project editor;
@@ -341,9 +163,9 @@ there is no new picker.
 - [ ] On the phone, open Devices and replace its plan from the desktop after
       choosing a PIN. Context and project images are present after the
       replacement, and identity/pairing still work.
-- [ ] Repeat the replacement with the desktop's media cache removed (for
-      example after a fresh install without its media folder). The replacement
-      aborts before clearing the phone and the phone's plan is unchanged.
+- [ ] Repeat the replacement with the desktop's media cache removed. The
+      replacement aborts before clearing the phone and the phone's plan is
+      unchanged.
 - [ ] Delete all data on the phone and confirm contexts/projects and
       `media/cache` are gone, then restore a v15 backup and confirm images and
       ids return.
@@ -354,67 +176,177 @@ there is no new picker.
 
 - [ ] Enable the MCP endpoint and allow write tools.
 - [ ] From the same machine, complete `initialize`, send
-  `notifications/initialized`, then call `tools/list` with the bearer token,
-  `Mcp-Session-Id` and `MCP-Protocol-Version: 2025-06-18`.
+      `notifications/initialized`, then call `tools/list` with the bearer token,
+      `Mcp-Session-Id` and `MCP-Protocol-Version: 2025-06-18`.
 - [ ] Confirm invalid/missing session and protocol headers are rejected,
-  `DELETE /mcp` terminates the session, and the next call returns 404.
+      `DELETE /mcp` terminates the session, and the next call returns 404.
 - [ ] Confirm a hostile `Origin` is rejected and a request without the token is
-  rejected.
+      rejected.
 - [ ] Exercise `plan.today`, `plan.range`, `plan.search`, `work.next_shifts`,
-  `home.inventory`, `stats.summary` and `data.export`.
+      `home.inventory`, `stats.summary` and `data.export`.
 - [ ] `plan.create` honors the planning timezone and default reminders and is
-  visible in the app; `plan.update` with `scope=occurrence` completes one date
-  without moving the series anchor.
+      visible in the app; `plan.update` with `scope=occurrence` completes one
+      date without moving the series anchor.
 - [ ] `home.shopping_add` then `home.shopping_check` updates the linked
-  inventory variant; an unknown id fails instead of reporting success.
+      inventory variant; an unknown id fails instead of reporting success.
 - [ ] Disable the endpoint and verify the port is closed.
 
-## Widget
+## Human-only checks
 
-- [ ] **BLOCKED.** Long-press the home screen, add the Sundial widget, and confirm
-      it shows today's plan and the next shift. This needs the user's launcher.
+These cannot be completed by an agent on the device. Record the result even when
+the result is "accepted limitation".
+
+### OEM battery killer over a real idle window
+
+- [ ] Settings > Battery > App launch > Sundial > Manage manually, with
+      auto-launch, secondary launch and run in background all ON.
+- [ ] Create a reminder 90 minutes out, unplug, lock the screen and leave the
+      phone untouched for two hours. The notification arrives within 60 seconds
+      of its scheduled time.
+- [ ] Optionally repeat with the three toggles OFF and record the result as
+      information, not a failure.
+
+### Reboot
+
+- [ ] Record the decision from the Reboot section above in
+      [full-docs.md](full-docs.md) and the progress log.
+
+### Real network transitions
+
+- [ ] While paired and synced, walk out of range for five minutes and return.
+- [ ] Sync a change made in the meantime on the desktop; confirm it arrives
+      without opening the Devices page.
+- [ ] On a foreign network (hotel or guest Wi-Fi with client isolation), confirm
+      the app still opens and edits locally, and that Devices reports the peer as
+      unreachable rather than crashing or retrying forever.
+
+### Lock screen and heads-up presentation
+
+- [ ] With the screen locked, trigger a task reminder and a shift reminder.
+- [ ] Observe presence on the lock screen, title/body truncation, grouping when
+      two are pending, sound and vibration, and whether tapping opens the right
+      entry.
+- [ ] Trigger one during quiet hours to confirm silence, and one outside them.
+
+### TalkBack usability
+
+- [ ] Settings > Accessibility > TalkBack on.
+- [ ] Navigate Today, Plan, Calendar month, open and save an entry, complete a
+      task and open a shift checklist.
+- [ ] Record anywhere focus order, labels or custom actions are wrong.
+
+### Home-screen widget
+
+- [ ] Long-press the home screen, add the Sundial widget, and resize it small
+      and large. It shows today's plan and the next shift.
 - [ ] Tap the widget; Sundial opens.
 - [ ] Change today's plan in the app, resume, and confirm the widget updates.
+- [ ] Reboot and confirm what the widget shows before the app is opened (expect
+      stale or blank, consistent with the reboot limitation).
 
-## Backup
+### Release-signed build sanity
 
-- [x] Export a backup, change or delete an entry, import the backup, and verify
-      the original state returns.
-- [x] Pair the devices, export a backup, and import it into a fresh install.
-      The pairing is not restored and both devices still open normally.
-- [x] Enable automatic local backups, background and resume Sundial, and confirm a
-      `sundial-auto-*.json` file exists in the app support `backups` folder (use
-      `adb shell run-as` on a debug build).
-- [ ] Change the copy count, let several days pass or adjust the clock, and
-      confirm older copies are removed. Not forced in this run.
-- [x] Import a GymMane `gymmane.json` backup and confirm the weekly blocks are
-      read-only. A backup without `trainAt` must produce all-day blocks.
-- [x] Export and re-import entries CSV without duplicating rows. Shopping and
-      inventory CSV are covered by the unit round-trip test; they were not
-      re-run on the device.
+- [ ] Export a backup from the debug build and copy it off the phone.
+- [ ] Uninstall, install the release-signed APK, restore the backup.
+- [ ] Confirm the restore is complete, then spot-check reminders and LAN
+      pairing.
+- [ ] Until this passes, do not call the APK a production release.
 
-## App lock
+### Post-run data review
 
-All items pass after the 2026-11-09 fix that moved the gate above the Navigator.
+- [ ] Compare the phone's plan with the backup the run wrote.
+- [ ] Restore your own backup if you would rather not keep the test plan.
+- [ ] Confirm identity and pairing records still behave as expected.
 
-- [x] Enable the lock, set a four-digit PIN, background the app for more than
-      30 seconds, and confirm the PIN pad covers the plan on resume.
-- [x] Enter the wrong PIN five times; confirm the 30-second lockout, then
-      unlock with the correct PIN.
-- [x] Kill and relaunch the app; the lock must appear before the plan.
-- [x] Disable the lock and confirm the app opens directly again.
-- [x] Import a backup into a fresh install; the lock must stay off, because its
-      hash is device-local.
+## Appearance and Aero 2.0
+
+- [ ] Open Settings → Appearance and confirm the separate **Style**
+      (Classic/Aero) and **Brightness** (System/Light/Dark) rows.
+- [ ] Switch Classic → Aero in light and dark. Confirm the sky, glass chrome,
+      glossy cards, nav pill, progress and original sundial mark render.
+- [ ] On a 360 dp phone, confirm the six-tab bar drops its labels, shows the
+      larger icons, and keeps the selected lens inside the glass shelf at Today
+      and the last tab. Long-press a tab and confirm its tooltip label appears.
+- [ ] On a 430 dp phone (or resize a desktop window above the 60 dp slot
+      breakpoint), confirm labels return and "Estadísticas" stays inside the
+      selected lens.
+- [ ] Leave the Aero background running for several minutes and confirm the sky
+      and bokeh loop does not visibly jump.
+- [ ] Scroll a long Today list and the month/week Plan at 360 dp. Check the Aero
+      text remains readable over the environment.
+- [ ] Turn Performance mode on. Confirm blur, bubbles and gloss transitions
+      stop while selected states remain visible.
+- [ ] Select OLED black with Aero. Confirm the app resolves to the dark Aero
+      surface and stays readable.
+- [ ] Rotate or reopen the app and confirm the selected style and brightness
+      survive a restart.
+
+## Launcher icon
+
+- [ ] Settings → Appearance shows the **App icon** row with Classic and Aero
+      previews. Confirm the selected card has the accent ring
+      and check badge.
+- [ ] Switch Classic → Aero and back. Confirm the launcher entry
+      is replaced with the matching icon and the app still opens. If the
+      launcher caches the old icon, restart the launcher and check again.
+- [ ] Force-stop and reopen the app. Confirm the stored choice is re-applied.
+- [ ] On Android 13+, enable themed icons and confirm the monochrome sundial
+      layer is used instead of the colour icon.
+- [ ] Back up, clear app data and restore. Confirm the backup does not carry the
+      launcher choice and the default Classic alias comes back.
+- [ ] Place the icon at 48, 32 and 24 px on light and dark home screens under a
+      circle and a rounded-square mask. Confirm the sun stays inside the mask
+      and the gnomon remains readable.
+
+## Interaction sounds
+
+- [ ] Settings → Sound: turn interaction sounds on and confirm the switch cues.
+- [ ] Switch between Soft and Aero and confirm each pack previews after the
+      change.
+- [ ] Open Sound library and preview every group. Confirm each cue is distinct
+      and the Soft pack is noticeably quieter.
+- [ ] Complete a task on Today and reopen it. Confirm the completion and undo
+      cues differ from the toggle cues.
+- [ ] Tick a shift checklist item, a habit, and a shopping line. Confirm the
+      check cue, then the uncheck cue when each is reversed.
+- [ ] Start, pause and finish a tracked task. Confirm the three timer cues
+      differ.
+- [ ] Switch tabs, open and close a sheet, change a segmented control and use a
+      page back button. Confirm the navigation, open, back and select cues.
+- [ ] Relaunch the app with sounds already on and tap immediately. Confirm the
+      first cue is not delayed by loading.
+- [ ] Enable silent mode / Do Not Disturb and confirm interaction cues follow the
+      device's sonification policy.
+
+## Emulator baseline (already verified)
+
+On 2026-11-09, on a Pixel 9 emulator (Google Play image) with a debug build of
+0.5.0:
+
+- The app launched and persisted Personal/Work/Home data.
+- Creating an entry requested the Android 13+ notification permission and then
+  opened the exact-alarm special access screen. Enabling it made the reminders
+  exact.
+- Two default reminders (1 hour and 10 minutes before) were delivered as a
+  grouped notification at the scheduled minute.
+- Changing the device timezone from America/Bogota to Europe/Madrid moved the
+  timed entry from 9:00 AM to 3:00 PM. All-day dates are covered by the widget
+  and unit tests; the emulator run had no all-day entry.
+- Rebooting the emulator kept the entry, and the app rebuilt the reminder queue:
+  both reminders were present in `dumpsys alarm` after boot, and the 10-minute
+  reminder fired after the clock was advanced.
+- The release APK also builds split per ABI and the Linux release bundle builds.
 
 ## Report
 
 Record for each failure:
 
-- device model and Android version,
-- build version and whether it is debug or signed release,
-- exact steps,
-- expected and actual behavior,
+- device model and Android version;
+- build version and whether it is debug or signed release;
+- exact steps;
+- expected and actual behavior;
 - whether the failure reproduces after a cold start.
 
-Do not tag v1.0 until every notification, reboot, battery and timezone item has
-a result, even if the result is "not reliable in this OEM's battery saver".
+Do not tag v1.0 until every notification, reboot, battery, timezone and release
+item has a result, even if the result is "not reliable in this OEM's battery
+saver".

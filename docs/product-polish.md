@@ -1,5 +1,10 @@
 # Product polish program
 
+> **Status:** shipped in v1.0. This document records the product-polish branch
+> requirements and implementation. Current release evidence is in
+> [compliance-matrix.md](compliance-matrix.md); the remaining gate is
+> [device-checklist.md](device-checklist.md).
+
 This document is the source of truth for the product-polish branch. It captures
 the requested behaviour before implementation so no requirement is lost.
 

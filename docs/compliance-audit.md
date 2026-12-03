@@ -1,8 +1,12 @@
 # Compliance audit
 
-Status: v0.9, audited 2026-11-09. This audit covers the project rules in
+Status: archived v0.9 audit, 2026-11-09. This audit covers the project rules in
 `AGENTS.md`, `CONTRIBUTING.md`, the public docs and the private scenario brief.
 The private brief is reviewed locally; its details are not copied here.
+
+> **Archived.** This document records the v0.9 constraint audit. The current
+> pre-release evidence is in [compliance-matrix.md](compliance-matrix.md) and
+> the current device gate is in [device-checklist.md](device-checklist.md).
 
 Historical note: the app lock described below was removed from the product in
 `feat/product-polish`. `feat/compliance-v2` also removed its settings keys and
@@ -16,10 +20,11 @@ atomic entry/reminder writes, idempotency, sanitized errors, 59 tools and
 read-only CSV/ICS export. See `docs/full-docs.md` section 5.5 and
 `docs/progress.md`.
 
-A real-device pass on 2026-11-09 fixed an app-lock bypass above pushed routes,
-two notification-action/snooze defects and a CSV import duplication bug. The
-widget and OEM battery checks are still open; reboot rescheduling is blocked by
-EMUI. See `docs/device-run-2026-11-09.md`.
+A real-device pass on 2026-11-09 fixed a pushed-route bypass in the app lock
+(removed from the product later), two notification-action/snooze defects and a
+CSV import duplication bug. The widget and OEM battery checks are still open;
+reboot rescheduling is blocked by EMUI. See the current
+[device checklist](device-checklist.md).
 
 ## Verdict
 
@@ -27,13 +32,13 @@ The core promises are intact: offline-first storage, no accounts, no telemetry,
 GPL-3.0-only, optional LAN/MCP, tested migrations and green builds. v0.6 through
 v0.9 closed the visual and feature gaps: the reference kit, calendar day
 timeline, multi-day entries, recurrence exceptions, per-slot checklists,
-GymMane import, backup automation, CSV, home tracking, app lock, full MCP tools
-and sessions, persistent read-only LAN snapshots, work/quiet hours, custom
-reminder times and notification actions. The project is **not** v1.0-ready only
-because the real-device widget and OEM battery checks, the accessibility/contrast
-audit and the signed release are still pending. The 2026-11-09 Huawei pass
-closed the rest of the checklist except reboot, which EMUI blocks by not
-delivering `BOOT_COMPLETED`; see `docs/device-run-2026-11-09.md`.
+GymMane import, backup automation, CSV, home tracking, full MCP tools and
+sessions, persistent LAN snapshots, work/quiet hours, custom reminder times and
+notification actions. The product-polish branch later removed the app lock and
+replaced the read-only sync snapshots with replica sync. At the time of this
+audit the project was not v1.0-ready because the real-device widget and OEM
+battery checks, the accessibility/contrast audit and the signed release were
+still pending; the current status is in [compliance-matrix.md](compliance-matrix.md).
 
 The completion work is in `docs/completion-plan.md`. The v0.6 M0 slice already
 fixed Android cloud backup, the CI gap and the documentation claims; the
@@ -270,7 +275,9 @@ visual claims. The accessibility audit remains a v1.0 gate.
 - MCP is loopback-only, off by default, bearer-token authenticated and write
   tools are behind a second switch. It has no direct SQL access and calls
   `PlannerRepository`.
-- LAN sync is query-only. The local plan is never merged with a remote one.
+- LAN sync is a pull-only replica: a peer serves its own snapshot, changes and
+  registered media, and never writes into the caller's database or merges a
+  remote plan.
 - No analytics, ads, telemetry, Firebase, Supabase or remote config dependency is
   present. The `INTERNET` permission exists for opt-in LAN sockets, not cloud
   calls.

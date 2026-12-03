@@ -1,5 +1,9 @@
 # Unattended kickoff
 
+> **Status:** the v0.6 -> v1.0 completion program is shipped. Use these as the
+> operating rules for future long runs; the remaining release gate is
+> `docs/device-checklist.md`.
+
 Use this file for a long, quality-first run. `AGENTS.md` remains the source of
 truth for product decisions; this file adds the operating rules for a run that
 does not stop between milestones.

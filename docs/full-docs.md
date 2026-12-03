@@ -1,9 +1,8 @@
 # Sundial: full docs
 
-Status: v0.9 baseline plus the v13 Home rework and the product-polish pass. Last
-updated 2026-11-28. The active completion program is in
-[completion-plan.md](completion-plan.md); the constraint audit is in
-[compliance-audit.md](compliance-audit.md).
+Status: v1.0 release candidate (`1.0.0+10`), Flutter 3.50.1. Last updated
+2026-12-03. The milestone record is in [completion-plan.md](completion-plan.md);
+the current constraint evidence is in [compliance-matrix.md](compliance-matrix.md).
 
 This is the long version. The short version is in [overview.md](overview.md).
 The file-by-file map of the reference projects is in
@@ -1104,12 +1103,6 @@ per-pattern commute/wind-down sleep overrides; read-only ICS export; and ICS
 import support for `EXDATE`, `RECURRENCE-ID`, Windows TZIDs, multi-day timed
 events and update-on-reimport.
 
-### v0.8 Data interchange, home tracking and privacy
-
-- [ ] GymMane schedule import, automatic local backups and CSV.
-- [ ] Inventory adjustments, shopping grouping and a maintenance view.
-- [ ] Optional local PIN app lock.
-
 ### v0.8 Data interchange, home tracking and privacy (done)
 
 - [x] GymMane schedule import, automatic local backups and CSV.
@@ -1215,14 +1208,16 @@ references or documents a deviation, the real-device checklist passes, and
 succeed. v0.9 is shipped; only the v1.0 device verification, accessibility
 and release work remains.
 
-**Device pass, 2026-11-09:** the Huawei MAR-LX3A run (Android 10 / API 29,
-debug 0.9.0+9) passed install, notifications, timezone, LAN with the manual
-host/port fallback, MCP, JSON backup and the entry CSV round-trip after fixing
-duplication, and app lock after fixing a pushed-route bypass. It also fixed
-notification actions and snooze survival. The widget and OEM battery checks
-still need the user. Reboot rescheduling fails on EMUI because `BOOT_COMPLETED`
-does not reach the plugin receiver; opening Sundial rebuilds the queue without
-duplicates. See [device-run-2026-11-09.md](device-run-2026-11-09.md).
+**Device pass, 2026-11-26:** the Huawei MAR-LX3A run (Android 10 / API 29)
+covered the interactive feature surface, including entries, shifts, jobs,
+projects, homes, habits, tags, inventory, shopping, gadgets, search, stats,
+calendar, imports/exports, backup/restore, Devices, MCP, settings, notification
+delivery/actions and timezone travel. The remaining human-only checks (OEM
+battery, lock screen, TalkBack, widget and release-signed build) are in
+[device-checklist.md](device-checklist.md), with the evidence in
+[device-run-2026-11-26.md](device-run-2026-11-26.md). Reboot rescheduling fails
+on EMUI because `BOOT_COMPLETED` does not reach the plugin receiver; opening
+Sundial rebuilds the queue without duplicates.
 
 ## 10. Contributing
 

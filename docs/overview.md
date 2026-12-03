@@ -47,37 +47,26 @@ should follow with little extra work.
 
 ## Status
 
-v0.9 shipped, then `feat/product-polish` rebuilt the product surface and
-`feat/compliance-v2` repaired the data-integrity defects found in that surface.
-The row-by-row status is in [compliance-matrix.md](compliance-matrix.md). The
-MCP endpoint was hardened on 2026-11-29 to MCP 2025-06-18 with strict sessions,
-Origin/Host checks, rate limits, atomic writes and 59 tools, including read-only
-CSV/ICS export. The 2026-11-09 Huawei device pass closed install, notifications
-on API 29, timezone, LAN, MCP and backup/CSV; the app-lock feature was removed
-from the product, so that part of the old note no longer applies. The widget,
-OEM battery, accessibility/contrast audit and signed release remain in
-[completion-plan.md](completion-plan.md). Reboot rescheduling is blocked by
-EMUI. See [device-run-2026-11-09.md](device-run-2026-11-09.md). Today, Week
-and Calendar tabs (with a 24-hour day timeline), tags, flexible shifts with
-per-slot checklists, reminders with custom times and actions, settings, backup
-and rotation, home inventory, shopping lists, interval maintenance, a soft
-sleep window, ICS import/export, GymMane schedule import, CSV interchange,
-companion import, optional LAN pairing with persistent read-only snapshots, a
-local MCP endpoint with strict 2025-06-18 sessions and a 59-tool surface, and global
-search exist. An Android home-screen widget shows today's plan, and the app uses
-the adapted GymMane/Streak visual language. Multi-day entries, tagged shifts,
-work hours and quiet hours are in. The `feat/product-polish` branch adds the
-responsive shell, space jobs/homes/people, projects, habits, timing modes,
-Stats and sectioned settings, and removes the app lock. English and Spanish are
-covered. The constraint audit is in [compliance-audit.md](compliance-audit.md).
+Sundial 1 (`1.0.0+10`) is in release preparation. The row-by-row evidence is in
+[compliance-matrix.md](compliance-matrix.md); the remaining gate is the
+[device checklist](device-checklist.md), with the latest interactive pass in
+[device-run-2026-11-26.md](device-run-2026-11-26.md). The planner, responsive
+shell, spaces/jobs/homes/people, projects, habits, timing modes, Stats,
+sectioned settings, Aero/Classic styles, backup and rotation, home inventory,
+shopping and maintenance, ICS/CSV/GymMane/companion interchange, optional LAN
+replica sync and the local MCP endpoint are implemented. English and Spanish are
+covered. Reboot rescheduling is blocked by EMUI; opening the app rebuilds the
+queue. The archived v0.9 constraint audit is in
+[compliance-audit.md](compliance-audit.md).
 
 - [Full docs](full-docs.md): architecture, data model, feature areas and roadmap.
-- [Completion plan](completion-plan.md): the active v0.6 → v1.0 milestones and
+- [Completion plan](completion-plan.md): the v0.6 → v1.0 milestone record and
   acceptance criteria.
 - [Progress](progress.md): the dated log of shipped work and live test counts.
 - [Device checklist](device-checklist.md): the v1.0 on-device gate, run prompts
   and latest reports.
-- [Compliance audit](compliance-audit.md): constraint status and open findings.
+- [Compliance matrix](compliance-matrix.md): current constraint status and open
+  items.
 - [Reference map](reference-map.md): where to look in GymMane and Streak.
 - [Screenshots](screenshots/): the current Aero, menu and Home captures rendered
   from the app.

@@ -31,9 +31,8 @@ Personal, Work and Home, with no account, cloud or telemetry.
 - Home inventory, shopping, low-stock and maintenance tracking.
 - Global search, CSV export/import, ICS import/export, GymMane and companion
   imports, and versioned JSON backup with validated restore.
-- Optional local PIN lock, same-LAN replica sync between paired devices and a
-  loopback MCP endpoint. All three are opt-in; the planner works fully without
-  them.
+- Optional same-LAN replica sync between paired devices and a loopback MCP
+  endpoint. Both are opt-in; the planner works fully without them.
 - English and Spanish.
 
 ### Packaging and platforms
@@ -46,8 +45,8 @@ Personal, Work and Home, with no account, cloud or telemetry.
   locally. Flathub submission waits on vendored offline Flutter artifacts.
 - Permanent application identity `app.sundial.Sundial` on Android and Linux.
   The old `io.github.sundial` debug install is a separate app: export a backup
-  before switching, and recreate device pairing and app-lock secrets because
-  backups exclude them.
+  before switching, and recreate device pairing secrets because backups exclude
+  them.
 
 ### Known limitations
 

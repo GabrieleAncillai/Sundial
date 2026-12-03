@@ -1,6 +1,6 @@
 # Compliance v2 matrix
 
-Status: 2026-11-13, revalidated 2026-11-28 at the pre-release head.
+Status: 2026-11-13, revalidated 2026-12-03 at the pre-release head.
 This matrix records what was verified in this pass. It deliberately marks
 unfinished work as open instead of treating product claims as proof.
 
@@ -9,16 +9,16 @@ unfinished work as open instead of treating product claims as proof.
 | Gate | Result |
 |---|---|
 | `flutter analyze --no-fatal-infos` | Pass, no issues |
-| Format check, CI command (generated files excluded) | Pass, 277 files, 0 changed |
-| `flutter test` | Pass, 488 tests |
-| `(cd packages/sundial_core && dart test)` | Pass, 115 tests |
+| Format check, CI command (generated files excluded) | Pass, 0 changed |
+| `flutter test` | Pass, 595 tests |
+| `(cd packages/sundial_core && dart test)` | Pass, 124 tests |
 | `dart run tool/release_version.dart check-public-tag v1` | Pass |
 | `flutter build linux --debug` | Pass |
 | `flutter build apk --debug` | Pass with JDK 24; APK package and launcher components use `app.sundial.Sundial` |
 | `flutter build linux --release` + `bash linux/package.sh 1` | Pass; 20 MB AppImage, release engine, AppStream metadata validated |
 | AppImage smoke run | Pass; packaged binary created its database under an isolated `XDG_DATA_HOME` |
 
-Revalidated on 2026-11-28 before distribution. The Android and Linux identity
+Revalidated on 2026-12-03 before distribution. The Android and Linux identity
 is now `app.sundial.Sundial`; `test/app_identity_test.dart` checks the native
 configuration, desktop metadata, icon assets and Linux platform channel. The APK
 manifest and Linux bundle were inspected after the debug builds. The production-

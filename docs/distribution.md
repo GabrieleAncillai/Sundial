@@ -26,10 +26,10 @@ channel against it.
 ## Identity validation
 
 - `flutter analyze --no-fatal-infos`: clean.
-- `flutter test`: 488 passed, including identity, release-version, AppImage and
+- `flutter test`: 595 passed, including identity, release-version, AppImage and
   About-attribution tests.
-- `(cd packages/sundial_core && dart test)`: 115 passed.
-- Format check: 277 files, no changes.
+- `(cd packages/sundial_core && dart test)`: 124 passed.
+- Format check: 0 changes.
 - Linux and Android debug builds: passed.
 - APK inspection: package, launcher aliases and widget provider resolve under
   `app.sundial.Sundial`.
