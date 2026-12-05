@@ -132,7 +132,9 @@ pinned sources and the build argument removed.
    local Flatpak pass are complete. Sundials 1 and 2 are published.
 2. Publish Sundial 3 from GitHub Releases. It carries the Linux close fix and
    the MCP content-type fix.
-3. Re-pin the FlatPark package to the v3 AppImage, verify it and submit it.
+3. FlatPark PR #1845 is re-pinned to the v3 AppImage and passes the local
+   system-install unpack check with appimage-tools v3; its PR checks await
+   maintainer approval.
 4. Verify Obtainium and OpenAPK against the v3 release.
 5. Revisit F-Droid after the 3-month rule; Flathub only if the domain/identity
    decision changes.

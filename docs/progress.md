@@ -6,11 +6,12 @@ Keep this file current. A fresh context window should be able to resume from it.
 
 Sundials 1 and 2 are published. Sundial 3 (`3.0.0+13`) is the current release:
 it fixes the Linux close crash and the MCP response media type, and rebuilds the
-Android and Linux artifacts. FlatPark is next: the package is prepared and
-verified against v1, and will be re-pinned to v3 after the release. The
-remaining work is the real-device checklist, the FlatPark and OpenAPK
-submissions, Obtainium verification, and Flathub's offline-source vendoring
-(deferred).
+Android and Linux artifacts. FlatPark is re-pinned to the v3 AppImage in
+flatpark/flatpark#1845; the package also moved to appimage-tools v3 because the
+v2 prebuilt release was removed. The local system-install unpack check passes;
+the PR checks await maintainer approval. The remaining work is the real-device
+checklist, the FlatPark and OpenAPK submissions, Obtainium verification, and
+Flathub's offline-source vendoring (deferred).
 
 The sync rework shipped Phase 0 through Phase 5 on 2026-11-21, including
 content-addressed media sync. Its remaining work is the real-device multi-device
@@ -42,7 +43,8 @@ hardening, AppImage packaging and the Flatpak sandbox pass followed on
   Android behavior is otherwise unchanged.
 - **Docs.** `CHANGELOG.md`, `README.md`, the release and distribution docs, the
   device-checklist build line and the Flatpak manifest pin are updated. The
-  manifest now points at `v3`; FlatPark must re-pin the published AppImage.
+  manifest now points at `v3`. FlatPark is re-pinned in
+  flatpark/flatpark#1845 and migrated to appimage-tools v3.
 - **Validation.** 604 app tests, 124 core tests, `flutter analyze --fatal-infos`,
   the format check, and the Linux and Android debug builds. The tagged workflow
   builds the signed APKs and the AppImage.
