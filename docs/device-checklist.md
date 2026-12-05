@@ -283,17 +283,17 @@ the result is "accepted limitation".
 
 ## Launcher icon
 
-- [ ] Settings → Appearance shows the **App icon** row with Classic and Aero
-      previews. Confirm the selected card has the accent ring
+- [ ] Settings → Appearance shows the **App icon** row with Azure Noon and
+      Midnight Meridian previews. Confirm the selected card has the accent ring
       and check badge.
-- [ ] Switch Classic → Aero and back. Confirm the launcher entry
+- [ ] Switch Azure Noon → Midnight Meridian and back. Confirm the launcher entry
       is replaced with the matching icon and the app still opens. If the
       launcher caches the old icon, restart the launcher and check again.
 - [ ] Force-stop and reopen the app. Confirm the stored choice is re-applied.
 - [ ] On Android 13+, enable themed icons and confirm the monochrome sundial
       layer is used instead of the colour icon.
 - [ ] Back up, clear app data and restore. Confirm the backup does not carry the
-      launcher choice and the default Classic alias comes back.
+      launcher choice and the default Azure Noon alias comes back.
 - [ ] Place the icon at 48, 32 and 24 px on light and dark home screens under a
       circle and a rounded-square mask. Confirm the sun stays inside the mask
       and the gnomon remains readable.

@@ -32,7 +32,7 @@ void main() {
     expect(desktop, contains('StartupWMClass=$id\n'));
 
     for (final size in [16, 24, 32, 48, 64, 128, 256, 512]) {
-      for (final name in [id, '$id.aero']) {
+      for (final name in [id, '$id.midnight']) {
         expect(File('assets/icons/linux/hicolor/${size}x$size/apps/$name.png').existsSync(), isTrue);
       }
     }

@@ -3,18 +3,22 @@
 Sundial's public releases use integer versions. Decimal versions such as `1.43`
 are internal builds and do not get a public entry.
 
-## Unreleased
+## Sundial 1 — 2026-12-04
 
+First stable release. Sundial is a local-first planner for commitments across
+Personal, Work and Home, with no account, cloud or telemetry.
+
+### Release preparation
+
+- New launcher artwork: **01F Azure Noon** and **03F Midnight Meridian**
+  replace Classic and Aero. Android activity aliases, Linux hicolor sets, the
+  in-app logo and the settings previews follow the device-local choice. Existing
+  `classic`/`aero` values migrate to the new pair.
 - Toolchain: Flutter 3.50.1 / Dart 3.14.0, Gradle 9.5.0, AGP 9.3.1 and Kotlin
   2.4.20. Android keeps the temporary Kotlin/DSL bridge until the remaining
   plugins support AGP 9 built-in Kotlin.
 - Fixed the Flutter 3.44 `ListTile` assertion in sheets and the shift checklist.
   No data or backup format changes.
-
-## Sundial 1 — 2026-11-28
-
-First stable release. Sundial is a local-first planner for commitments across
-Personal, Work and Home, with no account, cloud or telemetry.
 
 ### Planner
 

@@ -163,9 +163,9 @@ chmod +x build/linux/package/Sundial-1-x86_64.AppImage
 
 The Linux release bundle is `build/linux/x64/release/bundle/`. It carries
 `share/applications/app.sundial.Sundial.desktop` and both hicolor sets
-(`app.sundial.Sundial.png` for Classic and `app.sundial.Sundial.aero.png` for
-Aero). AppImage packaging reuses this tree and adds AppStream metadata from
-`linux/packaging/app.sundial.Sundial.metainfo.xml`.
+(`app.sundial.Sundial.png` for Azure Noon and `app.sundial.Sundial.midnight.png`
+for Midnight Meridian). AppImage packaging reuses this tree and adds AppStream
+metadata from `linux/packaging/app.sundial.Sundial.metainfo.xml`.
 
 For a local bundle check:
 
@@ -185,7 +185,7 @@ The entry uses `Exec=sundial`, so `~/.local/bin` must be on `PATH`. It uses
 that name, so the entry does not need editing. The app re-applies the choice on
 launch. Log out and back in if the shell keeps the old icon; GNOME/KDE cache
 app icons across sessions. The Flatpak sandbox has a private `XDG_DATA_HOME`, so
-the icon switch is hidden there and the Flatpak always uses Classic.
+the icon switch is hidden there and the Flatpak always uses Azure Noon.
 
 ### Linux Flatpak
 
@@ -220,7 +220,7 @@ install anything missing instead.
 The Flatpak keeps its database under `~/.var/app/app.sundial.Sundial/data/`, so
 it is separate from a bundle or AppImage install. The launcher-icon switch is
 hidden inside the sandbox: writing the selected hicolor set to the private
-`XDG_DATA_HOME` has no effect on the host desktop. Classic is the Flatpak icon.
+`XDG_DATA_HOME` has no effect on the host desktop. Azure Noon is the Flatpak icon.
 
 **Flathub blocker.** The manifest passes `--share=network` to the build so
 Flutter can fetch its Dart SDK and engine artifacts on first build. Flathub

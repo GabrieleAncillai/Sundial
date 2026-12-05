@@ -2,8 +2,8 @@
 """One-off Penpot MCP asset exporter.
 
 Reads the Penpot MCP URL from the local Zed settings so the token never has
-to be copied into the repository. Exports the two approved artboards as PNG
-files under branding/exports/.
+to be copied into the repository. Exports the approved master and adaptive
+layer boards as PNG files under branding/exports/.
 
 Delete this file after the assets are generated if the remote MCP setup is
 not meant to be a permanent developer workflow.
@@ -21,13 +21,12 @@ import requests
 SETTINGS = Path.home() / ".var/app/dev.zed.Zed/config/zed/settings.json"
 OUT = Path(__file__).resolve().parent.parent / "branding/exports"
 SHAPES = {
-    "penpot-classic": "69eaca29-c0c6-8019-8008-fee163fabaa1",
-    "penpot-aero": "69eaca29-c0c6-8019-8008-fee16415cf6b",
-    "export-classic-background": "69eaca29-c0c6-8019-8008-ff3585d79c0b",
-    "export-classic-foreground": "69eaca29-c0c6-8019-8008-ff35883aaf0b",
-    "export-aero-background": "69eaca29-c0c6-8019-8008-ff3589a5c0a2",
-    "export-aero-foreground": "69eaca29-c0c6-8019-8008-ff358b1cf5d0",
-    "export-monochrome": "69eaca29-c0c6-8019-8008-ff358fb8b27b",
+    "penpot-azure-noon": "6ea1a144-fa6d-8023-8009-09cefb7df890",
+    "penpot-midnight-meridian": "6ea1a144-fa6d-8023-8009-09cefc32b971",
+    "export-azure-noon-foreground": "6ea1a144-fa6d-8023-8009-0abc7d393799",
+    "export-azure-noon-background": "6ea1a144-fa6d-8023-8009-0abc8433ff3d",
+    "export-midnight-meridian-foreground": "6ea1a144-fa6d-8023-8009-0abc8d794401",
+    "export-midnight-meridian-background": "6ea1a144-fa6d-8023-8009-0abc95378abb",
 }
 
 

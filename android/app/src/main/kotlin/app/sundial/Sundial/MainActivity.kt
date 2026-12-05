@@ -68,7 +68,7 @@ class MainActivity : FlutterActivity() {
                 when (call.method) {
                     "setAppIcon" -> {
                         val style = call.argument<String>("style")
-                        if (style != "classic" && style != "aero") {
+                        if (style != "azureNoon" && style != "midnightMeridian") {
                             result.error("invalid_style", "Unknown app icon style", null)
                             return@setMethodCallHandler
                         }
@@ -86,10 +86,10 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun setAppIcon(style: String) {
-        val classic = ComponentName(packageName, "$packageName.ClassicIcon")
-        val aero = ComponentName(packageName, "$packageName.AeroIcon")
-        val selected = if (style == "aero") aero else classic
-        val other = if (style == "aero") classic else aero
+        val azureNoon = ComponentName(packageName, "$packageName.AzureNoonIcon")
+        val midnightMeridian = ComponentName(packageName, "$packageName.MidnightMeridianIcon")
+        val selected = if (style == "midnightMeridian") midnightMeridian else azureNoon
+        val other = if (style == "midnightMeridian") azureNoon else midnightMeridian
         val manager = packageManager
 
         if (manager.getComponentEnabledSetting(selected) != PackageManager.COMPONENT_ENABLED_STATE_ENABLED) {

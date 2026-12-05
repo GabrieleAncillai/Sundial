@@ -19,8 +19,8 @@ class AppIconService {
   static const _channel = MethodChannel('sundial/app_icon');
   static const _linuxSizes = [16, 24, 32, 48, 64, 128, 256, 512];
   static const _linuxAssetNames = {
-    AppIconStyle.classic: sundialApplicationId,
-    AppIconStyle.aero: '$sundialApplicationId.aero',
+    AppIconStyle.azureNoon: sundialApplicationId,
+    AppIconStyle.midnightMeridian: '$sundialApplicationId.midnight',
   };
 
   /// Test seams for the XDG data home, the target platform and sandbox

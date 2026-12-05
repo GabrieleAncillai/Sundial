@@ -669,17 +669,17 @@ abstract class AppLocalizations {
   /// **'Choose the launcher icon for this device.'**
   String get appIconSubtitle;
 
-  /// No description provided for @appIconClassic.
+  /// No description provided for @appIconAzureNoon.
   ///
   /// In en, this message translates to:
-  /// **'Classic'**
-  String get appIconClassic;
+  /// **'Azure Noon'**
+  String get appIconAzureNoon;
 
-  /// No description provided for @appIconAero.
+  /// No description provided for @appIconMidnightMeridian.
   ///
   /// In en, this message translates to:
-  /// **'Aero'**
-  String get appIconAero;
+  /// **'Midnight Meridian'**
+  String get appIconMidnightMeridian;
 
   /// No description provided for @appIconHint.
   ///

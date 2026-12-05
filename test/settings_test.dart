@@ -75,12 +75,12 @@ void main() {
   });
 
   test('parses the device-local launcher icon choice', () {
-    expect(const AppSettings().appIconStyle, AppIconStyle.classic);
+    expect(const AppSettings().appIconStyle, AppIconStyle.azureNoon);
     expect(
-      AppSettings.fromMap({SettingsKeys.appIconStyle: AppIconStyle.aero.name}).appIconStyle,
-      AppIconStyle.aero,
+      AppSettings.fromMap({SettingsKeys.appIconStyle: AppIconStyle.midnightMeridian.name}).appIconStyle,
+      AppIconStyle.midnightMeridian,
     );
-    expect(AppSettings.fromMap({SettingsKeys.appIconStyle: 'neon'}).appIconStyle, AppIconStyle.classic);
+    expect(AppSettings.fromMap({SettingsKeys.appIconStyle: 'neon'}).appIconStyle, AppIconStyle.azureNoon);
   });
 
   test('parses sound and planning time zone preferences', () {
@@ -193,7 +193,7 @@ void main() {
     await controller.setSoundsEnabled(true);
     await controller.setSoundPack(SundialSoundPack.soft);
     await controller.setAlarmSound(SundialAlarmSound.bright);
-    await controller.setAppIconStyle(AppIconStyle.aero);
+    await controller.setAppIconStyle(AppIconStyle.midnightMeridian);
     await controller.setTimezoneOverride('Europe/Madrid');
     await controller.setDeveloperOptionsEnabled(true);
 
@@ -206,7 +206,7 @@ void main() {
     expect(stored[SettingsKeys.soundsEnabled], 'true');
     expect(stored[SettingsKeys.soundPack], 'soft');
     expect(stored[SettingsKeys.alarmSound], 'bright');
-    expect(stored[SettingsKeys.appIconStyle], 'aero');
+    expect(stored[SettingsKeys.appIconStyle], 'midnightMeridian');
     expect(stored[SettingsKeys.timezoneOverride], 'Europe/Madrid');
     expect(stored[SettingsKeys.developerOptions], 'true');
 

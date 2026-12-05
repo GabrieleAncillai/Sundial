@@ -86,7 +86,7 @@ class AppSettings {
     this.quietHoursStartMinute = 22 * 60,
     this.quietHoursEndMinute = 7 * 60,
     this.visualStyle = SundialVisualStyle.classic,
-    this.appIconStyle = AppIconStyle.classic,
+    this.appIconStyle = AppIconStyle.azureNoon,
     this.accentScheme = SundialAccentScheme.sage,
     this.backgroundStyle = SundialBackgroundStyle.dots,
     this.backgroundCustomColor = 0xFFF6F4EF,

@@ -113,9 +113,10 @@ git clone https://github.com/InlitX/streak.git ../Streak
   note in `docs/full-docs.md`.
 - **Selectable launcher icons.** Neither reference ships alternate launcher
   icons or an in-app icon switch. Sundial's original sundial mark is designed in
-  Penpot; Android uses activity aliases (`.ClassicIcon`/`.AeroIcon`) and a
-  `sundial/app_icon` `MethodChannel`, with a device-local setting. The design
-  record is `branding/README.md` and the reproducible generator is
+  Penpot; Android uses activity aliases
+  (`.AzureNoonIcon`/`.MidnightMeridianIcon`) and a `sundial/app_icon`
+  `MethodChannel`, with a device-local setting. The design record is
+  `branding/README.md` and the reproducible generator is
   `tool/generate_icons.py`.
 - **Stats and report export.** Streak has habit statistics; neither reference
   has a Clockify-style tracked-time report. The dashboard uses Sundial data and the

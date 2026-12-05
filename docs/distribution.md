@@ -100,7 +100,7 @@ Avahi service for mDNS. Import and export go through the XDG desktop portal.
 
 Inside the sandbox the launcher-icon switch is hidden: the selected hicolor set
 would land in the private `XDG_DATA_HOME`, which the host desktop does not read.
-The Flatpak always uses the Classic icon.
+The Flatpak always uses the Azure Noon icon.
 
 Flathub builds offline. The current manifest passes `--share=network` so Flutter
 can fetch its Dart SDK and engine artifacts on first build. Submission needs

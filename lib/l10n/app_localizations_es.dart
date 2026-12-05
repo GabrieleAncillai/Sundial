@@ -334,10 +334,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get appIconSubtitle => 'Elige el icono del lanzador para este dispositivo.';
 
   @override
-  String get appIconClassic => 'Clásico';
+  String get appIconAzureNoon => 'Mediodía azul';
 
   @override
-  String get appIconAero => 'Aero';
+  String get appIconMidnightMeridian => 'Meridiano de medianoche';
 
   @override
   String get appIconHint => 'Algunos lanzadores necesitan reiniciarse para mostrar el icono nuevo.';

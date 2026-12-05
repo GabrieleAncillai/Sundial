@@ -120,8 +120,8 @@ class SettingsDetailPage extends ConsumerWidget {
             title: l10n.appIcon,
             subtitle: l10n.appIconSubtitle,
             hint: appIcons.isLinux ? l10n.appIconHintLinux : l10n.appIconHint,
-            classicLabel: l10n.appIconClassic,
-            aeroLabel: l10n.appIconAero,
+            azureNoonLabel: l10n.appIconAzureNoon,
+            midnightMeridianLabel: l10n.appIconMidnightMeridian,
             selected: settings.appIconStyle,
             onChanged: (value) async {
               await controller.setAppIconStyle(value);

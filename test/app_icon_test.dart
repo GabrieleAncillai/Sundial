@@ -45,20 +45,25 @@ void main() {
     addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
   }
 
-  test('parses the launcher choice with a Classic fallback', () {
-    expect(AppIconStyle.fromName('aero'), AppIconStyle.aero);
-    expect(AppIconStyle.fromName('classic'), AppIconStyle.classic);
-    expect(AppIconStyle.fromName('neon'), AppIconStyle.classic);
-    expect(AppIconStyle.fromName(null), AppIconStyle.classic);
+  test('parses the launcher choice and migrates the legacy names', () {
+    expect(AppIconStyle.fromName('midnightMeridian'), AppIconStyle.midnightMeridian);
+    expect(AppIconStyle.fromName('azureNoon'), AppIconStyle.azureNoon);
+    expect(AppIconStyle.fromName('aero'), AppIconStyle.midnightMeridian);
+    expect(AppIconStyle.fromName('classic'), AppIconStyle.azureNoon);
+    expect(AppIconStyle.fromName('neon'), AppIconStyle.azureNoon);
+    expect(AppIconStyle.fromName(null), AppIconStyle.azureNoon);
   });
 
   testWidgets('apply sends the selected style to the platform channel', (tester) async {
     final calls = <MethodCall>[];
     mockChannel(calls);
 
-    expect(await const AppIconService(platform: TargetPlatform.android).apply(AppIconStyle.aero), isTrue);
+    expect(
+      await const AppIconService(platform: TargetPlatform.android).apply(AppIconStyle.midnightMeridian),
+      isTrue,
+    );
     expect(calls.single.method, 'setAppIcon');
-    expect(calls.single.arguments, {'style': 'aero'});
+    expect(calls.single.arguments, {'style': 'midnightMeridian'});
   });
 
   testWidgets('linux apply installs the selected hicolor set in the user data home', (tester) async {
@@ -68,34 +73,37 @@ void main() {
     await tester.runAsync(() async {
       final service = AppIconService(linuxDataHome: dataHome.path, platform: TargetPlatform.linux);
       expect(service.isSupported, isTrue);
-      expect(await service.apply(AppIconStyle.aero), isTrue);
+      expect(await service.apply(AppIconStyle.midnightMeridian), isTrue);
 
       for (final size in [16, 24, 32, 48, 64, 128, 256, 512]) {
         final target = File('${dataHome.path}/icons/hicolor/${size}x$size/apps/app.sundial.Sundial.png');
-        final source = File('assets/icons/linux/hicolor/${size}x$size/apps/app.sundial.Sundial.aero.png');
+        final source = File('assets/icons/linux/hicolor/${size}x$size/apps/app.sundial.Sundial.midnight.png');
         expect(target.existsSync(), isTrue, reason: target.path);
         expect(target.readAsBytesSync(), source.readAsBytesSync(), reason: target.path);
       }
 
       final cache = File('${dataHome.path}/icons/hicolor/icon-theme.cache');
       cache.writeAsStringSync('stale');
-      expect(await service.apply(AppIconStyle.classic), isTrue);
+      expect(await service.apply(AppIconStyle.azureNoon), isTrue);
       expect(cache.existsSync(), isFalse);
-      final classic = File('${dataHome.path}/icons/hicolor/256x256/apps/app.sundial.Sundial.png');
-      final classicSource = File('assets/icons/linux/hicolor/256x256/apps/app.sundial.Sundial.png');
-      expect(classic.readAsBytesSync(), classicSource.readAsBytesSync());
+      final azure = File('${dataHome.path}/icons/hicolor/256x256/apps/app.sundial.Sundial.png');
+      final azureSource = File('assets/icons/linux/hicolor/256x256/apps/app.sundial.Sundial.png');
+      expect(azure.readAsBytesSync(), azureSource.readAsBytesSync());
     });
   });
 
   test('apply is a no-op outside Android and Linux', () async {
-    expect(await const AppIconService(platform: TargetPlatform.windows).apply(AppIconStyle.aero), isFalse);
+    expect(
+      await const AppIconService(platform: TargetPlatform.windows).apply(AppIconStyle.midnightMeridian),
+      isFalse,
+    );
   });
 
   test('the flatpak sandbox hides the launcher override', () async {
     const service = AppIconService(platform: TargetPlatform.linux, isFlatpak: true);
     expect(service.isFlatpak, isTrue);
     expect(service.isSupported, isFalse);
-    expect(await service.apply(AppIconStyle.aero), isFalse);
+    expect(await service.apply(AppIconStyle.midnightMeridian), isFalse);
   });
 
   test('linux outside flatpak keeps the launcher override', () {
@@ -112,9 +120,9 @@ void main() {
           title: 'App icon',
           subtitle: 'Choose the launcher icon for this device.',
           hint: 'Some launchers need a restart.',
-          classicLabel: 'Classic',
-          aeroLabel: 'Aero',
-          selected: AppIconStyle.classic,
+          azureNoonLabel: 'Azure Noon',
+          midnightMeridianLabel: 'Midnight Meridian',
+          selected: AppIconStyle.azureNoon,
           onChanged: (value) => picked = value,
         ),
       ),
@@ -122,9 +130,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(Image), findsNWidgets(2));
-    await tester.tap(find.byKey(const ValueKey('appIconChoice-aero')));
+    await tester.tap(find.byKey(const ValueKey('appIconChoice-midnightMeridian')));
     await tester.pumpAndSettle();
-    expect(picked, AppIconStyle.aero);
+    expect(picked, AppIconStyle.midnightMeridian);
   });
 
   testWidgets('the appearance section persists and applies the launcher choice', (tester) async {
@@ -146,11 +154,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('App icon'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('appIconChoice-aero')));
+    await tester.tap(find.byKey(const ValueKey('appIconChoice-midnightMeridian')));
     await tester.pumpAndSettle();
 
-    expect((await database.readSettings())[SettingsKeys.appIconStyle], 'aero');
-    expect(calls.single.arguments, {'style': 'aero'});
+    expect((await database.readSettings())[SettingsKeys.appIconStyle], 'midnightMeridian');
+    expect(calls.single.arguments, {'style': 'midnightMeridian'});
   });
 
   testWidgets('linux shows the session-restart hint and persists the choice', (tester) async {
@@ -171,29 +179,27 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Log out and back in to refresh the desktop icon.'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('appIconChoice-aero')));
+    await tester.tap(find.byKey(const ValueKey('appIconChoice-midnightMeridian')));
     await tester.pumpAndSettle();
 
-    expect((await database.readSettings())[SettingsKeys.appIconStyle], 'aero');
+    expect((await database.readSettings())[SettingsKeys.appIconStyle], 'midnightMeridian');
   });
 
   test('ships every Android density, adaptive layer and Linux icon size', () {
     expect(File('pubspec.yaml').readAsStringSync(), contains('assets/icons/'));
     for (final style in AppIconStyle.values) {
-      final preview = File('assets/icons/icon_${style.name}.png');
+      final asset = style.assetName;
+      final preview = File('assets/icons/icon_$asset.png');
       expect(preview.existsSync(), isTrue, reason: preview.path);
       expect(_isPng(preview), isTrue, reason: preview.path);
 
       for (final density in densities) {
-        for (final name in ['ic_launcher_${style.name}.png', 'ic_launcher_${style.name}_round.png']) {
+        for (final name in ['ic_launcher_$asset.png', 'ic_launcher_${asset}_round.png']) {
           final file = File('android/app/src/main/res/mipmap-$density/$name');
           expect(file.existsSync(), isTrue, reason: file.path);
           expect(_isPng(file), isTrue, reason: file.path);
         }
-        for (final name in [
-          'ic_launcher_${style.name}_background.png',
-          'ic_launcher_${style.name}_foreground.png',
-        ]) {
+        for (final name in ['ic_launcher_${asset}_background.png', 'ic_launcher_${asset}_foreground.png']) {
           final file = File('android/app/src/main/res/drawable-$density/$name');
           expect(file.existsSync(), isTrue, reason: file.path);
           expect(_isPng(file), isTrue, reason: file.path);
@@ -204,16 +210,16 @@ void main() {
       }
 
       for (final version in [26, 33]) {
-        final file = File('android/app/src/main/res/mipmap-anydpi-v$version/ic_launcher_${style.name}.xml');
+        final file = File('android/app/src/main/res/mipmap-anydpi-v$version/ic_launcher_$asset.xml');
         final xml = file.readAsStringSync();
-        expect(xml, contains('@drawable/ic_launcher_${style.name}_background'));
-        expect(xml, contains('@drawable/ic_launcher_${style.name}_foreground'));
+        expect(xml, contains('@drawable/ic_launcher_${asset}_background'));
+        expect(xml, contains('@drawable/ic_launcher_${asset}_foreground'));
         expect(xml.contains('<monochrome'), version >= 33);
       }
     }
 
     for (final size in [16, 24, 32, 48, 64, 128, 256, 512]) {
-      for (final name in ['app.sundial.Sundial', 'app.sundial.Sundial.aero']) {
+      for (final name in ['app.sundial.Sundial', 'app.sundial.Sundial.midnight']) {
         final file = File('assets/icons/linux/hicolor/${size}x$size/apps/$name.png');
         expect(file.existsSync(), isTrue, reason: file.path);
         expect(_isPng(file), isTrue, reason: file.path);
@@ -225,12 +231,12 @@ void main() {
   test('the manifest exposes exactly one enabled alias per icon and no duplicate launcher', () {
     final manifest = File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
     expect(RegExp(r'<activity-alias').allMatches(manifest), hasLength(2));
-    expect(manifest, contains('android:name=".ClassicIcon"'));
-    expect(manifest, contains('android:name=".AeroIcon"'));
+    expect(manifest, contains('android:name=".AzureNoonIcon"'));
+    expect(manifest, contains('android:name=".MidnightMeridianIcon"'));
     expect(manifest, contains('android:enabled="true"'));
     expect(manifest, contains('android:enabled="false"'));
-    expect(manifest, contains('@mipmap/ic_launcher_classic'));
-    expect(manifest, contains('@mipmap/ic_launcher_aero'));
+    expect(manifest, contains('@mipmap/ic_launcher_azure_noon'));
+    expect(manifest, contains('@mipmap/ic_launcher_midnight_meridian'));
     expect(
       RegExp(r'android\.intent\.category\.LAUNCHER').allMatches(manifest),
       hasLength(2),

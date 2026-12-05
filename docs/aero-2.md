@@ -234,12 +234,14 @@ Sound → Sound library previews every cue. Aero is brighter and glassier at
 
 ## Launcher icons
 
-Classic and Aero each have a first-class launcher icon. The art is the same
-sundial for both, with the material changed rather than the geometry: warm
-matte stone and brass for Classic, translucent glass and chrome with a gold sun
-for Aero. Adaptive background and safe-zone foreground boards keep the sun
-inside the circular mask, and Android 13 themed icons use the shared monochrome
-layer. The design record, generator and device checks are in
+The launcher artwork is a lighting pair, independent of the Classic/Aero style
+pack: **01F Azure Noon** and **03F Midnight Meridian**. Both share the same
+dial, fin gnomon and typography; Azure Noon places the mark in bright azure
+daylight with a gold sun, while Midnight Meridian uses a deep navy sky, a
+luminous moon, stars and orbit rings. The in-app shell logo follows the
+device-local launcher choice rather than the visual style. Adaptive background
+and safe-zone foreground boards keep the mark inside the circular mask, and
+Android 13 themed icons use a simplified dial/fin/sun monochrome glyph. The design record, generator and device checks are in
 [../branding/README.md](../branding/README.md).
 
 The settings picker lives in Settings → Appearance → App icon and previews the

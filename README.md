@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="branding/exports/penpot-classic.png" width="132" alt="Sundial icon" />
+<img src="branding/exports/penpot-azure-noon.png" width="132" alt="Sundial icon" />
 
 <h1>Sundial</h1>
 
@@ -204,7 +204,7 @@ The point is not another to-do list. It is seeing the whole week in one place.
 <ul>
   <li>Classic and Aero 2.0 visual styles, each with light and dark modes.</li>
   <li>Backgrounds, accent schemes, text size and date format.</li>
-  <li>Classic and Aero launcher artwork.</li>
+  <li>Azure Noon and Midnight Meridian launcher artwork.</li>
   <li>Optional original interaction and alarm sounds.</li>
   <li>English and Spanish throughout the shipped screens.</li>
 </ul>

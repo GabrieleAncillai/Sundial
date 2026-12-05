@@ -2,7 +2,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sundial/core/icons/aero_glyph.dart';
 import 'package:sundial/core/layout/sundial_layout.dart';
+import 'package:sundial/core/settings_scope.dart';
 import 'package:sundial/core/widgets/ui_kit.dart';
+import 'package:sundial/models/app_icon_style.dart';
+import 'package:sundial/models/app_settings.dart';
 import 'package:sundial/theme/app_colors.dart';
 import 'package:sundial/theme/app_radii.dart';
 import 'package:sundial/theme/app_theme.dart';
@@ -31,12 +34,15 @@ void main() {
     expect(theme.cardTheme.color, SundialColors.light.surface);
   });
 
-  testWidgets('the app logo uses the shipped launcher artwork for its style', (tester) async {
-    Future<String> assetFor(SundialVisualStyle style) async {
+  testWidgets('the app logo follows the selected launcher artwork', (tester) async {
+    Future<String> assetFor(AppIconStyle iconStyle) async {
       await tester.pumpWidget(
         MaterialApp(
-          theme: SundialTheme.forStyle(style, Brightness.dark),
-          home: const Scaffold(body: Center(child: SundialLogo())),
+          theme: SundialTheme.light,
+          home: AppSettingsScope(
+            settings: AppSettings(appIconStyle: iconStyle),
+            child: const Scaffold(body: Center(child: SundialLogo())),
+          ),
         ),
       );
       await tester.pumpAndSettle();
@@ -44,8 +50,8 @@ void main() {
       return (image.image as AssetImage).assetName;
     }
 
-    expect(await assetFor(SundialVisualStyle.classic), 'assets/icons/icon_classic.png');
-    expect(await assetFor(SundialVisualStyle.aero), 'assets/icons/icon_aero.png');
+    expect(await assetFor(AppIconStyle.azureNoon), 'assets/icons/icon_azure_noon.png');
+    expect(await assetFor(AppIconStyle.midnightMeridian), 'assets/icons/icon_midnight_meridian.png');
   });
 
   testWidgets('the shared kit renders and responds', (tester) async {

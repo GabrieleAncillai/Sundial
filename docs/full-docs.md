@@ -1365,17 +1365,21 @@ status. The important architecture additions are:
   planning zone for new timed entries; display still follows the device zone.
   Each row shows the zone's country flag (the primary country for multi-country
   zones), with a globe for country-less zones such as `UTC` and `Etc/*`.
-- The launcher icon is the original sundial mark in two material sets: Classic
-  (cream/sage/brass) and Aero (sky/glass/chrome/gold). Android ships both as
-  activity aliases and Settings → Appearance → App icon switches them through
-  the `sundial/app_icon` `MethodChannel`; `main()` re-applies the stored choice
-  on launch. The choice is device-local: it is never synced and
-  `BackupService` strips it from exports. Linux ships both hicolor sets in
-  `assets/icons/linux` and writes the selected set to
-  `$XDG_DATA_HOME/icons/hicolor` (default `~/.local/share/icons/hicolor`) under
-  the desktop entry's unchanged `Icon=app.sundial.Sundial` name. The desktop shell
-  may need a logout/login to repaint it; the settings row states that. The
-  design record and export pipeline are in `branding/README.md`;
+- The launcher icon is the original sundial mark in two lighting sets: Azure
+  Noon (bright azure daylight, glass dial, gold sun) and Midnight Meridian
+  (deep navy sky, luminous moon, stars and orbit rings). Android ships both as
+  activity aliases (`.AzureNoonIcon`, `.MidnightMeridianIcon`) and Settings →
+  Appearance → App icon switches them through the `sundial/app_icon`
+  `MethodChannel`; `main()` re-applies the stored choice on launch. The in-app
+  shell logo follows the same device-local choice. The choice is never synced
+  and `BackupService` strips it from exports. Linux ships both hicolor sets in
+  `assets/icons/linux` (`app.sundial.Sundial.png` for Azure Noon and
+  `app.sundial.Sundial.midnight.png` for Midnight Meridian) and writes the
+  selected set to `$XDG_DATA_HOME/icons/hicolor` (default
+  `~/.local/share/icons/hicolor`) under the desktop entry's unchanged
+  `Icon=app.sundial.Sundial` name. The desktop shell may need a logout/login to
+  repaint it; the settings row states that. The design record and export
+  pipeline are in `branding/README.md`;
   `tool/generate_icons.py` is the reproducible generator.
 - The entry editor derives the task shape from clearable start/end fields:
   both = scheduled, start only = clock-in, end only = deadline, neither =

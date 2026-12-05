@@ -17,8 +17,8 @@ class SettingsAppIconRow extends StatelessWidget implements SettingsTitledRow {
     required this.title,
     required this.subtitle,
     required this.hint,
-    required this.classicLabel,
-    required this.aeroLabel,
+    required this.azureNoonLabel,
+    required this.midnightMeridianLabel,
     required this.selected,
     required this.onChanged,
   });
@@ -27,14 +27,14 @@ class SettingsAppIconRow extends StatelessWidget implements SettingsTitledRow {
   final String title;
   final String subtitle;
   final String hint;
-  final String classicLabel;
-  final String aeroLabel;
+  final String azureNoonLabel;
+  final String midnightMeridianLabel;
   final AppIconStyle selected;
   final ValueChanged<AppIconStyle> onChanged;
 
   static const _previews = {
-    AppIconStyle.classic: 'assets/icons/icon_classic.png',
-    AppIconStyle.aero: 'assets/icons/icon_aero.png',
+    AppIconStyle.azureNoon: 'assets/icons/icon_azure_noon.png',
+    AppIconStyle.midnightMeridian: 'assets/icons/icon_midnight_meridian.png',
   };
 
   @override
@@ -69,9 +69,9 @@ class SettingsAppIconRow extends StatelessWidget implements SettingsTitledRow {
             children: [
               Expanded(
                 child: _IconChoice(
-                  label: classicLabel,
-                  asset: _previews[AppIconStyle.classic]!,
-                  style: AppIconStyle.classic,
+                  label: azureNoonLabel,
+                  asset: _previews[AppIconStyle.azureNoon]!,
+                  style: AppIconStyle.azureNoon,
                   selected: selected,
                   onChanged: onChanged,
                 ),
@@ -79,9 +79,9 @@ class SettingsAppIconRow extends StatelessWidget implements SettingsTitledRow {
               const SizedBox(width: 10),
               Expanded(
                 child: _IconChoice(
-                  label: aeroLabel,
-                  asset: _previews[AppIconStyle.aero]!,
-                  style: AppIconStyle.aero,
+                  label: midnightMeridianLabel,
+                  asset: _previews[AppIconStyle.midnightMeridian]!,
+                  style: AppIconStyle.midnightMeridian,
                   selected: selected,
                   onChanged: onChanged,
                 ),

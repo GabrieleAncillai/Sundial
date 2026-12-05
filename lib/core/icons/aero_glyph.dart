@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../models/app_icon_style.dart';
 import '../../theme/app_radii.dart';
 import '../../theme/sundial_style.dart';
+import '../settings_scope.dart';
 
 /// A style-aware icon. Classic keeps the outline glyph; Aero applies a soft
 /// specular gradient and can place the glyph on a glossy orb tile.
@@ -112,20 +114,21 @@ class AeroGlyph extends StatelessWidget {
   }
 }
 
-/// The app mark. Uses the shipped launcher artwork for the active visual
-/// style, so the in-app logo is the official icon rather than a redrawn mark.
+/// The app mark. Uses the shipped launcher artwork selected in Settings, so
+/// the in-app logo matches the launcher entry on this device.
 class SundialLogo extends StatelessWidget {
   const SundialLogo({super.key, this.size = 38});
 
   final double size;
 
-  static const _classicAsset = 'assets/icons/icon_classic.png';
-  static const _aeroAsset = 'assets/icons/icon_aero.png';
+  static const _azureNoonAsset = 'assets/icons/icon_azure_noon.png';
+  static const _midnightMeridianAsset = 'assets/icons/icon_midnight_meridian.png';
 
   @override
   Widget build(BuildContext context) {
-    final style = context.style;
-    final asset = style.brandMark == SundialBrandMark.orb ? _aeroAsset : _classicAsset;
+    final asset = AppSettingsScope.maybeOf(context)?.appIconStyle == AppIconStyle.midnightMeridian
+        ? _midnightMeridianAsset
+        : _azureNoonAsset;
     return ClipRRect(
       borderRadius: SundialShapes.icon(size),
       child: Image.asset(

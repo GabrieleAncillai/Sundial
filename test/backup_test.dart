@@ -844,7 +844,7 @@ void main() {
   });
 
   test('excludes the launcher icon choice from backups', () async {
-    await source.writeSetting(SettingsKeys.appIconStyle, AppIconStyle.aero.name);
+    await source.writeSetting(SettingsKeys.appIconStyle, AppIconStyle.midnightMeridian.name);
     final exported = await BackupService(source).exportJson();
     expect(exported, isNot(contains(SettingsKeys.appIconStyle)));
 
@@ -858,14 +858,14 @@ void main() {
     final target = AppDatabase(NativeDatabase.memory(), defaultTimeZone: 'Europe/Madrid');
     addTearDown(target.close);
     await target.writeSetting('syncServerPort', '41234');
-    await target.writeSetting(SettingsKeys.appIconStyle, AppIconStyle.aero.name);
+    await target.writeSetting(SettingsKeys.appIconStyle, AppIconStyle.midnightMeridian.name);
     await target.writeSetting('syncDatasetId', 'dataset-target');
 
     await BackupService(target).importJson(await BackupService(source).exportJson());
 
     final settings = await target.readSettings();
     expect(settings['syncServerPort'], '41234');
-    expect(settings[SettingsKeys.appIconStyle], AppIconStyle.aero.name);
+    expect(settings[SettingsKeys.appIconStyle], AppIconStyle.midnightMeridian.name);
     expect(settings['syncDatasetId'], 'dataset-target');
   });
 

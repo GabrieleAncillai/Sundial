@@ -2,8 +2,10 @@
 """Generate Sundial launcher assets from the approved Penpot exports.
 
 Sources live in branding/exports/. The approved 1024 px boards are used for
-legacy icons and in-app previews. Adaptive background/foreground/monochrome
-layers are exported from dedicated Penpot boards.
+legacy icons, Linux and in-app previews. Adaptive background/foreground layers
+are exported from dedicated Penpot layer boards. The Android 13 monochrome
+layer is a simplified dial, fin and sun glyph drawn here, matching the old
+monochrome treatment without a second hand-maintained Penpot board.
 
 Run from the repository root:
     python3 tool/generate_icons.py
@@ -31,9 +33,25 @@ ADAPTIVE_SIZES = {"mdpi": 108, "hdpi": 162, "xhdpi": 216, "xxhdpi": 324, "xxxhdp
 LINUX_SIZES = [16, 24, 32, 48, 64, 128, 256, 512]
 APP_ID = "app.sundial.Sundial"
 
-# The foreground is scaled inside the 108 dp adaptive canvas so the sun stays
-# inside the circular safe area. The background remains full-bleed.
-ADAPTIVE_FOREGROUND_SCALE = 0.78
+# The mark is taller than the previous artwork. At 0.70 the dial, gnomon and
+# sun/moon stay inside the 66 dp circular safe zone of the 108 dp adaptive
+# canvas, while the background remains full-bleed.
+ADAPTIVE_FOREGROUND_SCALE = 0.70
+
+VARIANTS = {
+    "azure_noon": {
+        "master": "penpot-azure-noon.png",
+        "background": "export-azure-noon-background.png",
+        "foreground": "export-azure-noon-foreground.png",
+        "linux_name": APP_ID,
+    },
+    "midnight_meridian": {
+        "master": "penpot-midnight-meridian.png",
+        "background": "export-midnight-meridian-background.png",
+        "foreground": "export-midnight-meridian-foreground.png",
+        "linux_name": f"{APP_ID}.midnight",
+    },
+}
 
 
 def load(name: str) -> Image.Image:
@@ -67,6 +85,16 @@ def circular(img: Image.Image, size: int) -> Image.Image:
     return out
 
 
+def monochrome_glyph() -> Image.Image:
+    """Simplified dial, fin and sun silhouette for Android 13 themed icons."""
+    out = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(out)
+    draw.ellipse((112, 312, 912, 932), outline=(255, 255, 255, 255), width=16)
+    draw.polygon([(258, 86), (520, 626), (300, 590)], fill=(255, 255, 255, 255))
+    draw.ellipse((620, 226, 876, 482), fill=(255, 255, 255, 255))
+    return out
+
+
 def adaptive_xml(background: str, foreground: str, monochrome: bool) -> str:
     mono = '\n    <monochrome android:drawable="@drawable/ic_launcher_monochrome" />' if monochrome else ""
     return (
@@ -79,21 +107,15 @@ def adaptive_xml(background: str, foreground: str, monochrome: bool) -> str:
 
 
 def main() -> None:
-    full = {
-        "classic": load("penpot-classic.png"),
-        "aero": load("penpot-aero.png"),
-    }
-    backgrounds = {
-        "classic": load("export-classic-background.png"),
-        "aero": load("export-aero-background.png"),
-    }
+    full = {key: load(spec["master"]) for key, spec in VARIANTS.items()}
+    backgrounds = {key: load(spec["background"]) for key, spec in VARIANTS.items()}
     foregrounds = {
-        "classic": centered_scale(load("export-classic-foreground.png"), ADAPTIVE_FOREGROUND_SCALE),
-        "aero": centered_scale(load("export-aero-foreground.png"), ADAPTIVE_FOREGROUND_SCALE),
+        key: centered_scale(load(spec["foreground"]), ADAPTIVE_FOREGROUND_SCALE)
+        for key, spec in VARIANTS.items()
     }
-    monochrome = centered_scale(load("export-monochrome.png"), ADAPTIVE_FOREGROUND_SCALE)
+    monochrome = centered_scale(monochrome_glyph(), ADAPTIVE_FOREGROUND_SCALE)
 
-    for variant in ("classic", "aero"):
+    for variant in VARIANTS:
         for density, legacy_size in LEGACY_SIZES.items():
             folder = RES / f"mipmap-{density}"
             save(resized(full[variant], legacy_size), folder / f"ic_launcher_{variant}.png")
@@ -116,24 +138,21 @@ def main() -> None:
     for density, adaptive_size in ADAPTIVE_SIZES.items():
         save(resized(monochrome, adaptive_size), RES / f"drawable-{density}/ic_launcher_monochrome.png")
 
-    for variant in ("classic", "aero"):
+    for variant in VARIANTS:
         save(resized(full[variant], 256), FLUTTER_ICONS / f"icon_{variant}.png")
 
     for size in LINUX_SIZES:
-        for variant, icon_name in (
-            ("classic", APP_ID),
-            ("aero", f"{APP_ID}.aero"),
-        ):
-            target = LINUX_ICONS / f"{size}x{size}/apps/{icon_name}.png"
+        for variant, spec in VARIANTS.items():
+            target = LINUX_ICONS / f"{size}x{size}/apps/{spec['linux_name']}.png"
             save(resized(full[variant], size), target)
 
     # Circular adaptive previews: the actual launcher mask is the useful check.
-    for variant in ("classic", "aero"):
+    for variant in VARIANTS:
         composite = Image.alpha_composite(backgrounds[variant], foregrounds[variant])
         preview = circular(composite, 512)
         canvas = Image.new("RGB", (600, 600), (20, 30, 38))
         canvas.paste(preview, (44, 44), preview)
-        canvas.save(EXPORTS / f"adaptive-{variant}-preview.png", "PNG", optimize=True)
+        canvas.save(EXPORTS / f"adaptive-{variant.replace('_', '-')}-preview.png", "PNG", optimize=True)
 
     desktop = ROOT / "linux/packaging" / f"{APP_ID}.desktop"
     desktop.parent.mkdir(parents=True, exist_ok=True)
