@@ -24,7 +24,14 @@ void main() {
     slots: [ShiftSlot(dayIndex: 0, startMinute: startMinute, endMinute: endMinute)],
   );
 
-  EntryOccurrence occurrence(String id, String title, int startMinute, {int? endMinute, LocalDate? date}) {
+  EntryOccurrence occurrence(
+    String id,
+    String title,
+    int startMinute, {
+    int? endMinute,
+    LocalDate? date,
+    bool completed = false,
+  }) {
     final day = date ?? weekStart;
     final entry = Entry(
       id: id,
@@ -41,9 +48,23 @@ void main() {
       date: day,
       displayDate: day,
       entry: entry,
+      completed: completed,
       startAt: entry.startAt,
       endAt: entry.endAt,
     );
+  }
+
+  EntryOccurrence allDayOccurrence(String id, String title, {bool completed = false}) {
+    final entry = Entry(
+      id: id,
+      spaceId: 'work',
+      title: title,
+      date: weekStart,
+      allDay: true,
+      createdAt: DateTime.utc(2026, 11, 1),
+      updatedAt: DateTime.utc(2026, 11, 1),
+    );
+    return EntryOccurrence(date: weekStart, displayDate: weekStart, entry: entry, completed: completed);
   }
 
   Widget host(
@@ -137,6 +158,20 @@ void main() {
     expect(find.byType(OpenEndEntryBlock), findsOneWidget);
     expect(find.text('Prep the bar'), findsOneWidget);
     expect(find.text('09:00 –'), findsOneWidget);
+  });
+
+  testWidgets('completed entries are struck through in the week grid', (tester) async {
+    final allDay = allDayOccurrence('example-payment', 'Example payment', completed: true);
+    final timed = occurrence('done-task', 'Done task', 9 * 60, endMinute: 10 * 60, completed: true);
+    final open = occurrence('open-done', 'Open done', 11 * 60, completed: true);
+
+    await tester.pumpWidget(host(const [], entries: [allDay, timed, open]));
+    await tester.pumpAndSettle();
+
+    for (final label in ['Example payment', 'Done task', 'Open done']) {
+      final text = tester.widget<Text>(find.text(label));
+      expect(text.style?.decoration, TextDecoration.lineThrough, reason: label);
+    }
   });
 
   testWidgets('dragging an event moves its block with the pointer', (tester) async {

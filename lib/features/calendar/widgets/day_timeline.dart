@@ -300,7 +300,15 @@ class _DayTimelineState extends ConsumerState<DayTimeline> {
                       : null,
                   child: Text(
                     entry.entry.title,
-                    style: SundialType.body(11.5, weight: FontWeight.w700, color: c.text),
+                    style:
+                        SundialType.body(
+                          11.5,
+                          weight: FontWeight.w700,
+                          color: entry.completed ? c.textTertiary : c.text,
+                        ).copyWith(
+                          decoration: entry.completed ? TextDecoration.lineThrough : null,
+                          decorationColor: c.textTertiary,
+                        ),
                   ),
                 ),
             ],
@@ -384,7 +392,10 @@ class _DayTimelineState extends ConsumerState<DayTimeline> {
                 entry.entry.title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: SundialType.label(10.5, color: c.warning),
+                style: SundialType.label(10.5, color: entry.completed ? c.textTertiary : c.warning).copyWith(
+                  decoration: entry.completed ? TextDecoration.lineThrough : null,
+                  decorationColor: c.textTertiary,
+                ),
               ),
             ),
             Text(time, style: SundialType.label(9.5, color: c.warning)),
@@ -472,6 +483,7 @@ class _DayTimelineState extends ConsumerState<DayTimeline> {
           color: color,
           timeLabel: '${_time(context, clippedStart, timeZone)} –',
           outlined: true,
+          completed: entry.completed,
         ),
       );
     }
@@ -505,7 +517,15 @@ class _DayTimelineState extends ConsumerState<DayTimeline> {
           entry.entry.title,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
-          style: SundialType.body(11.5, weight: FontWeight.w700, color: c.text),
+          style:
+              SundialType.body(
+                11.5,
+                weight: FontWeight.w700,
+                color: entry.completed ? c.textTertiary : c.text,
+              ).copyWith(
+                decoration: entry.completed ? TextDecoration.lineThrough : null,
+                decorationColor: c.textTertiary,
+              ),
         ),
       ),
     );

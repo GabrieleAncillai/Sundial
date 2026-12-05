@@ -23,6 +23,7 @@ class OpenEndEntryBlock extends StatelessWidget {
     this.dense = false,
     this.outlined = false,
     this.shadow = false,
+    this.completed = false,
   });
 
   /// Tall enough for the title and start time without pretending to be a
@@ -42,6 +43,9 @@ class OpenEndEntryBlock extends StatelessWidget {
 
   /// Stronger shadow for the drag feedback copy.
   final bool shadow;
+
+  /// Mutes and strikes the title for a completed occurrence.
+  final bool completed;
 
   @override
   Widget build(BuildContext context) {
@@ -87,7 +91,15 @@ class OpenEndEntryBlock extends StatelessWidget {
                 title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: SundialType.body(dense ? 10.5 : 11.5, weight: FontWeight.w700, color: c.text),
+                style:
+                    SundialType.body(
+                      dense ? 10.5 : 11.5,
+                      weight: FontWeight.w700,
+                      color: completed ? c.textTertiary : c.text,
+                    ).copyWith(
+                      decoration: completed ? TextDecoration.lineThrough : null,
+                      decorationColor: c.textTertiary,
+                    ),
               ),
               if (timeLabel != null)
                 Text(

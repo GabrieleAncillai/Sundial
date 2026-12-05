@@ -914,9 +914,11 @@ class _EntryCard extends StatelessWidget {
         timeLabel: '${_formatMinute(context, start)} –',
         dense: true,
         shadow: shadow,
+        completed: occurrence.completed,
       );
     }
     final style = context.style;
+    final completed = occurrence.completed;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
       decoration: BoxDecoration(
@@ -942,7 +944,11 @@ class _EntryCard extends StatelessWidget {
             occurrence.entry.title,
             maxLines: endMinute - start >= 60 ? 2 : 1,
             overflow: TextOverflow.ellipsis,
-            style: SundialType.body(10.5, weight: FontWeight.w700, color: c.text),
+            style: SundialType.body(10.5, weight: FontWeight.w700, color: completed ? c.textTertiary : c.text)
+                .copyWith(
+                  decoration: completed ? TextDecoration.lineThrough : null,
+                  decorationColor: c.textTertiary,
+                ),
           ),
           if (endMinute - start >= 45)
             Text(
@@ -1098,7 +1104,10 @@ class _AllDayChip extends StatelessWidget {
           occurrence.entry.title,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: SundialType.label(8, color: color),
+          style: SundialType.label(8, color: occurrence.completed ? c.textTertiary : color).copyWith(
+            decoration: occurrence.completed ? TextDecoration.lineThrough : null,
+            decorationColor: c.textTertiary,
+          ),
         ),
       ),
     );

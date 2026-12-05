@@ -197,6 +197,52 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
+  testWidgets('completed entries are struck through on the day timeline', (tester) async {
+    tester.view.physicalSize = const Size(500, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await database.saveEntry(
+      Entry(
+        id: 'example-payment',
+        spaceId: 'personal',
+        title: 'Example payment',
+        date: LocalDate.parse('2026-11-09'),
+        allDay: true,
+        status: EntryStatus.done,
+        createdAt: DateTime.utc(2026, 11, 1),
+        updatedAt: DateTime.utc(2026, 11, 1),
+      ),
+    );
+    await database.saveEntry(
+      Entry(
+        id: 'done-task',
+        spaceId: 'personal',
+        title: 'Done task',
+        date: LocalDate.parse('2026-11-09'),
+        startMinute: 9 * 60,
+        endMinute: 10 * 60,
+        timeZone: 'Europe/Madrid',
+        status: EntryStatus.done,
+        createdAt: DateTime.utc(2026, 11, 1),
+        updatedAt: DateTime.utc(2026, 11, 1),
+      ),
+    );
+
+    await tester.pumpWidget(host());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Day'));
+    await tester.pumpAndSettle();
+
+    for (final label in ['Example payment', 'Done task']) {
+      final text = tester.widget<Text>(find.text(label));
+      expect(text.style?.decoration, TextDecoration.lineThrough, reason: label);
+    }
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   testWidgets('overlapping shifts stay full width and blend in the day timeline', (tester) async {
     tester.view.physicalSize = const Size(700, 1400);
     tester.view.devicePixelRatio = 1;
