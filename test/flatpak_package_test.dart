@@ -13,7 +13,7 @@ void main() {
     expect(manifest, contains('runtime: org.freedesktop.Platform'));
     expect(manifest, contains('command: sundial'));
     expect(manifest, contains('url: https://github.com/GabrieleAncillai/Sundial.git'));
-    expect(manifest, contains('tag: v1'));
+    expect(manifest, contains('tag: v3'));
   });
 
   test('Flatpak manifest stays network-optional and does not request home access', () {

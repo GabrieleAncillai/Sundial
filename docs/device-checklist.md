@@ -9,9 +9,9 @@ Target: HUAWEI MAR-LX3A, Android 10 / API 29 (EMUI). API 29 predates the Android
 matrix items are **N/A** on this phone, not passes. The Pixel 9 emulator
 baseline at the end of this file covers those paths.
 
-The current build under test is `2.0.0+11` with application id
+The current build under test is `3.0.0+13` with application id
 `app.sundial.Sundial`. The 2026-11-26 interactive pass was on the v1 build; the
-release-signed v2 build still needs the checks below.
+release-signed v3 build still needs the checks below.
 
 ## Latest verification
 

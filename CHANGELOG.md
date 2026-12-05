@@ -3,6 +3,21 @@
 Sundial's public releases use integer versions. Decimal versions such as `1.43`
 are internal builds and do not get a public entry.
 
+## Sundial 3 — 2026-12-05
+
+Reliability fixes. No schema, backup or planner data changes; Android behavior
+is otherwise unchanged and the APKs are rebuilt with versionName `3`.
+
+### Fixed
+
+- Closing the Linux app no longer segfaults. The Flutter 3.50.1 Linux embedder
+  could exit while the raster thread was still inside Mesa's GL driver, and
+  Mesa's own exit handler then crashed. Sundial now stops animations and waits
+  for the final frame to rasterize before allowing the process to exit. A close
+  while the Aero background is animating can take up to about one second.
+- MCP streamable-HTTP clients now receive `application/json` for JSON-RPC
+  replies instead of dart:io's default `text/plain`, so the endpoint connects.
+
 ## Sundial 2 — 2026-12-05
 
 Linux notification reliability. Android behavior is unchanged; the APKs are

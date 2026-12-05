@@ -4,13 +4,13 @@ Keep this file current. A fresh context window should be able to resume from it.
 
 ## Current milestone
 
-Sundial 1 is published. Sundial 2 (`2.0.0+11`) is the current release
-candidate: it fixes Linux reminder delivery (initialization plus timer-based
-scheduling) and rebuilds the Android and Linux artifacts. FlatPark is next:
-the package is prepared and verified against v1, and will be re-pinned to v2
-after the release. The remaining work is the real-device checklist, the
-FlatPark and OpenAPK submissions, Obtainium verification, and Flathub's
-offline-source vendoring (deferred).
+Sundials 1 and 2 are published. Sundial 3 (`3.0.0+13`) is the current release:
+it fixes the Linux close crash and the MCP response media type, and rebuilds the
+Android and Linux artifacts. FlatPark is next: the package is prepared and
+verified against v1, and will be re-pinned to v3 after the release. The
+remaining work is the real-device checklist, the FlatPark and OpenAPK
+submissions, Obtainium verification, and Flathub's offline-source vendoring
+(deferred).
 
 The sync rework shipped Phase 0 through Phase 5 on 2026-11-21, including
 content-addressed media sync. Its remaining work is the real-device multi-device
@@ -33,6 +33,19 @@ The permanent Android and Linux identity migrated to `app.sundial.Sundial` on
 hardening, AppImage packaging and the Flatpak sandbox pass followed on
 2026-11-28; Flathub offline-source vendoring remains deferred. See
 `docs/distribution.md`.
+
+## 2026-12-05 Sundial 3 release
+
+- **Version.** `3.0.0+13`, public tag `v3`; `lib/app_version.dart` displays 3.
+- **Contents.** The Linux close guard and the MCP `application/json` fix. No
+  schema, backup or planner data changes; existing backups remain compatible.
+  Android behavior is otherwise unchanged.
+- **Docs.** `CHANGELOG.md`, `README.md`, the release and distribution docs, the
+  device-checklist build line and the Flatpak manifest pin are updated. The
+  manifest now points at `v3`; FlatPark must re-pin the published AppImage.
+- **Validation.** 604 app tests, 124 core tests, `flutter analyze --fatal-infos`,
+  the format check, and the Linux and Android debug builds. The tagged workflow
+  builds the signed APKs and the AppImage.
 
 ## 2026-12-05 Linux close crash fix
 
@@ -61,8 +74,8 @@ hardening, AppImage packaging and the Flatpak sandbox pass followed on
   three consecutive `LD_PRELOAD` closes after 65 s each exited 0, and
   `coredumpctl` recorded no new core after the rebuild (the earlier 65 s run
   crashed with 139). A local instrumented release run confirmed the guard waited
-  926 ms and the last frame number matched the rasterized number. The installed
-  stable Flatpak still carries the old build until it is rebuilt.
+  926 ms and the last frame number matched the rasterized number. Sundial 3
+  ships this fix; FlatPark must be re-pinned to the v3 AppImage.
 - **Remaining.** The upstream bug is open. The guard confirms the raster thread
   finished, not that the GPU fence completed, and it cannot stop frames the
   embedder itself triggers during window teardown. Above the guard, the clock

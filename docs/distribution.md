@@ -1,10 +1,10 @@
 # Distribution
 
-Status: active. Sundial 1 is published. Sundial 2 is the current release
-candidate with the Linux notification fix. Application identity,
+Status: active. Sundials 1 and 2 are published. Sundial 3 is the current
+release with the Linux close and MCP content-type fixes. Application identity,
 integer/decimal versioning, tagged Android release safeguards, Linux AppImage
 packaging and a locally tested Flatpak manifest are implemented. The FlatPark
-listing is being prepared from the v2 AppImage; Flathub is deferred.
+listing is being prepared from the v3 AppImage; Flathub is deferred.
 
 ## Application identity
 
@@ -37,9 +37,9 @@ channel against it.
 - Sundial 1 signed release APKs: all three split APKs are v2-signed with the
   production certificate (`6D:E6:4E:EC…`, `CN=Sundial`), versionName `1`,
   versionCodes `1010`/`2010`/`4010`. Device installation is still pending.
-- Sundial 2 release candidate: 600 app tests and 124 core tests, analyzer and
-  format clean. The Linux reminder path has new regression coverage; the tagged
-  workflow builds the signed v2 APKs and AppImage.
+- Sundial 3 release candidate: 604 app tests and 124 core tests, analyzer and
+  format clean. The Linux close guard and MCP content type have regression
+  coverage; the tagged workflow builds the signed v3 APKs and AppImage.
 - Linux bundle and AppImage inspection: desktop entry, all hicolor icons, GTK
   application id, window channel, executable, Flutter assets and AppStream
   metadata use the new identity.
@@ -57,9 +57,9 @@ channel against it.
 
 ## Versioning
 
-Public releases use integer product versions: **Sundial 1**, **Sundial 2**, and so
-on. Internal or nightly builds use decimal versions such as `2.1`, `2.2` and so
-on.
+Public releases use integer product versions: **Sundial 1**, **Sundial 2**,
+**Sundial 3**, and so on. Internal or nightly builds use decimal versions such as
+`3.1`, `3.2` and so on.
 
 Flutter still requires a semantic version in `pubspec.yaml`; that value is an
 internal technical representation, not the public product name.
@@ -67,8 +67,9 @@ internal technical representation, not the public product name.
 | Release | Public name | Technical pubspec shape | Tag |
 |---|---|---|---|
 | Previous stable | Sundial 1 | `1.0.0+10` | `v1` |
-| Next stable | Sundial 2 | `2.0.0+11` | `v2` |
-| Nightly | 2.1 | `2.1.0+<next>` | Internal artifacts only |
+| Previous stable | Sundial 2 | `2.0.0+11` | `v2` |
+| Current stable | Sundial 3 | `3.0.0+13` | `v3` |
+| Nightly | 3.1 | `3.1.0+<next>` | Internal artifacts only |
 
 Android `versionCode` always increases, including nightly builds. Split APKs
 carry Flutter's ABI offset on top of the build number: +1000 for armeabi-v7a,
@@ -81,7 +82,7 @@ are internal only. `pubspec.yaml` is the source of truth and
 
 - **Android:** GitHub Releases and Obtainium first; OpenAPK after release.
 - **Linux:** AppImage now; FlatPark, the community Flatpak remote, is being
-  prepared from the v2 AppImage. Flathub is deferred because the
+  prepared from the v3 AppImage. Flathub is deferred because the
   permanent `app.sundial.Sundial` id derives from `sundial.app`, which the
   project does not own; Flathub requires domain control or a code-hosting id.
   No public tarball.
@@ -114,7 +115,7 @@ The Flatpak always uses the Azure Noon icon.
 FlatPark is a separate, signed community Flatpak remote. It wraps the official
 AppImage as an `extra-data` package and does not require Flathub's domain
 verification or AI/manifest policy. The `app.sundial.Sundial` package is being
-prepared from the v2 AppImage in `flatpark/flatpark`; once listed it installs
+prepared from the v3 AppImage in `flatpark/flatpark`; once listed it installs
 with `flatpak --user install flatpark app.sundial.Sundial`. The local manifest
 above remains for direct bundle testing.
 
@@ -128,9 +129,10 @@ pinned sources and the build argument removed.
 ## Release order
 
 1. Identity, versioning, Android workflow hardening, AppImage packaging and the
-   local Flatpak pass are complete. Sundial 1 is published.
-2. Publish Sundial 2 from GitHub Releases. It carries the Linux notification fix.
-3. Re-pin the FlatPark package to the v2 AppImage, verify it and submit it.
-4. Verify Obtainium and OpenAPK against the v2 release.
+   local Flatpak pass are complete. Sundials 1 and 2 are published.
+2. Publish Sundial 3 from GitHub Releases. It carries the Linux close fix and
+   the MCP content-type fix.
+3. Re-pin the FlatPark package to the v3 AppImage, verify it and submit it.
+4. Verify Obtainium and OpenAPK against the v3 release.
 5. Revisit F-Droid after the 3-month rule; Flathub only if the domain/identity
    decision changes.

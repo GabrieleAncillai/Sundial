@@ -55,7 +55,7 @@ modules:
       # BEGIN SUNDIAL SOURCE
       - type: git
         url: https://github.com/GabrieleAncillai/Sundial.git
-        tag: v1
+        tag: v3
       # END SUNDIAL SOURCE
       - type: git
         url: https://github.com/flutter/flutter.git

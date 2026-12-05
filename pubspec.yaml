@@ -1,7 +1,7 @@
 name: sundial
 description: "A local-first planner for life, work and home."
 publish_to: 'none'
-version: 2.1.0+12
+version: 3.0.0+13
 
 environment:
   sdk: ^3.14.0

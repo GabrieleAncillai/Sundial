@@ -19,8 +19,8 @@ permanent id requires control of `sundial.app` (see below).
 ## Version
 
 Public stable releases use integer product versions: **Sundial 1**, **Sundial 2**,
-and so on. Internal or nightly builds use decimal versions such as `2.1`, `2.2`
-and so on.
+**Sundial 3**, and so on. Internal or nightly builds use decimal versions such as
+`3.1`, `3.2` and so on.
 
 Flutter requires a semantic version in `pubspec.yaml`; that value is the internal
 technical representation:
@@ -28,8 +28,9 @@ technical representation:
 | Release | Public name | `pubspec.yaml` | Tag |
 |---|---|---|---|
 | Previous stable | Sundial 1 | `1.0.0+10` | `v1` |
-| Next stable | Sundial 2 | `2.0.0+11` | `v2` |
-| Nightly | 2.1 | `2.1.0+<next>` | Internal artifacts only |
+| Previous stable | Sundial 2 | `2.0.0+11` | `v2` |
+| Current stable | Sundial 3 | `3.0.0+13` | `v3` |
+| Nightly | 3.1 | `3.1.0+<next>` | Internal artifacts only |
 
 The Android build number after `+` must increase for every release. Decimal
 versions are internal/nightly only and are rejected by the public release
@@ -41,7 +42,7 @@ version and validate the result:
 ```bash
 dart run tool/release_version.dart write
 dart run tool/release_version.dart check
-dart run tool/release_version.dart check-public-tag v2
+dart run tool/release_version.dart check-public-tag v3
 ```
 
 `lib/app_version.dart` is generated and must not be edited by hand.
@@ -143,8 +144,8 @@ checksum-verified AppImage tools, validates the desktop/AppStream metadata and
 writes:
 
 ```text
-build/linux/package/Sundial-2-x86_64.AppImage
-build/linux/package/Sundial-2-x86_64.AppImage.zsync
+build/linux/package/Sundial-3-x86_64.AppImage
+build/linux/package/Sundial-3-x86_64.AppImage.zsync
 ```
 
 `zsyncmake` is required, not optional; install it with `sudo dnf install zsync`
@@ -156,8 +157,8 @@ tarball is produced.
 To run the result:
 
 ```bash
-chmod +x build/linux/package/Sundial-2-x86_64.AppImage
-./build/linux/package/Sundial-2-x86_64.AppImage
+chmod +x build/linux/package/Sundial-3-x86_64.AppImage
+./build/linux/package/Sundial-3-x86_64.AppImage
 ```
 
 ### Linux desktop integration
@@ -237,7 +238,7 @@ FlatPark is a separate, signed community Flatpak remote. It does not build from
 source: it pins the official AppImage by checksum and size and wraps it as an
 `extra-data` Flatpak. It does not require Flathub's domain verification or
 AI/manifest policy. The `app.sundial.Sundial` package is being prepared from the
-v2 AppImage in `flatpark/flatpark`; once listed:
+v3 AppImage in `flatpark/flatpark`; once listed:
 
 ```bash
 flatpak --user remote-add --if-not-exists flatpark https://dl.flatpark.org/flatpak.flatpakrepo
@@ -249,21 +250,21 @@ releases itself.
 
 ## Tag and publish
 
-Sundial 1 is published. For the current release:
+Sundials 1 and 2 are published. For the current release:
 
 ```bash
-git tag -a v2 -m "Sundial 2"
-git push origin v2
+git tag -a v3 -m "Sundial 3"
+git push origin v3
 ```
 
 For internal/nightly builds, use a decimal version such as `2.1`. Do not publish it
 with a public `v*` release tag; the release workflow rejects decimal versions. Do
-not use `v2.0.0`; the public stable tag is the integer `v2`.
+Do not use `v3.0.0`; the public stable tag is the integer `v3`.
 
 The workflow publishes the three APKs, the Linux AppImage, its
 `.AppImage.zsync` sidecar and `SHA256SUMS`. Check the release page, install the
 arm64 APK on the device, verify the production certificate, and confirm the About
-screen shows **Sundial 2**. Download and run the AppImage on Linux. FlatPark
+screen shows **Sundial 3**. Download and run the AppImage on Linux. FlatPark
 packaging starts from this release's AppImage; Flathub is deferred.
 
 ## Obtainium
