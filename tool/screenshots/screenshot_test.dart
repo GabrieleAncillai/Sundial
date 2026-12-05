@@ -17,6 +17,7 @@ import 'package:sundial/features/home_inventory/pages/home_inventory_page.dart';
 import 'package:sundial/features/home_inventory/pages/household_catalog_page.dart';
 import 'package:sundial/features/home_inventory/pages/maintenance_page.dart';
 import 'package:sundial/features/home_inventory/pages/shopping_list_page.dart';
+import 'package:sundial/features/settings/pages/about_page.dart';
 import 'package:sundial/features/sync/pages/sync_debug_page.dart';
 import 'package:sundial/models/app_settings.dart';
 import 'package:sundial/models/home_item.dart';
@@ -215,6 +216,25 @@ void main() {
         await tester.tap(find.byIcon(Icons.settings_outlined));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Appearance'));
+        await tester.pumpAndSettle();
+      },
+    );
+  });
+
+  testWidgets('render About mobile', (tester) async {
+    await _renderShell(tester, 'about-mobile.png', database, view: _phone, home: const AboutPage());
+  });
+
+  testWidgets('render About desktop settings', (tester) async {
+    await _renderShell(
+      tester,
+      'about-desktop.png',
+      database,
+      view: _desktop,
+      act: (tester) async {
+        await tester.tap(find.text('Settings'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('About'));
         await tester.pumpAndSettle();
       },
     );

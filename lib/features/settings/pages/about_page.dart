@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app_version.dart';
 import '../../../core/i18n/l10n.dart';
+import '../../../core/icons/aero_glyph.dart';
 import '../../../core/widgets/ui_kit.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_radii.dart';
@@ -26,13 +27,11 @@ class AboutPage extends StatelessWidget {
           child: Column(
             children: [
               Container(
-                width: 74,
-                height: 74,
-                decoration: ShapeDecoration(
-                  color: c.accent,
-                  // Same silhouette as the app icon, scaled to the tile.
-                  shape: SundialShapes.rounded(borderRadius: SundialShapes.icon(74)),
-                  shadows: [
+                width: 96,
+                height: 96,
+                decoration: BoxDecoration(
+                  borderRadius: SundialShapes.icon(96),
+                  boxShadow: [
                     BoxShadow(
                       color: c.accent.withValues(alpha: 0.25),
                       blurRadius: 20,
@@ -40,7 +39,7 @@ class AboutPage extends StatelessWidget {
                     ),
                   ],
                 ),
-                child: Icon(Icons.event_note, color: c.onAccent, size: 36),
+                child: const SundialLogo(size: 96),
               ),
               const SizedBox(height: 12),
               Text(l10n.appName, style: SundialType.headline(22, color: c.text)),
