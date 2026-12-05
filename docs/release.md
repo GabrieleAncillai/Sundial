@@ -8,7 +8,8 @@ The release workflow is `.github/workflows/release.yml`. It runs only on a `v*`
 tag, validates the tag against `pubspec.yaml`, verifies generated sources and
 formatting, runs both test suites, builds signed split APKs, verifies every APK's
 package/version and production certificate, builds and validates the Linux
-AppImage, and publishes the APKs, AppImage and `SHA256SUMS`.
+AppImage, and publishes the APKs, AppImage, `.AppImage.zsync` sidecar and
+`SHA256SUMS`.
 
 The Linux deliverable is `Sundial-<version>-x86_64.AppImage`. No tarball is
 published. The Flatpak manifest is prepared and tested locally; Flathub needs
@@ -135,16 +136,22 @@ flutter build linux --release
 bash linux/package.sh
 ```
 
-The script requires `curl`, `sha256sum`, `desktop-file-validate` and
-`appstreamcli`. It downloads pinned, checksum-verified AppImage tools, validates
-the desktop/AppStream metadata and writes:
+The script requires `curl`, `sha256sum`, `desktop-file-validate`,
+`appstreamcli` and `zsyncmake` (from the `zsync` package). It downloads pinned,
+checksum-verified AppImage tools, validates the desktop/AppStream metadata and
+writes:
 
 ```text
 build/linux/package/Sundial-1-x86_64.AppImage
+build/linux/package/Sundial-1-x86_64.AppImage.zsync
 ```
 
-Install `zsync` to include delta-update metadata; CI installs it and publishes
-the `.AppImage.zsync` sidecar with the AppImage. No Linux tarball is produced.
+`zsyncmake` is required, not optional; install it with `sudo dnf install zsync`
+or `sudo apt-get install zsync`. The AppImage embeds GitHub Releases update
+information (`gh-releases-zsync`) pointing at the `latest` release, and the
+script writes the `.AppImage.zsync` sidecar next to it. CI publishes that
+sidecar with the AppImage so `zsync` clients can apply delta updates. No Linux
+tarball is produced.
 To run the result:
 
 ```bash
@@ -235,7 +242,8 @@ For internal/nightly builds, use a decimal version such as `1.43`. Do not publis
 with a public `v*` release tag; the release workflow rejects decimal versions. Do
 not use `v1.0.0`; the public stable tag is the integer `v1`.
 
-The workflow publishes the three APKs, the Linux AppImage and `SHA256SUMS`. Check
+The workflow publishes the three APKs, the Linux AppImage, its
+`.AppImage.zsync` sidecar and `SHA256SUMS`. Check
 the release page, install the arm64 APK on the device, verify the production
 certificate, and confirm the About screen shows **Sundial 1**. Download and run
 the AppImage on Linux; flatpak-builder installs the same app id from the local
@@ -274,6 +282,6 @@ There is no store metadata in the repository yet. If the project is submitted:
 - [ ] Linux AppImage metadata validates and the packaged app smoke-runs.
 - [ ] The Flatpak builds, launches and seeds its own database in the sandbox.
 - [ ] The Flatpak requests no home filesystem access and hides the icon switch.
-- [ ] `.AppImage.zsync` is attached when built with `zsync`.
+- [ ] `.AppImage.zsync` is attached; `zsyncmake` is a hard packaging requirement.
 - [ ] Backup export/import was tried on the release build.
 - [ ] The real-device notification checklist was run.

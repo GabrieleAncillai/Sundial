@@ -23,15 +23,15 @@ if [ "$(uname -m)" != x86_64 ]; then
   echo "Sundial AppImages are currently built for x86_64 only." >&2
   exit 1
 fi
-for command in curl sha256sum desktop-file-validate appstreamcli; do
+for command in curl sha256sum desktop-file-validate appstreamcli zsyncmake; do
   if ! command -v "$command" >/dev/null 2>&1; then
     echo "Required packaging command not found: $command" >&2
+    if [ "$command" = zsyncmake ]; then
+      echo 'Install zsync (Fedora: sudo dnf install zsync; Debian/Ubuntu: sudo apt-get install zsync).' >&2
+    fi
     exit 1
   fi
 done
-if ! command -v zsyncmake >/dev/null 2>&1; then
-  echo 'zsyncmake not found; the AppImage will not include delta-update metadata.' >&2
-fi
 for file in \
   "$bundle/sundial" \
   "$bundle/lib/libapp.so" \
@@ -84,6 +84,17 @@ chmod +x "$appimagetool"
 
 desktop-file-validate "$out/AppDir/app.sundial.Sundial.desktop"
 appstreamcli validate "$out/AppDir/usr/share/metainfo/app.sundial.Sundial.metainfo.xml"
-ARCH=x86_64 "$appimagetool" --appimage-extract-and-run --runtime-file "$runtime" "$out/AppDir" "$output"
+# appimagetool 1.9.0 runs its own zsyncmake into the working directory; run it
+# from the output directory so that sidecar lands next to the AppImage.
+(
+  cd "$out"
+  ARCH=x86_64 "$root/$appimagetool" --appimage-extract-and-run --runtime-file "$root/$runtime" \
+    -u 'gh-releases-zsync|GabrieleAncillai|Sundial|latest|Sundial-*-x86_64.AppImage.zsync' \
+    "$root/$out/AppDir" "$root/$output"
+)
 test -s "$output"
-printf 'Built %s\n' "$output"
+zsyncmake \
+  -u "https://github.com/GabrieleAncillai/Sundial/releases/latest/download/$(basename "$output")" \
+  -o "$output.zsync" "$output"
+test -s "$output.zsync"
+printf 'Built %s and %s\n' "$output" "$output.zsync"
