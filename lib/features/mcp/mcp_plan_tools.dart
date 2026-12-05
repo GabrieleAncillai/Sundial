@@ -185,6 +185,19 @@ class McpPlanTools implements McpToolModule {
     'enum': [for (final status in EntryStatus.values) status.name],
   };
 
+  static const Map<String, Object?> _titleSchema = <String, Object?>{
+    'type': 'string',
+    'minLength': 1,
+    'maxLength': 500,
+    'description': 'Entry title.',
+  };
+
+  static const Map<String, Object?> _notesSchema = <String, Object?>{
+    'type': 'string',
+    'maxLength': 10000,
+    'description': 'Free-form notes. An empty string clears them when updating.',
+  };
+
   static Map<String, Object?> _remindersSchema() => {
     'type': 'array',
     'maxItems': 50,
@@ -252,7 +265,8 @@ class McpPlanTools implements McpToolModule {
       'plan.create',
       'Create a scheduled, date-only, all-day or unscheduled entry. Omitted reminders use the configured defaults.',
       {
-        'title': const {'type': 'string', 'minLength': 1, 'maxLength': 500},
+        'title': _titleSchema,
+        'notes': _notesSchema,
         'spaceId': _idSchema('Owning space id.'),
         ..._classificationProperties,
         ..._createTimingProperties,
@@ -270,6 +284,8 @@ class McpPlanTools implements McpToolModule {
       'Update a whole series or one recurring occurrence without moving the series anchor.',
       {
         'entryId': _idSchema('Entry id.'),
+        'title': _titleSchema,
+        'notes': _notesSchema,
         'scope': {
           'type': 'string',
           'enum': const ['series', 'occurrence'],

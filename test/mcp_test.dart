@@ -303,6 +303,31 @@ void main() {
     expect((await database.readEntry('series'))!.title, 'Series');
   });
 
+  test('plan.create and plan.update accept notes and title through the schema validator', () async {
+    await restartWrites(true);
+    final client = await newClient();
+    final created = await client.call('plan.create', {
+      'title': 'Example entry',
+      'spaceId': 'home',
+      'date': '2026-12-01',
+      'allDay': true,
+      'notes': 'Example notes',
+      'reminders': <Object?>[],
+    });
+    expect(created['created'], isTrue);
+    expect((created['entry'] as Map)['notes'], 'Example notes');
+
+    final updated = await client.call('plan.update', {
+      'entryId': created['id'],
+      'title': 'Updated example entry',
+      'notes': 'Updated example notes',
+    });
+    expect(updated['updated'], isTrue);
+    final entry = await database.readEntry(created['id'] as String);
+    expect(entry!.title, 'Updated example entry');
+    expect(entry.notes, 'Updated example notes');
+  });
+
   test('invalid occurrence dates are rejected', () async {
     await database.saveEntry(
       Entry(

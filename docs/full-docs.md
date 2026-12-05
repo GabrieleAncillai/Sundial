@@ -541,8 +541,9 @@ anchor; `occurrenceDate` identifies the original occurrence; occurrence edits
 write a `RecurrenceOverride` or skip date and never move the series anchor. A
 completed or reopened recurring occurrence must be a real occurrence.
 
-`plan.create`/`plan.update` accept kind, priority, context/project, icon, tags,
-multi-day dates, timing shape, recurrence, maintenance interval and reminders.
+`plan.create`/`plan.update` accept title, notes, kind, priority,
+context/project, icon, tags, multi-day dates, timing shape, recurrence,
+maintenance interval and reminders.
 Creation uses the saved planning timezone and default reminder offsets. All
 tools return the persisted state, and every write refreshes the notification
 queue and the Android home widget through the shared services.
