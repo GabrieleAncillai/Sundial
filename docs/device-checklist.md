@@ -1,6 +1,6 @@
 # Android device checklist
 
-This is the last v1.0 gate. Run it on the real Android device with a debug or
+This is the release gate. Run it on the real Android device with a debug or
 signed release build, and record the date, build version, result and one line of
 evidence for each item.
 
@@ -9,7 +9,9 @@ Target: HUAWEI MAR-LX3A, Android 10 / API 29 (EMUI). API 29 predates the Android
 matrix items are **N/A** on this phone, not passes. The Pixel 9 emulator
 baseline at the end of this file covers those paths.
 
-The build under test is `1.0.0+10` with application id `app.sundial.Sundial`.
+The current build under test is `2.0.0+11` with application id
+`app.sundial.Sundial`. The 2026-11-26 interactive pass was on the v1 build; the
+release-signed v2 build still needs the checks below.
 
 ## Latest verification
 

@@ -4,11 +4,13 @@ Keep this file current. A fresh context window should be able to resume from it.
 
 ## Current milestone
 
-The v1.0 distribution pass is active. Application identity, integer/decimal
-versioning, tagged Android release safeguards, Linux AppImage packaging and a
-locally tested Flatpak manifest are implemented. The remaining work is Flathub's
-offline-source vendoring, the first signed CI release run, and the outstanding
-device/accessibility checks.
+Sundial 1 is published. Sundial 2 (`2.0.0+11`) is the current release
+candidate: it fixes Linux reminder delivery (initialization plus timer-based
+scheduling) and rebuilds the Android and Linux artifacts. FlatPark is next:
+the package is prepared and verified against v1, and will be re-pinned to v2
+after the release. The remaining work is the real-device checklist, the
+FlatPark and OpenAPK submissions, Obtainium verification, and Flathub's
+offline-source vendoring (deferred).
 
 The sync rework shipped Phase 0 through Phase 5 on 2026-11-21, including
 content-addressed media sync. Its remaining work is the real-device multi-device
@@ -22,15 +24,33 @@ historical.
 A full pre-distribution sanity pass ran on 2026-11-26. It added 23 fixes with
 regression tests and an interactive device sweep. The MCP endpoint was hardened
 on 2026-11-29 and the planner gained windowed calendar reads and secondary
-indexes; the current gate is 595 app tests and 124 core tests. See
+indexes; the current gate is 600 app tests and 124 core tests. See
 `docs/device-run-2026-11-26.md` for the earlier PASS/FAIL table and the
 remaining caveats.
 
 The permanent Android and Linux identity migrated to `app.sundial.Sundial` on
 2026-11-27, before the first public release. Versioning, release-workflow
 hardening, AppImage packaging and the Flatpak sandbox pass followed on
-2026-11-28; Flathub offline-source vendoring is next. See
+2026-11-28; Flathub offline-source vendoring remains deferred. See
 `docs/distribution.md`.
+
+## 2026-12-05 Sundial 2 Linux notification fix
+
+- **Root cause.** `flutter_local_notifications` does not implement
+  `getNotificationAppLaunchDetails()` or `zonedSchedule()` on Linux. The first
+  threw during initialization and left the service unready; the second has no
+  scheduler at all.
+- **Fix.** Linux skips launch details, uses in-app timers with the implemented
+  `show()` path, and cancels timers on cancel/reschedule. Reminders fire while
+  the app is running; the queue rebuilds on start, resume and plan changes.
+- **Tests.** 600 app tests and 124 core tests; `flutter analyze` and format are
+  clean. New regression tests cover Linux initialization and timer scheduling,
+  including a snooze surviving a queue rebuild.
+- **Verification.** A real D-Bus smoke test captured
+  `org.freedesktop.Notifications.Notify`; the Linux release bundle builds.
+  Local AppImage packaging needs `zsyncmake`; CI installs it.
+- **Release.** `pubspec.yaml` is `2.0.0+11` and the tag is `v2`. FlatPark will
+  be re-pinned to the v2 AppImage after the release assets are published.
 
 ## 2026-12-03 Launcher icon replacement
 

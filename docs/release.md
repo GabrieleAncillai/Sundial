@@ -19,17 +19,17 @@ permanent id requires control of `sundial.app` (see below).
 ## Version
 
 Public stable releases use integer product versions: **Sundial 1**, **Sundial 2**,
-and so on. Internal or nightly builds use decimal versions such as `1.1`, `1.2`
-and `1.43`.
+and so on. Internal or nightly builds use decimal versions such as `2.1`, `2.2`
+and so on.
 
 Flutter requires a semantic version in `pubspec.yaml`; that value is the internal
 technical representation:
 
 | Release | Public name | `pubspec.yaml` | Tag |
 |---|---|---|---|
-| First stable | Sundial 1 | `1.0.0+10` | `v1` |
-| Nightly | 1.43 | `1.43.0+<next>` | Internal artifacts only |
-| Next stable | Sundial 2 | `2.0.0+<next>` | `v2` |
+| Previous stable | Sundial 1 | `1.0.0+10` | `v1` |
+| Next stable | Sundial 2 | `2.0.0+11` | `v2` |
+| Nightly | 2.1 | `2.1.0+<next>` | Internal artifacts only |
 
 The Android build number after `+` must increase for every release. Decimal
 versions are internal/nightly only and are rejected by the public release
@@ -41,7 +41,7 @@ version and validate the result:
 ```bash
 dart run tool/release_version.dart write
 dart run tool/release_version.dart check
-dart run tool/release_version.dart check-public-tag v1
+dart run tool/release_version.dart check-public-tag v2
 ```
 
 `lib/app_version.dart` is generated and must not be edited by hand.
@@ -143,8 +143,8 @@ checksum-verified AppImage tools, validates the desktop/AppStream metadata and
 writes:
 
 ```text
-build/linux/package/Sundial-1-x86_64.AppImage
-build/linux/package/Sundial-1-x86_64.AppImage.zsync
+build/linux/package/Sundial-2-x86_64.AppImage
+build/linux/package/Sundial-2-x86_64.AppImage.zsync
 ```
 
 `zsyncmake` is required, not optional; install it with `sudo dnf install zsync`
@@ -156,8 +156,8 @@ tarball is produced.
 To run the result:
 
 ```bash
-chmod +x build/linux/package/Sundial-1-x86_64.AppImage
-./build/linux/package/Sundial-1-x86_64.AppImage
+chmod +x build/linux/package/Sundial-2-x86_64.AppImage
+./build/linux/package/Sundial-2-x86_64.AppImage
 ```
 
 ### Linux desktop integration
@@ -236,8 +236,8 @@ and AppStream metadata are already in their submission shape.
 FlatPark is a separate, signed community Flatpak remote. It does not build from
 source: it pins the official AppImage by checksum and size and wraps it as an
 `extra-data` Flatpak. It does not require Flathub's domain verification or
-AI/manifest policy. The `app.sundial.Sundial` package is being prepared in
-`flatpark/flatpark`; once listed:
+AI/manifest policy. The `app.sundial.Sundial` package is being prepared from the
+v2 AppImage in `flatpark/flatpark`; once listed:
 
 ```bash
 flatpak --user remote-add --if-not-exists flatpark https://dl.flatpark.org/flatpak.flatpakrepo
@@ -249,21 +249,21 @@ releases itself.
 
 ## Tag and publish
 
-For the first stable release:
+Sundial 1 is published. For the current release:
 
 ```bash
-git tag -a v1 -m "Sundial 1"
-git push origin v1
+git tag -a v2 -m "Sundial 2"
+git push origin v2
 ```
 
-For internal/nightly builds, use a decimal version such as `1.43`. Do not publish it
+For internal/nightly builds, use a decimal version such as `2.1`. Do not publish it
 with a public `v*` release tag; the release workflow rejects decimal versions. Do
-not use `v1.0.0`; the public stable tag is the integer `v1`.
+not use `v2.0.0`; the public stable tag is the integer `v2`.
 
 The workflow publishes the three APKs, the Linux AppImage, its
 `.AppImage.zsync` sidecar and `SHA256SUMS`. Check the release page, install the
 arm64 APK on the device, verify the production certificate, and confirm the About
-screen shows **Sundial 1**. Download and run the AppImage on Linux. FlatPark
+screen shows **Sundial 2**. Download and run the AppImage on Linux. FlatPark
 packaging starts from this release's AppImage; Flathub is deferred.
 
 ## Obtainium
@@ -280,7 +280,7 @@ development for at least 3 months unless the app has proven users or the author
 maintains other F-Droid apps; the first commit is 2026-11-08, so the rule clears
 around 2027-02-08. The fastlane/fdroiddata recipe is also not prepared. F-Droid
 signs with its own key, so users cannot update from the GitHub APK without
-reinstalling. Plan F-Droid after the 3-month point, not for v1.
+reinstalling. Plan F-Droid after the 3-month point, not for the current release.
 
 IzzyOnDroid is not planned: its inclusion policy rejects apps created in whole or
 in part with generative AI tools, which applies to this codebase. OpenAPK is the
@@ -293,7 +293,7 @@ optional Android index; it links to the GitHub release and needs no account.
 ## Release checklist
 
 - [ ] `dart run tool/release_version.dart check-public-tag <tag>` passes.
-- [ ] `flutter analyze --no-fatal-infos` is clean.
+- [ ] `flutter analyze --fatal-infos` is clean.
 - [ ] `flutter test` and `(cd packages/sundial_core && dart test)` pass.
 - [ ] Generated sources and formatting are clean.
 - [ ] Both debug builds pass before the release build.

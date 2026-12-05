@@ -238,16 +238,16 @@ local-only extensions; turning them off does not remove any planner feature.
 
 ## Download
 
-The `v1` release workflow publishes signed split APKs, a Linux AppImage and checksums
+The `v2` release workflow publishes signed split APKs, a Linux AppImage and checksums
 to [GitHub Releases](https://github.com/GabrieleAncillai/Sundial/releases).
 
 | Platform | Artifact | For |
 |---|---|---|
-| Android | `sundial-1-arm64-v8a.apk` | Modern 64-bit phones |
-| Android | `sundial-1-armeabi-v7a.apk` | Older 32-bit devices |
-| Android | `sundial-1-x86_64.apk` | x86_64 emulators and tablets |
-| Linux | `Sundial-1-x86_64.AppImage` | Most distributions; make it executable and run |
-| Flatpak | FlatPark (submission in progress) | `flatpak install flatpark app.sundial.Sundial` once listed; wraps the official AppImage |
+| Android | `sundial-2-arm64-v8a.apk` | Modern 64-bit phones |
+| Android | `sundial-2-armeabi-v7a.apk` | Older 32-bit devices |
+| Android | `sundial-2-x86_64.apk` | x86_64 emulators and tablets |
+| Linux | `Sundial-2-x86_64.AppImage` | Most distributions; make it executable and run |
+| Flatpak | FlatPark (submission pending) | `flatpak install flatpark app.sundial.Sundial` once listed; wraps the official AppImage |
 
 [Obtainium](https://github.com/ImranR98/Obtainium) can follow this repository for
 Android updates. Verify downloads against `SHA256SUMS` and the signing fingerprint
@@ -263,12 +263,12 @@ rule; IzzyOnDroid is not planned. See [docs/distribution.md](docs/distribution.m
 
 ## Project status
 
-Sundial 1 (`1.0.0+10`) is in final release preparation. The planner, Classic and
-Aero surfaces, Android and Linux packaging, and automated quality gates are in
-place. The first production-signed GitHub release and the FlatPark package are
-being prepared; the remaining real-device checks are listed below. The row-by-row
-evidence and open items are in
-[docs/compliance-matrix.md](docs/compliance-matrix.md).
+Sundial 1 is published. Sundial 2 (`2.0.0+11`) is the current release: it fixes
+Linux reminder delivery while Android behavior is unchanged. The planner,
+Classic and Aero surfaces, Android and Linux packaging, and automated quality
+gates are in place. The FlatPark package is being prepared from the v2 AppImage;
+the remaining real-device checks are listed below. The row-by-row evidence and
+open items are in [docs/compliance-matrix.md](docs/compliance-matrix.md).
 
 Known platform limitation: reboot rescheduling is blocked on the tested EMUI
 device. Opening Sundial rebuilds the reminder queue. Linux reminders are

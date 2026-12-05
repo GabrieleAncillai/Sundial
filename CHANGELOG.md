@@ -3,7 +3,10 @@
 Sundial's public releases use integer versions. Decimal versions such as `1.43`
 are internal builds and do not get a public entry.
 
-## Unreleased
+## Sundial 2 — 2026-12-05
+
+Linux notification reliability. Android behavior is unchanged; the APKs are
+rebuilt with versionName `2`.
 
 ### Fixed
 
