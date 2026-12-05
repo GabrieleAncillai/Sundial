@@ -273,18 +273,16 @@ icon.
 
 Rendered from the real app, not concept compositions. This is the curated set;
 historical v0.x/v1.x captures were removed on 2026-11-24 to keep the repository
-small. The Home feature captures (`v1.6-home-*.png`) remain as current feature
-evidence.
+small, and duplicate captures were dropped on 2026-12-05. The Home feature
+captures (`v1.6-home-*.png`) remain as current feature evidence.
 
 - `docs/screenshots/v2-aero-today-dark.png` (phone, dark)
 - `docs/screenshots/v2-aero-plan-desktop.png` (desktop, light)
 - `docs/screenshots/v2-aero-settings-mobile.png` (phone, light)
-- `docs/screenshots/v2-aero-settings-desktop.png` (desktop, dark)
 - `docs/screenshots/v2-aero-appearance-mobile.png` (phone, light; Style,
   App icon and Brightness rows)
 - `docs/screenshots/v2-context-menu-mobile.png` (Classic inventory menu)
 - `docs/screenshots/v2-aero-context-menu-mobile.png` (Aero inventory menu)
-- `docs/screenshots/v2-aero-dark-context-menu-mobile.png` (Aero dark inventory menu)
 - `docs/screenshots/v2-sync-debug-mobile.png` (developer sync log)
 - `docs/screenshots/v2-tag-filter-mobile.png` (tag filter with icons)
 - `docs/screenshots/v2-entry-editor-tags-mobile.png` (entry editor tag chips with
@@ -293,10 +291,6 @@ evidence.
   scrolling underneath it)
 - `docs/screenshots/v2-classic-nav-frost-mobile.png` (Classic shelf frost, same
   scroll position)
-- `docs/screenshots/v2-header-frost-classic-mobile.png` (Classic: a card
-  dissolving under the phone header instead of being cut on a straight line)
-- `docs/screenshots/v2-header-frost-aero-mobile.png` (Aero: the same seam over
-  the sky and glass header)
 - `docs/screenshots/nav-responsive-360-430.png` (nav close-up: 360 dp icon-only
   and 430 dp labeled)
 
@@ -336,7 +330,7 @@ candidate `AeroColors` tokens and the shipped `SundialColors.aeroLight` /
 - `(cd packages/sundial_core && dart test)`: 113 tests pass.
 - `flutter build linux --debug`: pass.
 - `flutter build apk --debug` (Java 21): pass.
-- Screenshot harness: `expect` the five Aero screenshots above, with production
+- Screenshot harness: regenerates the Aero screenshots above with production
   shadow blur enabled.
 
 ## Limits

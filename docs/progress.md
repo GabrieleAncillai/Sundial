@@ -35,6 +35,19 @@ hardening, AppImage packaging and the Flatpak sandbox pass followed on
 2026-11-28; Flathub offline-source vendoring remains deferred. See
 `docs/distribution.md`.
 
+## 2026-12-05 Screenshot set cleanup
+
+- **Removed.** Six duplicate or unreferenced captures: the two About shots,
+  `v2-aero-settings-desktop.png` (same Appearance rows as the mobile capture),
+  `v2-aero-dark-context-menu-mobile.png` (same menu as the Aero capture), and
+  the two header-frost shots (the nav-frost pair already shows the seam).
+- **Result.** `docs/screenshots/` drops from 22 files and 8.8 MB to 16 files
+  and 5.7 MB. Every remaining file is referenced by `README.md`, the Aero style
+  guide or the docs, and every reference resolves.
+- **Harness and docs.** `tool/screenshots/screenshot_test.dart` no longer emits
+  the removed names, and `docs/aero-2.md`, `docs/full-docs.md` and this log
+  list only the remaining set. `flutter analyze --no-fatal-infos` is clean.
+
 ## 2026-12-05 Sundial 3 release
 
 - **Version.** `3.0.0+13`, public tag `v3`; `lib/app_version.dart` displays 3.
@@ -585,12 +598,11 @@ hardening, AppImage packaging and the Flatpak sandbox pass followed on
   shared shadow token, a stronger elevation and balanced vertical padding.
 - **Evidence.** `test/sundial_menu_test.dart` covers the header, icons, section
   divider, danger colour, disabled action, optional leading action and Aero.
-  Screenshots: `docs/screenshots/v2-context-menu-mobile.png`,
-  `docs/screenshots/v2-aero-context-menu-mobile.png` and
-  `docs/screenshots/v2-aero-dark-context-menu-mobile.png`.
+  Screenshots: `docs/screenshots/v2-context-menu-mobile.png` and
+  `docs/screenshots/v2-aero-context-menu-mobile.png`.
 - **Verification.** `flutter analyze --no-fatal-infos` clean; 397 app tests pass
   (including the five menu tests, with the Aero surface, back handling and
-  danger treatment covered); the three context-menu screenshot tests render;
+  danger treatment covered); the context-menu screenshot tests render;
   Linux debug and Android debug APKs build.
 
 ## 2026-11-23 Aero 2.0 style system shipped
