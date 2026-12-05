@@ -394,7 +394,7 @@ void main() {
         username: 'tester',
         certificateFingerprint: 'f' * 64,
         sharedKey: 'c2hhcmVkLXNlY3JldA==',
-        host: '192.168.1.20',
+        host: '192.0.2.20',
         port: 8766,
         lastSeenAt: createdAt,
         createdAt: createdAt,
@@ -411,7 +411,7 @@ void main() {
     expect(payload, isNot(contains('cGluaGFzaA==')));
     expect(payload, isNot(contains('BEGIN PRIVATE KEY')));
     expect(payload, isNot(contains('mcp-secret-token')));
-    expect(payload, isNot(contains('192.168.1.20')));
+    expect(payload, isNot(contains('192.0.2.20')));
   });
 
   Future<String?> mediaIdOf(AppDatabase database, String id) async {

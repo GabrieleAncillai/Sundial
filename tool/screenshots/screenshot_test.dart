@@ -458,11 +458,11 @@ Future<void> _seed(AppDatabase database) async {
   await database.seedDefaults();
   final created = DateTime.utc(2026, 11, 1, 8);
 
-  const pizzeria = PlannerContext(
-    id: 'pizzeria',
+  const cafe = PlannerContext(
+    id: 'cafe',
     spaceId: 'work',
-    name: 'The Pizzeria',
-    description: 'Evening shifts and weekend prep',
+    name: 'The Cafe',
+    description: 'Morning shifts and counter prep',
     colorValue: 0xFFE08A3C,
     icon: 'restaurant',
     position: 0,
@@ -470,7 +470,7 @@ Future<void> _seed(AppDatabase database) async {
   const studio = PlannerContext(
     id: 'studio',
     spaceId: 'work',
-    name: 'Studio North',
+    name: 'Studio',
     description: 'Design and front-end work',
     colorValue: 0xFF4F7CAC,
     icon: 'laptop',
@@ -479,7 +479,7 @@ Future<void> _seed(AppDatabase database) async {
   const apartment = PlannerContext(
     id: 'apartment',
     spaceId: 'home',
-    name: 'Apartment 4B',
+    name: 'Home',
     description: 'Everything shared under one roof',
     colorValue: 0xFF6B9B7B,
     icon: 'home',
@@ -494,7 +494,7 @@ Future<void> _seed(AppDatabase database) async {
     icon: 'group',
     position: 0,
   );
-  for (final context in [pizzeria, studio, apartment, family]) {
+  for (final context in [cafe, studio, apartment, family]) {
     await database.saveContext(context);
   }
 
@@ -521,7 +521,7 @@ Future<void> _seed(AppDatabase database) async {
       id: 'parents',
       spaceId: 'personal',
       contextId: 'family',
-      name: 'Weekend with Mom & Dad',
+      name: 'Weekend visit',
       description: 'Monthly visit',
       colorValue: 0xFFB06AB3,
       icon: 'favorite',
@@ -550,14 +550,14 @@ Future<void> _seed(AppDatabase database) async {
 
   await database.saveShiftPattern(
     ShiftPattern(
-      id: 'pizzeria-shifts',
+      id: 'cafe-shifts',
       spaceId: 'work',
-      contextId: 'pizzeria',
-      name: 'Pizzeria',
+      contextId: 'cafe',
+      name: 'Cafe',
       timeZone: 'Europe/Madrid',
       cycleDays: 7,
       anchorDate: _today,
-      slots: const [ShiftSlot(dayIndex: 0, startMinute: 15 * 60, endMinute: 23 * 60, label: 'Floor')],
+      slots: const [ShiftSlot(dayIndex: 0, startMinute: 9 * 60, endMinute: 17 * 60, label: 'Counter')],
     ),
   );
 
@@ -751,7 +751,7 @@ List<Entry> _entries(DateTime created) {
   }
 
   return [
-    entry('dough', 'work', 'Prep the dough', allDay: false, start: 8 * 60, end: 10 * 60, context: 'pizzeria'),
+    entry('dough', 'work', 'Prep the counter', allDay: false, start: 8 * 60, end: 10 * 60, context: 'cafe'),
     entry(
       'standup',
       'work',

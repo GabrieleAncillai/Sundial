@@ -86,7 +86,7 @@ Future<void> main() async {
   identity =
       await identities.read() ??
       await identities.create(
-        username: const String.fromEnvironment('PEER_USERNAME', defaultValue: 'muffin'),
+        username: const String.fromEnvironment('PEER_USERNAME', defaultValue: 'peer'),
         deviceName: const String.fromEnvironment('PEER_NAME', defaultValue: 'AgentPeer'),
         pin: await _peerPin(),
       );

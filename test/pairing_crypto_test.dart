@@ -58,14 +58,14 @@ void main() {
       code: '123456',
       hostFingerprint: 'a' * 64,
       guestFingerprint: 'b' * 64,
-      username: 'muffin',
+      username: 'tester',
       iterations: 1000,
     );
     final guest = await PairingCrypto.derivePairingKey(
       code: '123456',
       hostFingerprint: 'a' * 64,
       guestFingerprint: 'b' * 64,
-      username: 'muffin',
+      username: 'tester',
       iterations: 1000,
     );
     expect(host, guest);
@@ -74,7 +74,7 @@ void main() {
       code: '123457',
       hostFingerprint: 'a' * 64,
       guestFingerprint: 'b' * 64,
-      username: 'muffin',
+      username: 'tester',
       iterations: 1000,
     );
     expect(wrongCode, isNot(host));
@@ -83,7 +83,7 @@ void main() {
       code: '123456',
       hostFingerprint: 'a' * 64,
       guestFingerprint: 'c' * 64,
-      username: 'muffin',
+      username: 'tester',
       iterations: 1000,
     );
     expect(wrongCert, isNot(host));

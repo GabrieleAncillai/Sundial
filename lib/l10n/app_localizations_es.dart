@@ -1199,7 +1199,7 @@ class AppLocalizationsEs extends AppLocalizations {
       'Introduce la dirección y el puerto que muestra el otro dispositivo. Úsalo cuando el descubrimiento en red esté bloqueado.';
 
   @override
-  String get hostHint => '192.168.1.20';
+  String get hostHint => '192.168.1.100';
 
   @override
   String get mcpEndpoint => 'Endpoint MCP local';

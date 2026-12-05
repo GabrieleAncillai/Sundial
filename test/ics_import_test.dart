@@ -67,7 +67,7 @@ void main() {
                   'Europe/Madrid',
                 )
                 .first)
-            .singleWhere((item) => item.entry.title == 'Alex birthday');
+            .singleWhere((item) => item.entry.title == 'Example birthday');
     expect(birthday.entry.allDay, isTrue);
     expect(birthday.entry.startAt, isNull);
 

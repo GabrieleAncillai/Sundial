@@ -223,7 +223,7 @@ void main() {
     addTearDown(database.close);
     await database.seedDefaults();
     final monday = LocalDate.parse('2026-11-09');
-    await database.saveTag(const Tag(id: 'pizzeria', name: 'Pizzeria', colorValue: 0xFF4A6FA5));
+    await database.saveTag(const Tag(id: 'example-tag', name: 'Example tag', colorValue: 0xFF4A6FA5));
     await database.saveTag(const Tag(id: 'other', name: 'Other', colorValue: 0xFF5B7F6B));
     await database.saveShiftPattern(
       ShiftPattern(
@@ -233,7 +233,7 @@ void main() {
         timeZone: 'Europe/Madrid',
         cycleDays: 7,
         anchorDate: monday,
-        tagIds: const {'pizzeria'},
+        tagIds: const {'example-tag'},
         slots: const [ShiftSlot(dayIndex: 0, startMinute: 600, endMinute: 660)],
       ),
     );
@@ -261,7 +261,7 @@ void main() {
     var shifts = await _waitForShifts(container, (start: monday, end: monday));
     expect(shifts.map((shift) => shift.pattern.id).toSet(), {'a', 'b'});
 
-    container.read(tagFilterProvider.notifier).toggle('pizzeria');
+    container.read(tagFilterProvider.notifier).toggle('example-tag');
     shifts = await _waitForShifts(container, (
       start: monday,
       end: monday,

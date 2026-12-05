@@ -43,7 +43,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('Pairing identity'), findsOneWidget);
-    await tester.enterText(find.byType(TextField).at(0), 'muffin');
+    await tester.enterText(find.byType(TextField).at(0), 'tester');
     await tester.enterText(find.byType(TextField).at(1), 'Test device');
     await tester.enterText(find.byType(TextField).at(2), '4821');
     await tester.tap(find.text('Create identity'));
@@ -56,7 +56,7 @@ void main() {
 
     final identity = await database.readIdentity();
     expect(identity, isNotNull);
-    expect(identity!.username, 'muffin');
+    expect(identity!.username, 'tester');
     expect(identity.deviceName, 'Test device');
     expect(identity.pinHash, isNot('4821'));
     await tester.pumpWidget(const SizedBox.shrink());

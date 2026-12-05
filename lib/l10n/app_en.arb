@@ -773,7 +773,7 @@
   "identityFingerprint": "Certificate fingerprint",
   "manualAddress": "Device address",
   "manualAddressHint": "Enter the address and port shown on the other device. Use this when network discovery is blocked.",
-  "hostHint": "192.168.1.20",
+  "hostHint": "192.168.1.100",
   "mcpEndpoint": "Local MCP endpoint",
   "mcpEndpointSubtitle": "Read-only by default, loopback only, off unless enabled.",
   "mcpStartFailed": "Could not start the MCP server: {error}",

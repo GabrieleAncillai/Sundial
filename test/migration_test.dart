@@ -379,7 +379,7 @@ void main() {
       LocalIdentity(
         deviceId: 'self',
         deviceName: 'Linux',
-        username: 'muffin',
+        username: 'tester',
         pinSalt: 'c2FsdA==',
         pinHash: 'aGFzaA==',
         certificatePem: 'cert',
@@ -397,10 +397,10 @@ void main() {
       PairedDevice(
         id: 'phone',
         name: 'Phone',
-        username: 'muffin',
+        username: 'tester',
         certificateFingerprint: 'f' * 64,
         sharedKey: 'c2hhcmVk',
-        host: '192.168.1.20',
+        host: '192.0.2.20',
         port: 8766,
         lastSeenAt: now,
         createdAt: now,
@@ -409,7 +409,7 @@ void main() {
     );
     final paired = (await database.readPairedDevices()).single;
     expect(paired.name, 'Phone');
-    expect(paired.host, '192.168.1.20');
+    expect(paired.host, '192.0.2.20');
     expect(paired.port, 8766);
 
     final version = await database.customSelect('PRAGMA user_version').getSingle();
@@ -431,7 +431,7 @@ void main() {
     raw.execute(
       'INSERT INTO tag_records (id, name, color, position, created_at, updated_at) '
       'VALUES (?, ?, ?, ?, ?, ?)',
-      ['pizzeria', 'Pizzeria', 0xFF4A6FA5, 0, createdAt, createdAt],
+      ['example-tag', 'Example tag', 0xFF4A6FA5, 0, createdAt, createdAt],
     );
     raw.execute(
       'INSERT INTO shift_pattern_records '
@@ -475,10 +475,10 @@ void main() {
     expect(await database.readShiftChecklistCompletions('bar', monday, slotKey: slots.last.key), isEmpty);
 
     await database.saveShiftPattern(
-      pattern.copyWith(tagIds: {'pizzeria'}, commuteMinutes: 45, windDownMinutes: 20),
+      pattern.copyWith(tagIds: {'example-tag'}, commuteMinutes: 45, windDownMinutes: 20),
     );
     final saved = (await database.watchShiftPatterns().first).single;
-    expect(saved.tagIds, {'pizzeria'});
+    expect(saved.tagIds, {'example-tag'});
     expect(saved.commuteMinutes, 45);
     expect(saved.windDownMinutes, 20);
 
@@ -709,13 +709,13 @@ void main() {
       'INSERT INTO space_unit_records '
       '(id, space_id, name, kind, icon, color, position, created_at, updated_at) '
       'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      ['pizza', 'work', 'Pida Pizza', 'job', 'store', 0xFF2F7ED8, 1, createdAt, createdAt],
+      ['example-job', 'work', 'Example job', 'job', 'store', 0xFF2F7ED8, 1, createdAt, createdAt],
     );
     raw.execute(
       'INSERT INTO project_records '
       '(id, space_id, space_unit_id, name, color, created_at, updated_at) '
       'VALUES (?, ?, ?, ?, ?, ?, ?)',
-      ['reno', 'work', 'pizza', 'Reno', 0xFF2FA98F, createdAt, createdAt],
+      ['reno', 'work', 'example-job', 'Reno', 0xFF2FA98F, createdAt, createdAt],
     );
     raw.execute(
       'INSERT INTO entry_records '
@@ -725,7 +725,7 @@ void main() {
       [
         'shift',
         'work',
-        'pizza',
+        'example-job',
         'reno',
         'Shift note',
         'task',
@@ -742,7 +742,7 @@ void main() {
     raw.execute(
       'INSERT INTO habit_records (id, space_unit_id, name, icon, color, weekdays, created_at, updated_at) '
       'VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-      ['open-shop', 'pizza', 'Open shop', 'bolt', 0xFF34C759, '1,3,5', createdAt, createdAt],
+      ['open-shop', 'example-job', 'Open shop', 'bolt', 0xFF34C759, '1,3,5', createdAt, createdAt],
     );
     raw.execute('INSERT INTO habit_check_records (habit_id, date_key, created_at) VALUES (?, ?, ?)', [
       'open-shop',
@@ -759,22 +759,22 @@ void main() {
       'INSERT INTO shift_pattern_records '
       '(id, space_id, space_unit_id, name, time_zone, cycle_days, anchor_date_key, enabled, created_at, updated_at) '
       'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      ['bar', 'work', 'pizza', 'Bar', 'Europe/Madrid', 7, 20261109, 1, createdAt, createdAt],
+      ['bar', 'work', 'example-job', 'Bar', 'Europe/Madrid', 7, 20261109, 1, createdAt, createdAt],
     );
     raw.execute(
       'INSERT INTO home_item_records (id, space_unit_id, name, quantity, created_at, updated_at) '
       'VALUES (?, ?, ?, ?, ?, ?)',
-      ['beans', 'pizza', 'Beans', 2, createdAt, createdAt],
+      ['beans', 'example-job', 'Beans', 2, createdAt, createdAt],
     );
     raw.execute(
       'INSERT INTO shopping_item_records (id, space_unit_id, name, created_at, updated_at) '
       'VALUES (?, ?, ?, ?, ?)',
-      ['milk', 'pizza', 'Milk', createdAt, createdAt],
+      ['milk', 'example-job', 'Milk', createdAt, createdAt],
     );
     raw.execute(
       'INSERT INTO gadget_records (id, space_unit_id, name, interval_days, created_at, updated_at) '
       'VALUES (?, ?, ?, ?, ?, ?)',
-      ['boiler', 'pizza', 'Boiler service', 180, createdAt, createdAt],
+      ['boiler', 'example-job', 'Boiler service', 180, createdAt, createdAt],
     );
     raw.dispose();
 
@@ -785,8 +785,8 @@ void main() {
     });
 
     final contexts = await database.watchContexts().first;
-    expect(contexts.map((context) => context.id), contains('pizza'));
-    expect(contexts.firstWhere((context) => context.id == 'pizza').name, 'Pida Pizza');
+    expect(contexts.map((context) => context.id), contains('example-job'));
+    expect(contexts.firstWhere((context) => context.id == 'example-job').name, 'Example job');
 
     // The repaired tables must accept new rows, not just read old ones.
     await database.saveContext(
@@ -800,16 +800,16 @@ void main() {
     await database.stopTimeEntry('shift', at: DateTime.utc(2026, 11, 1, 2, 15));
 
     final projects = await database.watchProjects().first;
-    expect(projects.single.contextId, 'pizza');
+    expect(projects.single.contextId, 'example-job');
 
     final entry = await database.readEntry('shift');
-    expect(entry!.contextId, 'pizza');
+    expect(entry!.contextId, 'example-job');
     expect(entry.projectId, 'reno');
     expect(entry.priority, EntryPriority.medium);
 
     final habit = (await database.watchHabits().first).single;
     expect(habit.spaceId, 'work');
-    expect(habit.contextId, 'pizza');
+    expect(habit.contextId, 'example-job');
     expect(habit.weekdays, {1, 3, 5}, reason: 'the draft weekday schedule survives the v10 rebuild');
     final completions = await database.watchHabitCompletions().first;
     expect(completions['open-shop']?[LocalDate.parse('2026-11-09')], 1);
@@ -824,9 +824,9 @@ void main() {
     expect(sessions.last.endedAt, DateTime.utc(2026, 11, 1, 2, 15));
 
     final patterns = await database.watchShiftPatterns().first;
-    expect(patterns.single.contextId, 'pizza');
-    expect((await database.watchHomeItems().first).single.contextId, 'pizza');
-    expect((await database.watchShoppingItems().first).single.contextId, 'pizza');
+    expect(patterns.single.contextId, 'example-job');
+    expect((await database.watchHomeItems().first).single.contextId, 'example-job');
+    expect((await database.watchShoppingItems().first).single.contextId, 'example-job');
 
     final entryColumns = await database.customSelect('PRAGMA table_info(entry_records)').get();
     final entryNames = entryColumns.map((row) => row.read<String>('name')).toSet();

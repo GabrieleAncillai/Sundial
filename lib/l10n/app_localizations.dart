@@ -2184,7 +2184,7 @@ abstract class AppLocalizations {
   /// No description provided for @hostHint.
   ///
   /// In en, this message translates to:
-  /// **'192.168.1.20'**
+  /// **'192.168.1.100'**
   String get hostHint;
 
   /// No description provided for @mcpEndpoint.

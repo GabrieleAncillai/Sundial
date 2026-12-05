@@ -86,21 +86,21 @@ void main() {
   );
 
   testWidgets('overlapping shifts stay full width and blend in the week grid', (tester) async {
-    final bank = pattern('banco', 'Banco', 9 * 60, 13 * 60);
-    final pizza = pattern('pizza', 'Pizza', 12 * 60, 16 * 60);
+    final bank = pattern('bank', 'Bank', 9 * 60, 13 * 60);
+    final cafe = pattern('cafe', 'Cafe', 12 * 60, 16 * 60);
     final shifts = [
       ...bank.occurrencesBetween(weekStart, weekStart, viewerTimeZone: timeZone),
-      ...pizza.occurrencesBetween(weekStart, weekStart, viewerTimeZone: timeZone),
+      ...cafe.occurrencesBetween(weekStart, weekStart, viewerTimeZone: timeZone),
     ];
 
     await tester.pumpWidget(host(shifts));
     await tester.pumpAndSettle();
 
-    final bankRect = tester.getRect(find.text('Banco'));
-    final pizzaRect = tester.getRect(find.text('Pizza'));
+    final bankRect = tester.getRect(find.text('Bank'));
+    final cafeRect = tester.getRect(find.text('Cafe'));
 
-    expect(bankRect.left, pizzaRect.left);
-    expect(bankRect.width, pizzaRect.width);
+    expect(bankRect.left, cafeRect.left);
+    expect(bankRect.width, cafeRect.width);
     expect(bankRect.width, greaterThan(80));
 
     final painter = tester

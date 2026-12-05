@@ -49,7 +49,7 @@ void main() {
   });
 
   test('turns an all-day event into dates, not midnight instants', () {
-    final birthday = result.events.firstWhere((event) => event.summary == 'Alex birthday');
+    final birthday = result.events.firstWhere((event) => event.summary == 'Example birthday');
     expect(birthday.allDay, isTrue);
     expect(birthday.date, LocalDate.parse('2026-11-14'));
     expect(birthday.endDate, isNull);

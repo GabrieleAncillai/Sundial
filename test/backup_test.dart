@@ -212,7 +212,7 @@ void main() {
       LocalIdentity(
         deviceId: 'self',
         deviceName: 'Linux',
-        username: 'muffin',
+        username: 'tester',
         pinSalt: 'c2FsdA==',
         pinHash: 'cGluaGFzaA==',
         certificatePem: '-----BEGIN CERTIFICATE-----\nsecret\n-----END CERTIFICATE-----',
@@ -226,10 +226,10 @@ void main() {
       PairedDevice(
         id: 'phone',
         name: 'Phone',
-        username: 'muffin',
+        username: 'tester',
         certificateFingerprint: 'a' * 64,
         sharedKey: 'c2hhcmVkLXNlY3JldA==',
-        host: '192.168.1.20',
+        host: '192.0.2.20',
         port: 8766,
         createdAt: now,
         updatedAt: now,

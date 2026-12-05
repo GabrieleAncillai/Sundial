@@ -138,9 +138,9 @@ void main() {
     );
     await database.saveShiftPattern(
       ShiftPattern(
-        id: 'bar',
+        id: 'venue',
         spaceId: 'work',
-        name: 'Bar',
+        name: 'Venue',
         timeZone: 'Europe/Madrid',
         cycleDays: 7,
         anchorDate: LocalDate.parse('2026-11-09'),
@@ -159,7 +159,7 @@ void main() {
       findsNothing,
     );
     expect(find.text('Dentist'), findsWidgets);
-    expect(find.text('Bar'), findsWidgets);
+    expect(find.text('Venue'), findsWidgets);
     expect(find.text('12:00 PM'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
@@ -204,9 +204,9 @@ void main() {
 
     await database.saveShiftPattern(
       ShiftPattern(
-        id: 'banco',
+        id: 'bank',
         spaceId: 'work',
-        name: 'Banco',
+        name: 'Bank',
         timeZone: 'Europe/Madrid',
         cycleDays: 7,
         anchorDate: LocalDate.parse('2026-11-09'),
@@ -215,9 +215,9 @@ void main() {
     );
     await database.saveShiftPattern(
       ShiftPattern(
-        id: 'pizza',
+        id: 'cafe',
         spaceId: 'work',
-        name: 'Pizza',
+        name: 'Cafe',
         timeZone: 'Europe/Madrid',
         cycleDays: 7,
         anchorDate: LocalDate.parse('2026-11-09'),
@@ -230,11 +230,11 @@ void main() {
     await tester.tap(find.text('Day'));
     await tester.pumpAndSettle();
 
-    final bankRect = tester.getRect(find.text('Banco'));
-    final pizzaRect = tester.getRect(find.text('Pizza'));
+    final bankRect = tester.getRect(find.text('Bank'));
+    final cafeRect = tester.getRect(find.text('Cafe'));
 
-    expect(bankRect.left, pizzaRect.left);
-    expect(bankRect.width, pizzaRect.width);
+    expect(bankRect.left, cafeRect.left);
+    expect(bankRect.width, cafeRect.width);
     expect(bankRect.width, greaterThan(200));
 
     final painter = tester

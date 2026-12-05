@@ -133,18 +133,18 @@ void main() {
 
   testWidgets('a shift wears its job colour', (tester) async {
     final pattern = ShiftPattern(
-      id: 'pizzeria',
+      id: 'cafe',
       spaceId: 'work',
-      contextId: 'job-pizzeria',
-      name: 'Pizzeria',
+      contextId: 'job-cafe',
+      name: 'Cafe',
       timeZone: 'Europe/Madrid',
       cycleDays: 7,
       anchorDate: monday,
-      slots: const [ShiftSlot(dayIndex: 0, startMinute: 15 * 60, endMinute: 23 * 60)],
+      slots: const [ShiftSlot(dayIndex: 0, startMinute: 9 * 60, endMinute: 17 * 60)],
     );
     final occurrence = pattern.occurrencesBetween(monday, monday, viewerTimeZone: 'Europe/Madrid').single;
     const contexts = <PlannerContext>[
-      PlannerContext(id: 'job-pizzeria', spaceId: 'work', name: 'Pizzeria', colorValue: 0xFFC25B3F),
+      PlannerContext(id: 'job-cafe', spaceId: 'work', name: 'Cafe', colorValue: 0xFFC25B3F),
     ];
 
     await tester.pumpWidget(host(ShiftTile(occurrence: occurrence, contexts: contexts)));
@@ -157,13 +157,13 @@ void main() {
 
   testWidgets('a shift rail is clipped to the card at full height', (tester) async {
     final pattern = ShiftPattern(
-      id: 'pizzeria',
+      id: 'cafe',
       spaceId: 'work',
-      name: 'Pizzeria',
+      name: 'Cafe',
       timeZone: 'Europe/Madrid',
       cycleDays: 7,
       anchorDate: monday,
-      slots: const [ShiftSlot(dayIndex: 0, startMinute: 15 * 60, endMinute: 23 * 60)],
+      slots: const [ShiftSlot(dayIndex: 0, startMinute: 9 * 60, endMinute: 17 * 60)],
     );
     final occurrence = pattern.occurrencesBetween(monday, monday, viewerTimeZone: 'Europe/Madrid').single;
 

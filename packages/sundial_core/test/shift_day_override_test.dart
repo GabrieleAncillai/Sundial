@@ -10,18 +10,18 @@ void main() {
 
   /// A weekday job: Monday to Friday, nothing on the weekend.
   ShiftPattern weekdayJob({List<ShiftException> exceptions = const <ShiftException>[]}) => ShiftPattern(
-    id: 'pizza',
+    id: 'cafe',
     spaceId: 'work',
-    name: 'Pizza',
+    name: 'Cafe',
     timeZone: 'Europe/Madrid',
     cycleDays: 7,
     anchorDate: monday,
     slots: const [
-      ShiftSlot(dayIndex: 0, startMinute: 15 * 60, endMinute: 22 * 60),
-      ShiftSlot(dayIndex: 1, startMinute: 15 * 60, endMinute: 22 * 60),
-      ShiftSlot(dayIndex: 2, startMinute: 15 * 60, endMinute: 22 * 60),
-      ShiftSlot(dayIndex: 3, startMinute: 15 * 60, endMinute: 22 * 60),
-      ShiftSlot(dayIndex: 4, startMinute: 15 * 60, endMinute: 22 * 60),
+      ShiftSlot(dayIndex: 0, startMinute: 8 * 60, endMinute: 16 * 60),
+      ShiftSlot(dayIndex: 1, startMinute: 8 * 60, endMinute: 16 * 60),
+      ShiftSlot(dayIndex: 2, startMinute: 8 * 60, endMinute: 16 * 60),
+      ShiftSlot(dayIndex: 3, startMinute: 8 * 60, endMinute: 16 * 60),
+      ShiftSlot(dayIndex: 4, startMinute: 8 * 60, endMinute: 16 * 60),
     ],
     exceptions: exceptions,
   );
@@ -98,7 +98,7 @@ void main() {
     });
 
     test('falls back to the first slot when the day is empty', () {
-      expect(suggestedShiftTimes(weekdayJob(), saturday), (startMinute: 15 * 60, endMinute: 22 * 60));
+      expect(suggestedShiftTimes(weekdayJob(), saturday), (startMinute: 8 * 60, endMinute: 16 * 60));
     });
 
     test('prefers the recorded shift nearest to the date', () {

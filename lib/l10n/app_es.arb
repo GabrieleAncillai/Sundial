@@ -773,7 +773,7 @@
   "identityFingerprint": "Huella del certificado",
   "manualAddress": "Dirección del dispositivo",
   "manualAddressHint": "Introduce la dirección y el puerto que muestra el otro dispositivo. Úsalo cuando el descubrimiento en red esté bloqueado.",
-  "hostHint": "192.168.1.20",
+  "hostHint": "192.168.1.100",
   "mcpEndpoint": "Endpoint MCP local",
   "mcpEndpointSubtitle": "Solo lectura por defecto, solo loopback y apagado salvo que lo actives.",
   "mcpStartFailed": "No se pudo iniciar el servidor MCP: {error}",

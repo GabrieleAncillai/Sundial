@@ -60,9 +60,9 @@ void main() {
     final sunday = LocalDate.parse('2026-11-15');
     await database.saveShiftPattern(
       ShiftPattern(
-        id: 'pizza',
+        id: 'cafe',
         spaceId: 'work',
-        name: 'Pizza',
+        name: 'Cafe',
         timeZone: 'Europe/Madrid',
         cycleDays: 7,
         anchorDate: LocalDate.parse('2026-11-09'),
@@ -75,7 +75,7 @@ void main() {
     );
 
     await database.setShiftDayOverride(
-      'pizza',
+      'cafe',
       saturday,
       ShiftException(date: saturday, type: ShiftExceptionType.free),
     );
@@ -87,7 +87,7 @@ void main() {
       ('free', 20261115),
     });
 
-    await database.setShiftDayOverride('pizza', saturday, null);
+    await database.setShiftDayOverride('cafe', saturday, null);
     final remaining = await exceptions();
     expect(remaining, hasLength(1));
     expect(remaining.single.data['date_key'], 20261115);
@@ -98,22 +98,22 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
-    // Pizza works Monday to Friday. Saturday is decided week by week, so the
+    // The cafe works Monday to Friday. Saturday is decided week by week, so the
     // pattern has no weekend slot at all.
     await database.saveShiftPattern(
       ShiftPattern(
-        id: 'pizza',
+        id: 'cafe',
         spaceId: 'work',
-        name: 'Pizza',
+        name: 'Cafe',
         timeZone: 'Europe/Madrid',
         cycleDays: 7,
         anchorDate: LocalDate.parse('2026-11-09'),
         slots: const [
-          ShiftSlot(dayIndex: 0, startMinute: 15 * 60, endMinute: 22 * 60),
-          ShiftSlot(dayIndex: 1, startMinute: 15 * 60, endMinute: 22 * 60),
-          ShiftSlot(dayIndex: 2, startMinute: 15 * 60, endMinute: 22 * 60),
-          ShiftSlot(dayIndex: 3, startMinute: 15 * 60, endMinute: 22 * 60),
-          ShiftSlot(dayIndex: 4, startMinute: 15 * 60, endMinute: 22 * 60),
+          ShiftSlot(dayIndex: 0, startMinute: 8 * 60, endMinute: 16 * 60),
+          ShiftSlot(dayIndex: 1, startMinute: 8 * 60, endMinute: 16 * 60),
+          ShiftSlot(dayIndex: 2, startMinute: 8 * 60, endMinute: 16 * 60),
+          ShiftSlot(dayIndex: 3, startMinute: 8 * 60, endMinute: 16 * 60),
+          ShiftSlot(dayIndex: 4, startMinute: 8 * 60, endMinute: 16 * 60),
         ],
       ),
     );
@@ -122,7 +122,7 @@ void main() {
     await tester.pumpAndSettle();
     await selectSaturday(tester);
 
-    expect(find.text('Pizza'), findsNothing);
+    expect(find.text('Cafe'), findsNothing);
 
     await tester.tap(find.byTooltip('Adjust shifts'));
     await tester.pumpAndSettle();
@@ -140,12 +140,12 @@ void main() {
     expect(rows, hasLength(1));
     expect(rows.single.data['type'], 'override');
     expect(rows.single.data['date_key'], 20261114);
-    expect(rows.single.data['start_minute'], 15 * 60);
-    expect(rows.single.data['end_minute'], 22 * 60);
+    expect(rows.single.data['start_minute'], 8 * 60);
+    expect(rows.single.data['end_minute'], 16 * 60);
 
     await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();
-    expect(find.text('Pizza'), findsOneWidget);
+    expect(find.text('Cafe'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 1));
