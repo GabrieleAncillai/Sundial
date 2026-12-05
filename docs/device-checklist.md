@@ -222,6 +222,15 @@ the result is "accepted limitation".
       the app still opens and edits locally, and that Devices reports the peer as
       unreachable rather than crashing or retrying forever.
 
+### Linux desktop close
+
+- [ ] With the Aero background animating, close the Flatpak or AppImage with the
+      title-bar X. The app exits with status 0, and `coredumpctl list` shows no
+      new SIGSEGV entry for `sundial`. The close may pause for up to about 1 s
+      while the last frame is rasterized by `SundialExitGuard`.
+- [ ] Repeat with the Classic style and with a settings route open. Both close
+      cleanly.
+
 ### Lock screen and heads-up presentation
 
 - [ ] With the screen locked, trigger a task reminder and a shift reminder.

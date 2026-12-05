@@ -24,7 +24,7 @@ historical.
 A full pre-distribution sanity pass ran on 2026-11-26. It added 23 fixes with
 regression tests and an interactive device sweep. The MCP endpoint was hardened
 on 2026-11-29 and the planner gained windowed calendar reads and secondary
-indexes; the current gate is 600 app tests and 124 core tests. See
+indexes; the current gate is 604 app tests and 124 core tests. See
 `docs/device-run-2026-11-26.md` for the earlier PASS/FAIL table and the
 remaining caveats.
 
@@ -33,6 +33,41 @@ The permanent Android and Linux identity migrated to `app.sundial.Sundial` on
 hardening, AppImage packaging and the Flatpak sandbox pass followed on
 2026-11-28; Flathub offline-source vendoring remains deferred. See
 `docs/distribution.md`.
+
+## 2026-12-05 Linux close crash fix
+
+- **Symptom.** Closing the installed Flatpak crashed with SIGSEGV nearly every
+  time. `coredumpctl` had two 12–16 MB cores from the stable Flatpak and an
+  earlier debug bundle; all were killed while the app was shutting down.
+- **Root cause.** Flutter 3.50.1's Linux embedder returns from `main()` while
+  the raster thread can still be inside Mesa's GL driver. The core dumps show
+  the main thread in `exit()` → `__run_exit_handlers` → libgallium's
+  `util_queue_kill_threads`, while the crashing thread is still in
+  `libgallium`. The race is more likely while an animation is producing frames.
+  It is a Mesa teardown race rather than an Impeller render pass, so switching
+  renderers is not a fix. It is tracked upstream as flutter/flutter#132404 and
+  flutter/flutter#189379.
+- **Fix.** `lib/app/exit_guard.dart` wraps the navigator. On a Linux
+  `onExitRequested`, it stops every ticker with `TickerMode`, waits for
+  `SchedulerBinding.endOfFrame`, then waits until `FrameTiming` reports the last
+  produced frame as rasterized. The wait is bounded to 1.1 s, matching the
+  mitigation measured in the upstream report (5/200 → 0/200 crashes). Other
+  platforms pass straight through. An idle app exits immediately; a close with
+  the Aero animation running takes up to about one second.
+- **Tests.** `test/exit_guard_test.dart` covers the wait, the idle fast path and
+  the non-Linux pass-through. The full suite is 604 app tests and 124 core
+  tests; `flutter analyze` and format are clean.
+- **Verification.** Rebuilt and installed the Flatpak master from this tree;
+  three consecutive `LD_PRELOAD` closes after 65 s each exited 0, and
+  `coredumpctl` recorded no new core after the rebuild (the earlier 65 s run
+  crashed with 139). A local instrumented release run confirmed the guard waited
+  926 ms and the last frame number matched the rasterized number. The installed
+  stable Flatpak still carries the old build until it is rebuilt.
+- **Remaining.** The upstream bug is open. The guard confirms the raster thread
+  finished, not that the GPU fence completed, and it cannot stop frames the
+  embedder itself triggers during window teardown. Above the guard, the clock
+  timer can still invalidate a provider while the exit is waiting; the bounded
+  budget covers it.
 
 ## 2026-12-05 Sundial 2 Linux notification fix
 

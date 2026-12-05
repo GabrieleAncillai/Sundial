@@ -839,6 +839,28 @@ This is a documented deviation: GymMane and Streak are mobile-first, and Streak'
 `DesktopWindow` only toggles fullscreen. The selection and styling live in
 `linux/runner/my_application.cc`.
 
+### Linux shutdown and the GL teardown race
+
+Flutter 3.50.1's Linux embedder lets `main()` return as soon as the GTK run loop
+ends. The engine's raster thread can still be issuing GL calls at that point;
+libc then runs the driver's exit handlers, including Mesa's
+`util_queue_kill_threads`, underneath it. On Mesa 26.x this randomly segfaults
+when the window closes. Core dumps from the release Flatpak show the main thread
+in `__run_exit_handlers` → libgallium and the crashing thread still inside
+`libgallium`. The fault is in Mesa's exit handler, not in an Impeller render
+pass, so disabling Impeller would not fix it. It is tracked upstream as
+flutter/flutter#132404 and flutter/flutter#189379.
+
+`lib/app/exit_guard.dart` applies the mitigation measured in the upstream
+report. On a Linux exit request it stops all tickers with `TickerMode`, waits
+for `SchedulerBinding.endOfFrame`, then waits until `FrameTiming` reports the
+last produced frame as rasterized before returning `AppExitResponse.exit`. The
+wait shares a 1.1 s budget. An idle app exits immediately; a close while the
+Aero background is animating can take about a second. Other platforms pass
+through unchanged. The guard confirms the raster thread finished, not that the
+GPU fence completed, so the upstream bug remains a residual risk when the
+embedder triggers a frame during window teardown.
+
 ## 9. Roadmap and checklists
 
 These are not promises with dates. They are the order of work.

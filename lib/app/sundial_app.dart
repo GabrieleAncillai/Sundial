@@ -9,6 +9,7 @@ import '../state/settings_controller.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import 'app_shell.dart';
+import 'exit_guard.dart';
 
 class SundialApp extends ConsumerWidget {
   const SundialApp({super.key});
@@ -43,10 +44,12 @@ class SundialApp extends ConsumerWidget {
               textScaler: TextScaler.linear(settings.textScale),
               disableAnimations: settings.performanceMode || media.disableAnimations,
             ),
-            child: WindowChromeSync(
-              colors: chromeTheme.extension<SundialColors>() ?? SundialColors.light,
-              brightness: brightness,
-              child: AppSettingsScope(settings: settings, child: child ?? const SizedBox.shrink()),
+            child: SundialExitGuard(
+              child: WindowChromeSync(
+                colors: chromeTheme.extension<SundialColors>() ?? SundialColors.light,
+                brightness: brightness,
+                child: AppSettingsScope(settings: settings, child: child ?? const SizedBox.shrink()),
+              ),
             ),
           ),
         );
