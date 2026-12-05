@@ -637,7 +637,10 @@ class McpServer {
   }
 
   Future<void> _json(HttpResponse response, int status, Object body) async {
-    response.headers.contentType ??= ContentType.json;
+    // dart:io already reports a default `text/plain` content type before any
+    // header is written, so `??=` never assigns and every JSON-RPC reply would
+    // ship as text/plain -- which MCP streamable-HTTP clients reject.
+    response.headers.contentType = ContentType.json;
     response.statusCode = status;
     response.headers.set(HttpHeaders.cacheControlHeader, 'no-store');
     response.write(jsonEncode(body));

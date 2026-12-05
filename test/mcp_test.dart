@@ -89,6 +89,19 @@ void main() {
     expect(server.allToolNames.length, greaterThan(50));
   });
 
+  test('answers JSON-RPC replies as application/json', () async {
+    // dart:io defaults an unset content type to text/plain, and MCP clients
+    // reject anything but application/json or text/event-stream.
+    final client = await newClient(initialized: false);
+    final initialize = await client.initializeOnly();
+    expect(initialize.status, HttpStatus.ok);
+    expect(initialize.headers.contentType?.mimeType, ContentType.json.mimeType);
+
+    final tools = await client.listToolsRaw();
+    expect(tools.status, HttpStatus.ok);
+    expect(tools.headers.contentType?.mimeType, ContentType.json.mimeType);
+  });
+
   test('exports read-only CSV and calendar text without touching disk', () async {
     final client = await newClient();
     final csv = await client.call('data.export', {
