@@ -1,8 +1,8 @@
 # Release
 
 Sundial ships Android from GitHub Releases. Obtainium follows the repository for
-updates. Linux distribution targets **AppImage and Flathub**; no public tarball is
-published.
+updates. Linux distribution targets **AppImage and FlatPark**; no public tarball
+is published. Flathub is deferred.
 
 The release workflow is `.github/workflows/release.yml`. It runs only on a `v*`
 tag, validates the tag against `pubspec.yaml`, verifies generated sources and
@@ -12,8 +12,9 @@ AppImage, and publishes the APKs, AppImage, `.AppImage.zsync` sidecar and
 `SHA256SUMS`.
 
 The Linux deliverable is `Sundial-<version>-x86_64.AppImage`. No tarball is
-published. The Flatpak manifest is prepared and tested locally; Flathub needs
-pinned offline Flutter artifacts before submission (see below).
+published. The local Flatpak manifest is prepared and tested. FlatPark wraps the
+published AppImage as a community Flatpak remote; Flathub is deferred because the
+permanent id requires control of `sundial.app` (see below).
 
 ## Version
 
@@ -222,12 +223,29 @@ it is separate from a bundle or AppImage install. The launcher-icon switch is
 hidden inside the sandbox: writing the selected hicolor set to the private
 `XDG_DATA_HOME` has no effect on the host desktop. Azure Noon is the Flatpak icon.
 
-**Flathub blocker.** The manifest passes `--share=network` to the build so
-Flutter can fetch its Dart SDK and engine artifacts on first build. Flathub
-builds offline. Before submission, vendor those artifacts and the pub cache as
-pinned sources (for example with `flatpak-flutter`) and remove the build
-argument. Runtime, extension, permissions, desktop entry and AppStream metadata
-are already in their submission shape.
+**Flathub status.** Flathub is deferred for the current id: `app.sundial.Sundial`
+derives from `sundial.app`, which the project does not own, and Flathub requires
+domain control or a code-hosting id. If it is revisited, the manifest passes
+`--share=network` to the build so Flutter can fetch its Dart SDK and engine
+artifacts; those artifacts and the pub cache must be vendored as pinned sources
+and the build argument removed. Runtime, extension, permissions, desktop entry
+and AppStream metadata are already in their submission shape.
+
+### FlatPark
+
+FlatPark is a separate, signed community Flatpak remote. It does not build from
+source: it pins the official AppImage by checksum and size and wraps it as an
+`extra-data` Flatpak. It does not require Flathub's domain verification or
+AI/manifest policy. The `app.sundial.Sundial` package is being prepared in
+`flatpark/flatpark`; once listed:
+
+```bash
+flatpak --user remote-add --if-not-exists flatpark https://dl.flatpark.org/flatpak.flatpakrepo
+flatpak --user install flatpark app.sundial.Sundial
+```
+
+The AppImage `.zsync` is for direct AppImage updates; FlatPark checks upstream
+releases itself.
 
 ## Tag and publish
 
@@ -243,12 +261,10 @@ with a public `v*` release tag; the release workflow rejects decimal versions. D
 not use `v1.0.0`; the public stable tag is the integer `v1`.
 
 The workflow publishes the three APKs, the Linux AppImage, its
-`.AppImage.zsync` sidecar and `SHA256SUMS`. Check
-the release page, install the arm64 APK on the device, verify the production
-certificate, and confirm the About screen shows **Sundial 1**. Download and run
-the AppImage on Linux; flatpak-builder installs the same app id from the local
-manifest for sandbox testing. Flathub submission follows once the offline Flutter
-sources are vendored.
+`.AppImage.zsync` sidecar and `SHA256SUMS`. Check the release page, install the
+arm64 APK on the device, verify the production certificate, and confirm the About
+screen shows **Sundial 1**. Download and run the AppImage on Linux. FlatPark
+packaging starts from this release's AppImage; Flathub is deferred.
 
 ## Obtainium
 
@@ -257,14 +273,21 @@ Point Obtainium at the GitHub repository and use the release assets. Prefer the
 number in `pubspec.yaml`; the displayed version name is the integer or decimal
 product version.
 
-## F-Droid and other stores (optional)
+## F-Droid and other stores
 
-There is no store metadata in the repository yet. If the project is submitted:
+No F-Droid metadata ships yet. F-Droid's inclusion policy requires active
+development for at least 3 months unless the app has proven users or the author
+maintains other F-Droid apps; the first commit is 2026-11-08, so the rule clears
+around 2027-02-08. The fastlane/fdroiddata recipe is also not prepared. F-Droid
+signs with its own key, so users cannot update from the GitHub APK without
+reinstalling. Plan F-Droid after the 3-month point, not for v1.
+
+IzzyOnDroid is not planned: its inclusion policy rejects apps created in whole or
+in part with generative AI tools, which applies to this codebase. OpenAPK is the
+optional Android index; it links to the GitHub release and needs no account.
 
 - License: GPL-3.0-only, with the attribution terms in `ADDITIONAL_TERMS.md`.
 - No accounts, ads, tracking, telemetry or non-free dependencies.
-- F-Droid requires a reproducible build from a tagged source archive and its own
-  signing key. Do not reuse the developer keystore for F-Droid.
 - The package id is `app.sundial.Sundial` and must not change.
 
 ## Release checklist
@@ -283,5 +306,6 @@ There is no store metadata in the repository yet. If the project is submitted:
 - [ ] The Flatpak builds, launches and seeds its own database in the sandbox.
 - [ ] The Flatpak requests no home filesystem access and hides the icon switch.
 - [ ] `.AppImage.zsync` is attached; `zsyncmake` is a hard packaging requirement.
+- [ ] FlatPark package tested in the sandbox and PR opened.
 - [ ] Backup export/import was tried on the release build.
 - [ ] The real-device notification checklist was run.

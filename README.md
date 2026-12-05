@@ -247,11 +247,14 @@ to [GitHub Releases](https://github.com/GabrieleAncillai/Sundial/releases).
 | Android | `sundial-1-armeabi-v7a.apk` | Older 32-bit devices |
 | Android | `sundial-1-x86_64.apk` | x86_64 emulators and tablets |
 | Linux | `Sundial-1-x86_64.AppImage` | Most distributions; make it executable and run |
-| Flatpak | Local build | `bash linux/flatpak/build-local.sh`; Flathub submission is pending |
+| Flatpak | FlatPark (submission in progress) | `flatpak install flatpark app.sundial.Sundial` once listed; wraps the official AppImage |
 
 [Obtainium](https://github.com/ImranR98/Obtainium) can follow this repository for
 Android updates. Verify downloads against `SHA256SUMS` and the signing fingerprint
 in [docs/release.md](docs/release.md).
+
+Flathub is deferred for the current app id; F-Droid is planned after its 3-month
+rule; IzzyOnDroid is not planned. See [docs/distribution.md](docs/distribution.md).
 
 > **Upgrading from the old debug identity?** Export a backup before installing an
 > `app.sundial.Sundial` build over `io.github.sundial`. They are separate app
@@ -260,10 +263,11 @@ in [docs/release.md](docs/release.md).
 
 ## Project status
 
-Sundial 1 (`1.0.0+10`) is in release preparation. The planner, Classic and Aero
-surfaces, Android and Linux packaging, and automated quality gates are in place.
-Final real-device checks and the first production-signed release run remain. The
-row-by-row evidence and open items are in
+Sundial 1 (`1.0.0+10`) is in final release preparation. The planner, Classic and
+Aero surfaces, Android and Linux packaging, and automated quality gates are in
+place. The first production-signed GitHub release and the FlatPark package are
+being prepared; the remaining real-device checks are listed below. The row-by-row
+evidence and open items are in
 [docs/compliance-matrix.md](docs/compliance-matrix.md).
 
 Known platform limitation: reboot rescheduling is blocked on the tested EMUI

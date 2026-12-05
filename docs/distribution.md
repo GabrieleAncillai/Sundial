@@ -2,8 +2,8 @@
 
 Status: active. Application identity, integer/decimal versioning, tagged
 Android release safeguards, Linux AppImage packaging and a locally tested
-Flatpak manifest are implemented. Flathub offline-source vendoring and the first
-signed release run remain.
+Flatpak manifest are implemented. The first signed release and the FlatPark
+listing are being prepared; Flathub is deferred.
 
 ## Application identity
 
@@ -26,7 +26,7 @@ channel against it.
 ## Identity validation
 
 - `flutter analyze --no-fatal-infos`: clean.
-- `flutter test`: 595 passed, including identity, release-version, AppImage and
+- `flutter test`: 599 passed, including identity, release-version, AppImage and
   About-attribution tests.
 - `(cd packages/sundial_core && dart test)`: 124 passed.
 - Format check: 0 changes.
@@ -75,15 +75,20 @@ are internal only. `pubspec.yaml` is the source of truth and
 
 ## Channels
 
-- **Android:** GitHub Releases and Obtainium first.
-- **Linux:** AppImage now; Flathub once the offline Flutter sources are vendored.
+- **Android:** GitHub Releases and Obtainium first; OpenAPK after release.
+- **Linux:** AppImage now; FlatPark, the community Flatpak remote, is being
+  prepared from the official AppImage. Flathub is deferred because the
+  permanent `app.sundial.Sundial` id derives from `sundial.app`, which the
+  project does not own; Flathub requires domain control or a code-hosting id.
   No public tarball.
-- **Later Android channels:** IzzyOnDroid and F-Droid after the 1.0.x line is
-  stable; verify signing lineage before adding either.
-- **Google Play:** a separate decision, not required for the first release.
+- **Later Android channels:** F-Droid after its 3-month development rule
+  (around 2027-02-08) and the fastlane/fdroiddata recipe; F-Droid signs with its
+  own key. IzzyOnDroid is not planned because its inclusion policy rejects apps
+  created in part with generative AI tools. Google Play remains a separate
+  decision.
 
-The tagged workflow publishes signed APKs, `Sundial-<version>-x86_64.AppImage`
-and `SHA256SUMS`. It validates the integer tag, generated sources, formatting,
+The tagged workflow publishes signed APKs, `Sundial-<version>-x86_64.AppImage`,
+its `.zsync` sidecar and `SHA256SUMS`. It validates the integer tag, generated sources, formatting,
 both test suites, the production certificate and every APK's
 package/version/signature. The AppImage script pins and verifies its tools and
 validates desktop/AppStream metadata. No public tarball is produced.
@@ -102,16 +107,25 @@ Inside the sandbox the launcher-icon switch is hidden: the selected hicolor set
 would land in the private `XDG_DATA_HOME`, which the host desktop does not read.
 The Flatpak always uses the Azure Noon icon.
 
-Flathub builds offline. The current manifest passes `--share=network` so Flutter
-can fetch its Dart SDK and engine artifacts on first build. Submission needs
-those artifacts and the pub cache vendored as pinned sources and that build
-argument removed. This is a packaging step, not an application change.
+FlatPark is a separate, signed community Flatpak remote. It wraps the official
+AppImage as an `extra-data` package and does not require Flathub's domain
+verification or AI/manifest policy. The `app.sundial.Sundial` package is being
+prepared in `flatpark/flatpark`; once listed it installs with
+`flatpak --user install flatpark app.sundial.Sundial`. The local manifest above
+remains for direct bundle testing.
+
+Flathub is deferred for the current id: `app.sundial.Sundial` derives from
+`sundial.app`, which the project does not own, and Flathub requires domain
+control or a code-hosting id. If Flathub is revisited, its build is offline; the
+current manifest passes `--share=network` so Flutter can fetch its Dart SDK and
+engine artifacts. Those artifacts and the pub cache would need to be vendored as
+pinned sources and the build argument removed.
 
 ## Release order
 
 1. Identity, versioning, Android workflow hardening, AppImage packaging and the
    local Flatpak pass are complete.
-2. Vendor the Flutter artifacts for an offline Flathub build; build and
-   smoke-test a signed Android candidate.
-3. Publish stable Sundial 1, verify Obtainium and submit Flathub.
-4. Add optional Android stores after the release line is stable.
+2. Publish Sundial 1 from GitHub Releases and verify Obtainium and OpenAPK.
+3. Prepare the FlatPark package from the published AppImage and submit it.
+4. Revisit F-Droid after the 3-month rule; Flathub only if the domain/identity
+   decision changes.
