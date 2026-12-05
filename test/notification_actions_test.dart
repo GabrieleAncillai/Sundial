@@ -8,10 +8,33 @@ import 'package:sundial_core/sundial_core.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
-class _FakePlatform extends FlutterLocalNotificationsPlatform {
+class _FakeLinuxPlugin extends LinuxFlutterLocalNotificationsPlugin {
   final cancelled = <int>[];
-  final scheduled = <int>[];
+  final shown = <int>[];
+  final zonedScheduled = <int>[];
   int cancelAllCalls = 0;
+  int initializeCalls = 0;
+  int launchDetailsCalls = 0;
+
+  @override
+  Future<bool?> initialize({
+    required LinuxInitializationSettings settings,
+    DidReceiveNotificationResponseCallback? onDidReceiveNotificationResponse,
+  }) async {
+    initializeCalls++;
+    return true;
+  }
+
+  @override
+  Future<void> show({
+    required int id,
+    String? title,
+    String? body,
+    LinuxNotificationDetails? notificationDetails,
+    String? payload,
+  }) async {
+    shown.add(id);
+  }
 
   @override
   Future<void> cancel({required int id}) async {
@@ -19,7 +42,7 @@ class _FakePlatform extends FlutterLocalNotificationsPlatform {
   }
 
   @override
-  Future<void> cancelAllPendingNotifications() async {
+  Future<void> cancelAll() async {
     cancelAllCalls++;
   }
 
@@ -32,7 +55,13 @@ class _FakePlatform extends FlutterLocalNotificationsPlatform {
     String? payload,
     DateTimeComponents? matchDateTimeComponents,
   }) async {
-    scheduled.add(id);
+    zonedScheduled.add(id);
+  }
+
+  @override
+  Future<NotificationAppLaunchDetails?> getNotificationAppLaunchDetails() async {
+    launchDetailsCalls++;
+    throw UnimplementedError('Linux has no launch details');
   }
 }
 
@@ -61,19 +90,34 @@ void main() {
     }
   });
 
-  test('a resume rebuild keeps a scheduled snooze', () async {
+  test('Linux initialization skips the unsupported launch-details call', () async {
     debugDefaultTargetPlatformOverride = TargetPlatform.linux;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
-    expect(defaultTargetPlatform, TargetPlatform.linux);
-    final plugin = _FakePlatform();
+    final plugin = _FakeLinuxPlugin();
+    FlutterLocalNotificationsPlatform.instance = plugin;
+    final service = NotificationService.withPluginForTest(FlutterLocalNotificationsPlugin());
+    expect(service.isReady, isFalse);
+
+    await service.initialize(deviceTimeZone: 'UTC');
+
+    expect(service.isReady, isTrue);
+    expect(plugin.initializeCalls, 1);
+    expect(plugin.launchDetailsCalls, 0);
+  });
+
+  testWidgets('Linux reminders use show() and keep a snooze across a rebuild', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    final plugin = _FakeLinuxPlugin();
     FlutterLocalNotificationsPlatform.instance = plugin;
     final service = NotificationService.withPlugin(FlutterLocalNotificationsPlugin());
+    final now = DateTime.now();
     const date = LocalDate(2026, 11, 9);
     final first = PlannedReminder(
       notificationId: 1,
       entryId: 'entry',
       date: date,
-      fireAt: DateTime.utc(2026, 11, 9, 23),
+      fireAt: now.add(const Duration(seconds: 10)),
       title: 'test',
       body: '',
     );
@@ -81,7 +125,7 @@ void main() {
       notificationId: 2,
       entryId: 'entry',
       date: date,
-      fireAt: DateTime.utc(2026, 11, 10, 23),
+      fireAt: now.add(const Duration(seconds: 30)),
       title: 'test',
       body: '',
     );
@@ -93,15 +137,22 @@ void main() {
       date: date,
       title: 'test',
       body: '',
-      fireAt: DateTime.utc(2026, 11, 9, 23, 10),
+      fireAt: now.add(const Duration(seconds: 20)),
     );
     await service.reschedule([second]);
 
-    expect(plugin.scheduled, [1, 99, 2]);
-    expect(plugin.cancelled, [1]);
-    expect(plugin.cancelAllCalls, 0);
+    expect(plugin.zonedScheduled, isEmpty);
+    expect(plugin.cancelled, contains(1));
+
+    await tester.pump(const Duration(seconds: 20));
+    expect(plugin.shown, [99]);
+
+    await tester.pump(const Duration(seconds: 10));
+    expect(plugin.shown, [99, 2]);
 
     await service.cancelAll();
     expect(plugin.cancelAllCalls, 1);
+    await tester.pump(const Duration(seconds: 5));
+    expect(plugin.shown, [99, 2]);
   });
 }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -18,12 +19,18 @@ class NotificationService {
   @visibleForTesting
   NotificationService.withPlugin(this._plugin, {this._deviceTimeZone = 'UTC'}) : _ready = true;
 
+  /// Test-only constructor that leaves the service uninitialised so
+  /// [initialize] can be exercised on Linux.
+  @visibleForTesting
+  NotificationService.withPluginForTest(this._plugin, {this._deviceTimeZone = 'UTC'});
+
   static const channelId = 'sundial_reminders';
   static const channelName = 'Sundial reminders';
   static const channelDescription = 'Entry and all-day reminders';
 
   final FlutterLocalNotificationsPlugin _plugin;
   final Set<int> _scheduledIds = {};
+  final Map<int, Timer> _linuxTimers = {};
   bool _ready = false;
   String _deviceTimeZone = 'UTC';
   SundialAlarmSound _alarmSound = SundialAlarmSound.chime;
@@ -127,16 +134,21 @@ class NotificationService {
         }
       }
 
-      final launch = await _plugin.getNotificationAppLaunchDetails();
-      if (launch?.didNotificationLaunchApp == true) {
-        final response = launch?.notificationResponse;
-        final payload = _decodePayload(response?.payload);
-        if (payload != null) {
-          final actionId = response?.actionId;
-          if (actionId == snoozeAction || actionId == completeAction) {
-            _pendingAction = (actionId!, payload.$1, payload.$2);
-          } else {
-            _pendingEntry = (payload.$1, payload.$2);
+      // Linux has no notification-launch details; the plugin throws
+      // UnimplementedError for them. A tap on a running Linux session is
+      // delivered through the response callback instead.
+      if (defaultTargetPlatform != TargetPlatform.linux) {
+        final launch = await _plugin.getNotificationAppLaunchDetails();
+        if (launch?.didNotificationLaunchApp == true) {
+          final response = launch?.notificationResponse;
+          final payload = _decodePayload(response?.payload);
+          if (payload != null) {
+            final actionId = response?.actionId;
+            if (actionId == snoozeAction || actionId == completeAction) {
+              _pendingAction = (actionId!, payload.$1, payload.$2);
+            } else {
+              _pendingEntry = (payload.$1, payload.$2);
+            }
           }
         }
       }
@@ -178,10 +190,26 @@ class NotificationService {
     if (!_ready) return;
     try {
       for (final id in _scheduledIds.toList()) {
+        _linuxTimers.remove(id)?.cancel();
         await _plugin.cancel(id: id);
         _scheduledIds.remove(id);
       }
       if (plans.isEmpty) return;
+
+      if (defaultTargetPlatform == TargetPlatform.linux) {
+        for (final plan in plans) {
+          _scheduleLinux(
+            notificationId: plan.notificationId,
+            entryId: plan.entryId,
+            date: plan.date,
+            title: plan.title,
+            body: plan.body,
+            fireAt: plan.fireAt,
+            plannerOwned: true,
+          );
+        }
+        return;
+      }
 
       var exact = true;
       if (defaultTargetPlatform == TargetPlatform.android) {
@@ -215,11 +243,55 @@ class NotificationService {
     }
   }
 
+  /// Linux has no scheduling support in flutter_local_notifications. Keep a
+  /// timer per pending reminder and call the implemented [show] path when it
+  /// fires. This runs while the desktop app is running; the coordinator
+  /// rebuilds the timers on start, resume and plan changes.
+  void _scheduleLinux({
+    required int notificationId,
+    required String entryId,
+    required LocalDate date,
+    required String title,
+    required String body,
+    required DateTime fireAt,
+    required bool plannerOwned,
+  }) {
+    _linuxTimers.remove(notificationId)?.cancel();
+    final delay = fireAt.difference(DateTime.now());
+    final timer = Timer(delay.isNegative ? Duration.zero : delay, () async {
+      _linuxTimers.remove(notificationId);
+      if (plannerOwned) _scheduledIds.remove(notificationId);
+      try {
+        await _plugin.show(
+          id: notificationId,
+          title: title,
+          body: body.isEmpty ? null : body,
+          notificationDetails: detailsFor(_alarmSound),
+          payload: _encodePayload(entryId, date),
+        );
+      } catch (error) {
+        debugPrint('Reminder show failed: $error');
+      }
+    });
+    _linuxTimers[notificationId] = timer;
+    if (plannerOwned) _scheduledIds.add(notificationId);
+  }
+
   Future<void> cancelAll() async {
     if (!_ready) return;
+    for (final timer in _linuxTimers.values) {
+      timer.cancel();
+    }
+    _linuxTimers.clear();
+    _scheduledIds.clear();
     try {
-      _scheduledIds.clear();
-      await _plugin.cancelAllPendingNotifications();
+      if (defaultTargetPlatform == TargetPlatform.linux) {
+        await _plugin
+            .resolvePlatformSpecificImplementation<LinuxFlutterLocalNotificationsPlugin>()
+            ?.cancelAll();
+      } else {
+        await _plugin.cancelAllPendingNotifications();
+      }
     } catch (_) {
       // Keep the planner usable when the platform channel is unavailable.
     }
@@ -236,6 +308,18 @@ class NotificationService {
     required DateTime fireAt,
   }) async {
     if (!_ready) return;
+    if (defaultTargetPlatform == TargetPlatform.linux) {
+      _scheduleLinux(
+        notificationId: notificationId,
+        entryId: entryId,
+        date: date,
+        title: title,
+        body: body,
+        fireAt: fireAt,
+        plannerOwned: false,
+      );
+      return;
+    }
     try {
       final scheduled = tz.TZDateTime.from(fireAt, timeZoneLocation(_deviceTimeZone));
       await _plugin.zonedSchedule(
@@ -254,6 +338,8 @@ class NotificationService {
 
   Future<void> cancel(int notificationId) async {
     if (!_ready) return;
+    _linuxTimers.remove(notificationId)?.cancel();
+    _scheduledIds.remove(notificationId);
     try {
       await _plugin.cancel(id: notificationId);
     } catch (_) {

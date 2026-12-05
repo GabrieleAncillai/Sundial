@@ -271,9 +271,10 @@ evidence and open items are in
 [docs/compliance-matrix.md](docs/compliance-matrix.md).
 
 Known platform limitation: reboot rescheduling is blocked on the tested EMUI
-device. Opening Sundial rebuilds the reminder queue. The remaining notification,
-battery, timezone, LAN, MCP and widget checks are in
-[docs/device-checklist.md](docs/device-checklist.md).
+device. Opening Sundial rebuilds the reminder queue. Linux reminders are
+delivered while Sundial is running; reopening the desktop app rebuilds the
+queue. The remaining notification, battery, timezone, LAN, MCP and widget
+checks are in [docs/device-checklist.md](docs/device-checklist.md).
 
 ## Develop
 

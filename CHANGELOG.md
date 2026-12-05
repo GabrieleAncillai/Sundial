@@ -3,6 +3,14 @@
 Sundial's public releases use integer versions. Decimal versions such as `1.43`
 are internal builds and do not get a public entry.
 
+## Unreleased
+
+### Fixed
+
+- Linux reminders now initialize and appear through the desktop notification
+  service. The Linux plugin has no scheduler, so Sundial keeps in-app timers
+  while it is running and rebuilds them on start, resume and plan changes.
+
 ## Sundial 1 — 2026-12-04
 
 First stable release. Sundial is a local-first planner for commitments across
