@@ -128,6 +128,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                       occurrences: occurrences,
                       extras: extras,
                       spaces: spaces,
+                      now: now,
                     )
                   : _TodayTimeline(
                       key: const ValueKey('today-timeline'),
@@ -268,32 +269,37 @@ class _ProgressCard extends StatelessWidget {
   }
 }
 
+/// A dated occurrence or an undated/overdue open entry, ready to render.
+class _TodayItem {
+  const _TodayItem(this.entry, {this.occurrence});
+
+  final Entry entry;
+  final EntryOccurrence? occurrence;
+}
+
 class _TodayList extends StatelessWidget {
-  const _TodayList({super.key, required this.occurrences, required this.extras, required this.spaces});
+  const _TodayList({
+    super.key,
+    required this.occurrences,
+    required this.extras,
+    required this.spaces,
+    required this.now,
+  });
 
   final List<EntryOccurrence> occurrences;
   final List<Entry> extras;
   final List<Space> spaces;
+  final DateTime now;
 
   @override
   Widget build(BuildContext context) {
     final c = context.mc;
-    final grouped = <String, List<Widget>>{};
+    final grouped = <String, List<_TodayItem>>{};
     for (final occurrence in occurrences) {
-      (grouped[occurrence.entry.spaceId] ??= []).add(
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: TaskCard(occurrence: occurrence, entry: occurrence.entry),
-        ),
-      );
+      (grouped[occurrence.entry.spaceId] ??= []).add(_TodayItem(occurrence.entry, occurrence: occurrence));
     }
     for (final entry in extras) {
-      (grouped[entry.spaceId] ??= []).add(
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: TaskCard(entry: entry),
-        ),
-      );
+      (grouped[entry.spaceId] ??= []).add(_TodayItem(entry));
     }
     final orderedSpaces = [
       ...spaces,
@@ -304,6 +310,7 @@ class _TodayList extends StatelessWidget {
     for (final space in orderedSpaces) {
       final items = grouped.remove(space.id);
       if (items == null || items.isEmpty) continue;
+      final ordered = _byPriority(items);
       children
         ..add(const SizedBox(height: 14))
         ..add(
@@ -320,9 +327,27 @@ class _TodayList extends StatelessWidget {
           ),
         )
         ..add(const SizedBox(height: 7))
-        ..addAll(items);
+        ..addAll([
+          for (final item in ordered)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: TaskCard(entry: item.entry, occurrence: item.occurrence),
+            ),
+        ]);
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children);
+  }
+
+  /// Both streams arrive sorted for their own kind - occurrences by time and
+  /// open entries by priority - so merging them can put a Medium dated card
+  /// above a High undated one. Bucket by effective priority and keep each
+  /// bucket's merge order, which also stays stable for equal priorities.
+  List<_TodayItem> _byPriority(List<_TodayItem> items) {
+    final buckets = List.generate(EntryPriority.values.length, (_) => <_TodayItem>[]);
+    for (final item in items) {
+      buckets[effectivePriority(item.entry, now).index].add(item);
+    }
+    return [for (var index = buckets.length - 1; index >= 0; index--) ...buckets[index]];
   }
 }
 

@@ -88,6 +88,43 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
+  testWidgets('Today orders high priority above medium across both task streams', (tester) async {
+    await database.seedDefaults();
+    await database.saveEntry(
+      Entry(
+        id: 'medium-dated',
+        spaceId: 'work',
+        title: 'Medium dated task',
+        date: LocalDate(2026, 11, 11),
+        priority: EntryPriority.medium,
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+    await database.saveEntry(
+      Entry(
+        id: 'high-undated',
+        spaceId: 'work',
+        title: 'High undated task',
+        priority: EntryPriority.high,
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+
+    await tester.pumpWidget(host(const Scaffold(body: TodayScreen())));
+    await tester.pumpAndSettle();
+
+    // The dated entry arrives through the occurrence stream and the undated
+    // one through the open-entry stream; priority must order the merged list.
+    final high = tester.getTopLeft(find.text('High undated task'));
+    final medium = tester.getTopLeft(find.text('Medium dated task'));
+    expect(high.dy, lessThan(medium.dy));
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   testWidgets('Search empty state scrolls when the keyboard shrinks the page', (tester) async {
     tester.view.physicalSize = const Size(360, 770);
     tester.view.devicePixelRatio = 1;

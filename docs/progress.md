@@ -35,6 +35,16 @@ hardening, AppImage packaging and the Flatpak sandbox pass followed on
 2026-11-28; Flathub offline-source vendoring remains deferred. See
 `docs/distribution.md`.
 
+## 2026-12-05 Today priority ordering
+
+- **Fixed.** Today's list merged dated occurrences (ordered by time) ahead of
+  undated and overdue entries (ordered by priority), so a Medium dated card
+  could sit above a High undated one. Each space's merged cards are now bucketed
+  by effective priority, preserving the existing order within a priority.
+- **Validation.** `flutter analyze --no-fatal-infos` is clean and `flutter test`
+  passes 608 tests, including a new ordering regression test in
+  `test/today_layout_test.dart`.
+
 ## 2026-12-05 Screenshot set cleanup
 
 - **Removed.** Six duplicate or unreferenced captures: the two About shots,
