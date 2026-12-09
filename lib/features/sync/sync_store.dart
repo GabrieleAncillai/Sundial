@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:drift/drift.dart';
+import 'package:drift/native.dart' show SqliteException;
 import 'package:uuid/uuid.dart';
 
 import '../../services/app_database.dart';
@@ -309,7 +310,10 @@ class SyncStore {
       final applied = SyncApplyResult();
       for (final payload in _sortByDependency(staged.rows)) {
         final accepted = await _applyRow(context, payload);
-        if (!accepted) continue;
+        if (!accepted) {
+          applied.skipped++;
+          continue;
+        }
         if (payload.isDeleted) {
           applied.deleted++;
         } else {
@@ -433,8 +437,18 @@ class SyncStore {
     final localVersions = context.versionsFor(spec.name, payload.key);
     final localTombstone = context.tombstoneFor(spec.name, payload.key);
 
-    if (payload.isDeleted) {
-      return _applyDelete(
+    try {
+      if (payload.isDeleted) {
+        return await _applyDelete(
+          context,
+          spec,
+          payload,
+          localRow: localRow,
+          localVersions: localVersions,
+          localTombstone: localTombstone,
+        );
+      }
+      return await _applyUpsert(
         context,
         spec,
         payload,
@@ -442,16 +456,34 @@ class SyncStore {
         localVersions: localVersions,
         localTombstone: localTombstone,
       );
+    } catch (error) {
+      if (!_isForeignKeyFailure(error)) rethrow;
+      // A child row can outlive a soft-deleted parent locally, for example a
+      // reminder whose entry was deleted. The snapshot carries the parent as a
+      // tombstone, so the child has nowhere to attach. Skip that row instead
+      // of failing the whole page or replacement.
+      return false;
     }
-    return _applyUpsert(
-      context,
-      spec,
-      payload,
-      localRow: localRow,
-      localVersions: localVersions,
-      localTombstone: localTombstone,
-    );
   }
+
+  static bool _isForeignKeyFailure(Object error) {
+    if (error is SqliteException) return _isForeignKeyViolation(error);
+    // Native databases run in a background isolate. Drift's public wrapper
+    // type is still experimental, so read its public cause dynamically rather
+    // than pinning that import.
+    try {
+      final dynamic wrapper = error;
+      final Object? cause = wrapper.remoteCause as Object?;
+      if (cause is SqliteException) return _isForeignKeyViolation(cause);
+    } on NoSuchMethodError {
+      // Not a Drift isolate wrapper.
+    }
+    final text = error.toString();
+    return text.contains('FOREIGN KEY constraint failed') && text.contains('(code 787)');
+  }
+
+  static bool _isForeignKeyViolation(SqliteException error) =>
+      error.extendedResultCode == 787 || (error.resultCode == 19 && error.message.contains('FOREIGN KEY'));
 
   Future<bool> _applyDelete(
     _ApplyContext context,

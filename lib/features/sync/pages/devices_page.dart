@@ -21,6 +21,8 @@ import '../pairing_request.dart';
 import '../peer_discovery.dart';
 import '../sync_models.dart';
 import '../sync_service.dart';
+import '../widgets/connection_details_sheet.dart';
+import '../widgets/sync_presence_pill.dart';
 
 class DevicesPage extends ConsumerWidget {
   const DevicesPage({super.key});
@@ -250,6 +252,13 @@ class _IdentityCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final c = context.mc;
+    final (localStatus, localColor) = state.rebinding
+        ? (l10n.syncReconnecting, c.warning)
+        : !state.running
+        ? (l10n.syncLocalOffline, c.textTertiary)
+        : state.lanBound
+        ? (l10n.syncLocalOnline(state.address, state.port), c.success)
+        : (l10n.syncLocalWaiting, c.warning);
     return SoftCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -286,10 +295,7 @@ class _IdentityCard extends ConsumerWidget {
             style: SundialType.body(11, color: c.textSecondary),
           ),
           const SizedBox(height: 4),
-          Text(
-            state.running ? l10n.serverOnPort(state.port) : l10n.serverOff,
-            style: SundialType.body(11, color: state.running ? c.success : c.textSecondary),
-          ),
+          Text(localStatus, style: SundialType.body(11, color: localColor)),
           const SizedBox(height: 6),
           Wrap(
             spacing: 4,
@@ -445,11 +451,13 @@ class _PairedDeviceCard extends ConsumerWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
+              const SizedBox(width: 6),
+              SyncPresencePill(presence: peer.presence, checking: peer.checking),
               GlassIconButton(
-                icon: Icons.refresh,
-                tooltip: l10n.refreshDevices,
+                icon: Icons.info_outline,
+                tooltip: l10n.syncConnectionDetails,
                 size: 32,
-                onTap: busy ? null : () => ref.read(syncServiceProvider).refreshDevice(device.id),
+                onTap: () => _showDetails(context, ref),
               ),
               const SizedBox(width: 6),
               GlassIconButton(
@@ -467,6 +475,10 @@ class _PairedDeviceCard extends ConsumerWidget {
           ),
           const SizedBox(height: 2),
           Text(lastSeen, style: SundialType.body(11, color: c.textTertiary)),
+          if (peer.nearby && peer.presence != PeerPresence.online) ...[
+            const SizedBox(height: 2),
+            Text(l10n.syncNearby, style: SundialType.body(11, color: c.textSecondary)),
+          ],
           const SizedBox(height: 4),
           Text(status, style: SundialType.body(11.5, color: statusColor)),
           if (peer.needsSource && !peer.replacing) ...[
@@ -557,6 +569,28 @@ class _PairedDeviceCard extends ConsumerWidget {
         title: Text(l10n.keepThisPlan),
         content: Text(l10n.keepThisPlanNote(device.name)),
         actions: [FilledButton(onPressed: () => Navigator.of(dialogContext).pop(), child: Text(l10n.close))],
+      ),
+    );
+  }
+
+  void _showDetails(BuildContext context, WidgetRef ref) {
+    final service = ref.read(syncServiceProvider);
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (sheetContext) => ValueListenableBuilder<SyncState>(
+        valueListenable: service.state,
+        builder: (context, live, _) => SyncConnectionDetailsSheet(
+          device: device,
+          peer: live.peers[device.id] ?? const PeerSyncState(),
+          discoveryAvailable: live.discoveryAvailable,
+          onCheckNow: () {
+            unawaited(service.refreshDevice(device.id));
+            Navigator.of(sheetContext).maybePop();
+          },
+        ),
       ),
     );
   }

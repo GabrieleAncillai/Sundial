@@ -11,6 +11,7 @@ import 'package:sundial/features/sync/sync_models.dart';
 import 'package:sundial/features/sync/sync_store.dart';
 import 'package:sundial/models/local_identity.dart';
 import 'package:sundial/models/paired_device.dart';
+import 'package:sundial/models/reminder.dart';
 import 'package:sundial/services/app_database.dart';
 import 'package:sundial_core/sundial_core.dart';
 import 'package:sqlite3/open.dart';
@@ -282,6 +283,34 @@ void main() {
     expect(pulled.didSnapshot, isFalse);
     expect(pulled.changed, isTrue);
     expect((await entries(target)).map((entry) => entry.id), contains('after-replace'));
+  });
+
+  test('a replacement skips a reminder whose entry was already deleted', () async {
+    await source.saveEntry(
+      Entry(
+        id: 'dead-entry',
+        spaceId: 'personal',
+        title: 'Removed before pairing',
+        date: day,
+        allDay: true,
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+    await source.saveRemindersForEntry('dead-entry', [
+      Reminder(id: 'dead-reminder', entryId: 'dead-entry', offsetMinutes: 10),
+    ]);
+    await source.softDeleteEntry('dead-entry');
+
+    final staged = await targetEngine.stageSnapshot(sourcePeer, localDeviceId: 'target');
+    final result = await targetStore.applyReplacement(staged, peerDeviceId: 'source');
+
+    // The parent travels as a tombstone, so the orphan reminder is skipped
+    // instead of aborting the whole replacement on a foreign key.
+    expect(result.skipped, greaterThan(0));
+    expect(await target.readRemindersForEntry('dead-entry'), isEmpty);
+    expect(await target.readEntry('dead-entry'), isNull);
+    expect((await target.readSettings())['weekStart'], isNot('1'));
   });
 
   test('a replacement carries context and project images', () async {

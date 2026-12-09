@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
@@ -28,6 +29,13 @@ class PeerSyncState {
     this.remoteDatasetId,
     this.remoteEpoch,
     this.lastPulledSeq,
+    this.lastContactAt,
+    this.lastProbeAt,
+    this.lastDiscoveredAt,
+    this.lastProbeSucceeded,
+    this.nearby = false,
+    this.checking = false,
+    this.presence = PeerPresence.unknown,
   });
 
   final DateTime? lastPullAt;
@@ -41,6 +49,28 @@ class PeerSyncState {
   final String? remoteEpoch;
   final int? lastPulledSeq;
 
+  /// Last successful pull or presence probe.
+  final DateTime? lastContactAt;
+
+  /// Last completed presence probe, successful or not.
+  final DateTime? lastProbeAt;
+
+  /// Last mDNS announcement that matched this peer.
+  final DateTime? lastDiscoveredAt;
+
+  /// Whether the most recent presence probe reached the peer. Null before the
+  /// first probe.
+  final bool? lastProbeSucceeded;
+
+  /// The peer is currently advertised on this network.
+  final bool nearby;
+
+  /// A presence probe is in flight.
+  final bool checking;
+
+  /// Connection state derived by [SyncService] when it emits the snapshot.
+  final PeerPresence presence;
+
   PeerSyncState copyWith({
     DateTime? lastPullAt,
     Object? lastError = _unset,
@@ -50,6 +80,13 @@ class PeerSyncState {
     Object? remoteDatasetId = _unset,
     Object? remoteEpoch = _unset,
     int? lastPulledSeq,
+    Object? lastContactAt = _unset,
+    Object? lastProbeAt = _unset,
+    Object? lastDiscoveredAt = _unset,
+    Object? lastProbeSucceeded = _unset,
+    bool? nearby,
+    bool? checking,
+    PeerPresence? presence,
   }) => PeerSyncState(
     lastPullAt: lastPullAt ?? this.lastPullAt,
     lastError: identical(lastError, _unset) ? this.lastError : lastError as String?,
@@ -59,8 +96,36 @@ class PeerSyncState {
     remoteDatasetId: identical(remoteDatasetId, _unset) ? this.remoteDatasetId : remoteDatasetId as String?,
     remoteEpoch: identical(remoteEpoch, _unset) ? this.remoteEpoch : remoteEpoch as String?,
     lastPulledSeq: lastPulledSeq ?? this.lastPulledSeq,
+    lastContactAt: identical(lastContactAt, _unset) ? this.lastContactAt : lastContactAt as DateTime?,
+    lastProbeAt: identical(lastProbeAt, _unset) ? this.lastProbeAt : lastProbeAt as DateTime?,
+    lastDiscoveredAt: identical(lastDiscoveredAt, _unset)
+        ? this.lastDiscoveredAt
+        : lastDiscoveredAt as DateTime?,
+    lastProbeSucceeded: identical(lastProbeSucceeded, _unset)
+        ? this.lastProbeSucceeded
+        : lastProbeSucceeded as bool?,
+    nearby: nearby ?? this.nearby,
+    checking: checking ?? this.checking,
+    presence: presence ?? this.presence,
+  );
+
+  /// Keeps the replication bookkeeping but forgets transport observations.
+  /// Used when this device moved networks and every previous address belongs
+  /// to the network it just left.
+  PeerSyncState resetPresence() => PeerSyncState(
+    lastPullAt: lastPullAt,
+    lastError: lastError,
+    pulling: pulling,
+    replacing: replacing,
+    needsSource: needsSource,
+    remoteDatasetId: remoteDatasetId,
+    remoteEpoch: remoteEpoch,
+    lastPulledSeq: lastPulledSeq,
   );
 }
+
+/// Whether this device can currently reach a paired peer.
+enum PeerPresence { unknown, online, offline }
 
 const _unset = Object();
 
@@ -88,6 +153,9 @@ class SyncState {
     this.running = false,
     this.discoveryAvailable = false,
     this.port = 0,
+    this.address = '',
+    this.lanBound = false,
+    this.rebinding = false,
     this.lastRefresh,
     this.error,
     this.snapshots = const <String, RemoteSnapshot>{},
@@ -102,6 +170,15 @@ class SyncState {
   final bool running;
   final bool discoveryAvailable;
   final int port;
+
+  /// The address the LAN endpoint is bound to. Empty while the server is off.
+  final String address;
+
+  /// True when [address] is a private LAN address rather than loopback.
+  final bool lanBound;
+
+  /// The endpoint is being rebuilt after an interface change.
+  final bool rebinding;
   final DateTime? lastRefresh;
   final String? error;
   final Map<String, RemoteSnapshot> snapshots;
@@ -119,6 +196,32 @@ class SyncState {
 /// Starts the LAN server, advertises over mDNS, discovers peers and refreshes
 /// read-only snapshots. A failure never touches the local plan.
 class SyncService {
+  /// A LAN address change should recover in seconds, not on the five-minute
+  /// replica-refresh cadence. The check only reads interfaces; it does not
+  /// generate network traffic until the address actually changed.
+  static const networkCheckInterval = Duration(seconds: 15);
+
+  /// How often a paired peer is checked when no pull has just proved it
+  /// reachable. The probe is one tiny TLS request; it never reads plan data.
+  static const presenceCheckInterval = Duration(seconds: 20);
+
+  /// A peer that has not answered within this window is offline. Three probe
+  /// intervals give a transient failure room to recover before the UI flips.
+  static const presenceOnlineWindow = Duration(seconds: 60);
+
+  /// mDNS is re-queried at most this often while a recently reachable peer is
+  /// offline. This is the fallback when the platform daemon keeps a stale
+  /// answer after the peer moved networks.
+  static const discoveryRefreshInterval = Duration(seconds: 60);
+
+  /// A peer that has been offline longer than this is probably switched off;
+  /// stop re-querying mDNS for it.
+  static const discoveryRecoveryWindow = Duration(minutes: 10);
+
+  /// Successful probes update the persisted "last seen" row at most this
+  /// often; the in-memory status still updates on every probe.
+  static const presencePersistInterval = Duration(minutes: 1);
+
   SyncService({
     required this._repository,
     required this._identityService,
@@ -130,6 +233,7 @@ class SyncService {
     this._backupBeforeReplace,
     DateTime Function()? clock,
     this._pairingPollInterval = const Duration(seconds: 2),
+    this.presenceInterval = presenceCheckInterval,
   }) : _clock = clock ?? DateTime.now;
 
   final PlannerRepository _repository;
@@ -142,6 +246,10 @@ class SyncService {
   final Future<void> Function()? _backupBeforeReplace;
   final DateTime Function() _clock;
   final Duration _pairingPollInterval;
+
+  /// Test seam: how often [checkPresence] probes a peer that has not just been
+  /// contacted. Production uses [presenceCheckInterval].
+  final Duration presenceInterval;
 
   final ValueNotifier<SyncState> state = ValueNotifier(const SyncState());
   final _pairedEvents = StreamController<PairedDevice>.broadcast();
@@ -160,7 +268,13 @@ class SyncService {
   List<DiscoveredPeer> _discovered = const [];
   final _applied = StreamController<SyncApplyResult>.broadcast();
   bool _replacing = false;
+  bool _rebinding = false;
+  bool _stopping = false;
+  bool _checkingPresence = false;
+  DateTime? _lastDiscoveryRefreshAt;
   Timer? _timer;
+  Timer? _networkTimer;
+  Timer? _presenceTimer;
 
   /// Batched side effects after a remote apply: the app shell listens and
   /// rebuilds reminders, reloads `weekStart` and refreshes the home widget.
@@ -189,7 +303,12 @@ class SyncService {
   Stream<PairedDevice> get pairedEvents => _pairedEvents.stream;
 
   Future<void> start() async {
-    if (_running) return;
+    if (_running) {
+      // App resume and a settings re-apply land here. The interface may have
+      // changed while the service was running, so re-check before giving up.
+      await rebindIfNetworkChanged();
+      return;
+    }
     await _restoreLocalState();
     final identity = await _identityService.read();
     _identity = identity;
@@ -207,6 +326,8 @@ class SyncService {
       await _startDiscovery(identity);
       await refresh();
       _timer ??= Timer.periodic(const Duration(minutes: 5), (_) => refresh());
+      _networkTimer ??= Timer.periodic(networkCheckInterval, (_) => rebindIfNetworkChanged());
+      _presenceTimer ??= Timer.periodic(presenceInterval, (_) => unawaited(checkPresence()));
     } catch (error) {
       _running = false;
       _error = '$error';
@@ -217,9 +338,9 @@ class SyncService {
   /// Reuses the last successful LAN port so a peer that learned the endpoint
   /// without mDNS can still reach this device after a restart. A busy or
   /// malformed stored port falls back to an ephemeral one and records it.
-  Future<int> _startServer(LocalIdentity identity) async {
+  Future<int> _startServer(LocalIdentity identity, {int? preferredPort}) async {
     final stored = (await _repository.readSettings())['syncServerPort'];
-    final preferred = int.tryParse(stored ?? '');
+    final preferred = preferredPort ?? int.tryParse(stored ?? '');
     if (preferred != null && preferred >= 1024 && preferred <= 65535) {
       try {
         return await _server.start(identity: identity, port: preferred);
@@ -238,8 +359,13 @@ class SyncService {
   }
 
   Future<void> _startDiscovery(LocalIdentity identity) async {
+    await _peerSubscription?.cancel();
+    _peerSubscription = null;
     try {
-      await _discovery.start(identity: identity, port: _port, host: _server.address);
+      final address = _server.address;
+      // Never advertise loopback as ip4: a peer would dial its own localhost.
+      final advertisedHost = address == InternetAddress.loopbackIPv4.address ? '' : address;
+      await _discovery.start(identity: identity, port: _port, host: advertisedHost);
       _discoveryAvailable = true;
       _peerSubscription = _discovery.peers.listen(_onPeer);
     } catch (error) {
@@ -250,8 +376,14 @@ class SyncService {
   }
 
   Future<void> stop() async {
+    _stopping = true;
     _timer?.cancel();
     _timer = null;
+    _networkTimer?.cancel();
+    _networkTimer = null;
+    _presenceTimer?.cancel();
+    _presenceTimer = null;
+    _lastDiscoveryRefreshAt = null;
     _pairPollTimer?.cancel();
     _pairPollTimer = null;
     _outgoingPairingRequest = null;
@@ -259,21 +391,29 @@ class SyncService {
     _lastPairedDeviceName = null;
     _lastPairedDatasetMatches = null;
     _pairingError = null;
-    await _peerSubscription?.cancel();
-    _peerSubscription = null;
-    await _pairedSubscription?.cancel();
-    _pairedSubscription = null;
-    await _incomingSubscription?.cancel();
-    _incomingSubscription = null;
     try {
-      await _discovery.stop();
-    } catch (_) {
-      // The platform daemon may already be gone; stopping is best effort.
+      await _peerSubscription?.cancel();
+      _peerSubscription = null;
+      await _pairedSubscription?.cancel();
+      _pairedSubscription = null;
+      await _incomingSubscription?.cancel();
+      _incomingSubscription = null;
+      try {
+        await _discovery.stop();
+      } catch (_) {
+        // The platform daemon may already be gone; stopping is best effort.
+      }
+      await _server.stop();
+    } finally {
+      _running = false;
+      _port = 0;
+      _discovered = const [];
+      for (final id in _peers.keys.toList()) {
+        _peers[id] = _peers[id]!.resetPresence();
+      }
+      _stopping = false;
+      _emit();
     }
-    await _server.stop();
-    _running = false;
-    _discovered = const [];
-    _emit();
   }
 
   Future<void> restart() async {
@@ -282,6 +422,9 @@ class SyncService {
   }
 
   Future<void> refresh() async {
+    // Manual refresh, the periodic timer and app resume all pass through
+    // here, which is the cheapest place to notice an interface change.
+    await rebindIfNetworkChanged();
     final devices = await _repository.readPairedDevices();
     for (final device in devices) {
       await _refreshDevice(device);
@@ -298,6 +441,87 @@ class SyncService {
         _emit();
         return;
       }
+    }
+  }
+
+  /// Rebinds the HTTPS endpoint and re-advertises it when the device's
+  /// private address changed, for example after switching Wi-Fi networks.
+  /// Pairing state is preserved; only the transport is restarted.
+  Future<bool> rebindIfNetworkChanged() async {
+    final identity = _identity;
+    if (!_running || _stopping || identity == null || _rebinding) return false;
+    if (!await _server.needsRebind()) return false;
+    _rebinding = true;
+    var rebound = false;
+    // The addresses and reaches observed on the old network are meaningless
+    // now. Show the reconnect immediately instead of a stale green dot.
+    for (final id in _peers.keys.toList()) {
+      _peers[id] = _peers[id]!.resetPresence();
+    }
+    _lastDiscoveryRefreshAt = null;
+    _emit();
+    try {
+      final previousPort = _port > 0 ? _port : null;
+      await _server.stop();
+      if (!_running || _stopping) {
+        _port = 0;
+        _emit();
+        return false;
+      }
+      _port = await _startServer(identity, preferredPort: previousPort);
+      // A stop may have finished while the new socket was binding. Never
+      // leave a live endpoint behind a disabled sync switch.
+      if (!_running || _stopping) {
+        await _server.stop();
+        _port = 0;
+        _emit();
+        return false;
+      }
+      // Addresses resolved on the old network are not valid on the new one.
+      await _peerSubscription?.cancel();
+      _peerSubscription = null;
+      _discovered = const [];
+      try {
+        await _discovery.stop();
+      } catch (_) {
+        // The platform daemon may already be gone; restarting is best effort.
+      }
+      await _startDiscovery(identity);
+      if (!_running || _stopping) {
+        await _peerSubscription?.cancel();
+        _peerSubscription = null;
+        try {
+          await _discovery.stop();
+        } catch (_) {}
+        await _server.stop();
+        _port = 0;
+        _discoveryAvailable = false;
+        _emit();
+        return false;
+      }
+      // Discovery will report the peer's new address. Clear the pull throttle
+      // so that report pulls immediately instead of waiting for the window
+      // started on the previous network.
+      _lastQueried.clear();
+      if (_discoveryAvailable) _error = null;
+      rebound = true;
+      _emit();
+      return true;
+    } catch (error) {
+      if (_stopping || !_running) return false;
+      _port = 0;
+      _discoveryAvailable = false;
+      _error = 'Network change: $error';
+      _emit();
+      // Keep _running true so the next refresh retries the bind instead of
+      // leaving sync off until the user toggles it.
+      return false;
+    } finally {
+      _rebinding = false;
+      _emit();
+      // A fresh probe restores the status pills within seconds instead of
+      // waiting for the next scheduled check.
+      if (rebound) unawaited(checkPresence(force: true));
     }
   }
 
@@ -332,12 +556,17 @@ class SyncService {
       final fetchedAt = _clock().toUtc();
       _updatePeer(
         device.id,
-        (_) => PeerSyncState(
+        (peer) => peer.copyWith(
           lastPullAt: fetchedAt,
           remoteDatasetId: stored?.datasetId,
           remoteEpoch: stored?.peerEpoch,
           lastPulledSeq: stored?.lastPulledSeq,
           lastError: pulled.mediaError,
+          lastContactAt: fetchedAt,
+          lastProbeSucceeded: true,
+          needsSource: false,
+          pulling: false,
+          replacing: false,
         ),
       );
       if (pulled.mediaError != null) {
@@ -355,14 +584,17 @@ class SyncService {
     } on SyncDatasetMismatchException catch (error) {
       // A different plan is not an error: it is the signal for the source
       // choice on the Devices page. Keep the transitional preview working.
+      final fetchedAt = _clock().toUtc();
       _updatePeer(
         device.id,
-        (peer) => PeerSyncState(
-          lastPullAt: peer.lastPullAt,
+        (peer) => peer.copyWith(
           remoteDatasetId: error.remoteDatasetId,
-          remoteEpoch: peer.remoteEpoch,
-          lastPulledSeq: peer.lastPulledSeq,
           needsSource: true,
+          lastError: null,
+          lastContactAt: fetchedAt,
+          lastProbeSucceeded: true,
+          pulling: false,
+          replacing: false,
         ),
       );
       await _store.recordPeerMismatch(peerDeviceId: device.id, datasetId: error.remoteDatasetId);
@@ -371,8 +603,12 @@ class SyncService {
       await _setPeerError(device.id, '$error');
       await _store.recordPeerError(peerDeviceId: device.id, error: '$error');
       await _refreshLegacySnapshot(device, identity);
+      // A sync error and an unreachable device are different problems. Probe
+      // now so the connection pill does not keep showing a stale online state
+      // until the next scheduled check.
+      unawaited(checkPresence(force: true));
     }
-    _emit();
+    if (_running) _emit();
   }
 
   /// Transitional read-only preview shown while the sync UI is replaced.
@@ -388,6 +624,7 @@ class SyncService {
       );
       _snapshots[device.id] = snapshot;
       await _repository.saveRemoteSnapshot(snapshot);
+      _updatePeer(device.id, (peer) => peer.copyWith(lastContactAt: fetchedAt, lastProbeSucceeded: true));
       await _repository.updatePairedDevicePresence(
         device.id,
         host: device.host,
@@ -402,6 +639,102 @@ class SyncService {
 
   void _updatePeer(String id, PeerSyncState Function(PeerSyncState current) update) {
     _peers[id] = update(_peers[id] ?? const PeerSyncState());
+  }
+
+  /// Checks every paired peer that has not proved itself reachable recently.
+  /// This is the lightweight connection indicator; it is independent of the
+  /// heavier replica pull and keeps the Devices page honest after a network
+  /// switch.
+  Future<void> checkPresence({bool force = false}) async {
+    if (!_running || _stopping || _rebinding || _checkingPresence) return;
+    _checkingPresence = true;
+    try {
+      final devices = await _repository.readPairedDevices();
+      if (!_running || _stopping) return;
+      final now = _clock().toUtc();
+      final due = <PairedDevice>[];
+      for (final device in devices) {
+        final peer = _peers[device.id];
+        if (peer != null && (peer.pulling || peer.replacing)) continue;
+        if (!force) {
+          final probed = peer?.lastProbeAt;
+          if (probed != null && now.difference(probed) < presenceInterval) continue;
+          final contacted = peer?.lastContactAt;
+          if (contacted != null && now.difference(contacted) < presenceInterval) continue;
+        }
+        due.add(device);
+      }
+      await Future.wait([for (final device in due) _probeDevice(device)]);
+      await _refreshDiscoveryIfStale(now);
+    } finally {
+      _checkingPresence = false;
+      if (_running) _emit();
+    }
+  }
+
+  Future<void> _probeDevice(PairedDevice device) async {
+    final now = _clock().toUtc();
+    final wasOnline = _presenceFor(_peers[device.id] ?? const PeerSyncState(), now) == PeerPresence.online;
+    _updatePeer(device.id, (peer) => peer.copyWith(checking: true));
+    _emit();
+    try {
+      await _client.probe(device);
+      if (!_running || _stopping) return;
+      _updatePeer(
+        device.id,
+        (peer) =>
+            peer.copyWith(lastProbeAt: now, lastProbeSucceeded: true, lastContactAt: now, checking: false),
+      );
+      final seenAt = device.lastSeenAt;
+      if (seenAt == null || now.difference(seenAt.toUtc()) >= presencePersistInterval) {
+        await _repository.updatePairedDevicePresence(
+          device.id,
+          host: device.host,
+          port: device.port,
+          seenAt: now,
+        );
+      }
+      // A peer that just came back may have queued changes; pull now instead
+      // of waiting for the five-minute timer.
+      if (!wasOnline) await _refreshDevice(device);
+    } catch (_) {
+      if (!_running || _stopping) return;
+      _updatePeer(
+        device.id,
+        (peer) => peer.copyWith(lastProbeAt: now, lastProbeSucceeded: false, checking: false),
+      );
+    }
+    if (_running) _emit();
+  }
+
+  PeerPresence _presenceFor(PeerSyncState peer, DateTime now) {
+    if (peer.pulling || peer.replacing) return PeerPresence.online;
+    if (peer.lastProbeSucceeded == false) return PeerPresence.offline;
+    final contact = peer.lastContactAt;
+    if (contact == null) return PeerPresence.unknown;
+    return now.difference(contact) <= presenceOnlineWindow ? PeerPresence.online : PeerPresence.offline;
+  }
+
+  /// The platform mDNS daemon can hold a stale answer after the peer moves
+  /// networks. Re-query while a recently known peer is offline, at a bounded
+  /// cadence so a powered-off device does not cause endless churn.
+  Future<void> _refreshDiscoveryIfStale(DateTime now) async {
+    if (!_discoveryAvailable) return;
+    final recentlyKnown = _peers.values.any((peer) {
+      final contact = peer.lastContactAt;
+      return contact != null &&
+          now.difference(contact) <= discoveryRecoveryWindow &&
+          _presenceFor(peer, now) != PeerPresence.online;
+    });
+    if (!recentlyKnown) return;
+    final last = _lastDiscoveryRefreshAt;
+    if (last != null && now.difference(last) < discoveryRefreshInterval) return;
+    _lastDiscoveryRefreshAt = now;
+    try {
+      await _discovery.refresh();
+    } catch (_) {
+      // Keep the current browser; the next probe or network check retries.
+    }
   }
 
   Future<void> _setPeerError(String id, String error) async {
@@ -495,13 +828,16 @@ class SyncService {
       await _engine.stageMedia(staged, peer, localDeviceId: identity.deviceId);
       final result = await _store.applyReplacement(staged, peerDeviceId: peer.id);
       _snapshots.clear();
+      final replacedAt = _clock().toUtc();
       _updatePeer(
         deviceId,
         (_) => PeerSyncState(
-          lastPullAt: _clock().toUtc(),
+          lastPullAt: replacedAt,
           remoteDatasetId: staged.datasetId,
           remoteEpoch: staged.epoch,
           lastPulledSeq: staged.nextSince,
+          lastContactAt: replacedAt,
+          lastProbeSucceeded: true,
         ),
       );
       _lastRefresh = _clock().toUtc();
@@ -539,10 +875,12 @@ class SyncService {
   }
 
   Future<void> _onPeer(DiscoveredPeer peer) async {
+    if (!_running) return;
+    if (!peer.lost && (peer.host.isEmpty || peer.port <= 0)) return;
     _discovered = [
       for (final existing in _discovered)
         if (existing.fingerprint != peer.fingerprint) existing,
-      peer,
+      if (!peer.lost) peer,
     ];
     _emit();
 
@@ -559,9 +897,21 @@ class SyncService {
     if (paired == null) return;
 
     final now = _clock().toUtc();
+    if (peer.lost) {
+      _updatePeer(paired.id, (state) => state.copyWith(nearby: false));
+      _emit();
+      return;
+    }
+    // A new address is exactly the network-switch case: never let the pull
+    // throttle keep dialling the address that just stopped existing.
+    final moved = paired.host != peer.host || paired.port != peer.port;
+    _updatePeer(paired.id, (state) => state.copyWith(nearby: true, lastDiscoveredAt: now));
     await _repository.updatePairedDevicePresence(paired.id, host: peer.host, port: peer.port, seenAt: now);
     final last = _lastQueried[paired.id];
-    if (last != null && now.difference(last) < const Duration(seconds: 20)) return;
+    if (!moved && last != null && now.difference(last) < const Duration(seconds: 20)) {
+      _emit();
+      return;
+    }
     await _refreshDevice(paired.copyWith(host: peer.host, port: peer.port));
     _emit();
   }
@@ -748,6 +1098,7 @@ class SyncService {
           remoteDatasetId: datasetId,
           remoteEpoch: row.peerEpoch.isEmpty ? null : row.peerEpoch,
           lastPulledSeq: row.lastPulledSeq,
+          lastContactAt: row.lastSyncedAt,
           needsSource: datasetId != null && datasetId != local.datasetId,
         );
       }
@@ -786,18 +1137,27 @@ class SyncService {
   }
 
   void _emit() {
+    final now = _clock().toUtc();
+    final peers = <String, PeerSyncState>{
+      for (final entry in _peers.entries)
+        entry.key: entry.value.copyWith(presence: _presenceFor(entry.value, now)),
+    };
+    final address = _running ? _server.address : '';
     state.value = SyncState(
       running: _running,
       discoveryAvailable: _discoveryAvailable,
       port: _port,
+      address: address,
+      lanBound: address.isNotEmpty && address != InternetAddress.loopbackIPv4.address,
+      rebinding: _rebinding,
       lastRefresh: _lastRefresh,
       error: _error,
       snapshots: Map.unmodifiable(_snapshots),
       deviceErrors: {
-        for (final entry in _peers.entries)
+        for (final entry in peers.entries)
           if (entry.value.lastError != null) entry.key: entry.value.lastError!,
       },
-      peers: Map.unmodifiable(_peers),
+      peers: Map.unmodifiable(peers),
       roster: Map.unmodifiable(_roster),
       replacing: _replacing,
       discovered: List.unmodifiable(_discovered),

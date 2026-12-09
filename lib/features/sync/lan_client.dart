@@ -71,6 +71,38 @@ class LanClient implements SyncTransport {
     }
   }
 
+  /// Confirms a paired peer is reachable and still presents the certificate
+  /// this device pinned. This is the cheap presence check: it reads no plan
+  /// data and does not need the shared key.
+  Future<void> probe(PairedDevice device) async {
+    if (device.host.isEmpty || device.port <= 0) {
+      throw const LanClientException('No known address for this device');
+    }
+    final client = _client(allowAny: false, pinnedFingerprint: device.certificateFingerprint);
+    try {
+      final response = await _get(client, device.host, device.port, '/sundial/v1/info').timeout(_timeout);
+      final body = await utf8.decoder.bind(response).join();
+      if (response.statusCode != HttpStatus.ok) {
+        throw LanClientException('The device returned ${response.statusCode}');
+      }
+      final json = jsonDecode(body);
+      if (json is! Map<String, dynamic> || json['app'] != 'sundial') {
+        throw const LanClientException('That address is not a Sundial device');
+      }
+      if ('${json['fingerprint']}' != device.certificateFingerprint) {
+        throw const LanClientException('The device certificate changed');
+      }
+    } on TimeoutException {
+      throw const LanClientException('The device did not answer in time');
+    } on SocketException {
+      throw const LanClientException('The device is offline');
+    } on HandshakeException {
+      throw const LanClientException('The device certificate did not match the pinned one');
+    } finally {
+      client.close(force: true);
+    }
+  }
+
   /// Sends a pairing request to a peer. The peer must approve it locally with
   /// its PIN before [completePairing] can finish the key exchange.
   Future<OutgoingPairingRequest> requestPairing({
@@ -84,7 +116,7 @@ class LanClient implements SyncTransport {
     String? displayName,
   }) async {
     final info = await fetchInfo(host: host, port: port);
-    if (info.protocol < 4) {
+    if (info.protocol < 5) {
       throw const LanClientException('The other device needs a Sundial update before it can pair');
     }
 

@@ -11,6 +11,7 @@ class DiscoveredPeer {
     required this.fingerprint,
     required this.host,
     required this.port,
+    this.lost = false,
   });
 
   final String deviceName;
@@ -20,12 +21,21 @@ class DiscoveredPeer {
   final String fingerprint;
   final String host;
   final int port;
+
+  /// The service left the network. [host] and [port] may still hold the last
+  /// known values, so callers should match on [fingerprint].
+  final bool lost;
 }
 
 abstract class PeerDiscovery {
   Stream<DiscoveredPeer> get peers;
 
   Future<void> start({required LocalIdentity identity, required int port, required String host});
+
+  /// Re-queries the network without dropping the advertisement. The platform
+  /// daemon can keep a stale answer after a peer moves networks; a fresh
+  /// browse is the only portable way to force an update.
+  Future<void> refresh();
 
   Future<void> stop();
 
@@ -68,6 +78,10 @@ class BonsoirPeerDiscovery implements PeerDiscovery {
     await broadcast.start();
     _broadcast = broadcast;
 
+    await _startBrowser();
+  }
+
+  Future<void> _startBrowser() async {
     final discovery = BonsoirDiscovery(type: serviceType, printLogs: false);
     await discovery.initialize();
     _subscription = discovery.eventStream?.listen(_onEvent);
@@ -75,20 +89,53 @@ class BonsoirPeerDiscovery implements PeerDiscovery {
     _discovery = discovery;
   }
 
-  void _onEvent(BonsoirDiscoveryEvent event) {
-    if (event is BonsoirDiscoveryServiceFoundEvent) {
-      final discovery = _discovery;
-      if (discovery == null) return;
-      unawaited(discovery.serviceResolver.resolveService(event.service).catchError((Object _) {}));
-      return;
+  @override
+  Future<void> refresh() async {
+    await _subscription?.cancel();
+    _subscription = null;
+    try {
+      await _discovery?.stop();
+    } catch (_) {
+      // The daemon may already have dropped the browse; a fresh one still
+      // starts below.
     }
-    if (event is! BonsoirDiscoveryServiceResolvedEvent) return;
-    final service = event.service;
+    _discovery = null;
+    await _startBrowser();
+  }
+
+  void _onEvent(BonsoirDiscoveryEvent event) {
+    switch (event) {
+      case BonsoirDiscoveryServiceFoundEvent():
+        final discovery = _discovery;
+        if (discovery == null) return;
+        unawaited(discovery.serviceResolver.resolveService(event.service).catchError((Object _) {}));
+      case BonsoirDiscoveryServiceResolvedEvent():
+        _emitPeer(event.service, lost: false);
+      case BonsoirDiscoveryServiceUpdatedEvent():
+        _emitPeer(event.service, lost: false);
+      case BonsoirDiscoveryServiceLostEvent():
+        _emitPeer(event.service, lost: true);
+      default:
+        break;
+    }
+  }
+
+  void _emitPeer(BonsoirService service, {required bool lost}) {
     final fingerprint = service.attributes['fp'];
+    if (fingerprint == null || fingerprint == _selfFingerprint) return;
     final host = resolvedHost(service);
-    if (fingerprint == null || fingerprint == _selfFingerprint || host == null || host.isEmpty) return;
+    // Some platforms emit an updated event before the SRV record fills the
+    // port. A port-less answer cannot be dialled and would overwrite a good
+    // paired address, so wait for the complete resolve.
+    if (!lost && (host == null || host.isEmpty || service.port <= 0)) return;
     _peers.add(
-      DiscoveredPeer(deviceName: service.name, fingerprint: fingerprint, host: host, port: service.port),
+      DiscoveredPeer(
+        deviceName: service.name,
+        fingerprint: fingerprint,
+        host: host ?? '',
+        port: service.port,
+        lost: lost,
+      ),
     );
   }
 
@@ -101,9 +148,17 @@ class BonsoirPeerDiscovery implements PeerDiscovery {
   Future<void> stop() async {
     await _subscription?.cancel();
     _subscription = null;
-    await _discovery?.stop();
+    try {
+      await _discovery?.stop();
+    } catch (_) {
+      // Best effort; the platform daemon owns the registration.
+    }
     _discovery = null;
-    await _broadcast?.stop();
+    try {
+      await _broadcast?.stop();
+    } catch (_) {
+      // Best effort on a network that already went away.
+    }
     _broadcast = null;
   }
 

@@ -39,11 +39,14 @@ class LanServer {
     required this._syncStore,
     required this._deviceTimeZone,
     DateTime Function()? clock,
-  }) : _clock = clock ?? DateTime.now;
+    Future<List<InternetAddress>> Function()? privateAddresses,
+  }) : _clock = clock ?? DateTime.now,
+       _privateAddresses = privateAddresses ?? _listPrivateAddresses;
 
-  /// Protocol 4 adds the content-addressed media endpoint. Pairing requires it:
-  /// a protocol-3 peer cannot resolve context or project images.
-  static const protocolVersion = 4;
+  /// Protocol 5 adds the journal entities. Pairing requires it: an older peer
+  /// does not know `journalEntry`/`journalEntryTag` and cannot apply a page that
+  /// contains them. Protocol 4 added the content-addressed media endpoint.
+  static const protocolVersion = 5;
   static const pairRequestTtl = Duration(minutes: 5);
   static const _pairRequestLimit = 5;
 
@@ -51,6 +54,7 @@ class LanServer {
   final SyncStore _syncStore;
   final String Function() _deviceTimeZone;
   final DateTime Function() _clock;
+  final Future<List<InternetAddress>> Function() _privateAddresses;
 
   HttpServer? _server;
   String _address = '';
@@ -149,16 +153,50 @@ class LanServer {
   /// the endpoint is not exposed to a public or tethered network.
   Future<InternetAddress> _privateBindAddress() async {
     try {
-      final interfaces = await NetworkInterface.list(type: InternetAddressType.IPv4, includeLoopback: false);
-      for (final interface in interfaces) {
-        for (final address in interface.addresses) {
-          if (_isPrivateAddress(address)) return address;
-        }
-      }
+      final addresses = await _privateAddresses();
+      if (addresses.isNotEmpty) return addresses.first;
     } on Object {
       // Fall through to loopback; discovery can still work on localhost.
     }
     return InternetAddress.loopbackIPv4;
+  }
+
+  static Future<List<InternetAddress>> _listPrivateAddresses() async {
+    final interfaces = await NetworkInterface.list(type: InternetAddressType.IPv4, includeLoopback: false);
+    return [
+      for (final interface in interfaces)
+        for (final address in interface.addresses)
+          if (_isPrivateAddress(address)) address,
+    ];
+  }
+
+  /// True when the listening socket needs to move: the bound address no longer
+  /// belongs to this device, loopback is bound while a LAN address is available
+  /// again, or a previous rebind left the server stopped.
+  ///
+  /// Checked on resume, on every refresh and by the periodic refresh timer, so
+  /// a Wi-Fi, hotspot or VPN switch recovers without restarting the app.
+  Future<bool> needsRebind() async {
+    if (_server == null) return true;
+    try {
+      return bindingIsStale(boundAddress: _address, privateAddresses: await _privateAddresses());
+    } on Object {
+      // Interface enumeration failed. Keep the current binding and retry on
+      // the next check instead of flapping to loopback.
+      return false;
+    }
+  }
+
+  /// Whether [boundAddress] should be replaced by the current set of private
+  /// IPv4 addresses. Pure so the transition matrix is testable without real
+  /// interfaces. Loopback is upgraded when a LAN address appears; a private
+  /// address is kept only while the device still owns it.
+  static bool bindingIsStale({
+    required String boundAddress,
+    required Iterable<InternetAddress> privateAddresses,
+  }) {
+    if (boundAddress == InternetAddress.loopbackIPv4.address) return privateAddresses.isNotEmpty;
+    return !privateAddresses.any((address) => address.address == boundAddress);
   }
 
   static bool _isPrivateAddress(InternetAddress address) {

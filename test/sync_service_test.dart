@@ -321,6 +321,175 @@ void main() {
     expect(local.single.entry.title, 'Local plan');
   });
 
+  test('clears the source choice once the peer datasets match', () async {
+    await service.start();
+    expect(service.state.value.peers[hostIdentity.deviceId]!.needsSource, isTrue);
+
+    final hostState = await hostDb.syncDeviceState();
+    await guestDb.customStatement("UPDATE sync_device_state_records SET dataset_id = ? WHERE id = 'local'", [
+      hostState.datasetId,
+    ]);
+    await service.refresh();
+
+    final peer = service.state.value.peers[hostIdentity.deviceId]!;
+    expect(peer.needsSource, isFalse);
+    expect(peer.lastError, isNull);
+    expect(peer.lastContactAt, now);
+  });
+
+  test('reports a peer online, offline and online again after a probe', () async {
+    await service.start();
+    expect(service.state.value.peers[hostIdentity.deviceId]!.presence, PeerPresence.online);
+
+    await hostServer.stop();
+    await service.checkPresence(force: true);
+    final offline = service.state.value.peers[hostIdentity.deviceId]!;
+    expect(offline.presence, PeerPresence.offline);
+    expect(offline.lastProbeSucceeded, isFalse);
+    expect(offline.checking, isFalse);
+
+    hostServer = LanServer(
+      repository: PlannerRepository(hostDb),
+      syncStore: SyncStore(hostDb),
+      deviceTimeZone: () => 'Europe/Madrid',
+      clock: () => now,
+    );
+    await hostServer.start(identity: hostIdentity, address: InternetAddress.loopbackIPv4);
+    await guestDb.updatePairedDevicePresence(
+      hostIdentity.deviceId,
+      host: '127.0.0.1',
+      port: hostServer.port,
+      seenAt: now,
+    );
+
+    await service.checkPresence(force: true);
+    final online = service.state.value.peers[hostIdentity.deviceId]!;
+    expect(online.presence, PeerPresence.online);
+    expect(online.lastProbeSucceeded, isTrue);
+    expect(online.lastContactAt, now);
+  });
+
+  test('follows a peer to the address discovery reports after a network change', () async {
+    final hostState = await hostDb.syncDeviceState();
+    await guestDb.customStatement("UPDATE sync_device_state_records SET dataset_id = ? WHERE id = 'local'", [
+      hostState.datasetId,
+    ]);
+    await service.start();
+    expect(service.state.value.peers[hostIdentity.deviceId]!.presence, PeerPresence.online);
+
+    await hostServer.stop();
+    hostServer = LanServer(
+      repository: PlannerRepository(hostDb),
+      syncStore: SyncStore(hostDb),
+      deviceTimeZone: () => 'Europe/Madrid',
+      clock: () => now,
+    );
+    await hostServer.start(identity: hostIdentity, address: InternetAddress.loopbackIPv4);
+
+    // The old address is dead until discovery reports the move.
+    await service.checkPresence(force: true);
+    expect(service.state.value.peers[hostIdentity.deviceId]!.presence, PeerPresence.offline);
+
+    await hostDb.saveEntry(
+      Entry(
+        id: 'after-move',
+        spaceId: 'personal',
+        title: 'Arrived after the move',
+        date: LocalDate.parse('2026-11-09'),
+        allDay: true,
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+    discovery.emit(
+      DiscoveredPeer(
+        deviceName: hostIdentity.deviceName,
+        fingerprint: fingerprintOfPemSync(hostIdentity.certificatePem),
+        host: '127.0.0.1',
+        port: hostServer.port,
+      ),
+    );
+
+    for (var index = 0; index < 500; index++) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      final peer = service.state.value.peers[hostIdentity.deviceId];
+      if (peer?.presence == PeerPresence.online && await guestDb.readEntry('after-move') != null) break;
+    }
+
+    final peer = service.state.value.peers[hostIdentity.deviceId]!;
+    expect(peer.presence, PeerPresence.online);
+    expect(peer.nearby, isTrue);
+    expect(peer.lastDiscoveredAt, now);
+    expect(await guestDb.readEntry('after-move'), isNotNull);
+    expect((await guestDb.readPairedDevices()).single.port, hostServer.port);
+  });
+
+  test('ignores an incomplete discovery answer without a port', () async {
+    await service.start();
+    discovery.emit(
+      DiscoveredPeer(
+        deviceName: hostIdentity.deviceName,
+        fingerprint: fingerprintOfPemSync(hostIdentity.certificatePem),
+        host: '127.0.0.1',
+        port: 0,
+      ),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+
+    expect(service.state.value.discovered, isEmpty);
+    expect(service.state.value.peers[hostIdentity.deviceId]!.nearby, isFalse);
+    expect((await guestDb.readPairedDevices()).single.port, hostServer.port);
+  });
+
+  test('re-queries mDNS once when a recently known peer goes offline', () async {
+    await service.start();
+    await hostServer.stop();
+
+    await service.checkPresence(force: true);
+    expect(service.state.value.peers[hostIdentity.deviceId]!.presence, PeerPresence.offline);
+    expect(discovery.refreshCalls, 1);
+
+    // The watchdog is bounded; an offline device must not restart the browse
+    // on every probe.
+    await service.checkPresence(force: true);
+    expect(discovery.refreshCalls, 1);
+  });
+
+  test('drops a peer from the nearby list when mDNS reports it lost', () async {
+    await service.start();
+    final fingerprint = fingerprintOfPemSync(hostIdentity.certificatePem);
+    discovery.emit(
+      DiscoveredPeer(
+        deviceName: hostIdentity.deviceName,
+        fingerprint: fingerprint,
+        host: '127.0.0.1',
+        port: hostServer.port,
+      ),
+    );
+    for (var index = 0; index < 100; index++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      if (service.state.value.peers[hostIdentity.deviceId]?.nearby == true) break;
+    }
+    expect(service.state.value.peers[hostIdentity.deviceId]!.nearby, isTrue);
+
+    discovery.emit(
+      DiscoveredPeer(
+        deviceName: hostIdentity.deviceName,
+        fingerprint: fingerprint,
+        host: '127.0.0.1',
+        port: hostServer.port,
+        lost: true,
+      ),
+    );
+    for (var index = 0; index < 100; index++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      if (service.state.value.peers[hostIdentity.deviceId]?.nearby == false) break;
+    }
+    expect(service.state.value.discovered, isEmpty);
+    expect(service.state.value.peers[hostIdentity.deviceId]!.nearby, isFalse);
+    expect(service.state.value.peers[hostIdentity.deviceId]!.presence, PeerPresence.online);
+  });
+
   test('reuses the last LAN port across a restart', () async {
     await service.start();
     final first = service.state.value.port;
@@ -328,6 +497,87 @@ void main() {
     await service.stop();
     await service.start();
     expect(service.state.value.port, first);
+  });
+
+  test('rebinds the LAN endpoint and discovery after a network change', () async {
+    final server = _FakeLanServer(
+      repository: PlannerRepository(guestDb),
+      syncStore: SyncStore(guestDb),
+      deviceTimeZone: () => 'Europe/Madrid',
+      clock: () => now,
+    );
+    final discovery = _FakeDiscovery();
+    final rebindable = SyncService(
+      repository: PlannerRepository(guestDb),
+      identityService: IdentityService(PlannerRepository(guestDb)),
+      client: LanClient(PlannerRepository(guestDb), clock: () => now),
+      server: server,
+      discovery: discovery,
+      store: SyncStore(guestDb),
+      engine: SyncEngine(
+        store: SyncStore(guestDb),
+        transport: LanClient(PlannerRepository(guestDb), clock: () => now),
+      ),
+      clock: () => now,
+    );
+    addTearDown(rebindable.close);
+
+    await rebindable.start();
+    final firstPort = rebindable.state.value.port;
+    expect(firstPort, greaterThan(0));
+    expect(server.startCalls, 1);
+    expect(discovery.startCalls, 1);
+    expect(discovery.lastHost, isEmpty, reason: 'a loopback bind must not be advertised');
+
+    // The interface is unchanged, so a refresh must not churn the listener.
+    await rebindable.refresh();
+    expect(server.startCalls, 1);
+    expect(discovery.startCalls, 1);
+
+    // The device moved to a new network: the old socket is dead.
+    server.stale = true;
+    await rebindable.refresh();
+
+    expect(server.stopCalls, 1);
+    expect(server.startCalls, 2);
+    expect(server.lastRequestedPort, firstPort);
+    expect(discovery.stopCalls, 1);
+    expect(discovery.startCalls, 2);
+    expect(rebindable.state.value.running, isTrue);
+    expect(rebindable.state.value.port, greaterThan(0));
+    expect(rebindable.state.value.error, isNull);
+    expect(rebindable.state.value.rebinding, isFalse);
+    // The rebind resets stale presence and probes at once, so the peer returns
+    // to green without waiting for the scheduled check.
+    for (var index = 0; index < 200; index++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      final peer = rebindable.state.value.peers[hostIdentity.deviceId];
+      if (peer?.lastProbeAt != null) break;
+    }
+    final probed = rebindable.state.value.peers[hostIdentity.deviceId]!;
+    expect(probed.presence, PeerPresence.online);
+    expect(probed.lastProbeSucceeded, isTrue);
+
+    // App resume reaches the running service through start().
+    server.stale = true;
+    await rebindable.start();
+    expect(server.startCalls, 3);
+    expect(discovery.startCalls, 3);
+    expect(rebindable.state.value.running, isTrue);
+
+    // A bind failure must leave sync enabled so the next check retries.
+    server.stale = true;
+    server.startFailures = 2;
+    await rebindable.refresh();
+    expect(rebindable.state.value.running, isTrue);
+    expect(rebindable.state.value.port, 0);
+    expect(rebindable.state.value.error, contains('Network change'));
+
+    server.stale = true;
+    await rebindable.refresh();
+    expect(rebindable.state.value.running, isTrue);
+    expect(rebindable.state.value.port, greaterThan(0));
+    expect(rebindable.state.value.error, isNull);
   });
 
   test('reports a missing identity without failing', () async {
@@ -361,6 +611,10 @@ class _FakeDiscovery implements PeerDiscovery {
   final _peers = StreamController<DiscoveredPeer>.broadcast();
   bool started = false;
   bool stopped = false;
+  int startCalls = 0;
+  int stopCalls = 0;
+  int refreshCalls = 0;
+  String? lastHost;
 
   @override
   Stream<DiscoveredPeer> get peers => _peers.stream;
@@ -368,17 +622,70 @@ class _FakeDiscovery implements PeerDiscovery {
   @override
   Future<void> start({required LocalIdentity identity, required int port, required String host}) async {
     started = true;
+    startCalls++;
+    lastHost = host;
+  }
+
+  @override
+  Future<void> refresh() async {
+    refreshCalls++;
   }
 
   @override
   Future<void> stop() async {
     stopped = true;
+    stopCalls++;
   }
 
   @override
   Future<void> dispose() => _peers.close();
 
   void emit(DiscoveredPeer peer) => _peers.add(peer);
+}
+
+/// A LanServer that never binds a socket, so the network-transition paths run
+/// on machines without a private interface.
+class _FakeLanServer extends LanServer {
+  _FakeLanServer({
+    required super.repository,
+    required super.syncStore,
+    required super.deviceTimeZone,
+    super.clock,
+  });
+
+  bool stale = false;
+  int startCalls = 0;
+  int stopCalls = 0;
+  int startFailures = 0;
+  int? lastRequestedPort;
+  int _fakePort = 0;
+
+  @override
+  String get address => '127.0.0.1';
+
+  @override
+  int get port => _fakePort;
+
+  @override
+  Future<bool> needsRebind() async => stale;
+
+  @override
+  Future<int> start({required LocalIdentity identity, int port = 0, InternetAddress? address}) async {
+    startCalls++;
+    if (startFailures > 0) {
+      startFailures--;
+      throw const SocketException('bind failed');
+    }
+    lastRequestedPort = port == 0 ? null : port;
+    _fakePort = 40000 + startCalls;
+    return _fakePort;
+  }
+
+  @override
+  Future<void> stop() async {
+    stopCalls++;
+    _fakePort = 0;
+  }
 }
 
 Future<LocalIdentity> _identity(String id, String name) async {

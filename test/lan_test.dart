@@ -146,7 +146,7 @@ void main() {
       final response = await request.close();
       final body = jsonDecode(await utf8.decoder.bind(response).join()) as Map<String, dynamic>;
       expect(body['app'], 'sundial');
-      expect(body['protocol'], 4);
+      expect(body['protocol'], 5);
       expect(body.containsKey('deviceId'), isFalse);
       expect(body.containsKey('deviceName'), isFalse);
       expect(body.containsKey('username'), isFalse);

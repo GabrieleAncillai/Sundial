@@ -6,6 +6,7 @@
 //
 // flutter run -d linux -t tool/device_peer/main.dart \
 //   --dart-define=SCRIPT=/tmp/device-run/peer-script.json
+import 'dart:async';
 import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
@@ -21,6 +22,7 @@ import 'package:sundial/features/sync/identity_service.dart';
 import 'package:sundial/features/sync/lan_client.dart';
 import 'package:sundial/features/sync/lan_server.dart';
 import 'package:sundial/features/sync/pairing_request.dart';
+import 'package:sundial/features/sync/peer_discovery.dart';
 import 'package:sundial/features/sync/sync_engine.dart';
 import 'package:sundial/features/sync/sync_store.dart';
 import 'package:sundial/models/home_item.dart';
@@ -46,6 +48,9 @@ late IdentityService identities;
 late LocalIdentity identity;
 late LanServer server;
 late String dataDir;
+PeerDiscovery? discovery;
+StreamSubscription<DiscoveredPeer>? discoverySubscription;
+final _discoveredPeers = <String, DiscoveredPeer>{};
 final _contexts = <String, PlannerContext>{};
 final _projects = <String, Project>{};
 
@@ -86,8 +91,12 @@ Future<void> main() async {
   identity =
       await identities.read() ??
       await identities.create(
-        username: const String.fromEnvironment('PEER_USERNAME', defaultValue: 'peer'),
-        deviceName: const String.fromEnvironment('PEER_NAME', defaultValue: 'AgentPeer'),
+        username:
+            Platform.environment['PEER_USERNAME'] ??
+            const String.fromEnvironment('PEER_USERNAME', defaultValue: 'peer'),
+        deviceName:
+            Platform.environment['PEER_NAME'] ??
+            const String.fromEnvironment('PEER_NAME', defaultValue: 'AgentPeer'),
         pin: await _peerPin(),
       );
 
@@ -104,6 +113,9 @@ Future<void> main() async {
     }
   }
   await server.dispose();
+  await discoverySubscription?.cancel();
+  await discovery?.dispose();
+  discovery = null;
   await db.close();
   exit(0);
 }
@@ -118,8 +130,23 @@ Future<Object?> _run(String name, Map<String, Object?> step) async {
   switch (name) {
     case 'startServer':
       final port = step['port'] as int? ?? 0;
-      await server.start(identity: identity, port: port);
+      final bindAddress = step['bindAddress'] as String?;
+      await server.start(
+        identity: identity,
+        port: port,
+        address: bindAddress == null ? null : InternetAddress(bindAddress),
+      );
       return _info();
+    case 'startDiscovery':
+      return _startDiscovery(step);
+    case 'dumpDiscovery':
+      return {
+        'available': discovery != null,
+        'peers': [
+          for (final peer in _discoveredPeers.values)
+            {'name': peer.deviceName, 'host': peer.host, 'port': peer.port, 'fingerprint': peer.fingerprint},
+        ],
+      };
     case 'printInfo':
       return _info();
     case 'createEntry':
@@ -154,6 +181,8 @@ Future<Object?> _run(String name, Map<String, Object?> step) async {
       return _waitForPeer(step);
     case 'pullPeer':
       return _pullPeer(step);
+    case 'replaceFromPeer':
+      return _replaceFromPeer(step);
     case 'requestPairing':
       return _requestPairing(step);
     case 'awaitPairApproval':
@@ -170,6 +199,33 @@ Future<Object?> _run(String name, Map<String, Object?> step) async {
     default:
       throw StateError('Unknown step $name');
   }
+}
+
+Future<Map<String, Object?>> _startDiscovery(Map<String, Object?> step) async {
+  final active = discovery;
+  if (active != null) return {'host': server.address, 'port': server.port};
+  final peerDiscovery = BonsoirPeerDiscovery();
+  discoverySubscription = peerDiscovery.peers.listen((peer) {
+    if (peer.lost) {
+      _discoveredPeers.remove(peer.fingerprint);
+    } else {
+      _discoveredPeers[peer.fingerprint] = peer;
+    }
+    stdout.writeln(
+      jsonEncode({
+        'event': 'discovered',
+        'lost': peer.lost,
+        'name': peer.deviceName,
+        'host': peer.host,
+        'port': peer.port,
+      }),
+    );
+  });
+  final requested = step['host'] as String?;
+  final host = requested ?? (server.address == InternetAddress.loopbackIPv4.address ? '' : server.address);
+  await peerDiscovery.start(identity: identity, port: server.port, host: host);
+  discovery = peerDiscovery;
+  return {'host': host, 'port': server.port, 'address': server.address};
 }
 
 Future<Map<String, Object?>> _info() async {
@@ -479,6 +535,29 @@ Map<String, Object?> _peerJson(PairedDevice peer) => {
   'host': peer.host,
   'port': peer.port,
 };
+
+Future<Map<String, Object?>> _replaceFromPeer(Map<String, Object?> step) async {
+  // This harness owns a disposable data directory, so it does not take the
+  // backup the app UI requires before a source replacement.
+  final peers = await repository.readPairedDevices();
+  final target = step['deviceName'] as String?;
+  final peer = peers.firstWhere(
+    (candidate) => target == null || candidate.name == target,
+    orElse: () => throw StateError('No paired peer matched'),
+  );
+  final engine = SyncEngine(store: store, transport: LanClient(repository));
+  final staged = await engine.stageSnapshot(peer, localDeviceId: identity.deviceId);
+  await engine.stageMedia(staged, peer, localDeviceId: identity.deviceId);
+  final result = await store.applyReplacement(staged, peerDeviceId: peer.id);
+  return {
+    'peer': peer.name,
+    'datasetId': staged.datasetId,
+    'epoch': staged.epoch,
+    'applied': result.applied,
+    'skipped': result.skipped,
+    'deleted': result.deleted,
+  };
+}
 
 Future<Map<String, Object?>> _pullPeer(Map<String, Object?> step) async {
   final peers = await repository.readPairedDevices();
