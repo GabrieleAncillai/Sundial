@@ -51,6 +51,7 @@ void main() {
         notes: 'Bring notes\nand coffee',
         kind: EntryKind.event,
         date: LocalDate.parse('2026-11-09'),
+        dueDate: LocalDate.parse('2026-11-10'),
         startMinute: 9 * 60,
         endMinute: 9 * 60 + 30,
         timeZone: 'Europe/Madrid',
@@ -88,6 +89,7 @@ void main() {
     expect(entry.timeZone, 'Europe/Madrid');
     expect(entry.tagIds, {'job'});
     expect(entry.recurrence, isNotNull);
+    expect(entry.dueDate, LocalDate.parse('2026-11-10'));
     expect(entry.source, 'csv');
   });
 

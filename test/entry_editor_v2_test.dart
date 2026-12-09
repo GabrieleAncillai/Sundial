@@ -134,6 +134,72 @@ void main() {
     });
   }
 
+  testWidgets('editing keeps a due date separate from the planned date', (tester) async {
+    final dueDate = today.addDays(2);
+    final entry = Entry(
+      id: 'due',
+      spaceId: 'personal',
+      title: 'Mother\'s Day',
+      date: today,
+      dueDate: dueDate,
+      allDay: true,
+      createdAt: now,
+      updatedAt: now,
+    );
+    await database.saveEntry(entry);
+
+    await tester.pumpWidget(host(editorLauncher(fallbackSpaces, entry: entry), const AppSettings()));
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Due date'), findsOneWidget);
+    await scrollTo(tester, find.text('Save changes'));
+    await tester.tap(find.text('Save changes'));
+    await tester.pumpAndSettle();
+
+    final saved = await database.readEntry(entry.id);
+    expect(saved, isNotNull);
+    expect(saved!.date, today);
+    expect(saved.dueDate, dueDate);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('the due date picker saves a day deadline', (tester) async {
+    final entry = Entry(
+      id: 'due-picker',
+      spaceId: 'personal',
+      title: 'File taxes',
+      date: today,
+      allDay: true,
+      createdAt: now,
+      updatedAt: now,
+    );
+    await database.saveEntry(entry);
+
+    await tester.pumpWidget(host(editorLauncher(fallbackSpaces, entry: entry), const AppSettings()));
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    await scrollTo(tester, find.text('No due date'));
+    await tester.tap(find.text('No due date'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+
+    await scrollTo(tester, find.text('Save changes'));
+    await tester.tap(find.text('Save changes'));
+    await tester.pumpAndSettle();
+
+    final saved = await database.readEntry(entry.id);
+    expect(saved, isNotNull);
+    expect(saved!.dueDate, today);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   testWidgets('editing one occurrence writes an override, not the series', (tester) async {
     tester.view.physicalSize = const ui.Size(800, 1500);
     tester.view.devicePixelRatio = 1;
@@ -277,7 +343,7 @@ void main() {
   });
 
   testWidgets('switching an occurrence back to the series removes its override', (tester) async {
-    tester.view.physicalSize = const ui.Size(800, 1500);
+    tester.view.physicalSize = const ui.Size(800, 1700);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final tomorrow = today.addDays(1);

@@ -1,10 +1,14 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:sundial_core/sundial_core.dart';
 
+import '../../../core/i18n/date_labels.dart';
 import '../../../core/i18n/l10n.dart';
 import '../../../core/sound/sound_service.dart';
+import '../../../core/time/duration_format.dart';
 import '../../../core/widgets/ui_kit.dart';
 import '../../../models/time_entry.dart';
 import '../../../screens/entry_editor.dart';
@@ -13,6 +17,7 @@ import '../../../theme/app_colors.dart';
 import '../../../theme/app_radii.dart';
 import '../../../theme/app_typography.dart';
 import '../../../theme/sundial_style.dart';
+import 'tracked_sessions_sheet.dart';
 
 /// A friendly task row used by Today, space overviews and project screens.
 ///
@@ -39,7 +44,6 @@ class TaskCard extends ConsumerWidget {
     final entryCompletions = ref.watch(entryCompletionsProvider).value ?? const <String, Set<LocalDate>>{};
     final spaces = ref.watch(spacesProvider).value ?? fallbackSpaces;
     final sessions = _relevant(entryTimes);
-    final tracked = sessions.fold(Duration.zero, (total, item) => total + item.durationAt(now.toUtc()));
     final running = sessions.any((item) => item.isRunning);
     final recurringDate = occurrence?.date ?? _nextOccurrenceDate(today);
     final completed =
@@ -57,16 +61,31 @@ class TaskCard extends ConsumerWidget {
     final project = _projectFor(projects);
     final startAt = occurrence?.startAt ?? entry.startAt;
     final endAt = occurrence?.endAt ?? entry.endAt;
+    // A bare recurring series in a space list stands for its next occurrence,
+    // so its due offset and multi-day end follow that date, not the anchor.
+    final occurrenceAnchor = occurrence?.date ?? recurringDate;
+    final displayDate = occurrence?.displayDate ?? recurringDate ?? entry.date;
+    final dueDay = entry.dueDayFor(occurrenceDate: occurrenceAnchor);
+    final endDay = _endDayFor(occurrenceAnchor);
+    final urgent = !completed && dueDay != null && !dueDay.isAfter(today);
 
     return Pressable(
       onTap: () => showEntryEditor(context, entry: entry, initialDate: occurrence?.date, spaces: spaces),
       child: Container(
         padding: EdgeInsets.fromLTRB(compact ? 10 : 12, compact ? 9 : 11, 10, compact ? 9 : 11),
         decoration: BoxDecoration(
-          color: style.hasSurfaceGradient ? null : c.surface,
+          color: style.hasSurfaceGradient
+              ? null
+              : urgent
+              ? Color.lerp(c.surface, c.danger, 0.07)
+              : c.surface,
           gradient: style.surfaceGradient,
           borderRadius: BorderRadius.circular(SundialRadii.lg),
-          border: Border.all(color: style.hasSurfaceGradient ? style.rim : c.border),
+          border: Border.all(
+            color: urgent
+                ? c.danger.withValues(alpha: 0.55)
+                : (style.hasSurfaceGradient ? style.rim : c.border),
+          ),
           boxShadow: style.hasSurfaceGradient ? style.cardShadows : null,
         ),
         foregroundDecoration: style.hasSurfaceGradient && style.gloss
@@ -75,111 +94,178 @@ class TaskCard extends ConsumerWidget {
                 gradient: style.glossGradient,
               )
             : null,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Stack(
           children: [
-            if (entry.readOnly)
-              Padding(
-                padding: const EdgeInsets.only(top: 2, right: 2),
-                child: Icon(Icons.lock_outline, size: 20, color: c.textTertiary),
-              )
-            else
-              _Check(
-                completed: completed,
-                color: Color(plannerContext?.colorValue ?? _spaceColor(spaces)),
-                onTap: () => _toggleComplete(ref, timeZone, completed),
-              ),
-            const SizedBox(width: 11),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (entry.readOnly)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2, right: 2),
+                    child: Icon(Icons.lock_outline, size: 20, color: c.textTertiary),
+                  )
+                else
+                  _Check(
+                    completed: completed,
+                    color: Color(plannerContext?.colorValue ?? _spaceColor(spaces)),
+                    onTap: () => _toggleComplete(ref, timeZone, completed),
+                  ),
+                const SizedBox(width: 11),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: Text(
-                          entry.title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style:
-                              SundialType.body(
-                                compact ? 13.5 : 14.5,
-                                weight: FontWeight.w700,
-                                color: completed ? c.textTertiary : c.text,
-                              ).copyWith(
-                                decoration: completed ? TextDecoration.lineThrough : null,
-                                decorationColor: c.textTertiary,
-                              ),
-                        ),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              entry.title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style:
+                                  SundialType.body(
+                                    compact ? 13.5 : 14.5,
+                                    weight: FontWeight.w700,
+                                    color: completed ? c.textTertiary : c.text,
+                                  ).copyWith(
+                                    decoration: completed ? TextDecoration.lineThrough : null,
+                                    decorationColor: c.textTertiary,
+                                  ),
+                            ),
+                          ),
+                          if (!completed)
+                            _PriorityChip(
+                              entry: entry,
+                              now: now,
+                              today: today,
+                              occurrenceDate: occurrenceAnchor,
+                            ),
+                        ],
                       ),
-                      if (!completed) _PriorityChip(entry: entry, now: now),
+                      const SizedBox(height: 4),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          if (dueDay != null)
+                            _DueMeta(
+                              text: _dueLabel(context, dueDay, today),
+                              color: _dueColor(context, dueDay, today),
+                              emphasized: urgent,
+                            ),
+                          if (startAt != null)
+                            _Meta(
+                              icon: entry.isDeadline ? Icons.flag_outlined : Icons.schedule,
+                              text: _timeLabel(context, startAt, endAt, timeZone),
+                              color: entry.isDeadline ? c.warning : c.textSecondary,
+                            )
+                          else if (endAt != null && entry.date != null)
+                            _Meta(
+                              icon: Icons.flag_outlined,
+                              text: l10n.dueAtTime(
+                                DateFormat.Hm(Localizations.localeOf(context).toLanguageTag())
+                                    .format(localDateTimeAt(endAt, timeZone)),
+                              ),
+                              color: c.warning,
+                            )
+                          else if (dueDay == null && entry.allDay && entry.date != null)
+                            _Meta(
+                              icon: endDay == null ? Icons.event_outlined : Icons.event_busy_outlined,
+                              text: _allDayLabel(context, endDay, today, displayDate),
+                              color: endDay == today || displayDate == today ? c.accent : c.textSecondary,
+                            )
+                          else if (dueDay == null && entry.timing == EntryTiming.anytime)
+                            _Meta(icon: Icons.all_inclusive, text: l10n.anytime, color: c.textTertiary),
+                          if (plannerContext != null)
+                            _Meta(
+                              icon: Icons.circle,
+                              text: plannerContext.name,
+                              color: Color(plannerContext.colorValue),
+                              tinyIcon: true,
+                            ),
+                          if (project != null)
+                            _Meta(icon: Icons.folder_outlined, text: project.name, color: c.textSecondary),
+                          if (sessions.isNotEmpty)
+                            _TrackedDuration(
+                              sessions: sessions,
+                              onTap: () => showTrackedSessionsSheet(context, entry: entry),
+                            ),
+                        ],
+                      ),
                     ],
                   ),
-                  const SizedBox(height: 4),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 4,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      if (startAt != null)
-                        _Meta(
-                          icon: entry.isDeadline ? Icons.flag_outlined : Icons.schedule,
-                          text: _timeLabel(context, startAt, endAt, timeZone),
-                          color: entry.isDeadline ? c.warning : c.textSecondary,
-                        )
-                      else if (endAt != null && entry.date != null)
-                        _Meta(
-                          icon: Icons.flag_outlined,
-                          text: DateFormat.Hm(Localizations.localeOf(context).toLanguageTag())
-                              .format(localDateTimeAt(endAt, timeZone)),
-                          color: c.warning,
-                        )
-                      else if (entry.timing == EntryTiming.anytime)
-                        _Meta(icon: Icons.all_inclusive, text: l10n.anytime, color: c.textTertiary),
-                      if (plannerContext != null)
-                        _Meta(
-                          icon: Icons.circle,
-                          text: plannerContext.name,
-                          color: Color(plannerContext.colorValue),
-                          tinyIcon: true,
-                        ),
-                      if (project != null)
-                        _Meta(icon: Icons.folder_outlined, text: project.name, color: c.textSecondary),
-                      if (sessions.isNotEmpty)
-                        _Meta(
-                          icon: running ? Icons.timer : Icons.timer_outlined,
-                          text: _durationText(tracked),
-                          color: running ? c.success : c.textSecondary,
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            if (!entry.readOnly && !completed && entry.timing != EntryTiming.scheduled)
-              Padding(
-                padding: const EdgeInsets.only(left: 4),
-                child: IconButton(
-                  tooltip: running ? l10n.pauseTask : l10n.resumeTask,
-                  onPressed: () => _toggleClock(ref, timeZone),
-                  icon: Icon(
-                    running ? Icons.pause_circle_outlined : Icons.play_circle_outline,
-                    color: running ? c.success : c.accent,
-                  ),
-                  visualDensity: VisualDensity.compact,
                 ),
-              ),
-            if (!entry.readOnly && !completed && entry.isClockInTask && running)
-              IconButton(
-                tooltip: l10n.finishTask,
-                onPressed: () => _finish(ref, timeZone),
-                icon: Icon(Icons.stop_circle_outlined, color: c.textSecondary),
-                visualDensity: VisualDensity.compact,
+                if (!entry.readOnly && !completed && entry.timing != EntryTiming.scheduled)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 4),
+                    child: IconButton(
+                      tooltip: running ? l10n.pauseTask : l10n.resumeTask,
+                      onPressed: () => _toggleClock(ref, timeZone),
+                      icon: Icon(
+                        running ? Icons.pause_circle_outlined : Icons.play_circle_outline,
+                        color: running ? c.success : c.accent,
+                      ),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ),
+                if (!entry.readOnly && !completed && entry.isClockInTask && running)
+                  IconButton(
+                    tooltip: l10n.finishTask,
+                    onPressed: () => _finish(ref, timeZone),
+                    icon: Icon(Icons.stop_circle_outlined, color: c.textSecondary),
+                    visualDensity: VisualDensity.compact,
+                  ),
+              ],
+            ),
+            if (urgent)
+              Positioned(
+                left: 0,
+                top: 12,
+                bottom: 12,
+                child: Container(
+                  width: 3,
+                  decoration: BoxDecoration(color: c.danger, borderRadius: BorderRadius.circular(2)),
+                ),
               ),
           ],
         ),
       ),
     );
+  }
+
+  LocalDate? _endDayFor(LocalDate? occurrenceAnchor) {
+    final endDate = entry.endDate;
+    if (endDate == null) return null;
+    final anchor = entry.date;
+    if (anchor == null) return endDate;
+    return (occurrenceAnchor ?? anchor).addDays(endDate.differenceInDays(anchor));
+  }
+
+  String _dueLabel(BuildContext context, LocalDate dueDay, LocalDate today) {
+    final l10n = context.l10n;
+    if (dueDay.isBefore(today)) return l10n.overdue;
+    if (dueDay == today) return l10n.dueToday;
+    if (dueDay == today.addDays(1)) return l10n.dueTomorrow;
+    return l10n.dueOnDate(formatShortDate(context, dueDay.toDateTime()));
+  }
+
+  Color _dueColor(BuildContext context, LocalDate dueDay, LocalDate today) {
+    final c = context.mc;
+    if (!dueDay.isAfter(today)) return c.danger;
+    if (dueDay == today.addDays(1)) return c.warning;
+    return c.textSecondary;
+  }
+
+  String _allDayLabel(BuildContext context, LocalDate? endDay, LocalDate today, LocalDate? displayDate) {
+    final l10n = context.l10n;
+    if (endDay != null) {
+      if (endDay == today) return l10n.endsToday;
+      return l10n.endsOnDate(formatShortDate(context, endDay.toDateTime()));
+    }
+    if (displayDate == null) return l10n.anytime;
+    if (displayDate == today) return l10n.today;
+    return formatShortDate(context, displayDate.toDateTime());
   }
 
   int _spaceColor(List<Space> spaces) {
@@ -272,7 +358,7 @@ class TaskCard extends ConsumerWidget {
     if (entry.readOnly) return;
     final today = localDateAt(ref.read(nowProvider).toUtc(), timeZone);
     final occ = _asOccurrence(today);
-    await ref.read(repositoryProvider).finishTracked(occ, at: DateTime.now().toUtc());
+    await ref.read(repositoryProvider).finishTracked(occ);
     await ref.read(reminderCoordinatorProvider).reschedule();
     ref.read(soundControllerProvider).play(UiSound.finish);
   }
@@ -283,13 +369,6 @@ class TaskCard extends ConsumerWidget {
     if (endAt == null) return start;
     final end = format.format(localDateTimeAt(endAt, timeZone));
     return '$start – $end';
-  }
-
-  String _durationText(Duration value) {
-    final minutes = value.inMinutes;
-    final hours = minutes ~/ 60;
-    final rest = (minutes % 60).toString().padLeft(2, '0');
-    return '$hours:$rest';
   }
 }
 
@@ -350,14 +429,16 @@ class _Check extends StatelessWidget {
 }
 
 class _PriorityChip extends StatelessWidget {
-  const _PriorityChip({required this.entry, required this.now});
+  const _PriorityChip({required this.entry, required this.now, required this.today, this.occurrenceDate});
 
   final Entry entry;
   final DateTime now;
+  final LocalDate today;
+  final LocalDate? occurrenceDate;
 
   @override
   Widget build(BuildContext context) {
-    final priority = effectivePriority(entry, now);
+    final priority = effectivePriority(entry, now, today: today, occurrenceDate: occurrenceDate);
     if (priority == EntryPriority.none) return const SizedBox.shrink();
     final l10n = context.l10n;
     final color = switch (priority) {
@@ -387,22 +468,121 @@ class _PriorityChip extends StatelessWidget {
   }
 }
 
+/// A day-level due label. Due-today and overdue dates get a tinted flag pill so
+/// the card reads as urgent without relying on colour alone: the text is the
+/// primary signal and the colour reinforces it.
+class _DueMeta extends StatelessWidget {
+  const _DueMeta({required this.text, required this.color, required this.emphasized});
+
+  final String text;
+  final Color color;
+  final bool emphasized;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!emphasized) return _Meta(icon: Icons.flag_outlined, text: text, color: color);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(SundialRadii.xs),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.flag_rounded, size: 12, color: color),
+          const SizedBox(width: 4),
+          Text(
+            text,
+            style: SundialType.label(10.5, color: color).copyWith(fontWeight: FontWeight.w800),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Tracked-time chip. It rebuilds only itself once per second while a session
+/// runs, so the timer visibly moves without refreshing the whole card list.
+class _TrackedDuration extends ConsumerStatefulWidget {
+  const _TrackedDuration({required this.sessions, required this.onTap});
+
+  final List<TimeEntry> sessions;
+  final VoidCallback onTap;
+
+  @override
+  ConsumerState<_TrackedDuration> createState() => _TrackedDurationState();
+}
+
+class _TrackedDurationState extends ConsumerState<_TrackedDuration> {
+  Timer? _ticker;
+  bool _running = false;
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    super.dispose();
+  }
+
+  void _syncTicker(bool running) {
+    if (running == _running) return;
+    _running = running;
+    _ticker?.cancel();
+    _ticker = running
+        ? Timer.periodic(const Duration(seconds: 1), (_) {
+            if (mounted) setState(() {});
+          })
+        : null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final running = widget.sessions.any((item) => item.isRunning);
+    _syncTicker(running);
+    final now = ref.watch(clockProvider)().toUtc();
+    final tracked = widget.sessions.fold(Duration.zero, (total, item) => total + item.durationAt(now));
+    final text = formatTrackedDuration(tracked);
+    return Pressable(
+      onTap: widget.onTap,
+      semanticLabel: '${context.l10n.trackedSessions}: $text',
+      semanticButton: true,
+      child: _Meta(
+        icon: running ? Icons.timer : Icons.timer_outlined,
+        text: text,
+        color: running ? context.mc.success : context.mc.textSecondary,
+        tabular: true,
+      ),
+    );
+  }
+}
+
 class _Meta extends StatelessWidget {
-  const _Meta({required this.icon, required this.text, required this.color, this.tinyIcon = false});
+  const _Meta({
+    required this.icon,
+    required this.text,
+    required this.color,
+    this.tinyIcon = false,
+    this.tabular = false,
+  });
 
   final IconData icon;
   final String text;
   final Color color;
   final bool tinyIcon;
+  final bool tabular;
 
   @override
   Widget build(BuildContext context) {
+    final style = SundialType.label(10.5, color: color);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Icon(icon, size: tinyIcon ? 7 : 13, color: color),
         const SizedBox(width: 4),
-        Text(text, style: SundialType.label(10.5, color: color)),
+        Text(
+          text,
+          style: tabular ? style.copyWith(fontFeatures: const [FontFeature.tabularFigures()]) : style,
+        ),
       ],
     );
   }

@@ -28,6 +28,7 @@ class CsvInterchangeService {
     'allDay',
     'date',
     'endDate',
+    'dueDate',
     'start',
     'end',
     'timeZone',
@@ -96,6 +97,7 @@ class CsvInterchangeService {
         '${entry.allDay}',
         entry.date?.iso ?? '',
         _entryEndDate(entry),
+        entry.dueDate?.iso ?? '',
         entry.startMinute == null ? '' : _formatMinute(entry.startMinute!),
         entry.endMinute == null ? '' : _formatMinute(entry.endMinute!),
         entry.timeZone ?? '',
@@ -191,6 +193,7 @@ class CsvInterchangeService {
       final startMinute = _parseMinute(values['start']);
       final rawEnd = _parseMinute(values['end']);
       final endDate = _parseDate(values['enddate']?.trim() ?? '');
+      final dueDate = _parseDate(values['duedate']?.trim() ?? '');
       // Preserve the row's shape. A start-only row is a clock-in task, an
       // end-only row is a deadline and a row with neither is an anytime task.
       final allDay = allDayValue;
@@ -241,6 +244,7 @@ class CsvInterchangeService {
         kind: kind,
         date: date,
         endDate: allDay ? endDate : null,
+        dueDate: dueDate,
         startMinute: allDay ? null : startMinute,
         endMinute: allDay ? null : endMinute,
         timeZone: timed ? (timeZone.isEmpty ? defaultTimeZone : timeZone) : null,

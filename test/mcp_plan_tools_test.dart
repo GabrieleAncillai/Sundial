@@ -105,6 +105,9 @@ void main() {
       'time.start',
       'time.stop',
       'time.finish',
+      'time.session.add',
+      'time.session.update',
+      'time.session.delete',
     ]);
 
     for (final name in ['plan.open', 'plan.range', 'time.sessions']) {
@@ -123,6 +126,9 @@ void main() {
       'time.start',
       'time.stop',
       'time.finish',
+      'time.session.add',
+      'time.session.update',
+      'time.session.delete',
     ]) {
       final tool = tools.singleWhere((item) => item['name'] == name);
       final annotations = tool['annotations'] as Map;
@@ -130,10 +136,16 @@ void main() {
       expect(annotations['openWorldHint'], isFalse);
       expect((tool['inputSchema'] as Map)['properties'], contains('idempotencyKey'));
     }
-    for (final name in ['time.start', 'time.stop', 'time.finish']) {
+    for (final name in ['time.start', 'time.stop', 'time.finish', 'time.session.add']) {
       final tool = tools.singleWhere((item) => item['name'] == name);
-      expect((tool['inputSchema'] as Map)['required'], contains('entryId'));
+      expect(
+        (tool['inputSchema'] as Map)['required'],
+        contains(name == 'time.session.add' ? 'startedAt' : 'entryId'),
+      );
     }
+    final update = tools.singleWhere((item) => item['name'] == 'time.session.update');
+    expect((update['inputSchema'] as Map)['required'], contains('sessionId'));
+    expect((update['inputSchema'] as Map)['properties'], contains('endedAt'));
   });
 
   test('create persists rich fields, configured defaults and a persisted read model', () async {
@@ -224,6 +236,16 @@ void main() {
     expect(dateOnlyEntry['date'], '2026-11-20');
     expect(dateOnlyEntry['allDay'], isFalse);
     expect(dateOnlyEntry['timing'], 'anytime');
+
+    final dueOnly = await call('plan.create', {
+      'title': 'File taxes',
+      'spaceId': 'personal',
+      'dueDate': '2026-11-30',
+      'reminders': <Object?>[],
+    });
+    final dueOnlyEntry = entryOf(dueOnly);
+    expect(dueOnlyEntry['date'], isNull);
+    expect(dueOnlyEntry['dueDate'], '2026-11-30');
 
     await expectLater(
       call('plan.create', {'title': 'Bad', 'spaceId': 'personal', 'allDay': true}),
@@ -648,6 +670,160 @@ void main() {
       call('time.start', {'entryId': recurringId, 'occurrenceDate': today.iso}),
       invalidParams('Completed occurrences cannot be time-tracked'),
     );
+  });
+
+  test('time.finish accepts an explicit end and rejects impossible corrections', () async {
+    final created = await call('plan.create', {
+      'title': 'Focus',
+      'spaceId': 'personal',
+      'date': today.iso,
+      'startMinute': 600,
+      'reminders': <Object?>[],
+    });
+    final entryId = created['id'] as String;
+    final startedAt = now.subtract(const Duration(hours: 2));
+    final endedAt = startedAt.add(const Duration(minutes: 30));
+
+    await call('time.start', {'entryId': entryId, 'at': startedAt.toIso8601String()});
+    final finished = await call('time.finish', {'entryId': entryId, 'at': endedAt.toIso8601String()});
+    final session = finished['session'] as Map;
+    expect(session['durationMinutes'], 30);
+    expect(session['endedAt'], endedAt.toIso8601String());
+    expect(session['editedAt'], isNotNull);
+
+    final second = await call('plan.create', {
+      'title': 'Focus again',
+      'spaceId': 'personal',
+      'date': today.iso,
+      'startMinute': 600,
+      'reminders': <Object?>[],
+    });
+    final secondId = second['id'] as String;
+    await call('time.start', {'entryId': secondId});
+    await expectLater(
+      call('time.finish', {
+        'entryId': secondId,
+        'at': now.subtract(const Duration(hours: 3)).toIso8601String(),
+      }),
+      invalidParams('at must be after the running session startedAt'),
+    );
+    expect(await database.readOpenTimeEntry(secondId), isNotNull);
+
+    await expectLater(
+      call('time.finish', {'entryId': secondId, 'at': now.add(const Duration(minutes: 5)).toIso8601String()}),
+      invalidParams('at must not be in the future'),
+    );
+    expect(await database.readOpenTimeEntry(secondId), isNotNull);
+    await call('time.stop', {'entryId': secondId});
+  });
+
+  test('a session running over 24 hours requires an explicit end', () async {
+    final created = await call('plan.create', {
+      'title': 'Forgotten timer',
+      'spaceId': 'personal',
+      'date': today.iso,
+      'startMinute': 600,
+      'reminders': <Object?>[],
+    });
+    final entryId = created['id'] as String;
+    await call('time.start', {
+      'entryId': entryId,
+      'at': now.subtract(const Duration(hours: 25)).toIso8601String(),
+    });
+    await expectLater(
+      call('time.finish', {'entryId': entryId}),
+      invalidParams('This session has been running for more than 24 hours; pass at with the corrected end'),
+    );
+
+    final finished = await call('time.finish', {
+      'entryId': entryId,
+      'at': now.subtract(const Duration(hours: 24)).toIso8601String(),
+    });
+    expect((finished['session'] as Map)['durationMinutes'], 60);
+  });
+
+  test('tracked sessions can be added, corrected and deleted', () async {
+    final created = await call('plan.create', {
+      'title': 'Manual time',
+      'spaceId': 'personal',
+      'date': today.iso,
+      'startMinute': 600,
+      'reminders': <Object?>[],
+    });
+    final entryId = created['id'] as String;
+    final startedAt = now.subtract(const Duration(hours: 3));
+    final endedAt = now.subtract(const Duration(hours: 2));
+
+    final added = await call('time.session.add', {
+      'entryId': entryId,
+      'startedAt': startedAt.toIso8601String(),
+      'endedAt': endedAt.toIso8601String(),
+      'note': 'Manual entry',
+    });
+    final addedSession = added['session'] as Map;
+    final sessionId = addedSession['id'] as String;
+    expect(addedSession['durationMinutes'], 60);
+    expect(addedSession['editedAt'], isNotNull);
+
+    final updated = await call('time.session.update', {
+      'sessionId': sessionId,
+      'endedAt': now.subtract(const Duration(hours: 1)).toIso8601String(),
+      'note': 'Corrected',
+    });
+    final updatedSession = updated['session'] as Map;
+    expect(updatedSession['durationMinutes'], 120);
+    expect(updatedSession['note'], 'Corrected');
+    expect(updatedSession['editedAt'], isNotNull);
+
+    final listed = await call('time.sessions', {'entryId': entryId});
+    expect(
+      (listed['sessions'] as List).single['endedAt'],
+      now.subtract(const Duration(hours: 1)).toIso8601String(),
+    );
+
+    final deleted = await call('time.session.delete', {'sessionId': sessionId});
+    expect(deleted['deleted'], isTrue);
+    final empty = await call('time.sessions', {'entryId': entryId});
+    expect(empty['sessions'], isEmpty);
+    final again = await call('time.session.delete', {'sessionId': sessionId});
+    expect(again['deleted'], isFalse);
+
+    await expectLater(
+      call('time.session.add', {
+        'entryId': entryId,
+        'startedAt': now.subtract(const Duration(hours: 1)).toIso8601String(),
+        'endedAt': now.subtract(const Duration(hours: 2)).toIso8601String(),
+      }),
+      invalidParams('endedAt must be after startedAt'),
+    );
+    await expectLater(
+      call('time.session.update', {'sessionId': 'missing', 'note': 'Nope'}),
+      invalidParams('Unknown sessionId: missing'),
+    );
+  });
+
+  test('plan.update advertises and applies title, notes and spaceId', () async {
+    final update = module.tools().singleWhere((tool) => tool['name'] == 'plan.update');
+    final properties = (update['inputSchema'] as Map)['properties'] as Map;
+    expect(properties.keys, containsAll(['title', 'notes', 'spaceId']));
+
+    final created = await call('plan.create', {
+      'title': 'Draft',
+      'spaceId': 'personal',
+      'date': today.iso,
+      'reminders': <Object?>[],
+    });
+    final entryId = created['id'] as String;
+    await call('plan.update', {
+      'entryId': entryId,
+      'title': 'Renamed',
+      'notes': 'The details that belong in a note',
+      'spaceId': 'work',
+    });
+    final stored = await repository.readEntry(entryId);
+    expect(stored!.title, 'Renamed');
+    expect(stored.notes, 'The details that belong in a note');
+    expect(stored.spaceId, 'work');
   });
 
   test('maintenance completion defaults performedOn to today and returns the next date', () async {

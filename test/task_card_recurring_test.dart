@@ -104,6 +104,76 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
+  testWidgets('a dated all-day task without a due date stays neutral', (tester) async {
+    final entry = Entry(
+      id: 'shopping',
+      spaceId: 'home',
+      title: 'Buy groceries',
+      date: monday,
+      allDay: true,
+      createdAt: now,
+      updatedAt: now,
+    );
+    await database.saveEntry(entry);
+
+    await tester.pumpWidget(host(TaskCard(entry: entry)));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Today'), findsOneWidget);
+    expect(find.text('Due today'), findsNothing);
+    expect(find.text('High'), findsNothing);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('a due date today marks the card as urgent', (tester) async {
+    final entry = Entry(
+      id: 'mothers-day',
+      spaceId: 'personal',
+      title: "Mother's Day",
+      date: monday,
+      dueDate: monday,
+      allDay: true,
+      createdAt: now,
+      updatedAt: now,
+    );
+    await database.saveEntry(entry);
+
+    await tester.pumpWidget(host(TaskCard(entry: entry)));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Due today'), findsOneWidget);
+    expect(find.byIcon(Icons.flag_rounded), findsOneWidget);
+    expect(find.text('High'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('a past due date marks the card as overdue', (tester) async {
+    final entry = Entry(
+      id: 'overdue',
+      spaceId: 'personal',
+      title: 'Return the form',
+      date: monday.addDays(-2),
+      dueDate: monday.addDays(-1),
+      allDay: true,
+      createdAt: now,
+      updatedAt: now,
+    );
+    await database.saveEntry(entry);
+
+    await tester.pumpWidget(host(TaskCard(entry: entry)));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Overdue'), findsOneWidget);
+    expect(find.byIcon(Icons.flag_rounded), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   testWidgets('a search result checks the next occurrence of a recurring task', (tester) async {
     final series = Entry(
       id: 'weekly',

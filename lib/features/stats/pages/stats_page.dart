@@ -94,8 +94,11 @@ class _StatsPageState extends ConsumerState<StatsPage> {
     final total = occurrences.length;
     final tracked = timeEntries.fold(Duration.zero, (sum, entry) => sum + entry.durationAt(now.toUtc()));
     final overdue = (openState.value ?? const <Entry>[]).where((entry) {
+      if (entry.status != EntryStatus.open) return false;
+      final dueDay = entry.dueDayFor();
+      if (dueDay != null && dueDay.isBefore(today)) return true;
       final due = entry.endAt;
-      return entry.isDeadline && due != null && due.isBefore(now.toUtc()) && entry.status == EntryStatus.open;
+      return entry.isDeadline && due != null && due.isBefore(now.toUtc());
     }).length;
     final shifts = ref.watch(shiftsProvider((start: start, end: end))).value ?? const <ShiftOccurrence>[];
     // An overnight shift is emitted once per day it covers so every timeline

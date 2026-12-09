@@ -125,6 +125,44 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
+  testWidgets('Today keeps completed tasks below open ones', (tester) async {
+    await database.seedDefaults();
+    await database.saveEntry(
+      Entry(
+        id: 'done-high',
+        spaceId: 'work',
+        title: 'Completed high task',
+        date: LocalDate(2026, 11, 11),
+        priority: EntryPriority.high,
+        status: EntryStatus.done,
+        completedAt: now,
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+    await database.saveEntry(
+      Entry(
+        id: 'open-low',
+        spaceId: 'work',
+        title: 'Open low task',
+        date: LocalDate(2026, 11, 11),
+        priority: EntryPriority.low,
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+
+    await tester.pumpWidget(host(const Scaffold(body: TodayScreen())));
+    await tester.pumpAndSettle();
+
+    final open = tester.getTopLeft(find.text('Open low task'));
+    final done = tester.getTopLeft(find.text('Completed high task'));
+    expect(open.dy, lessThan(done.dy));
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   testWidgets('Search empty state scrolls when the keyboard shrinks the page', (tester) async {
     tester.view.physicalSize = const Size(360, 770);
     tester.view.devicePixelRatio = 1;

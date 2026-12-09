@@ -66,6 +66,20 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     }).toList();
     final done = occurrences.where((occurrence) => occurrence.completed).length;
     final total = occurrences.length + extras.length;
+    final dueToday =
+        occurrences
+            .where(
+              (occurrence) =>
+                  !occurrence.completed && occurrence.entry.isDueOn(today, occurrenceDate: occurrence.date),
+            )
+            .length +
+        extras
+            .where(
+              (entry) =>
+                  !entry.isDone &&
+                  entry.isDueOn(today, occurrenceDate: entry.recurrence == null ? null : today),
+            )
+            .length;
 
     return RefreshIndicator(
       onRefresh: () async {
@@ -86,7 +100,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
         children: [
           _TodayTopBar(date: today, mode: _mode, onModeChanged: (value) => setState(() => _mode = value)),
           const SizedBox(height: 14),
-          if (total > 0) _ProgressCard(done: done, total: total),
+          if (total > 0) _ProgressCard(done: done, total: total, dueToday: dueToday),
           // Timeline mode already shows the shifts as blocks plus its own
           // checklist card, so the list-style section would repeat it.
           if (_mode == _TodayMode.list && shifts.isNotEmpty) ...[
@@ -129,6 +143,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                       extras: extras,
                       spaces: spaces,
                       now: now,
+                      today: today,
                     )
                   : _TodayTimeline(
                       key: const ValueKey('today-timeline'),
@@ -233,10 +248,11 @@ class _TodayHeader extends StatelessWidget {
 }
 
 class _ProgressCard extends StatelessWidget {
-  const _ProgressCard({required this.done, required this.total});
+  const _ProgressCard({required this.done, required this.total, required this.dueToday});
 
   final int done;
   final int total;
+  final int dueToday;
 
   @override
   Widget build(BuildContext context) {
@@ -259,6 +275,19 @@ class _ProgressCard extends StatelessWidget {
           ),
           const SizedBox(height: 9),
           SundialProgressBar(value: ratio, height: 8),
+          if (dueToday > 0) ...[
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Icon(Icons.flag_rounded, size: 13, color: c.danger),
+                const SizedBox(width: 5),
+                Text(
+                  context.l10n.dueTodayCount(dueToday),
+                  style: SundialType.label(11, color: c.danger).copyWith(fontWeight: FontWeight.w800),
+                ),
+              ],
+            ),
+          ],
           if (total > 0 && done == total) ...[
             const SizedBox(height: 8),
             Text(context.l10n.allDone, style: SundialType.body(11.5, color: c.success)),
@@ -275,6 +304,8 @@ class _TodayItem {
 
   final Entry entry;
   final EntryOccurrence? occurrence;
+
+  bool get completed => occurrence?.completed ?? entry.isDone;
 }
 
 class _TodayList extends StatelessWidget {
@@ -284,12 +315,14 @@ class _TodayList extends StatelessWidget {
     required this.extras,
     required this.spaces,
     required this.now,
+    required this.today,
   });
 
   final List<EntryOccurrence> occurrences;
   final List<Entry> extras;
   final List<Space> spaces;
   final DateTime now;
+  final LocalDate today;
 
   @override
   Widget build(BuildContext context) {
@@ -338,14 +371,23 @@ class _TodayList extends StatelessWidget {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children);
   }
 
-  /// Both streams arrive sorted for their own kind - occurrences by time and
-  /// open entries by priority - so merging them can put a Medium dated card
-  /// above a High undated one. Bucket by effective priority and keep each
-  /// bucket's merge order, which also stays stable for equal priorities.
+  /// Incomplete cards stay above completed ones, and each group follows
+  /// effective priority. Both source streams arrive sorted for their own kind
+  /// only, so neither rule survives the merge on its own.
   List<_TodayItem> _byPriority(List<_TodayItem> items) {
+    final active = <_TodayItem>[];
+    final completed = <_TodayItem>[];
+    for (final item in items) {
+      (item.completed ? completed : active).add(item);
+    }
+    return [..._bucketByPriority(active), ..._bucketByPriority(completed)];
+  }
+
+  List<_TodayItem> _bucketByPriority(List<_TodayItem> items) {
     final buckets = List.generate(EntryPriority.values.length, (_) => <_TodayItem>[]);
     for (final item in items) {
-      buckets[effectivePriority(item.entry, now).index].add(item);
+      buckets[effectivePriority(item.entry, now, today: today, occurrenceDate: item.occurrence?.date).index]
+          .add(item);
     }
     return [for (var index = buckets.length - 1; index >= 0; index--) ...buckets[index]];
   }

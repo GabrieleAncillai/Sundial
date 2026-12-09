@@ -119,6 +119,7 @@ class _EntryEditorSheetState extends ConsumerState<EntryEditorSheet> {
   String? _projectId;
   late LocalDate _date;
   late LocalDate? _endDate;
+  late LocalDate? _dueDate;
   late bool _allDay;
   int? _startMinute;
   int? _endMinute;
@@ -170,6 +171,7 @@ class _EntryEditorSheetState extends ConsumerState<EntryEditorSheet> {
     final occurrence = entry != null && entry.recurrence != null && widget.initialDate != null;
     _date = occurrence ? widget.initialDate! : (entry?.date ?? widget.initialDate ?? _today());
     _endDate = entry?.endDate;
+    _dueDate = entry?.dueDate;
     _allDay = entry?.allDay ?? false;
     // Never invent times for an existing entry: a clock-in, deadline or anytime
     // task must keep its shape after an edit.
@@ -226,6 +228,7 @@ class _EntryEditorSheetState extends ConsumerState<EntryEditorSheet> {
       _skipDates = {...?series.recurrence?.skipDates};
       _date = override?.effectiveDate ?? date ?? series.date ?? _date;
       _endDate = series.endDate;
+      _dueDate = series.dueDate;
       _startMinute = override?.startMinute ?? series.startMinute;
       _endMinute = override?.endMinute ?? series.endMinute;
       _allDay = override?.allDay ?? series.allDay;
@@ -545,6 +548,28 @@ class _EntryEditorSheetState extends ConsumerState<EntryEditorSheet> {
                   ),
                 ),
               ],
+              const SizedBox(height: 10),
+              _seriesLocked(
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SundialDateField(
+                      icon: Icons.flag_outlined,
+                      label: l10n.dueDate,
+                      valueLabel: _dueDate == null
+                          ? l10n.noDueDate
+                          : formatFullDate(context, _dueDate!.toDateTime()),
+                      onTap: _pickDueDate,
+                      onClear: _dueDate == null ? null : () => setState(() => _dueDate = null),
+                      clearTooltip: l10n.noDueDate,
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 4, 0, 0),
+                      child: Text(l10n.dueDateHint, style: SundialType.body(11, color: c.textTertiary)),
+                    ),
+                  ],
+                ),
+              ),
               if (!_allDay) ...[
                 const SizedBox(height: 10),
                 SundialTimeField(
@@ -736,6 +761,17 @@ class _EntryEditorSheetState extends ConsumerState<EntryEditorSheet> {
     setState(() => _endDate = end.isAfter(_date) ? end : null);
   }
 
+  Future<void> _pickDueDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: (_dueDate ?? _date).toDateTime(),
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+    );
+    if (picked == null || !mounted) return;
+    setState(() => _dueDate = LocalDate.fromDateTime(picked));
+  }
+
   void _applyStart(int minute) {
     final previous = _startMinute;
     _startMinute = minute;
@@ -815,6 +851,7 @@ class _EntryEditorSheetState extends ConsumerState<EntryEditorSheet> {
             kind: _kind,
             date: _date,
             endDate: endDate,
+            dueDate: _dueDate,
             startMinute: _allDay ? null : _startMinute,
             endMinute: _allDay ? null : _endMinute,
             timeZone: _allDay || (_startMinute == null && _endMinute == null) ? null : _timeZone,
@@ -833,6 +870,7 @@ class _EntryEditorSheetState extends ConsumerState<EntryEditorSheet> {
             title: singleOccurrence ? base.title : title,
             notes: singleOccurrence ? base.notes : notes,
             kind: singleOccurrence ? base.kind : _kind,
+            dueDate: singleOccurrence ? base.dueDate : _dueDate,
             contextId: singleOccurrence ? base.contextId : _contextId,
             projectId: singleOccurrence ? base.projectId : _projectId,
             priority: singleOccurrence ? base.priority : _priority,

@@ -62,6 +62,7 @@ class McpPlanTools implements McpToolModule {
   static final Map<String, Object?> _createTimingProperties = <String, Object?>{
     'date': _dateSchema('Anchor date in the entry timezone. Omit for an unscheduled entry.'),
     'endDate': _nullableDateSchema('Last date for a multi-day entry.'),
+    'dueDate': _nullableDateSchema('Optional last day on which the entry can be completed.'),
     'allDay': {'type': 'boolean', 'default': false},
     'startMinute': {
       'type': ['integer', 'null'],
@@ -83,6 +84,7 @@ class McpPlanTools implements McpToolModule {
   static final Map<String, Object?> _updateTimingProperties = <String, Object?>{
     'date': _nullableDateSchema('New anchor date, or null to make the entry unscheduled.'),
     'endDate': _nullableDateSchema('Last date for a multi-day entry, or null to clear it.'),
+    'dueDate': _nullableDateSchema('Optional due date, or null to clear it.'),
     'allDay': {'type': 'boolean'},
     'startMinute': {
       'type': ['integer', 'null'],
@@ -149,9 +151,28 @@ class McpPlanTools implements McpToolModule {
     'entryId': _idSchema('Entry id.'),
     'occurrenceDate': _dateSchema('Original recurring occurrence, in the stored timezone.'),
     'date': _dateSchema('Legacy alias for occurrenceDate.'),
+    'at': _instantSchema('ISO-8601 instant to record instead of now, for ending a forgotten timer.'),
+  };
+
+  static final Map<String, Object?> _sessionUpdateProperties = <String, Object?>{
+    'sessionId': _idSchema('Tracked session id.'),
+    'startedAt': _instantSchema('New start instant.'),
+    'endedAt': _instantSchema('New end instant. A running session is ended through time.finish.'),
+    'note': _sessionNoteSchema,
+  };
+
+  static const Map<String, Object?> _sessionNoteSchema = <String, Object?>{
+    'type': 'string',
+    'maxLength': 10000,
+    'description': 'Free-form session note. An empty string clears it.',
   };
 
   static Map<String, Object?> _dateSchema(String description) => {
+    'type': 'string',
+    'description': description,
+  };
+
+  static Map<String, Object?> _instantSchema(String description) => {
     'type': 'string',
     'description': description,
   };
@@ -286,6 +307,7 @@ class McpPlanTools implements McpToolModule {
         'entryId': _idSchema('Entry id.'),
         'title': _titleSchema,
         'notes': _notesSchema,
+        'spaceId': _idSchema('Owning space id.'),
         'scope': {
           'type': 'string',
           'enum': const ['series', 'occurrence'],
@@ -397,6 +419,36 @@ class McpPlanTools implements McpToolModule {
       write: true,
       idempotent: true,
     ),
+    mcpToolDefinition(
+      'time.session.add',
+      'Record a completed tracked-time session for work done while the timer was not running.',
+      {
+        'entryId': _idSchema('Entry id.'),
+        'occurrenceDate': _dateSchema('Original recurring occurrence, in the stored timezone.'),
+        'date': _dateSchema('Legacy alias for occurrenceDate.'),
+        'startedAt': _instantSchema('Session start instant.'),
+        'endedAt': _instantSchema('Session end instant.'),
+        'note': _sessionNoteSchema,
+      },
+      required: const ['entryId', 'startedAt', 'endedAt'],
+      write: true,
+    ),
+    mcpToolDefinition(
+      'time.session.update',
+      'Correct the start, end or note of a stored tracked-time session.',
+      _sessionUpdateProperties,
+      required: const ['sessionId'],
+      write: true,
+    ),
+    mcpToolDefinition(
+      'time.session.delete',
+      'Delete a stored tracked-time session and remove its minutes from totals.',
+      {'sessionId': _idSchema('Tracked session id.')},
+      required: const ['sessionId'],
+      write: true,
+      destructive: true,
+      idempotent: true,
+    ),
   ];
 
   @override
@@ -417,6 +469,9 @@ class McpPlanTools implements McpToolModule {
     'time.start': (context, arguments) => _timeMutation(context, arguments, finish: false, stop: false),
     'time.stop': (context, arguments) => _timeMutation(context, arguments, finish: false, stop: true),
     'time.finish': (context, arguments) => _timeMutation(context, arguments, finish: true, stop: true),
+    'time.session.add': _sessionAdd,
+    'time.session.update': _sessionUpdate,
+    'time.session.delete': _sessionDelete,
   };
 
   Future<Map<String, Object?>> _today(
@@ -588,6 +643,7 @@ class McpPlanTools implements McpToolModule {
           tagIds: tagIds,
           date: timing.date,
           endDate: timing.endDate,
+          dueDate: timing.dueDate,
           startMinute: timing.startMinute,
           endMinute: timing.endMinute,
           timeZone: timing.timeZone,
@@ -730,6 +786,7 @@ class McpPlanTools implements McpToolModule {
         tagIds: tagIds,
         date: timing.date,
         endDate: timing.endDate,
+        dueDate: timing.dueDate,
         startMinute: timing.startMinute,
         endMinute: timing.endMinute,
         timeZone: timing.timeZone,
@@ -775,6 +832,7 @@ class McpPlanTools implements McpToolModule {
       'kind',
       'tagIds',
       'endDate',
+      'dueDate',
       'timeZone',
       'recurrence',
       'repeatAfterCompletionDays',
@@ -1052,20 +1110,10 @@ class McpPlanTools implements McpToolModule {
         context,
         McpArguments.string(arguments, 'entryId', maxLength: 128),
       );
-      if (entry.timing == EntryTiming.scheduled) {
-        throw const McpException.invalidParams('Scheduled entries cannot be time-tracked');
-      }
-      if (entry.status != EntryStatus.open) {
-        throw const McpException.invalidParams('Completed or cancelled entries cannot be time-tracked');
-      }
+      _requireTrackableEntry(entry);
       final occurrenceDate = _optionalOccurrenceDate(arguments, allowLegacyDate: true);
       final date = _timeOccurrenceDate(entry, occurrenceDate, context.today);
-      if (entry.recurrence != null) {
-        final completions = await context.repository.watchEntryCompletions().first;
-        if ((completions[entry.id] ?? const <LocalDate>{}).contains(date)) {
-          throw const McpException.invalidParams('Completed occurrences cannot be time-tracked');
-        }
-      }
+      await _requireOpenOccurrence(context, entry, date);
       final occurrence = EntryOccurrence(
         date: date,
         displayDate: date,
@@ -1073,7 +1121,30 @@ class McpPlanTools implements McpToolModule {
         startAt: entry.startAt,
         endAt: entry.endAt,
       );
-      final at = context.clock().toUtc();
+      final now = context.clock().toUtc();
+      final explicitAt = arguments.containsKey('at') ? _instantArgument(arguments, 'at', now: now) : null;
+      final at = explicitAt ?? now;
+      if (finish || stop) {
+        final open = await context.repository.readOpenTimeEntry(
+          entry.id,
+          occurrenceDateKey: entry.recurrence == null ? null : date.key,
+        );
+        if (open != null) {
+          if (explicitAt != null) {
+            if (!explicitAt.isAfter(open.startedAt)) {
+              throw const McpException.invalidParams('at must be after the running session startedAt');
+            }
+          } else if (now.isBefore(open.startedAt)) {
+            throw const McpException.invalidParams(
+              'The running session starts in the future; pass at with the corrected end',
+            );
+          } else if (now.difference(open.startedAt) > maxLiveTimeSession) {
+            throw const McpException.invalidParams(
+              'This session has been running for more than 24 hours; pass at with the corrected end',
+            );
+          }
+        }
+      }
       final TimeEntry? session;
       if (finish) {
         session = await context.repository.finishTracked(occurrence, at: at);
@@ -1095,6 +1166,145 @@ class McpPlanTools implements McpToolModule {
         'reminders': [for (final reminder in reminders) _reminderJson(reminder)],
       };
     });
+  }
+
+  Future<Map<String, Object?>> _sessionAdd(McpToolContext context, Map<String, Object?> arguments) {
+    return context.write(() async {
+      final entry = await _readWritableEntry(
+        context,
+        McpArguments.string(arguments, 'entryId', maxLength: 128),
+      );
+      _requireTrackableEntry(entry);
+      final occurrenceDate = _optionalOccurrenceDate(arguments, allowLegacyDate: true);
+      final date = _timeOccurrenceDate(entry, occurrenceDate, context.today);
+      await _requireOpenOccurrence(context, entry, date);
+      final now = context.clock().toUtc();
+      final startedAt = _instantArgument(arguments, 'startedAt', now: now);
+      final endedAt = _instantArgument(arguments, 'endedAt', now: now);
+      _validateSessionRange(startedAt: startedAt, endedAt: endedAt, now: now);
+      final note = arguments.containsKey('note')
+          ? McpArguments.string(arguments, 'note', optional: true, maxLength: 10000)
+          : '';
+      final session = await context.repository.insertTimeEntryAt(
+        entryId: entry.id,
+        occurrenceDateKey: entry.recurrence == null ? null : date.key,
+        startedAt: startedAt,
+        endedAt: endedAt,
+        note: note,
+      );
+      return _sessionResult(context, entry, session);
+    });
+  }
+
+  Future<Map<String, Object?>> _sessionUpdate(McpToolContext context, Map<String, Object?> arguments) {
+    return context.write(() async {
+      final sessionId = McpArguments.string(arguments, 'sessionId', maxLength: 128);
+      final session = await context.repository.readTimeEntry(sessionId);
+      if (session == null) throw McpException.invalidParams('Unknown sessionId: $sessionId');
+      final entry = await _readWritableEntry(context, session.entryId);
+      if (!arguments.containsKey('startedAt') &&
+          !arguments.containsKey('endedAt') &&
+          !arguments.containsKey('note')) {
+        throw const McpException.invalidParams('Provide startedAt, endedAt or note');
+      }
+      if (session.isRunning && arguments.containsKey('endedAt')) {
+        throw const McpException.invalidParams('End a running session with time.finish');
+      }
+      final now = context.clock().toUtc();
+      final startedAt = arguments.containsKey('startedAt')
+          ? _instantArgument(arguments, 'startedAt', now: now)
+          : session.startedAt;
+      final endedAt = arguments.containsKey('endedAt')
+          ? _instantArgument(arguments, 'endedAt', now: now)
+          : session.endedAt;
+      _validateSessionRange(startedAt: startedAt, endedAt: endedAt, now: now);
+      final note = arguments.containsKey('note')
+          ? McpArguments.string(arguments, 'note', optional: true, maxLength: 10000)
+          : null;
+      final updated = await context.repository.updateTimeEntry(
+        sessionId,
+        startedAt: startedAt,
+        endedAt: endedAt,
+        note: note,
+      );
+      return _sessionResult(context, entry, updated);
+    });
+  }
+
+  Future<Map<String, Object?>> _sessionDelete(McpToolContext context, Map<String, Object?> arguments) {
+    return context.write(() async {
+      final sessionId = McpArguments.string(arguments, 'sessionId', maxLength: 128);
+      final session = await context.repository.readTimeEntry(sessionId);
+      if (session == null) return {'deleted': false, 'sessionId': sessionId};
+      final entry = await _readWritableEntry(context, session.entryId);
+      final deleted = await context.repository.deleteTimeEntry(sessionId);
+      return {
+        'deleted': deleted,
+        'sessionId': sessionId,
+        'entry': _entryJson((await context.repository.readEntry(entry.id)) ?? entry),
+      };
+    });
+  }
+
+  Future<Map<String, Object?>> _sessionResult(McpToolContext context, Entry entry, TimeEntry session) async {
+    final persisted = await context.repository.readEntry(entry.id);
+    final reminders = await context.repository.readRemindersForEntry(entry.id);
+    return {
+      'id': session.id,
+      'entryId': entry.id,
+      'session': _sessionJson(session, persisted ?? entry, context.clock()),
+      'entry': _entryJson(persisted ?? entry),
+      'reminders': [for (final reminder in reminders) _reminderJson(reminder)],
+    };
+  }
+
+  void _requireTrackableEntry(Entry entry) {
+    if (entry.timing == EntryTiming.scheduled) {
+      throw const McpException.invalidParams('Scheduled entries cannot be time-tracked');
+    }
+    if (entry.status != EntryStatus.open) {
+      throw const McpException.invalidParams('Completed or cancelled entries cannot be time-tracked');
+    }
+  }
+
+  Future<void> _requireOpenOccurrence(McpToolContext context, Entry entry, LocalDate date) async {
+    if (entry.recurrence == null) return;
+    final completions = await context.repository.watchEntryCompletions().first;
+    if ((completions[entry.id] ?? const <LocalDate>{}).contains(date)) {
+      throw const McpException.invalidParams('Completed occurrences cannot be time-tracked');
+    }
+  }
+
+  void _validateSessionRange({
+    required DateTime startedAt,
+    required DateTime? endedAt,
+    required DateTime now,
+  }) {
+    final problem = validateTimeSession(startedAt: startedAt, endedAt: endedAt, now: now);
+    switch (problem) {
+      case null:
+        return;
+      case TimeSessionProblem.range:
+        throw const McpException.invalidParams('endedAt must be after startedAt');
+      case TimeSessionProblem.startedInFuture:
+        throw const McpException.invalidParams('startedAt must not be in the future');
+      case TimeSessionProblem.endedInFuture:
+        throw const McpException.invalidParams('endedAt must not be in the future');
+    }
+  }
+
+  DateTime _instantArgument(Map<String, Object?> arguments, String name, {required DateTime now}) {
+    final raw = McpArguments.string(arguments, name, maxLength: 64);
+    if (!RegExp(r'(?:[zZ]|[+-]\d{2}:?\d{2})$').hasMatch(raw)) {
+      throw McpException.invalidParams('$name must be an ISO-8601 instant with a UTC offset');
+    }
+    final parsed = DateTime.tryParse(raw);
+    if (parsed == null) throw McpException.invalidParams('$name must be an ISO-8601 instant');
+    final instant = parsed.toUtc();
+    if (instant.isAfter(now.toUtc().add(timeSessionClockSkew))) {
+      throw McpException.invalidParams('$name must not be in the future');
+    }
+    return instant;
   }
 
   Future<Map<String, Object?>> _persist(
@@ -1168,6 +1378,7 @@ class McpPlanTools implements McpToolModule {
     'kind': entry.kind.name,
     'date': entry.date?.iso,
     'endDate': entry.endDate?.iso,
+    'dueDate': entry.dueDate?.iso,
     'startMinute': entry.startMinute,
     'endMinute': entry.endMinute,
     'timeZone': entry.timeZone,
@@ -1241,6 +1452,7 @@ class McpPlanTools implements McpToolModule {
       'durationMinutes': session.durationAt(now.toUtc()).inMinutes,
       'running': session.isRunning,
       'note': session.note,
+      'editedAt': session.editedAt?.toUtc().toIso8601String(),
     };
   }
 
@@ -1389,6 +1601,9 @@ class McpPlanTools implements McpToolModule {
     final date = arguments.containsKey('date')
         ? McpArguments.nullableDate(arguments, 'date')
         : existing?.date;
+    final dueDate = arguments.containsKey('dueDate')
+        ? McpArguments.nullableDate(arguments, 'dueDate')
+        : existing?.dueDate;
     final allDay = arguments.containsKey('allDay')
         ? McpArguments.boolean(arguments, 'allDay')
         : existing?.allDay ?? false;
@@ -1409,9 +1624,10 @@ class McpPlanTools implements McpToolModule {
       if (arguments.containsKey('endDate') && McpArguments.nullableDate(arguments, 'endDate') != null) {
         throw const McpException.invalidParams('An unscheduled entry cannot carry an endDate');
       }
-      return const _ResolvedTiming(
+      return _ResolvedTiming(
         date: null,
         endDate: null,
+        dueDate: dueDate,
         startMinute: null,
         endMinute: null,
         timeZone: null,
@@ -1447,6 +1663,7 @@ class McpPlanTools implements McpToolModule {
       return _ResolvedTiming(
         date: date,
         endDate: resolvedEndDate,
+        dueDate: dueDate,
         startMinute: null,
         endMinute: null,
         timeZone: null,
@@ -1474,6 +1691,7 @@ class McpPlanTools implements McpToolModule {
       return _ResolvedTiming(
         date: date,
         endDate: null,
+        dueDate: dueDate,
         startMinute: null,
         endMinute: null,
         timeZone: null,
@@ -1513,6 +1731,7 @@ class McpPlanTools implements McpToolModule {
     return _ResolvedTiming(
       date: date,
       endDate: endDate,
+      dueDate: dueDate,
       startMinute: startMinute,
       endMinute: endMinute,
       timeZone: timeZone,
@@ -1743,6 +1962,7 @@ class _ResolvedTiming {
   const _ResolvedTiming({
     required this.date,
     required this.endDate,
+    required this.dueDate,
     required this.startMinute,
     required this.endMinute,
     required this.timeZone,
@@ -1751,6 +1971,7 @@ class _ResolvedTiming {
 
   final LocalDate? date;
   final LocalDate? endDate;
+  final LocalDate? dueDate;
   final int? startMinute;
   final int? endMinute;
   final String? timeZone;
