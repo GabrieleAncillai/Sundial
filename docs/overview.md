@@ -25,6 +25,8 @@ problems.
   something is already late.
 - **Per-occurrence completion**, so checking off this week's chore does not
   check next week's.
+- **A dated journal** for small memories, places and amounts, with quick
+  capture, “on this day”, search and topic/pattern insights.
 - **Read-only companion-app integrations** for data another app already owns.
 - **Optional LAN sync** between the user's own devices, automatic when both are
   on the same network. No cloud, no account, no telemetry.

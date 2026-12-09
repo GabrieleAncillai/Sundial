@@ -146,6 +146,7 @@ The point is not another to-do list. It is seeing the whole week in one place.
   <li>Low-stock suggestions and shopping lines that restock the exact variant.</li>
   <li>Gadget service schedules, history and interval-after-completion maintenance.</li>
   <li>People and groups, personal projects and important dates.</li>
+  <li>A dated journal with quick capture, places, amounts, “on this day” and insights.</li>
   <li>Habits with weekly targets, monthly quotas and multiple daily check-ins.</li>
   <li>A soft sleep window around your last and first commitments.</li>
 </ul>

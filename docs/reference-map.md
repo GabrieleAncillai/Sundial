@@ -37,7 +37,8 @@ git clone https://github.com/InlitX/streak.git ../Streak
 | Home inventory, shopping and maintenance | `lib/services/food_library.dart`, `assets/data/foods.tsv`, `lib/screens/nutrition/food.dart` (seeded library, search, picker and portion/measure flow) | none | Neither reference has a planner inventory. The seeded household catalog, search, art tiles and measure picker adapt the GymMane nutrition library pattern. Product variants, reference categories/locations/units, expiry/minimum stock, inventory-linked shopping suggestions and gadget service logs are Sundial-specific and live in `features/home_inventory` and schema v13. |
 | ICS import | `lib/services/workout_import.dart` for local file-picking patterns | `lib/services/import_service.dart` for validation and dedupe patterns | No reference implements iCalendar. The parser is Sundial-specific and deliberately narrow. |
 | Sleep window and shift checklists | none | none | New planner domain; pure calculation in `sundial_core`, UI in `features/sleep` and `features/shifts`. |
-| LAN pairing, query and MCP | none | `lib/services/auto_sync.dart`, `lib/services/folder_sync.dart` (shared-folder backup exchange only) | Neither reference has LAN pairing or MCP. Sundial uses standard TLS pinning, PBKDF2, HMAC and a nonce cache in `features/sync`; pairing is an in-app request approved with the local PIN, and sync is a pull-only replica with field-level LWW and tombstones. The MCP adapter is a strict 2025-06-18 endpoint with 59 tools, enforced sessions/version/Origin/Host, rate limits, idempotent writes and JSON responses. |
+| LAN pairing, query and MCP | none | `lib/services/auto_sync.dart`, `lib/services/folder_sync.dart` (shared-folder backup exchange only) | Neither reference has LAN pairing or MCP. Sundial uses standard TLS pinning, PBKDF2, HMAC and a nonce cache in `features/sync`; pairing is an in-app request approved with the local PIN, and sync is a pull-only replica with field-level LWW and tombstones. The MCP adapter is a strict 2025-06-18 endpoint with 70 tools, enforced sessions/version/Origin/Host, rate limits, idempotent writes and JSON responses. |
+| Dated journal | none | none | New domain. A memory is a date-only, tagged row with an optional place and amount, not a calendar entry. The Journal tab uses the shared card, section, sheet and tag-avatar kit. Both journal entities participate in replica sync and the MCP surface. |
 | Device / desktop behavior | `lib/services/device_kind.dart` | `lib/services/desktop_window.dart`, `lib/core/utils/responsive.dart` | Phone-first, desktop-aware. Sundial adds `lib/core/window/window_chrome.dart` and the Linux runner frame policy; Streak only toggles fullscreen. |
 | Build and release | `.github/workflows/build-apk.yml` | `.github/workflows/build-apk.yml`, `.github/workflows/linux.yml`, `linux/package.sh`, `fdroid/com.streak.app.yml`, `fastlane/` | Split APKs, GitHub Releases, AppImage packaging, F-Droid metadata, signing docs. |
 | Tests | `test/` | `test/` | Copy the test style and coverage areas. |
@@ -88,8 +89,13 @@ git clone https://github.com/InlitX/streak.git ../Streak
 - **Work-hours rules, quiet hours and MCP tool coverage.** Neither
   reference has these surfaces. The MCP adapter is a hardened 2025-06-18
   endpoint with session/version enforcement, Origin and Host checks, rate
-  limiting, idempotent writes, 59 tools and read-only CSV/ICS export; see
+  limiting, idempotent writes, 70 tools and read-only CSV/ICS export; see
   `docs/full-docs.md`.
+- **Dated journal, quick capture and memory insights.** Neither GymMane nor
+  Streak has a memory log. Reusing calendar entries would force a time, status
+  and completion model onto facts that only need a date; a separate notes table
+  would miss tags, search, sync and backup. The journal therefore uses a
+  date-only row plus the existing tag taxonomy and shared UI kit.
 - **Work jobs, Home homes, Personal people/groups, projects and habits.** The
   reference projects use folders/projects for habits and to-dos but do not have
   a first-class job/home/person context inside three spaces. Sundial adds

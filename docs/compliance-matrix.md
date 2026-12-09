@@ -1,6 +1,6 @@
 # Compliance v2 matrix
 
-Status: 2026-11-13, revalidated 2026-12-03 at the pre-release head.
+Status: 2026-11-13, revalidated 2026-12-08 after the journal release.
 This matrix records what was verified in this pass. It deliberately marks
 unfinished work as open instead of treating product claims as proof.
 
@@ -10,8 +10,8 @@ unfinished work as open instead of treating product claims as proof.
 |---|---|
 | `flutter analyze --no-fatal-infos` | Pass, no issues |
 | Format check, CI command (generated files excluded) | Pass, 0 changed |
-| `flutter test` | Pass, 595 tests |
-| `(cd packages/sundial_core && dart test)` | Pass, 124 tests |
+| `flutter test` | Pass, 660 tests |
+| `(cd packages/sundial_core && dart test)` | Pass, 127 tests |
 | `dart run tool/release_version.dart check-public-tag v1` | Pass |
 | `flutter build linux --debug` | Pass |
 | `flutter build apk --debug` | Pass with JDK 24; APK package and launcher components use `app.sundial.Sundial` |
@@ -40,7 +40,7 @@ reproduce:
 | Requirement | Status | Evidence |
 |---|---|---|
 | Phone bottom navigation; desktop side rail; rail side setting | Met (existing, revalidated) | `lib/app/app_shell.dart`, `settings_test.dart` |
-| Today, Work, Home, Personal, Plan, Stats destinations | Met (existing) | `app_shell.dart` |
+| Today, Work, Home, Personal, Plan, Journal, Stats destinations | Met | `app_shell.dart` |
 | Settings top-level action and bottom of rail | Met (existing) | `app_shell.dart`, `settings_page.dart` |
 | Desktop persistent sidebar search field and tag filter with count | Met | `_SideRail` now owns a `TextField` and badge filter; header search/filter hidden on desktop |
 | `Ctrl+F` focuses desktop search | Met | `_openSearch` focuses `_sideSearchFocus` at >= 900 px |
@@ -56,6 +56,8 @@ reproduce:
 | Four task shapes render | Met | timing expansion tests; `TaskCard` reads `Entry.timing` |
 | Clock-in tasks do not disappear | Met | `timing_data_test.dart`, `task_clock_test.dart` |
 | Deadline due marker | Met (existing) | `TaskCard`, `DayTimeline` |
+| Explicit day due date independent of the planned date | Met | `Entry.dueDate`, the entry editor Due date field, the TaskCard danger rail/flag badge and the Today due count; `timing_test.dart`, `entry_editor_v2_test.dart`, `task_card_recurring_test.dart` |
+| A planned date without a due date stays non-urgent | Met | `Entry.dueDayFor` returns null, effective priority is unchanged and the card reads the neutral date; `timing_test.dart`, `task_card_recurring_test.dart` |
 | Shift checklists reachable from the list view | Met | `ShiftChecklistSection` is rendered under the shift tiles in Today list, and in the timeline's own checklist card |
 | Sleep hint remains | Met (existing) | `SleepWindowCard` |
 
@@ -94,6 +96,21 @@ reproduce:
 | Habits: weekly target, current-week progress, streak, history, per-day completion | Met | target, weekday schedule, per-day checks, day/week streak and a 12-week history page (`habit_history_page.dart`); `timing_test.dart`, `migration_test.dart` |
 | No shifts or gadgets | Met | shift restriction; Personal branch renders habits/projects only |
 | Personal detail does not show household inventory, shopping or gadgets | Met | `product_polish_widget_test.dart` |
+
+## Journal
+
+| Requirement | Status | Evidence |
+|---|---|---|
+| Dated memory with title, body, place, optional space, tags, amount and currency | Met | `journal_entry.dart`, schema v18 migration, `journal_database_test.dart` |
+| One-line quick capture defaults to today and saves on Enter/arrow | Met | `journal_page.dart` quick-capture card, `journal_page_test.dart` |
+| Editor supports date, space, tags, place, amount/currency and delete | Met | `journal_entry_sheet.dart` |
+| Timeline month navigation, text/space/tag filters | Met | `journal_page.dart`; tags reuse the planner taxonomy |
+| “On this day” and random recall | Met | `readJournalOnThisDay`, `readRandomJournalEntry`, `journal_page_test.dart` |
+| Insights: entry/active-day counts, top tags, amount totals/averages, weekday/month histograms | Met | `journal_stats.dart`, `journal_page_test.dart`, `journal_database_test.dart` |
+| Global search includes journal titles, bodies, places and tags | Met | `AppDatabase.search`, `search_page.dart`, `journal_database_test.dart` |
+| Journal entries and tag links sync with field-level LWW and tombstones | Met | schema v18 sync specs, `journal_sync_test.dart` |
+| Backup schema 20 round-trips both journal tables | Met | `backup_test.dart` |
+| Eight `journal.*` MCP tools; writes behind the shared switch | Met | `mcp_journal_tools.dart`, `mcp_journal_tools_test.dart` |
 
 ## Plan
 
@@ -157,7 +174,7 @@ reproduce:
 | One online master switch, off by default | Met | master switch is authoritative over legacy rows (`settings_test.dart`) |
 | Only when on show Devices & Sync and MCP | Met (existing) | settings page |
 | Devices & Sync discovery-first, no IP entry as primary flow | Met (existing) | mDNS/peer discovery |
-| Pairing survives IP/network changes | Met (existing) | paired device data + discovery |
+| Pairing survives IP/network changes | Met | paired device data + discovery; the LAN server rebinds when the bound private IPv4 disappears or a LAN returns, then re-advertises (`lan_server.dart`, `sync_service.dart`, `lan_rebind_test.dart`, `sync_service_test.dart`). Verified on the MAR-LX3A across Wi-Fi off/on with the process and port preserved (2026-12-06) |
 | LAN binds private interfaces only | Met | private IPv4 bind + remote-address guard; loopback fallback |
 | HTTP info endpoint does not leak identity | Met | `/sundial/v1/info` returns app/version/protocol/fingerprint only (`lan_test.dart`) |
 | Discovery does not leak username or device ID | Met | mDNS advertises the certificate fingerprint and the user-chosen device name, never the username or device ID; peers match on the fingerprint after an address change (`peer_discovery.dart`, `sync_service_test.dart`) |
@@ -213,11 +230,8 @@ These are not claimed as met:
    per-habit export.
 3. Real-device notification, reboot, battery, LAN, MCP, sound and widget checks
    remain the user's device checklist.
-4. LAN discovery and pairing recover from an address change, but the server
-   itself does not rebind when the network interface changes while it is
-   running; a restart (or app resume) is still required.
-5. The Settings search index covers the shipped rows but not every sub-field.
-6. Plan drag/resize now converts the dropped device-zone minutes into the
+4. The Settings search index covers the shipped rows but not every sub-field.
+5. Plan drag/resize now converts the dropped device-zone minutes into the
    entry's stored zone and preserves the end date, but it has no dedicated
    widget test; the matrix relies on code inspection plus the editor's override
    test.

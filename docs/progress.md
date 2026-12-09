@@ -16,11 +16,16 @@ Flathub's offline-source vendoring (deferred).
 The sync rework shipped Phase 0 through Phase 5 on 2026-11-21, including
 content-addressed media sync. Its remaining work is the real-device multi-device
 and image pass, removal of the transitional read-only snapshot path, and the
-optional Phase 4 background listener.
+optional Phase 4 background listener. The 2026-12-07 device pass added live
+connection status and queued-change catch-up, and fixed two real-data sync
+defects; a true SSID A → B switch remains on the checklist.
 
 Aero 2.0 shipped on 2026-11-23 as a first-class, brightness-aware style system;
 see the new entry below and `docs/aero-2.md`. The earlier “stop gate” notes are
-historical.
+historical. The dated journal shipped on 2026-12-08 (schema v18, protocol 5)
+with eight `journal.*` MCP tools. The current schema is v20, which adds the
+tracked-session correction marker on top of the v19 optional entry due date; both
+paired devices must run the current build before journal rows can cross the LAN.
 
 A full pre-distribution sanity pass ran on 2026-11-26. It added 23 fixes with
 regression tests and an interactive device sweep. The MCP endpoint was hardened
@@ -35,6 +40,295 @@ hardening, AppImage packaging and the Flatpak sandbox pass followed on
 2026-11-28; Flathub offline-source vendoring remains deferred. See
 `docs/distribution.md`.
 
+## 2026-12-09 Time tracking corrections (schema v20)
+
+- **Runaway sessions are correctable.** `time.start`, `time.stop` and
+  `time.finish` accept an explicit ISO-8601 `at`. A finish with `at` before the
+  running session's start or beyond two minutes in the future is rejected, and a
+  session older than 24 hours cannot be closed without an explicit end. The
+  silent 17-hour timer incident that motivated the report can now be corrected
+  with `time.finish(entryId, at: <start + 30 minutes>)`.
+- **Session CRUD.** Three new MCP tools: `time.session.add` records work done
+  while the timer was off, `time.session.update` corrects start, end or note, and
+  `time.session.delete` removes a session and its minutes. The entry and the
+  occurrence key stay immutable on update. The surface is now 70 tools (31 read,
+  39 gated writes).
+- **Visible corrections.** Schema v20 adds nullable `time_entry_records.edited_at`.
+  Explicit starts/stops and every session update set it; live clock events leave
+  it null so stats can separate measured from corrected time. The field is synced
+  in its own `edit` merge group, exported in backup schema 20, and a v19→v20
+  migration test covers a real session row. The entry card's tracked chip opens a
+  session list with edit and delete actions.
+- **MCP schema truth.** `plan.update` now advertises `spaceId`, which its handler
+  already accepted, so an entry can move between spaces without delete + create.
+- **Validation.** `flutter analyze --no-fatal-infos` clean; app and core tests
+  pass, including new MCP time-correction, backup round-trip, migration and widget
+  tests.
+
+## 2026-12-08 Journal, schema v19 and protocol 5
+
+- **Journal.** A new first-class tab for dated memories. Quick capture saves a
+  one-line memory for today with Enter or the arrow; the editor adds a longer
+  note, place, space, tags, amount and currency. The timeline navigates months,
+  filters by space and tag, shows “on this day” from earlier years and can open a
+  random memory. Insights compute entry/active-day counts, top tags, amount
+  totals and averages by currency, and weekday/month histograms. Global search
+  now includes journal titles, bodies, places and tag names.
+- **Schema and sync.** Schema v18 adds `journal_entry_records` and
+  `journal_entry_tag_records` with a v17→v18 migration (and a real v1→v19
+  migration test). Both are sync entities (`journalEntry`, `journalEntryTag`) with
+  field groups for content, classification, date and amount. Schema v19 adds the
+  optional entry due date on top. Protocol moves to 5; a mixed-version mesh
+  cannot apply journal pages, so both devices must be updated before journal
+  sync. Backup schema is 19 and round-trips both journal tables.
+- **Entry due dates.** Schema v19 adds `entry_records.due_date_key`, kept
+  independent of the planned `date_key`. The editor exposes an optional Due
+  date field with a clear action; all-day items no longer imply urgency. A
+  due-today or overdue card gets a danger rail, a flag badge and a raised
+  effective priority; the Today progress card counts due items, and a future
+  due date reads `Due tomorrow` or `Due <date>`. Recurring series keep the due
+  date as an offset from each occurrence. Backup 19, CSV and MCP carry the new
+  field, and the v18→v19 migration preserves existing rows with no due date.
+- **MCP.** Eight new tools: `journal.list`, `journal.get`,
+  `journal.on_this_day`, `journal.random`, `journal.stats`, `journal.create`,
+  `journal.update` and `journal.delete`. The endpoint now exposes 67 tools (31
+  read, 36 gated writes).
+- **Validation.** `flutter analyze --no-fatal-infos` clean; 660 app tests and
+  127 core tests pass; `flutter build linux --debug` and
+  `flutter build apk --debug` pass.
+
+**Deviation:** neither GymMane nor Streak has a journal or memory log. The
+feature is a documented new domain and follows the existing date-only, tagged
+row conventions and the shared UI kit instead of reusing the calendar entry
+model.
+
+## 2026-12-07 LAN presence, reconnect and physical device pass
+
+- **Online status.** Every paired card now carries an Online / Offline / Not
+  detected pill plus a connection-details sheet. A lightweight presence probe
+  (`GET /sundial/v1/info` over pinned TLS) runs every 20 seconds unless a pull
+  just proved the peer reachable; a failed probe or 60 seconds without contact
+  flips the pill to Offline. A successful probe after an offline period pulls
+  immediately, so changes queued during a network drop arrive without a manual
+  refresh. The local device card shows its bound LAN address and port,
+  “Waiting for a LAN address” while only loopback is bound, “Reconnecting after
+  a network change”, or Offline when sync is off.
+- **Reliable rediscovery.** Discovery now reports lost and updated services,
+  removes lost peers from the nearby list, ignores port-less answers that
+  cannot be dialled, and bypasses the 20-second pull throttle when a resolved
+  host or port differs from the stored one. While a recently reachable peer is
+  offline, the mDNS browser is re-queried at most once a minute; the watchdog
+  stops after ten minutes without contact. The interface check went from 30 to
+  15 seconds, and a rebind probes every peer at once after restarting discovery.
+- **Found in the pass, fixed.**
+  - Source replacement failed on real data because a soft-deleted entry can
+    leave live reminders behind; the parent arrived as a tombstone, so the
+    reminder insert hit a foreign key and aborted the transaction. A child row
+    whose parent is missing is now skipped as an orphan instead of failing the
+    page. Native databases run in a background isolate, so the block also
+    unwraps Drift's isolate error.
+  - A successful pull kept the stale “Different plan” source choice because
+    the success path preserved `needsSource`. It now clears on a matching pull.
+- **Files.** `lib/features/sync/sync_service.dart`, `peer_discovery.dart`,
+  `lan_client.dart`, `sync_store.dart`, `pages/devices_page.dart`, the new
+  `widgets/sync_presence_pill.dart` and
+  `widgets/connection_details_sheet.dart`; ARB strings in both locales;
+  `tool/device_peer` gained discovery, bind-address, env identity and
+  replacement steps for future runs.
+- **Automated gate.** Analyzer clean; format check clean; 639 app tests and 124
+  core tests; Linux debug and Android debug builds pass. New coverage: presence
+  online/offline/recovery, a peer moving to a discovered address with catch-up
+  sync, discovery lost, the mDNS watchdog, the source-choice clear and the
+  orphan-reminder replacement.
+- **Real-device pass (HUAWEI MAR-LX3A, Android 10 + Fedora host).** The phone
+  and host were both on `172.16.20.0/24`. The phone's Nearby list resolved
+  `FedoraPeer` at `172.16.20.53:46000`; the phone initiated pairing and the
+  headless peer approved it. Both plans then matched through a source
+  replacement and the card showed Online, a fresh last-seen and last-synced
+  time, and the queued peer entries. With Wi-Fi disabled, the local card showed
+  “Waiting for a LAN address” and the peer pill flipped to Offline within 30
+  seconds. The peer created “Created while the phone was offline”; after Wi-Fi
+  returned, the local card returned to Online, the peer pill returned to
+  Online, and the queued entry appeared on Today without tapping Refresh. The
+  connection-details sheet showed the address, last contact, last check, last
+  sync, error state and discovery availability. Captures:
+  `build/device-tests/43-online-local.png` through `51-today-recovered.png`.
+  A true Wi-Fi A → B SSID switch remains for the user's router-level pass; the
+  off/on transition exercised the same rebind path with a real socket move.
+
+## 2026-12-07 Plan day all-day rail (supersedes the drum)
+
+- **Shape.** The Plan day's all-day surface is now one horizontal row of the
+  quiet chips, not the vertical 3D card drum. On the MAR-LX3A the stage height
+  drops from 111 dp to about 32 dp, so the hour lane gets the height back. Long
+  titles stay on one line and ellipsize at 78% of the row; the full title
+  remains in the editor and in the accessibility label.
+- **Motion.** Chips enter with a 280 ms staggered fade/slide on the first build
+  and on a day change. A drag or fling uses the platform's momentum, then eases
+  onto the nearest chip edge; a wheel keeps its free position. The leading fade
+  appears only while the edge is cutting through a chip, and the trailing fade
+  tracks the remaining scroll. Reduced motion skips the entrance and jumps the
+  settle. A vertical wheel scrolls the row on desktop; Shift+wheel keeps the
+  platform's axis flip.
+- **State.** Open items stay first; completed items stay last with a 13 dp check
+  and a struck-through title. Every chip stays tappable and opens the editor.
+  Today and Calendar keep the old wrapped chips through the shared
+  `AllDayChip`. Widget and measurement keys use the entry id plus the
+  completion anchor, so two occurrences of one multi-day span on a day cannot
+  collide.
+- **Files.** `lib/features/calendar/widgets/all_day_rail.dart` and
+  `all_day_chip.dart`, wired from `day_timeline.dart`; `all_day_wheel.dart` is
+  gone. `test/day_timeline_test.dart` covers the row height, the chip set, the
+  edge fade, a fling and a boundary settle; `test/plan_page_test.dart` covers
+  the real Plan page ordering, completion and open flow. The wheel entries
+  below are historical.
+- **Device check (MAR-LX3A, Android 10, Aero dark).** The rail renders as one
+  32 dp row. The first view shows a whole leading chip, the next chip peeking
+  under the right fade, and about five hours of the evening in the lane; the
+  wheel showed 3.9 h. A fling settles on a chip edge (a whole chip at the
+  leading edge, or the last chip at the end), a short slow drag returns to the
+  nearest edge, and tapping the leading chip opens the right entry. Completing
+  the Agente task from Today sank its chip to the end; the done chips keep the
+  check and the struck-through title. Dec 8 (no all-day items) gives the lane
+  the full panel, and returning to Dec 7 resets the rail to the leading edge.
+  Captures: `build/device-tests/44-plan-day-rail.png`,
+  `49-rail-settled-after-fling.png`, `51-rail-chip-opens.png`,
+  `57-plan-after-complete.png`, `58-rail-end-done.png`,
+  `59-next-day-empty.png`, `60-return-day-reset.png`.
+- **Validation.** Analyze clean and the touched files format clean; 637 app
+  tests and 124 core tests pass; Linux debug and Android debug builds pass.
+
+## 2026-12-06 LAN rebind after a network switch
+
+- **Fixed.** The LAN server bound one private IPv4 at startup and kept that
+  socket and its mDNS TXT `ip4` after the device moved networks, so paired
+  devices dialled an address that no longer existed. `LanServer` now reports a
+  stale binding when the bound private address disappears, or when loopback is
+  bound while a LAN address is available again.
+- **Recovery.** `SyncService` checks the binding on app resume (`start`), on
+  every manual/periodic refresh, and on a 30-second interface check. A rebind
+  reuses the previous port where possible, restarts mDNS advertisement and
+  clears the peer pull throttle so the rediscovered address is used at once.
+  Pairing state survives; only the transport restarts. A failed rebind keeps
+  the service enabled and retries on the next check. Loopback is no longer
+  advertised as TXT `ip4`.
+- **Validation.** `test/lan_rebind_test.dart` covers the address transition
+  matrix and `test/sync_service_test.dart` covers rebinding through refresh and
+  resume, port reuse, discovery restart and the no-churn case. Analyzer clean;
+  38 focused LAN/sync tests pass, plus the full 621-test app suite and both
+  debug builds.
+- **Real-device pass (HUAWEI MAR-LX3A, Android 10).** With online on and the
+  app in the foreground, disabling Wi-Fi removed the only private IPv4. The
+  same process (PID 2232) moved its listener from `192.168.0.101:45071` to
+  `127.0.0.1:45071` within one 30-second check, and mDNS re-registered with no
+  `ip4` attribute. Re-enabling Wi-Fi moved the listener back to
+  `192.168.0.101:45071`, re-advertised `ip4=192.168.0.101`, and
+  `GET /sundial/v1/info` returned 200 without a restart. A cold start with
+  online already on also bound the same port and answered `/info` within 25
+  seconds. The online switch was returned to off. No paired peer was involved,
+  so two-device sync across a network switch remains on the device checklist.
+
+## 2026-12-07 Plan day wheel: reference drum proportions
+
+- **Geometry.** The card wheel now follows the reference drum: 22° of fold per
+  card, a 1.18× card-height pitch (about 9 dp of daylight), a 2.6-pitch stage
+  and a 20%/80% edge fade. The focus sits on a subtle raised band; cards fall
+  off at 0.26 opacity per step. Cards are 36–40 dp tall (36.1 dp at the 306 dp
+  phone width), so the focused card and both neighbours stay visible.
+- **Compact card.** The kicker and the time/repeat/counter share one top row and
+  the 10 sp title gets the lower two lines; completed cards put a 9 dp check in
+  that row and strike the title. This keeps the title and meta inside the short
+  card without a third row.
+- **Space.** The plan-header gap (10 → 6), panel padding (10/8 → 8/6), wheel
+  gaps (8/10 → 4/6) and week-strip height (46 → 42) were trimmed alongside the
+  shorter stage. On the MAR-LX3A the hour-lane viewport is 213 dp (~3.9 hours at
+  54 dp/hour), up from 130 dp (~2.4 hours) in the first reference pass and close
+  to the old 220 dp (~4 hours). Keep `_visiblePitches` at 2.6 or higher; below
+  that the neighbour's second title line clips.
+- **Files.** `lib/features/calendar/widgets/all_day_wheel.dart`; device captures
+  `build/device-tests/36-compact-first.png`,
+  `37-compact-middle.png` and `38-compact-done.png`.
+- **Device check (MAR-LX3A).** The first view shows the neighbour below and a
+  four-hour lane (1–4 AM); a swipe rolled 01/07 → 02/07 with the previous,
+  focused and next cards visible, and the done card at 07/07 keeps the check and
+  strike-through.
+
+## 2026-12-06 Plan day all-day wheel (supersedes the strip cap)
+
+- **Replaced.** The capped, scrollable all-day strip reviewed after the first
+  device pass was a hard cut. The Plan day now uses a fixed-height 3D card
+  wheel: a sine-projected drum with perspective, rotation, edge fade, spring
+  snap and a live counter. The focused card shows the full task; adjacent
+  cards are clean tinted edges. Drag, flick, trackpad scroll or tap a side
+  card to move it; tap the focused card to open it.
+- **State.** Open cards stay first, completed cards stay last with a corner
+  check, a muted title and a strike-through. The wheel preserves the selected
+  card when a completion moves it, resets when the day changes, and honours
+  reduced motion. The non-fill Today/Calendar chip wrap is unchanged.
+- **Files.** `lib/features/calendar/widgets/all_day_wheel.dart`, wired from
+  `day_timeline.dart`; `PlanPage` supplies the open callback. The cap
+  assertions in `test/day_timeline_test.dart` were replaced with wheel
+  assertions.
+- **Device check (MAR-LX3A).** The full-width compact wheel uses a 64 dp card
+  and an 84 dp stage, leaving about four hours of timeline visible (8–11 PM at
+  the test time). A real swipe rolled the counter from 01/10 to 02/10 with the
+  previous and next cards visible, and tapping the focused card opened its
+  editor. The counter lives in the focused card, so there is no separate header
+  eating height.
+
+## 2026-12-06 Physical device pass
+
+- **Scope.** A debug build of the current tree ran on the HUAWEI MAR-LX3A
+  (Android 10) with an isolated seeded plan, plus the Linux debug bundle under
+  Xwayland. The old `io.github.sundial` v0.9.0 install and its data were not
+  touched. See `docs/device-run-2026-12-06.md` for the matrix and evidence.
+- **UI fixes.** Verified the Today priority merge, the completed sink and its
+  persistence, the Plan-day all-day surface (the wheel replaced the interim
+  cap after the pass), the completed rows in Week/Day, and the Week reveal and
+  manual-scroll guard.
+- **v3 fixes.** MCP `initialize` and `tools/list` return
+  `application/json; charset=utf-8` over an adb-forwarded loopback endpoint;
+  create/get/delete with title and notes works on the device repository. The
+  Linux close guard exited cleanly three times after a real `WM_DELETE_WINDOW`.
+- **Found and fixed.** The first Week reveal could run before the week stream
+  arrived, leaving the agenda on Thursday. The agenda now re-aligns on data
+  changes and reserves end padding for the last card.
+- **Gate.** Analyzer clean; 616 app and 124 core tests; Linux and Android debug
+  builds pass.
+
+## 2026-12-06 Plan day all-day strip cap
+
+- **Fixed.** The phone Day view rendered every all-day task in an unbounded
+  `Wrap` above the hour lane, so a handful of long tasks squeezed the timeline
+  into a sliver. Fill mode now keeps the strip in a capped, scrollable lane
+  (`DayTimeline._allDayStripMaxHeight`); every item stays reachable and the
+  timeline keeps the rest of the panel.
+- **Completed state.** All-day items sort open first, and a completed item now
+  carries a check, a muted title and a strike-through, matching the Today list
+  and the reference day timeline. Task cards and the all-day strip now agree
+  on what is done.
+- **Validation.** New `test/day_timeline_test.dart` covers the capped strip and
+  the completed ordering. `test/plan_page_test.dart` reproduces the busy day on
+  a 360x800 phone, completes a recurring bill with
+  `setOccurrenceCompleted`, and checks that it moves last and renders done.
+  `flutter analyze --no-fatal-infos` is clean; `flutter test` passes 616 tests,
+  including the week-agenda regression added by the device pass.
+
+## 2026-12-05 Linux sound player fallback
+
+- **Fixed.** Linux playback called only `aplay`, which the Flatpak Freedesktop
+  runtime does not ship, so the FlatPark review found sounds silently disabled
+  in the sandbox. `SoundController` now tries `aplay` (ALSA) and falls back to
+  `paplay` (PulseAudio/PipeWire), remembers the first player that works and
+  disables Linux audio only after every candidate fails. The process runner is
+  injectable for tests.
+- **Also fixed.** `_cachedAssetPath`'s `whenComplete` callback returned the
+  removed pending future, so the first materialization future never completed.
+  Preload masked it in production; the new Linux test exposed it.
+- **Validation.** `flutter test test/sound_service_test.dart` covers aplay
+  preference, the paplay fallback, player caching and the all-failed path.
+  `flutter analyze --no-fatal-infos` is clean and the full suite passes.
+
 ## 2026-12-05 Today priority ordering
 
 - **Fixed.** Today's list merged dated occurrences (ordered by time) ahead of
@@ -44,6 +338,27 @@ hardening, AppImage packaging and the Flatpak sandbox pass followed on
 - **Validation.** `flutter analyze --no-fatal-infos` is clean and `flutter test`
   passes 608 tests, including a new ordering regression test in
   `test/today_layout_test.dart`.
+
+## 2026-12-05 Phone week view reveals today
+
+- **Behavior.** Selecting Week on a phone now scrolls the agenda to the card
+  for today instead of leaving the view at Monday. Returning from Month shows
+  today again, a week that does not contain today starts at its first day, and
+  reduced-motion settings skip the scroll animation.
+- **Implementation.** `WeekAgenda` now owns its scroll view and a controller,
+  measures each day via a `GlobalKey` and calls `Scrollable.ensureVisible` from
+  a post-frame callback. `PlanPage` passes whether the week is the visible
+  surface so a week kept mounted behind the month panel reveals today again.
+- **Device-found fix.** The first reveal could run before the week's entry
+  stream arrived; the earlier day cards then grew and today ended up below the
+  fold. The agenda now re-runs the reveal when the entry or shift count changes,
+  ignores data updates after a manual scroll, and reserves a viewport of end
+  padding so the last card can reach the top. Covered by
+  `the week agenda re-aligns after the week entries arrive`.
+- **Validation.** `flutter analyze --no-fatal-infos` is clean; `flutter test`
+  passes 607 tests and `(cd packages/sundial_core && dart test)` passes 124.
+  The new layout assertions fail (872 vs a 699.5 viewport bottom) when the
+  reveal is disabled.
 
 ## 2026-12-05 Screenshot set cleanup
 

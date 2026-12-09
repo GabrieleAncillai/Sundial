@@ -251,6 +251,28 @@ are urgent.
 - No issue-tracker integration in v1. If it happens, read-only deadlines, not
   two-way sync.
 
+### 4.6 Journal: small facts worth remembering
+
+**Problem.** Plans capture what must happen, not what already happened. The
+small facts that make good conversation, explain where something was left or
+reveal a habit live in memory until they are gone.
+
+**What the app should do.**
+
+- Capture one line in a couple of seconds, with the date defaulting to today.
+- Keep optional details: a longer note, a place, a space, tags, an amount and a
+  currency.
+- Recall by search, “on this day” from earlier years, or a random memory.
+- Show patterns: how often a tag occurs, what was recorded per topic and
+  currency, and which weekdays and months are busiest.
+- Stay offline, use the existing tags, participate in replica sync and expose a
+  small read/write MCP surface.
+- Do not become a mood tracker, a social feed or a second calendar.
+
+**Current state.** Shipped as the Journal tab with a quick capture, editor,
+month timeline, filters, on-this-day, random recall, Insights and global search
+results. See [Journal (2026-12-08)](#journal-2026-12-08).
+
 ## 5. Time, offline, identity, sync and MCP
 
 ### 5.1 Timezone-aware by default
@@ -270,6 +292,13 @@ This supersedes the earlier wall-clock model and is implemented in v0.1.5.
   to instants the same way. Exceptions are applied before expansion.
 - All-day and date-only items remain `LocalDate` values. A birthday or a tax
   deadline is a date, not a midnight instant, and must not shift by a day.
+- The planned `date` and the optional `dueDate` are separate. A dated task is
+  not automatically urgent: a shopping task can sit on a day with no deadline,
+  and an unscheduled task can still be due on Friday. A recurring series keeps
+  its due date as an offset from each occurrence. Day deadlines compare in the
+  viewer's local calendar, and due-today or overdue work raises the effective
+  priority. Today marks it with a flag badge, a danger rail and a due count; a
+  past due date reads `Overdue`.
 - The viewer timezone is passed into every expansion and display function. A
   list of occurrences carries both `date` (stored zone) and `displayDate`
   (viewer zone), so travel never loses per-occurrence completion.
@@ -304,7 +333,7 @@ Peers pin its SHA-256 fingerprint. The private key, PIN hash and pairing secrets
 live in `identity_records` and `paired_device_records`, which are deliberately
 excluded from JSON backups.
 
-Pairing flow (protocol 4):
+Pairing flow (protocol 5, built on the protocol-4 request shape):
 
 1. The initiating device fetches the peer's pinned certificate and sends a
    pairing request with a one-time six-digit code and its own device identity
@@ -324,16 +353,17 @@ Pairing flow (protocol 4):
 
 Pairing requests can only arrive while Sundial is running. The Devices page
 restores manual host/port entry for networks where mDNS is blocked. A
-background pairing service is a later, off-by-default extension. Protocol 4 adds
-content-addressed media sync; a device advertising protocol 3 is refused with
-the existing "needs a Sundial update" message because it cannot resolve context
-or project images.
+background pairing service is a later, off-by-default extension. Protocol 4 added
+content-addressed media sync. Protocol 5 adds the journal entities; a device
+advertising protocol 4 or lower is refused with the existing "needs a Sundial
+update" message because it cannot apply a page containing `journalEntry` or
+`journalEntryTag`.
 
 Unpairing removes the row locally; the other device keeps its own copy. There
 is no account to delete and no password-reset channel. The PIN is a local
 gate, not a defense against someone holding the unlocked device.
 
-### 5.4 LAN sync: pull-only replicas (schema v17, protocol 4)
+### 5.4 LAN sync: pull-only replicas (schema v20, protocol 5)
 
 Each app owns its copy of the planner. The replica-sync decision supersedes
 the earlier query-only rule: paired devices hold full replicas and merge with
@@ -351,7 +381,13 @@ carries the period and the completion `count` group carries the day's total.
 Older peers ignore the new period and keep the weekly reading; v15 backups
 import with `week` and one check-in per day. Schema v17 is index-only: it adds
 secondary indexes for the calendar and the other hot reads without changing a
-row shape, merge group or backup payload, so backups stay at schema 16.
+row shape, merge group or backup payload, so backups stayed at schema 16 at
+that point. Schema v18 adds the dated journal (`journalEntry`) and its tag links
+(`journalEntryTag`) as two new sync entities and raises the wire protocol to 5.
+Schema v19 adds the optional entry due date; schema v20 adds the tracked-session
+`edited_at` marker in its own `edit` merge group and raises backups to schema 20.
+A mixed-version mesh cannot apply journal rows; update every paired device before
+using journal sync.
 
 Target model:
 
@@ -382,7 +418,12 @@ Shipped in Phase 2 and Phase 3:
   `changesPage` emits only this device's local changes after a sequence.
 - `SyncStore` applies a page in one transaction: accepted field versions are
   written, rejected groups are left alone, a newer tombstone hides a row and a
-  newer edit resurrects it. Re-applying a page is a no-op.
+  newer edit resurrects it. Re-applying a page is a no-op. A live child row
+  whose soft-deleted parent arrives as a tombstone is skipped as an orphan (for
+  example a reminder for a deleted entry), so a page or replacement never
+  aborts on a foreign key. The check also unwraps Drift's background-isolate
+  error, which is how the real Android and desktop databases report SQLite
+  failures.
 - `SyncEngine` pulls a snapshot when the peer cursor is missing or the dataset
   differs, follows deltas otherwise, and restarts from a snapshot when a peer
   epoch changes.
@@ -398,6 +439,29 @@ Shipped in Phase 2 and Phase 3:
 - The Devices page shows per-peer sync status, a “different plan” source
   choice, a PIN-gated replace action, and a roster of devices learned from
   peers but not yet paired directly.
+- Each paired card carries a live connection pill: Online, Offline, or Not
+  detected. The pill is backed by a lightweight presence probe rather than the
+  five-minute replica pull. A probe is one pinned `GET /sundial/v1/info`; it
+  reads no plan data. The probe runs every 20 seconds unless a pull just proved
+  the peer reachable, and a peer drops to Offline after a failed probe or 60
+  seconds without contact. A successful probe after an offline period pulls the
+  peer immediately, so changes queued during a network switch arrive within
+  seconds instead of on the five-minute timer. A matching pull also clears the
+  stale “different plan” source choice.
+- Discovery reports resolved, updated and lost services. A lost service leaves
+  the nearby list without making the paired sync state vanish. When discovery
+  reports a different host or port for a paired peer, the 20-second pull
+  throttle is bypassed so the new address is dialled at once.
+- If a recently reachable peer is offline and mDNS has not produced a fresh
+  address, the browser is re-queried at most once a minute. The watchdog stops
+  after ten minutes without contact so a powered-off device does not cause
+  endless discovery churn.
+- The Devices page also shows this device's own transport state: the bound LAN
+  address and port, “Waiting for a LAN address” while only loopback is bound,
+  “Reconnecting after a network change”, or Offline when sync is switched off.
+  A connection-details sheet lists the peer address, last mDNS sighting, last
+  successful contact, last probe, last sync, last sync error and discovery
+  availability. This is a diagnostic surface only; it never writes plan data.
 - After a remote apply, the app shell rebuilds the reminder queue, reloads
   `weekStart` and refreshes the Android home widget. It does not play a sound
   or notify for ordinary remote edits.
@@ -434,6 +498,12 @@ Still shipped transport and discovery:
 - A single opt-in master switch. When it is on, the app starts the server and
   discovery on launch, pulls on resume and when mDNS reports a peer, and polls
   every five minutes. Manual refresh is always available.
+- The LAN endpoint follows the device's private IPv4. Resume, every refresh and
+  a 15-second interface check compare the bound address with the interfaces the
+  device currently owns; a Wi-Fi, hotspot or VPN switch stops the old socket,
+  rebinds (reusing the port when possible), restarts mDNS advertisement, clears
+  the pull throttle and probes every peer at once. A loopback bind is never
+  advertised as the TXT `ip4`.
 - Peer status is kept in memory and per-peer cursors are persisted. If a device
   is offline, the local plan keeps working and that device shows its own error.
 - The transitional `/sundial/v1/query` resource set still answers for one
@@ -518,14 +588,17 @@ Transport and safety:
   tool list. Unexpected errors are sanitized; local image paths are never
   returned.
 
-The endpoint exposes 59 tools: 26 read tools and 33 gated write tools. Modules
+The endpoint exposes 70 tools: 31 read tools and 39 gated write tools. Modules
 live in `lib/features/mcp/mcp_*_tools.dart`:
 
 - **Planner and time:** `personal.today` (legacy Personal alias), `plan.today`,
   `plan.open`, `plan.range`, `plan.search`, `plan.get`, `plan.create`,
   `plan.update`, `plan.complete`, `plan.uncomplete`, `plan.delete`,
-  `plan.reminders.set`, `time.sessions`, `time.start`, `time.stop` and
-  `time.finish`.
+  `plan.reminders.set`, `time.sessions`, `time.start`, `time.stop`,
+  `time.finish`, `time.session.add`, `time.session.update` and
+  `time.session.delete`. `time.start`, `time.stop` and `time.finish` accept an
+  explicit ISO-8601 `at`; a session older than 24 hours must be closed with
+  one.
 - **Home:** shopping list add/update/check/delete/move/clear and read/paging;
   inventory read, adjust, save, archive, purchases and reference data;
   `maintenance.log`, `maintenance.reschedule` and `maintenance.history`.
@@ -535,6 +608,10 @@ live in `lib/features/mcp/mcp_*_tools.dart`:
   date exceptions and per-slot checklist completion.
 - **Insights and export:** the soft sleep window, grouped time/shift summary,
   and read-only CSV or ICS text through `data.export`.
+- **Journal:** `journal.list`, `journal.get`, `journal.on_this_day`,
+  `journal.random`, `journal.stats`, `journal.create`, `journal.update` and
+  `journal.delete`. Reads are on by default; writes stay behind the same switch
+  as the rest of the planner.
 
 `plan.update` separates series and occurrence scope. `date` edits a series
 anchor; `occurrenceDate` identifies the original occurrence; occurrence edits
@@ -594,11 +671,11 @@ does not update changed rows.
 
 ## 6. Data model (target)
 
-The migration path is v1 → … → v16 → v17. The shipped schema has the shape
+The migration path is v1 → … → v18 → v19 → v20. The shipped schema has the shape
 below, including tags, reference-data-backed home variants, shopping items,
 per-slot shift checklists, shift tags, per-pattern sleep buffers, maintenance
-logs, the local pairing identity, content-addressed media and monthly habit
-quotas.
+logs, the local pairing identity, content-addressed media, monthly habit quotas,
+the dated journal and the optional entry due date.
 
 Calendar reads are windowed. `watchEntriesBetween`/`loadEntriesBetween` prune
 to the padded visible range, keep modified occurrences that were moved before
@@ -610,7 +687,8 @@ navigating months does not accumulate subscriptions or expanded lists.
   Personal, Work and Home. Spaces are rows, not an enum.
 - **entries**: id, space, title, notes, kind (`task`, `event`, `obligation`,
   `deadline`), all-day `LocalDate` or timezone-aware start/end instants,
-  timezone, status, recurrence JSON, source/external id, read-only flag,
+  timezone, optional `due_date_key` (the deadline independent of the planned
+  date), status, recurrence JSON, source/external id, read-only flag,
   `last_completed_at`, `repeat_after_completion_days`, timestamps, soft delete.
   The wall-clock `dateKey`, `startMinute` and `endMinute` are the recurrence
   template; `start_at` and `end_at` are the resolved UTC anchor instants.
@@ -648,6 +726,12 @@ navigating months does not accumulate subscriptions or expanded lists.
   habit and day. `check_in_count` lets a monthly quota record several payments
   on the same day; weekly habits stay at zero or one.
 - **entry_tags**: entry id, tag id.
+- **journal_entries**: id, optional space id, `date_key`, title, body, optional
+  place, optional amount with a currency symbol/code, timestamps, soft delete.
+  A memory is a day-level fact, so it never stores an instant or a timezone.
+- **journal_entry_tags**: journal entry id plus tag id. Journal tags reuse the
+  planner tag rows, so `/statistics` can count “shaved”, “groceries” or any
+  other topic without a second taxonomy.
 - **home_categories**: id, name, icon, color, position, timestamps, soft
   delete. Seeded with food, spices, household consumables, cleaning, personal
   care, medicine, makeup, kitchenware, textiles, tools, miscellaneous and
@@ -721,15 +805,18 @@ migrating existing data.
 - **Settings.** Theme, locale, week start, work hours, default reminder lead
   times, data folder, backup, sync and MCP switches, About.
 - **Backup and import.**
-- **Search.** Global search over entry titles and notes, tag names and household
-  items, with grouped results.
+- **Journal.** A dated timeline with an inline quick capture, month navigation,
+  space/tag filters, “on this day”, a random-memory prompt and an Insights view
+  with topic counts, spending totals, weekday and month patterns.
+- **Search.** Global search over entry titles and notes, journal memories, tag
+  names and household items, with grouped results.
 - **Android home-screen widget.** Today's plan and the next shift at a glance.
 
-The app now has Today, Week and Calendar tabs, the entry editor, the tags
-manager, the shift-pattern editor with checklists, settings, About,
-backup/import, ICS and companion import, home inventory, the shopping list, the
-Devices and pairing pages, the local MCP page and global search. An Android
-home-screen widget shows today's plan.
+The app now has Today, Work, Home, Personal, Plan, Journal and Stats tabs, the
+entry editor, the tags manager, the shift-pattern editor with checklists,
+settings, About, backup/import, ICS and companion import, home inventory, the
+shopping list, the Devices and pairing pages, the local MCP page and global
+search. An Android home-screen widget shows today's plan.
 
 ## 8. Platform, stack, architecture and references
 
@@ -1222,6 +1309,32 @@ in the MCP page and this file. Streak's notification actions informed the
 snooze/complete shape, but Sundial keeps the action handler in the app so the same
 repository rules apply as the UI.
 
+### Journal (2026-12-08)
+
+A dated memory log that answers three questions: what did I do that I could
+bring up in conversation, where did I leave something, and what patterns does my
+own data show? A memory is a title, a `LocalDate`, and optional body, place,
+space, tags, amount and currency. The timeline has an inline quick capture
+(Enter or the arrow saves today's memory immediately), a full editor for details,
+month navigation, space/tag filters, “on this day” from earlier years and a
+random-memory prompt. Insights compute entry and active-day counts, the most
+logged tags, amount totals and averages by currency, and weekday/month
+histograms. Global search includes memory titles, bodies, places and tag names.
+
+Schema v18 adds `journal_entry_records` and `journal_entry_tag_records`. The
+`journalEntry` and `journalEntryTag` entities participate in the field-level
+replica, so tags follow the same HLC/tombstone rules as the rest of the plan;
+backup schema 19 carries both tables. MCP adds `journal.list`, `journal.get`,
+`journal.on_this_day`, `journal.random`, `journal.stats`, `journal.create`,
+`journal.update` and `journal.delete`; writes use the same repository and the
+same write switch as the planner tools.
+
+**Deviation from the references:** GymMane and Streak do not have a journal or
+memory log. This is a genuinely new domain, so the data model follows Sundial's
+existing date-only, tagged-row conventions rather than forcing a planner entry
+or a free-form notes table into the calendar model. The UI reuses the shared
+`SoftCard`, `SectionLabel`, `SundialPage`/pane and tag avatar kit.
+
 ### v1.0 finish line
 
 Sundial is v1.0 when v0.1.5 through v0.9 are complete, every generalized scenario in
@@ -1317,9 +1430,17 @@ status. The important architecture additions are:
 - The UI is responsive: a bottom navigation on phones and a configurable side
   rail on wide windows. The Plan page opens on a full-surface month calendar;
   collapsing it folds upward into the desktop week grid or the selected-day
-  phone timeline, which keeps a seven-day strip for the selected week. The old
-  fixed-width month sidebar and the phone list/timeline switch inside Plan are
-  gone; Today still has its list/timeline switch.
+  phone timeline, which keeps a seven-day strip for the selected week. A busy
+  all-day list becomes a single row of quiet chips that scrolls horizontally:
+  the ends fade while more is hidden, a drag or fling settles onto the nearest
+  chip edge, and the row leaves the hour lane its height. Open items precede
+  completed ones, which carry a check and a strike-through. The rail is a
+  Sundial-specific surface: neither reference app has an all-day shelf, and the
+  2026-12-07 design review chose the quiet chips and horizontal scroll over the
+  earlier drum. The phone
+  Week agenda opens on today, re-aligns as the week's rows load and yields to a
+  manual scroll. The old fixed-width month sidebar and the phone list/timeline
+  switch inside Plan are gone; Today still has its list/timeline switch.
 - Settings are split into Appearance, Preferences, Data and backup, Online
   functionalities and About, with a search field and no app-lock surface. On
   desktop the same sections become a master-detail split: the menu and search
@@ -1374,10 +1495,11 @@ status. The important architecture additions are:
   on/off, task complete/reopen, checklist and shopping tick/untick, save,
   delete, timer start/pause/finish and error each have their own cue. Both the
   Aero and Soft packs ship original procedurally generated WAVs; Android plays
-  them through a small `SoundPool` `MethodChannel` with preload, Linux through
-  `aplay`, with system sounds as fallback. Settings → Sound → Sound library
-  previews every cue. Scheduled reminders use one Android notification channel
-  per alarm sound.
+  them through a small `SoundPool` `MethodChannel` with preload. Linux tries
+  `aplay` (ALSA) then `paplay` (PulseAudio/PipeWire), so sounds also work in the
+  Flatpak sandbox, which ships only `paplay`; system sounds remain the fallback.
+  Settings → Sound → Sound library previews every cue. Scheduled reminders use
+  one Android notification channel per alarm sound.
 - Overflow menus share `SundialMenuButton`/`SundialMenuAction` in
   `lib/core/widgets/sundial_menu.dart`: a context header, tinted icon tiles,
   grouped sections, disabled and checkable rows, and a danger treatment for
@@ -1532,6 +1654,5 @@ were correct. `file_picker` can report SAF success without a writable stream,
 so verify the exported size before relying on a backup.
 
 Still open: the user's real-device Aero visual and blur-performance pass
-(`docs/device-checklist.md`), LAN rebind after a network change,
-timezone-aware Plan drags for entries stored in another zone, and the remaining
-device checklist items.
+(`docs/device-checklist.md`), timezone-aware Plan drags for entries stored in
+another zone, and the remaining device checklist items.

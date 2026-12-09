@@ -64,6 +64,13 @@ Every space is an overview of user-created contexts:
 - The bottom bar collapses the month with a clipped-height fold. Desktop lands
   on the full-week time grid; phones land on the selected-day timeline with a
   seven-day strip for the selected week above it.
+- The phone day's all-day list is a single-row horizontal rail of the quiet
+  chips: drag or flick the row, the ends fade while there is more to reveal,
+  and a drag or fling settles onto the nearest chip edge. Open items come first
+  and completed ones carry a check and a struck-through title. The row leaves
+  the hour lane the height the earlier fixed-stage drum reserved.
+- Phone Week opens on today. The agenda re-aligns when the week's rows load and
+  leaves a manual scroll alone.
 - Content below the calendar must never clip through the navigation bar.
 - Desktop interactions: drag a block to move it, drag its bottom edge to resize,
   and drag on empty grid space to create an entry. Shifts are background blocks
@@ -281,8 +288,9 @@ v1.x captures were removed in the 2026-11-24 docs cleanup.
 - Sound has a semantic seventeen-cue set in both Aero and Soft packs, with
   Android SoundPool preload, a Settings → Sound library preview and 35 ms
   coalescing. A real-device audio pass remains: Android plays bundled raw
-  resources through the SoundPool bridge and Linux shells out to `aplay`; both
-  fall back to system sounds. The alarm-sound setting maps to per-sound Android
+  resources through the SoundPool bridge and Linux tries `aplay`, then `paplay`
+  for PulseAudio/PipeWire and the Flatpak sandbox; both platforms fall back to
+  system sounds. The alarm-sound setting maps to per-sound Android
   notification channels; Linux notifications keep the desktop default.
 - Time zone selection sets the planning zone for new timed entries. Changing
   the display zone still follows the device, as the time model requires.

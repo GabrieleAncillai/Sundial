@@ -15,6 +15,13 @@ release-signed v3 build still needs the checks below.
 
 ## Latest verification
 
+2026-12-07: LAN presence and reconnect pass on the HUAWEI device with a
+Fedora host peer. mDNS resolved the peer in Nearby, pairing completed, the
+connection pill followed online/offline state, and an entry created on the peer
+while the phone's Wi-Fi was off arrived automatically when Wi-Fi returned. A
+true Wi-Fi A → B SSID switch is still open. Details and captures are in
+`docs/progress.md` (`build/device-tests/43`–`51`).
+
 2026-11-26: full interactive pass on the HUAWEI device, plus the code fixes and
 regression tests listed in
 [device-run-2026-11-26.md](device-run-2026-11-26.md). The pass covered entries,
@@ -113,16 +120,19 @@ Use two physical devices, or one device plus the Linux desktop. Manual host/port
 is the supported fallback when the phone reports "Network discovery is
 unavailable".
 
-- [x] Both devices run protocol 4 and the same username.
+- [x] Both devices run the same protocol (currently 5) and the same username.
 - [x] Nearby devices shows an animated search state and resolves the desktop
-      over IPv4, not the IPv6 link-local address.
+      over IPv4, not the IPv6 link-local address. (2026-12-07: the phone
+      resolved `FedoraPeer` at `172.16.20.53:46000`.)
 - [x] A pairing request from the phone reaches the desktop's approval card.
 - [ ] Approve the request on the desktop with the desktop PIN and verify the
       six-digit code matches on both screens.
 - [ ] On B, choose "Use A's plan", enter B's PIN. B reports that a backup was
       written, identity/pairing/device-local settings are intact, and A's
       entries, shifts and home rows appear in B's normal screens.
-- [ ] A's plan is unchanged by the replacement.
+- [x] A's plan is unchanged by the replacement. (2026-12-07: the Fedora
+      peer adopted the phone's plan through the headless replacement path; the
+      phone's entries and pairing stayed intact.)
 - [ ] Create an entry on B and pull on A; it appears. Edit different fields on
       both while offline, then pull both ways; both edits survive.
 - [ ] Delete a row on A and pull on B; it disappears. Edit that row on B before
@@ -138,6 +148,32 @@ unavailable".
       known-but-not-paired device with a pair action.
 - [ ] Unpair one link and verify the missing-link behavior; pair again and
       verify the device catches up.
+- [x] With online on and the app open, disable Wi-Fi so no private IPv4
+      remains. Within one 15-second check the LAN endpoint moves to the same
+      port on loopback, and mDNS stops advertising an `ip4`. Re-enable Wi-Fi;
+      the endpoint returns to the LAN address, mDNS advertises it again, and
+      `/sundial/v1/info` answers without a restart. A cold start with online
+      already on also binds the same port (verified 2026-12-06 on the MAR-LX3A;
+      see `docs/progress.md`).
+- [x] The paired card shows **Online** while the peer is reachable, flips to
+      **Offline** within about a minute after the peer goes away, and returns
+      to Online within about 30 seconds of it coming back. (2026-12-07: Offline
+      and “Waiting for a LAN address” within 30 seconds of Wi-Fi disable;
+      Online within 45 seconds of re-enable.)
+- [x] The connection-details sheet shows the peer address, a recent “last
+      found on this network” and “last connection check”, and updates while it
+      is open. (2026-12-07: the sheet showed Online, address, last contact,
+      last check, last sync, error state and discovery availability.)
+- [ ] Keep both devices open and switch one from Wi-Fi A to Wi-Fi B (or a
+      phone hotspot) without restarting the app. The moved device shows
+      “Reconnecting after a network change”; both Devices pages return to
+      Online without a manual refresh. A change made on either device arrives
+      within a minute, and the stale address is replaced by the discovered one.
+      Switch back and confirm the same.
+- [x] Turn Wi-Fi off on the phone, create an entry on the desktop peer, then
+      turn Wi-Fi on. Within about 30 seconds of the card returning to Online,
+      the phone has the new entry without tapping Refresh. (2026-12-07: the
+      queued `Created while the phone was offline` entry appeared on Today.)
 
 The old `/sundial/v1/query` snapshot endpoint and `remote_snapshot_records` are
 kept for one release and are no longer read by the Devices page.
@@ -221,6 +257,9 @@ the result is "accepted limitation".
 - [ ] On a foreign network (hotel or guest Wi-Fi with client isolation), confirm
       the app still opens and edits locally, and that Devices reports the peer as
       unreachable rather than crashing or retrying forever.
+- [ ] Move between two home/office networks where the peer is reachable on
+      both. Sync recovers without reopening the app or toggling the online
+      switch.
 
 ### Linux desktop close
 

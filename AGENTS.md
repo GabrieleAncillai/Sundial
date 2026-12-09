@@ -184,8 +184,8 @@ Treat this as the baseline. Verify it before changing anything.
   one-time token. A device-local dataset id and `hasUserData` flag travel with
   the request; full replica sync uses them for source selection.
 - Local MCP endpoint on loopback with a bearer token: strict MCP 2025-06-18
-  sessions and version headers, Origin/Host checks, rate limits, 59 tools
-  (26 read, 33 gated writes), idempotent writes, structured JSON results and
+  sessions and version headers, Origin/Host checks, rate limits, 70 tools
+  (31 read, 36 gated writes), idempotent writes, structured JSON results and
   write tools behind a setting.
 - Read-only companion JSON export import with a documented schema and dedupe.
 - Work-hours visibility and quiet hours, custom reminder times, and Android
@@ -217,13 +217,21 @@ Treat this as the baseline. Verify it before changing anything.
   with 32-id, 4 MiB item and 8 MiB response limits; normal pulls retry missing
   images without blocking rows; source replacement verifies staged images or
   aborts; backup v15 carries ids and bytes and rebuilds the index.
+- Dated journal (schema v18, protocol 5; the current schema is v20 with the
+  tracked-session correction marker and the v19 optional entry due date): `journal_entry_records` and
+  `journal_entry_tag_records` store a day-level memory with optional space,
+  body, place, amount/currency and tags. The Journal tab has inline quick
+  capture, month navigation, space/tag filters, “on this day”, a random memory,
+  topic/spending/weekday/month insights and global-search results. Both journal
+  entities participate in replica sync; backup schema 19 carries them. Eight
+  `journal.*` MCP tools cover read, search, stats and gated writes.
 - Calendar read path: schema v17 adds secondary indexes, `watchEntriesBetween`
   prunes to the padded visible window while keeping modified occurrences, and
   range-keyed Riverpod families are auto-disposed. A 5,000-entry week view
   dropped from ~330 ms to ~20 ms in the local probe. Long card lists render one
   page at a time through `SundialPagedList`.
-- Tests: 595 app/database/widget tests, 124 core tests, including real v1–v17
-  data migration tests, DST/travel scenarios, backup round-trip, older-schema
+- Tests: app/database/widget and 127 core tests, including real v1–v19 data
+  migration tests, journal sync, DST/travel scenarios, backup round-trip, older-schema
   upgrade and rejection, calendar navigation and semantics, shift checklists,
   ICS parsing/import/export, GymMane import, CSV, home tracking, app lock,
   custom times, quiet/work suppression, MCP tools/sessions/protocol, sync snapshot
@@ -267,7 +275,7 @@ is in `docs/compliance-audit.md`.
   and uses a one-hour block because GymMane stores no duration.
 - The app lock has no recovery code; clearing app data is the only reset. Its
   salt and hash never enter a backup.
-- The MCP endpoint is loopback-only and implements 59 tools. It requires MCP
+- The MCP endpoint is loopback-only and implements 70 tools. It requires MCP
   2025-06-18 lifecycle/session/version headers, validates Origin/Host, rate
   limits calls, returns one JSON response per request, and leaves backup import,
   delete-all, pairing and device settings manual. The new surface still needs a
@@ -520,9 +528,10 @@ shared key. Use a standard pairing pattern; do not invent cryptography.
 > Updated 2026-11-21: the replica-sync decision supersedes the earlier
 > query-only rule. Phase 2 through Phase 5 shipped the v14 replica schema, the
 > store/engine, signed snapshot/changes/media endpoints, scheduled pulls,
-> staged source replacement, the Devices sync UI and protocol 4
-> content-addressed images (schema v15). The old read-only snapshot
-> endpoint/table are kept for one release and are no longer read by the UI.
+> staged source replacement, the Devices sync UI, protocol 4
+> content-addressed images (schema v15) and the schema-v18 journal entities
+> (protocol 5). The old read-only snapshot endpoint/table are kept for one
+> release and are no longer read by the UI.
 > The target is a full replica on every paired device with a field-level LWW
 > map and tombstones, a 2–4 device pairwise mesh, and an explicit source
 > replacement on first pairing. There is still no cloud, relay, account or
