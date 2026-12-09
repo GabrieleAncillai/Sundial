@@ -3,6 +3,7 @@ import 'package:sundial_core/sundial_core.dart';
 import '../models/home_item.dart';
 import '../models/home_purchase.dart';
 import '../models/home_reference.dart';
+import '../models/journal_entry.dart';
 import '../models/local_identity.dart';
 import '../models/maintenance_log.dart';
 import '../models/paired_device.dart';
@@ -65,6 +66,37 @@ class PlannerRepository {
   Future<void> saveTag(Tag tag) => _database.saveTag(tag);
 
   Future<void> deleteTag(String id) => _database.softDeleteTag(id);
+
+  Stream<List<JournalEntry>> watchJournalEntries({LocalDate? start, LocalDate? end}) =>
+      _database.watchJournalEntries(start: start, end: end);
+
+  Future<List<JournalEntry>> readJournalEntries({
+    LocalDate? start,
+    LocalDate? end,
+    String? spaceId,
+    Set<String>? tagIds,
+    String? query,
+    int? limit,
+  }) => _database.readJournalEntries(
+    start: start,
+    end: end,
+    spaceId: spaceId,
+    tagIds: tagIds,
+    query: query,
+    limit: limit,
+  );
+
+  Future<JournalEntry?> readJournalEntry(String id) => _database.readJournalEntry(id);
+
+  Future<void> saveJournalEntry(JournalEntry entry, {Set<String>? removedTagIds}) =>
+      _database.saveJournalEntry(entry, removedTagIds: removedTagIds);
+
+  Future<void> deleteJournalEntry(String id) => _database.softDeleteJournalEntry(id);
+
+  Future<List<JournalEntry>> readJournalOnThisDay(LocalDate date, {int limit = 5}) =>
+      _database.readJournalOnThisDay(date, limit: limit);
+
+  Future<JournalEntry?> readRandomJournalEntry() => _database.readRandomJournalEntry();
 
   Stream<List<HomeItem>> watchHomeItems() => _database.watchHomeItems();
 
@@ -319,6 +351,30 @@ class PlannerRepository {
 
   Stream<List<TimeEntry>> watchTimeEntriesForEntry(String entryId) =>
       _database.watchTimeEntriesForEntry(entryId);
+
+  Future<TimeEntry?> readTimeEntry(String id) => _database.readTimeEntry(id);
+
+  Future<TimeEntry?> readOpenTimeEntry(String entryId, {int? occurrenceDateKey}) =>
+      _database.readOpenTimeEntry(entryId, occurrenceDateKey: occurrenceDateKey);
+
+  Future<TimeEntry> updateTimeEntry(String id, {DateTime? startedAt, DateTime? endedAt, String? note}) =>
+      _database.updateTimeEntry(id, startedAt: startedAt, endedAt: endedAt, note: note);
+
+  Future<bool> deleteTimeEntry(String id) => _database.deleteTimeEntry(id);
+
+  Future<TimeEntry> insertTimeEntryAt({
+    required String entryId,
+    int? occurrenceDateKey,
+    required DateTime startedAt,
+    required DateTime endedAt,
+    String note = '',
+  }) => _database.insertTimeEntryAt(
+    entryId: entryId,
+    occurrenceDateKey: occurrenceDateKey,
+    startedAt: startedAt,
+    endedAt: endedAt,
+    note: note,
+  );
 
   Future<List<TimeEntry>> readTimeEntriesBetween(DateTime startUtc, DateTime endUtc) =>
       _database.readTimeEntriesBetween(startUtc, endUtc);

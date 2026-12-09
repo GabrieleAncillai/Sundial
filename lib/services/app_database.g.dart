@@ -3194,6 +3194,17 @@ class $EntryRecordsTable extends EntryRecords
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _dueDateKeyMeta = const VerificationMeta(
+    'dueDateKey',
+  );
+  @override
+  late final GeneratedColumn<int> dueDateKey = GeneratedColumn<int>(
+    'due_date_key',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _startMinuteMeta = const VerificationMeta(
     'startMinute',
   );
@@ -3441,6 +3452,7 @@ class $EntryRecordsTable extends EntryRecords
     kind,
     dateKey,
     endDateKey,
+    dueDateKey,
     startMinute,
     endMinute,
     timeZone,
@@ -3522,6 +3534,15 @@ class $EntryRecordsTable extends EntryRecords
         endDateKey.isAcceptableOrUnknown(
           data['end_date_key']!,
           _endDateKeyMeta,
+        ),
+      );
+    }
+    if (data.containsKey('due_date_key')) {
+      context.handle(
+        _dueDateKeyMeta,
+        dueDateKey.isAcceptableOrUnknown(
+          data['due_date_key']!,
+          _dueDateKeyMeta,
         ),
       );
     }
@@ -3709,6 +3730,10 @@ class $EntryRecordsTable extends EntryRecords
         DriftSqlType.int,
         data['${effectivePrefix}end_date_key'],
       ),
+      dueDateKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}due_date_key'],
+      ),
       startMinute: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}start_minute'],
@@ -3817,6 +3842,10 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
   /// End date for multi-day all-day entries.
   final int? endDateKey;
 
+  /// Optional last day on which the entry can be completed. Independent of
+  /// [dateKey], which is the day the entry is planned to appear.
+  final int? dueDateKey;
+
   /// Local minutes from midnight, null for all-day entries. An end of 1440 or
   /// more means the entry crosses midnight.
   final int? startMinute;
@@ -3864,6 +3893,7 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
     required this.kind,
     this.dateKey,
     this.endDateKey,
+    this.dueDateKey,
     this.startMinute,
     this.endMinute,
     this.timeZone,
@@ -3899,6 +3929,9 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
     }
     if (!nullToAbsent || endDateKey != null) {
       map['end_date_key'] = Variable<int>(endDateKey);
+    }
+    if (!nullToAbsent || dueDateKey != null) {
+      map['due_date_key'] = Variable<int>(dueDateKey);
     }
     if (!nullToAbsent || startMinute != null) {
       map['start_minute'] = Variable<int>(startMinute);
@@ -3967,6 +4000,9 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
       endDateKey: endDateKey == null && nullToAbsent
           ? const Value.absent()
           : Value(endDateKey),
+      dueDateKey: dueDateKey == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dueDateKey),
       startMinute: startMinute == null && nullToAbsent
           ? const Value.absent()
           : Value(startMinute),
@@ -4033,6 +4069,7 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
       kind: serializer.fromJson<String>(json['kind']),
       dateKey: serializer.fromJson<int?>(json['dateKey']),
       endDateKey: serializer.fromJson<int?>(json['endDateKey']),
+      dueDateKey: serializer.fromJson<int?>(json['dueDateKey']),
       startMinute: serializer.fromJson<int?>(json['startMinute']),
       endMinute: serializer.fromJson<int?>(json['endMinute']),
       timeZone: serializer.fromJson<String?>(json['timeZone']),
@@ -4069,6 +4106,7 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
       'kind': serializer.toJson<String>(kind),
       'dateKey': serializer.toJson<int?>(dateKey),
       'endDateKey': serializer.toJson<int?>(endDateKey),
+      'dueDateKey': serializer.toJson<int?>(dueDateKey),
       'startMinute': serializer.toJson<int?>(startMinute),
       'endMinute': serializer.toJson<int?>(endMinute),
       'timeZone': serializer.toJson<String?>(timeZone),
@@ -4103,6 +4141,7 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
     String? kind,
     Value<int?> dateKey = const Value.absent(),
     Value<int?> endDateKey = const Value.absent(),
+    Value<int?> dueDateKey = const Value.absent(),
     Value<int?> startMinute = const Value.absent(),
     Value<int?> endMinute = const Value.absent(),
     Value<String?> timeZone = const Value.absent(),
@@ -4132,6 +4171,7 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
     kind: kind ?? this.kind,
     dateKey: dateKey.present ? dateKey.value : this.dateKey,
     endDateKey: endDateKey.present ? endDateKey.value : this.endDateKey,
+    dueDateKey: dueDateKey.present ? dueDateKey.value : this.dueDateKey,
     startMinute: startMinute.present ? startMinute.value : this.startMinute,
     endMinute: endMinute.present ? endMinute.value : this.endMinute,
     timeZone: timeZone.present ? timeZone.value : this.timeZone,
@@ -4171,6 +4211,9 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
       endDateKey: data.endDateKey.present
           ? data.endDateKey.value
           : this.endDateKey,
+      dueDateKey: data.dueDateKey.present
+          ? data.dueDateKey.value
+          : this.dueDateKey,
       startMinute: data.startMinute.present
           ? data.startMinute.value
           : this.startMinute,
@@ -4217,6 +4260,7 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
           ..write('kind: $kind, ')
           ..write('dateKey: $dateKey, ')
           ..write('endDateKey: $endDateKey, ')
+          ..write('dueDateKey: $dueDateKey, ')
           ..write('startMinute: $startMinute, ')
           ..write('endMinute: $endMinute, ')
           ..write('timeZone: $timeZone, ')
@@ -4251,6 +4295,7 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
     kind,
     dateKey,
     endDateKey,
+    dueDateKey,
     startMinute,
     endMinute,
     timeZone,
@@ -4284,6 +4329,7 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
           other.kind == this.kind &&
           other.dateKey == this.dateKey &&
           other.endDateKey == this.endDateKey &&
+          other.dueDateKey == this.dueDateKey &&
           other.startMinute == this.startMinute &&
           other.endMinute == this.endMinute &&
           other.timeZone == this.timeZone &&
@@ -4315,6 +4361,7 @@ class EntryRecordsCompanion extends UpdateCompanion<EntryRow> {
   final Value<String> kind;
   final Value<int?> dateKey;
   final Value<int?> endDateKey;
+  final Value<int?> dueDateKey;
   final Value<int?> startMinute;
   final Value<int?> endMinute;
   final Value<String?> timeZone;
@@ -4345,6 +4392,7 @@ class EntryRecordsCompanion extends UpdateCompanion<EntryRow> {
     this.kind = const Value.absent(),
     this.dateKey = const Value.absent(),
     this.endDateKey = const Value.absent(),
+    this.dueDateKey = const Value.absent(),
     this.startMinute = const Value.absent(),
     this.endMinute = const Value.absent(),
     this.timeZone = const Value.absent(),
@@ -4376,6 +4424,7 @@ class EntryRecordsCompanion extends UpdateCompanion<EntryRow> {
     required String kind,
     this.dateKey = const Value.absent(),
     this.endDateKey = const Value.absent(),
+    this.dueDateKey = const Value.absent(),
     this.startMinute = const Value.absent(),
     this.endMinute = const Value.absent(),
     this.timeZone = const Value.absent(),
@@ -4413,6 +4462,7 @@ class EntryRecordsCompanion extends UpdateCompanion<EntryRow> {
     Expression<String>? kind,
     Expression<int>? dateKey,
     Expression<int>? endDateKey,
+    Expression<int>? dueDateKey,
     Expression<int>? startMinute,
     Expression<int>? endMinute,
     Expression<String>? timeZone,
@@ -4444,6 +4494,7 @@ class EntryRecordsCompanion extends UpdateCompanion<EntryRow> {
       if (kind != null) 'kind': kind,
       if (dateKey != null) 'date_key': dateKey,
       if (endDateKey != null) 'end_date_key': endDateKey,
+      if (dueDateKey != null) 'due_date_key': dueDateKey,
       if (startMinute != null) 'start_minute': startMinute,
       if (endMinute != null) 'end_minute': endMinute,
       if (timeZone != null) 'time_zone': timeZone,
@@ -4478,6 +4529,7 @@ class EntryRecordsCompanion extends UpdateCompanion<EntryRow> {
     Value<String>? kind,
     Value<int?>? dateKey,
     Value<int?>? endDateKey,
+    Value<int?>? dueDateKey,
     Value<int?>? startMinute,
     Value<int?>? endMinute,
     Value<String?>? timeZone,
@@ -4509,6 +4561,7 @@ class EntryRecordsCompanion extends UpdateCompanion<EntryRow> {
       kind: kind ?? this.kind,
       dateKey: dateKey ?? this.dateKey,
       endDateKey: endDateKey ?? this.endDateKey,
+      dueDateKey: dueDateKey ?? this.dueDateKey,
       startMinute: startMinute ?? this.startMinute,
       endMinute: endMinute ?? this.endMinute,
       timeZone: timeZone ?? this.timeZone,
@@ -4558,6 +4611,9 @@ class EntryRecordsCompanion extends UpdateCompanion<EntryRow> {
     }
     if (endDateKey.present) {
       map['end_date_key'] = Variable<int>(endDateKey.value);
+    }
+    if (dueDateKey.present) {
+      map['due_date_key'] = Variable<int>(dueDateKey.value);
     }
     if (startMinute.present) {
       map['start_minute'] = Variable<int>(startMinute.value);
@@ -4640,6 +4696,7 @@ class EntryRecordsCompanion extends UpdateCompanion<EntryRow> {
           ..write('kind: $kind, ')
           ..write('dateKey: $dateKey, ')
           ..write('endDateKey: $endDateKey, ')
+          ..write('dueDateKey: $dueDateKey, ')
           ..write('startMinute: $startMinute, ')
           ..write('endMinute: $endMinute, ')
           ..write('timeZone: $timeZone, ')
@@ -4750,6 +4807,17 @@ class $TimeEntryRecordsTable extends TimeEntryRecords
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _editedAtMeta = const VerificationMeta(
+    'editedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> editedAt = GeneratedColumn<DateTime>(
+    'edited_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -4759,6 +4827,7 @@ class $TimeEntryRecordsTable extends TimeEntryRecords
     endedAt,
     note,
     createdAt,
+    editedAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -4822,6 +4891,12 @@ class $TimeEntryRecordsTable extends TimeEntryRecords
     } else if (isInserting) {
       context.missing(_createdAtMeta);
     }
+    if (data.containsKey('edited_at')) {
+      context.handle(
+        _editedAtMeta,
+        editedAt.isAcceptableOrUnknown(data['edited_at']!, _editedAtMeta),
+      );
+    }
     return context;
   }
 
@@ -4859,6 +4934,10 @@ class $TimeEntryRecordsTable extends TimeEntryRecords
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
       )!,
+      editedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}edited_at'],
+      ),
     );
   }
 
@@ -4878,6 +4957,10 @@ class TimeEntryRow extends DataClass implements Insertable<TimeEntryRow> {
   final DateTime? endedAt;
   final String note;
   final DateTime createdAt;
+
+  /// Set when the row was corrected after the fact. Live clock events leave it
+  /// null so reports can tell measured time from edited time.
+  final DateTime? editedAt;
   const TimeEntryRow({
     required this.id,
     required this.entryId,
@@ -4886,6 +4969,7 @@ class TimeEntryRow extends DataClass implements Insertable<TimeEntryRow> {
     this.endedAt,
     required this.note,
     required this.createdAt,
+    this.editedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -4901,6 +4985,9 @@ class TimeEntryRow extends DataClass implements Insertable<TimeEntryRow> {
     }
     map['note'] = Variable<String>(note);
     map['created_at'] = Variable<DateTime>(createdAt);
+    if (!nullToAbsent || editedAt != null) {
+      map['edited_at'] = Variable<DateTime>(editedAt);
+    }
     return map;
   }
 
@@ -4917,6 +5004,9 @@ class TimeEntryRow extends DataClass implements Insertable<TimeEntryRow> {
           : Value(endedAt),
       note: Value(note),
       createdAt: Value(createdAt),
+      editedAt: editedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(editedAt),
     );
   }
 
@@ -4933,6 +5023,7 @@ class TimeEntryRow extends DataClass implements Insertable<TimeEntryRow> {
       endedAt: serializer.fromJson<DateTime?>(json['endedAt']),
       note: serializer.fromJson<String>(json['note']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      editedAt: serializer.fromJson<DateTime?>(json['editedAt']),
     );
   }
   @override
@@ -4946,6 +5037,7 @@ class TimeEntryRow extends DataClass implements Insertable<TimeEntryRow> {
       'endedAt': serializer.toJson<DateTime?>(endedAt),
       'note': serializer.toJson<String>(note),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'editedAt': serializer.toJson<DateTime?>(editedAt),
     };
   }
 
@@ -4957,6 +5049,7 @@ class TimeEntryRow extends DataClass implements Insertable<TimeEntryRow> {
     Value<DateTime?> endedAt = const Value.absent(),
     String? note,
     DateTime? createdAt,
+    Value<DateTime?> editedAt = const Value.absent(),
   }) => TimeEntryRow(
     id: id ?? this.id,
     entryId: entryId ?? this.entryId,
@@ -4967,6 +5060,7 @@ class TimeEntryRow extends DataClass implements Insertable<TimeEntryRow> {
     endedAt: endedAt.present ? endedAt.value : this.endedAt,
     note: note ?? this.note,
     createdAt: createdAt ?? this.createdAt,
+    editedAt: editedAt.present ? editedAt.value : this.editedAt,
   );
   TimeEntryRow copyWithCompanion(TimeEntryRecordsCompanion data) {
     return TimeEntryRow(
@@ -4979,6 +5073,7 @@ class TimeEntryRow extends DataClass implements Insertable<TimeEntryRow> {
       endedAt: data.endedAt.present ? data.endedAt.value : this.endedAt,
       note: data.note.present ? data.note.value : this.note,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      editedAt: data.editedAt.present ? data.editedAt.value : this.editedAt,
     );
   }
 
@@ -4991,7 +5086,8 @@ class TimeEntryRow extends DataClass implements Insertable<TimeEntryRow> {
           ..write('startedAt: $startedAt, ')
           ..write('endedAt: $endedAt, ')
           ..write('note: $note, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('editedAt: $editedAt')
           ..write(')'))
         .toString();
   }
@@ -5005,6 +5101,7 @@ class TimeEntryRow extends DataClass implements Insertable<TimeEntryRow> {
     endedAt,
     note,
     createdAt,
+    editedAt,
   );
   @override
   bool operator ==(Object other) =>
@@ -5016,7 +5113,8 @@ class TimeEntryRow extends DataClass implements Insertable<TimeEntryRow> {
           other.startedAt == this.startedAt &&
           other.endedAt == this.endedAt &&
           other.note == this.note &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.editedAt == this.editedAt);
 }
 
 class TimeEntryRecordsCompanion extends UpdateCompanion<TimeEntryRow> {
@@ -5027,6 +5125,7 @@ class TimeEntryRecordsCompanion extends UpdateCompanion<TimeEntryRow> {
   final Value<DateTime?> endedAt;
   final Value<String> note;
   final Value<DateTime> createdAt;
+  final Value<DateTime?> editedAt;
   final Value<int> rowid;
   const TimeEntryRecordsCompanion({
     this.id = const Value.absent(),
@@ -5036,6 +5135,7 @@ class TimeEntryRecordsCompanion extends UpdateCompanion<TimeEntryRow> {
     this.endedAt = const Value.absent(),
     this.note = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.editedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   TimeEntryRecordsCompanion.insert({
@@ -5046,6 +5146,7 @@ class TimeEntryRecordsCompanion extends UpdateCompanion<TimeEntryRow> {
     this.endedAt = const Value.absent(),
     this.note = const Value.absent(),
     required DateTime createdAt,
+    this.editedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        entryId = Value(entryId),
@@ -5059,6 +5160,7 @@ class TimeEntryRecordsCompanion extends UpdateCompanion<TimeEntryRow> {
     Expression<DateTime>? endedAt,
     Expression<String>? note,
     Expression<DateTime>? createdAt,
+    Expression<DateTime>? editedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -5069,6 +5171,7 @@ class TimeEntryRecordsCompanion extends UpdateCompanion<TimeEntryRow> {
       if (endedAt != null) 'ended_at': endedAt,
       if (note != null) 'note': note,
       if (createdAt != null) 'created_at': createdAt,
+      if (editedAt != null) 'edited_at': editedAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -5081,6 +5184,7 @@ class TimeEntryRecordsCompanion extends UpdateCompanion<TimeEntryRow> {
     Value<DateTime?>? endedAt,
     Value<String>? note,
     Value<DateTime>? createdAt,
+    Value<DateTime?>? editedAt,
     Value<int>? rowid,
   }) {
     return TimeEntryRecordsCompanion(
@@ -5091,6 +5195,7 @@ class TimeEntryRecordsCompanion extends UpdateCompanion<TimeEntryRow> {
       endedAt: endedAt ?? this.endedAt,
       note: note ?? this.note,
       createdAt: createdAt ?? this.createdAt,
+      editedAt: editedAt ?? this.editedAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -5119,6 +5224,9 @@ class TimeEntryRecordsCompanion extends UpdateCompanion<TimeEntryRow> {
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
+    if (editedAt.present) {
+      map['edited_at'] = Variable<DateTime>(editedAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -5135,6 +5243,7 @@ class TimeEntryRecordsCompanion extends UpdateCompanion<TimeEntryRow> {
           ..write('endedAt: $endedAt, ')
           ..write('note: $note, ')
           ..write('createdAt: $createdAt, ')
+          ..write('editedAt: $editedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -5907,6 +6016,880 @@ class EntryTagRecordsCompanion extends UpdateCompanion<EntryTagRow> {
   @override
   String toString() {
     return (StringBuffer('EntryTagRecordsCompanion(')
+          ..write('entryId: $entryId, ')
+          ..write('tagId: $tagId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $JournalEntryRecordsTable extends JournalEntryRecords
+    with TableInfo<$JournalEntryRecordsTable, JournalEntryRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $JournalEntryRecordsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _spaceIdMeta = const VerificationMeta(
+    'spaceId',
+  );
+  @override
+  late final GeneratedColumn<String> spaceId = GeneratedColumn<String>(
+    'space_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES space_records (id)',
+    ),
+  );
+  static const VerificationMeta _dateKeyMeta = const VerificationMeta(
+    'dateKey',
+  );
+  @override
+  late final GeneratedColumn<int> dateKey = GeneratedColumn<int>(
+    'date_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _bodyMeta = const VerificationMeta('body');
+  @override
+  late final GeneratedColumn<String> body = GeneratedColumn<String>(
+    'body',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _placeMeta = const VerificationMeta('place');
+  @override
+  late final GeneratedColumn<String> place = GeneratedColumn<String>(
+    'place',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<double> amount = GeneratedColumn<double>(
+    'amount',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _currencyMeta = const VerificationMeta(
+    'currency',
+  );
+  @override
+  late final GeneratedColumn<String> currency = GeneratedColumn<String>(
+    'currency',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    spaceId,
+    dateKey,
+    title,
+    body,
+    place,
+    amount,
+    currency,
+    createdAt,
+    updatedAt,
+    deletedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'journal_entry_records';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<JournalEntryRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('space_id')) {
+      context.handle(
+        _spaceIdMeta,
+        spaceId.isAcceptableOrUnknown(data['space_id']!, _spaceIdMeta),
+      );
+    }
+    if (data.containsKey('date_key')) {
+      context.handle(
+        _dateKeyMeta,
+        dateKey.isAcceptableOrUnknown(data['date_key']!, _dateKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dateKeyMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('body')) {
+      context.handle(
+        _bodyMeta,
+        body.isAcceptableOrUnknown(data['body']!, _bodyMeta),
+      );
+    }
+    if (data.containsKey('place')) {
+      context.handle(
+        _placeMeta,
+        place.isAcceptableOrUnknown(data['place']!, _placeMeta),
+      );
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    }
+    if (data.containsKey('currency')) {
+      context.handle(
+        _currencyMeta,
+        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  JournalEntryRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return JournalEntryRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      spaceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}space_id'],
+      ),
+      dateKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}date_key'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      body: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}body'],
+      )!,
+      place: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}place'],
+      )!,
+      amount: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}amount'],
+      ),
+      currency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}currency'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+    );
+  }
+
+  @override
+  $JournalEntryRecordsTable createAlias(String alias) {
+    return $JournalEntryRecordsTable(attachedDatabase, alias);
+  }
+}
+
+class JournalEntryRow extends DataClass implements Insertable<JournalEntryRow> {
+  final String id;
+  final String? spaceId;
+
+  /// Day-level fact. A memory is not an instant, so this stays a date key.
+  final int dateKey;
+  final String title;
+  final String body;
+  final String place;
+  final double? amount;
+  final String currency;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  const JournalEntryRow({
+    required this.id,
+    this.spaceId,
+    required this.dateKey,
+    required this.title,
+    required this.body,
+    required this.place,
+    this.amount,
+    required this.currency,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    if (!nullToAbsent || spaceId != null) {
+      map['space_id'] = Variable<String>(spaceId);
+    }
+    map['date_key'] = Variable<int>(dateKey);
+    map['title'] = Variable<String>(title);
+    map['body'] = Variable<String>(body);
+    map['place'] = Variable<String>(place);
+    if (!nullToAbsent || amount != null) {
+      map['amount'] = Variable<double>(amount);
+    }
+    map['currency'] = Variable<String>(currency);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    return map;
+  }
+
+  JournalEntryRecordsCompanion toCompanion(bool nullToAbsent) {
+    return JournalEntryRecordsCompanion(
+      id: Value(id),
+      spaceId: spaceId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(spaceId),
+      dateKey: Value(dateKey),
+      title: Value(title),
+      body: Value(body),
+      place: Value(place),
+      amount: amount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(amount),
+      currency: Value(currency),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+    );
+  }
+
+  factory JournalEntryRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return JournalEntryRow(
+      id: serializer.fromJson<String>(json['id']),
+      spaceId: serializer.fromJson<String?>(json['spaceId']),
+      dateKey: serializer.fromJson<int>(json['dateKey']),
+      title: serializer.fromJson<String>(json['title']),
+      body: serializer.fromJson<String>(json['body']),
+      place: serializer.fromJson<String>(json['place']),
+      amount: serializer.fromJson<double?>(json['amount']),
+      currency: serializer.fromJson<String>(json['currency']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'spaceId': serializer.toJson<String?>(spaceId),
+      'dateKey': serializer.toJson<int>(dateKey),
+      'title': serializer.toJson<String>(title),
+      'body': serializer.toJson<String>(body),
+      'place': serializer.toJson<String>(place),
+      'amount': serializer.toJson<double?>(amount),
+      'currency': serializer.toJson<String>(currency),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+    };
+  }
+
+  JournalEntryRow copyWith({
+    String? id,
+    Value<String?> spaceId = const Value.absent(),
+    int? dateKey,
+    String? title,
+    String? body,
+    String? place,
+    Value<double?> amount = const Value.absent(),
+    String? currency,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+  }) => JournalEntryRow(
+    id: id ?? this.id,
+    spaceId: spaceId.present ? spaceId.value : this.spaceId,
+    dateKey: dateKey ?? this.dateKey,
+    title: title ?? this.title,
+    body: body ?? this.body,
+    place: place ?? this.place,
+    amount: amount.present ? amount.value : this.amount,
+    currency: currency ?? this.currency,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+  );
+  JournalEntryRow copyWithCompanion(JournalEntryRecordsCompanion data) {
+    return JournalEntryRow(
+      id: data.id.present ? data.id.value : this.id,
+      spaceId: data.spaceId.present ? data.spaceId.value : this.spaceId,
+      dateKey: data.dateKey.present ? data.dateKey.value : this.dateKey,
+      title: data.title.present ? data.title.value : this.title,
+      body: data.body.present ? data.body.value : this.body,
+      place: data.place.present ? data.place.value : this.place,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      currency: data.currency.present ? data.currency.value : this.currency,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('JournalEntryRow(')
+          ..write('id: $id, ')
+          ..write('spaceId: $spaceId, ')
+          ..write('dateKey: $dateKey, ')
+          ..write('title: $title, ')
+          ..write('body: $body, ')
+          ..write('place: $place, ')
+          ..write('amount: $amount, ')
+          ..write('currency: $currency, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    spaceId,
+    dateKey,
+    title,
+    body,
+    place,
+    amount,
+    currency,
+    createdAt,
+    updatedAt,
+    deletedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is JournalEntryRow &&
+          other.id == this.id &&
+          other.spaceId == this.spaceId &&
+          other.dateKey == this.dateKey &&
+          other.title == this.title &&
+          other.body == this.body &&
+          other.place == this.place &&
+          other.amount == this.amount &&
+          other.currency == this.currency &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt);
+}
+
+class JournalEntryRecordsCompanion extends UpdateCompanion<JournalEntryRow> {
+  final Value<String> id;
+  final Value<String?> spaceId;
+  final Value<int> dateKey;
+  final Value<String> title;
+  final Value<String> body;
+  final Value<String> place;
+  final Value<double?> amount;
+  final Value<String> currency;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<int> rowid;
+  const JournalEntryRecordsCompanion({
+    this.id = const Value.absent(),
+    this.spaceId = const Value.absent(),
+    this.dateKey = const Value.absent(),
+    this.title = const Value.absent(),
+    this.body = const Value.absent(),
+    this.place = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.currency = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  JournalEntryRecordsCompanion.insert({
+    required String id,
+    this.spaceId = const Value.absent(),
+    required int dateKey,
+    required String title,
+    this.body = const Value.absent(),
+    this.place = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.currency = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       dateKey = Value(dateKey),
+       title = Value(title),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<JournalEntryRow> custom({
+    Expression<String>? id,
+    Expression<String>? spaceId,
+    Expression<int>? dateKey,
+    Expression<String>? title,
+    Expression<String>? body,
+    Expression<String>? place,
+    Expression<double>? amount,
+    Expression<String>? currency,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (spaceId != null) 'space_id': spaceId,
+      if (dateKey != null) 'date_key': dateKey,
+      if (title != null) 'title': title,
+      if (body != null) 'body': body,
+      if (place != null) 'place': place,
+      if (amount != null) 'amount': amount,
+      if (currency != null) 'currency': currency,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  JournalEntryRecordsCompanion copyWith({
+    Value<String>? id,
+    Value<String?>? spaceId,
+    Value<int>? dateKey,
+    Value<String>? title,
+    Value<String>? body,
+    Value<String>? place,
+    Value<double?>? amount,
+    Value<String>? currency,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<int>? rowid,
+  }) {
+    return JournalEntryRecordsCompanion(
+      id: id ?? this.id,
+      spaceId: spaceId ?? this.spaceId,
+      dateKey: dateKey ?? this.dateKey,
+      title: title ?? this.title,
+      body: body ?? this.body,
+      place: place ?? this.place,
+      amount: amount ?? this.amount,
+      currency: currency ?? this.currency,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (spaceId.present) {
+      map['space_id'] = Variable<String>(spaceId.value);
+    }
+    if (dateKey.present) {
+      map['date_key'] = Variable<int>(dateKey.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (body.present) {
+      map['body'] = Variable<String>(body.value);
+    }
+    if (place.present) {
+      map['place'] = Variable<String>(place.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<double>(amount.value);
+    }
+    if (currency.present) {
+      map['currency'] = Variable<String>(currency.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('JournalEntryRecordsCompanion(')
+          ..write('id: $id, ')
+          ..write('spaceId: $spaceId, ')
+          ..write('dateKey: $dateKey, ')
+          ..write('title: $title, ')
+          ..write('body: $body, ')
+          ..write('place: $place, ')
+          ..write('amount: $amount, ')
+          ..write('currency: $currency, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $JournalEntryTagRecordsTable extends JournalEntryTagRecords
+    with TableInfo<$JournalEntryTagRecordsTable, JournalEntryTagRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $JournalEntryTagRecordsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _entryIdMeta = const VerificationMeta(
+    'entryId',
+  );
+  @override
+  late final GeneratedColumn<String> entryId = GeneratedColumn<String>(
+    'entry_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES journal_entry_records (id)',
+    ),
+  );
+  static const VerificationMeta _tagIdMeta = const VerificationMeta('tagId');
+  @override
+  late final GeneratedColumn<String> tagId = GeneratedColumn<String>(
+    'tag_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES tag_records (id)',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [entryId, tagId];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'journal_entry_tag_records';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<JournalEntryTagRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('entry_id')) {
+      context.handle(
+        _entryIdMeta,
+        entryId.isAcceptableOrUnknown(data['entry_id']!, _entryIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_entryIdMeta);
+    }
+    if (data.containsKey('tag_id')) {
+      context.handle(
+        _tagIdMeta,
+        tagId.isAcceptableOrUnknown(data['tag_id']!, _tagIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_tagIdMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {entryId, tagId};
+  @override
+  JournalEntryTagRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return JournalEntryTagRow(
+      entryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}entry_id'],
+      )!,
+      tagId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tag_id'],
+      )!,
+    );
+  }
+
+  @override
+  $JournalEntryTagRecordsTable createAlias(String alias) {
+    return $JournalEntryTagRecordsTable(attachedDatabase, alias);
+  }
+}
+
+class JournalEntryTagRow extends DataClass
+    implements Insertable<JournalEntryTagRow> {
+  final String entryId;
+  final String tagId;
+  const JournalEntryTagRow({required this.entryId, required this.tagId});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['entry_id'] = Variable<String>(entryId);
+    map['tag_id'] = Variable<String>(tagId);
+    return map;
+  }
+
+  JournalEntryTagRecordsCompanion toCompanion(bool nullToAbsent) {
+    return JournalEntryTagRecordsCompanion(
+      entryId: Value(entryId),
+      tagId: Value(tagId),
+    );
+  }
+
+  factory JournalEntryTagRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return JournalEntryTagRow(
+      entryId: serializer.fromJson<String>(json['entryId']),
+      tagId: serializer.fromJson<String>(json['tagId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'entryId': serializer.toJson<String>(entryId),
+      'tagId': serializer.toJson<String>(tagId),
+    };
+  }
+
+  JournalEntryTagRow copyWith({String? entryId, String? tagId}) =>
+      JournalEntryTagRow(
+        entryId: entryId ?? this.entryId,
+        tagId: tagId ?? this.tagId,
+      );
+  JournalEntryTagRow copyWithCompanion(JournalEntryTagRecordsCompanion data) {
+    return JournalEntryTagRow(
+      entryId: data.entryId.present ? data.entryId.value : this.entryId,
+      tagId: data.tagId.present ? data.tagId.value : this.tagId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('JournalEntryTagRow(')
+          ..write('entryId: $entryId, ')
+          ..write('tagId: $tagId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(entryId, tagId);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is JournalEntryTagRow &&
+          other.entryId == this.entryId &&
+          other.tagId == this.tagId);
+}
+
+class JournalEntryTagRecordsCompanion
+    extends UpdateCompanion<JournalEntryTagRow> {
+  final Value<String> entryId;
+  final Value<String> tagId;
+  final Value<int> rowid;
+  const JournalEntryTagRecordsCompanion({
+    this.entryId = const Value.absent(),
+    this.tagId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  JournalEntryTagRecordsCompanion.insert({
+    required String entryId,
+    required String tagId,
+    this.rowid = const Value.absent(),
+  }) : entryId = Value(entryId),
+       tagId = Value(tagId);
+  static Insertable<JournalEntryTagRow> custom({
+    Expression<String>? entryId,
+    Expression<String>? tagId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (entryId != null) 'entry_id': entryId,
+      if (tagId != null) 'tag_id': tagId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  JournalEntryTagRecordsCompanion copyWith({
+    Value<String>? entryId,
+    Value<String>? tagId,
+    Value<int>? rowid,
+  }) {
+    return JournalEntryTagRecordsCompanion(
+      entryId: entryId ?? this.entryId,
+      tagId: tagId ?? this.tagId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (entryId.present) {
+      map['entry_id'] = Variable<String>(entryId.value);
+    }
+    if (tagId.present) {
+      map['tag_id'] = Variable<String>(tagId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('JournalEntryTagRecordsCompanion(')
           ..write('entryId: $entryId, ')
           ..write('tagId: $tagId, ')
           ..write('rowid: $rowid')
@@ -18725,6 +19708,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $EntryTagRecordsTable entryTagRecords = $EntryTagRecordsTable(
     this,
   );
+  late final $JournalEntryRecordsTable journalEntryRecords =
+      $JournalEntryRecordsTable(this);
+  late final $JournalEntryTagRecordsTable journalEntryTagRecords =
+      $JournalEntryTagRecordsTable(this);
   late final $CompletionRecordsTable completionRecords =
       $CompletionRecordsTable(this);
   late final $ReminderRecordsTable reminderRecords = $ReminderRecordsTable(
@@ -18795,6 +19782,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     timeEntryRecords,
     tagRecords,
     entryTagRecords,
+    journalEntryRecords,
+    journalEntryTagRecords,
     completionRecords,
     reminderRecords,
     shiftPatternRecords,
@@ -18948,6 +19937,30 @@ final class $$SpaceRecordsTableReferences
     ).filter((f) => f.spaceId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_tagRecordsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$JournalEntryRecordsTable, List<JournalEntryRow>>
+  _journalEntryRecordsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.journalEntryRecords,
+        aliasName: $_aliasNameGenerator(
+          db.spaceRecords.id,
+          db.journalEntryRecords.spaceId,
+        ),
+      );
+
+  $$JournalEntryRecordsTableProcessedTableManager get journalEntryRecordsRefs {
+    final manager = $$JournalEntryRecordsTableTableManager(
+      $_db,
+      $_db.journalEntryRecords,
+    ).filter((f) => f.spaceId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _journalEntryRecordsRefsTable($_db),
+    );
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -19138,6 +20151,31 @@ class $$SpaceRecordsTableFilterComposer
           }) => $$TagRecordsTableFilterComposer(
             $db: $db,
             $table: $db.tagRecords,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> journalEntryRecordsRefs(
+    Expression<bool> Function($$JournalEntryRecordsTableFilterComposer f) f,
+  ) {
+    final $$JournalEntryRecordsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.journalEntryRecords,
+      getReferencedColumn: (t) => t.spaceId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$JournalEntryRecordsTableFilterComposer(
+            $db: $db,
+            $table: $db.journalEntryRecords,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -19373,6 +20411,32 @@ class $$SpaceRecordsTableAnnotationComposer
     return f(composer);
   }
 
+  Expression<T> journalEntryRecordsRefs<T extends Object>(
+    Expression<T> Function($$JournalEntryRecordsTableAnnotationComposer a) f,
+  ) {
+    final $$JournalEntryRecordsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.journalEntryRecords,
+          getReferencedColumn: (t) => t.spaceId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$JournalEntryRecordsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.journalEntryRecords,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
   Expression<T> shiftPatternRecordsRefs<T extends Object>(
     Expression<T> Function($$ShiftPatternRecordsTableAnnotationComposer a) f,
   ) {
@@ -19419,6 +20483,7 @@ class $$SpaceRecordsTableTableManager
             bool habitRecordsRefs,
             bool entryRecordsRefs,
             bool tagRecordsRefs,
+            bool journalEntryRecordsRefs,
             bool shiftPatternRecordsRefs,
           })
         > {
@@ -19488,6 +20553,7 @@ class $$SpaceRecordsTableTableManager
                 habitRecordsRefs = false,
                 entryRecordsRefs = false,
                 tagRecordsRefs = false,
+                journalEntryRecordsRefs = false,
                 shiftPatternRecordsRefs = false,
               }) {
                 return PrefetchHooks(
@@ -19498,6 +20564,7 @@ class $$SpaceRecordsTableTableManager
                     if (habitRecordsRefs) db.habitRecords,
                     if (entryRecordsRefs) db.entryRecords,
                     if (tagRecordsRefs) db.tagRecords,
+                    if (journalEntryRecordsRefs) db.journalEntryRecords,
                     if (shiftPatternRecordsRefs) db.shiftPatternRecords,
                   ],
                   addJoins: null,
@@ -19608,6 +20675,27 @@ class $$SpaceRecordsTableTableManager
                               ),
                           typedResults: items,
                         ),
+                      if (journalEntryRecordsRefs)
+                        await $_getPrefetchedData<
+                          SpaceRow,
+                          $SpaceRecordsTable,
+                          JournalEntryRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$SpaceRecordsTableReferences
+                              ._journalEntryRecordsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$SpaceRecordsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).journalEntryRecordsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.spaceId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
                       if (shiftPatternRecordsRefs)
                         await $_getPrefetchedData<
                           SpaceRow,
@@ -19655,6 +20743,7 @@ typedef $$SpaceRecordsTableProcessedTableManager =
         bool habitRecordsRefs,
         bool entryRecordsRefs,
         bool tagRecordsRefs,
+        bool journalEntryRecordsRefs,
         bool shiftPatternRecordsRefs,
       })
     >;
@@ -22454,6 +23543,7 @@ typedef $$EntryRecordsTableCreateCompanionBuilder =
       required String kind,
       Value<int?> dateKey,
       Value<int?> endDateKey,
+      Value<int?> dueDateKey,
       Value<int?> startMinute,
       Value<int?> endMinute,
       Value<String?> timeZone,
@@ -22486,6 +23576,7 @@ typedef $$EntryRecordsTableUpdateCompanionBuilder =
       Value<String> kind,
       Value<int?> dateKey,
       Value<int?> endDateKey,
+      Value<int?> dueDateKey,
       Value<int?> startMinute,
       Value<int?> endMinute,
       Value<String?> timeZone,
@@ -22729,6 +23820,11 @@ class $$EntryRecordsTableFilterComposer
 
   ColumnFilters<int> get endDateKey => $composableBuilder(
     column: $table.endDateKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get dueDateKey => $composableBuilder(
+    column: $table.dueDateKey,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -23062,6 +24158,11 @@ class $$EntryRecordsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get dueDateKey => $composableBuilder(
+    column: $table.dueDateKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get startMinute => $composableBuilder(
     column: $table.startMinute,
     builder: (column) => ColumnOrderings(column),
@@ -23253,6 +24354,11 @@ class $$EntryRecordsTableAnnotationComposer
 
   GeneratedColumn<int> get endDateKey => $composableBuilder(
     column: $table.endDateKey,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get dueDateKey => $composableBuilder(
+    column: $table.dueDateKey,
     builder: (column) => column,
   );
 
@@ -23566,6 +24672,7 @@ class $$EntryRecordsTableTableManager
                 Value<String> kind = const Value.absent(),
                 Value<int?> dateKey = const Value.absent(),
                 Value<int?> endDateKey = const Value.absent(),
+                Value<int?> dueDateKey = const Value.absent(),
                 Value<int?> startMinute = const Value.absent(),
                 Value<int?> endMinute = const Value.absent(),
                 Value<String?> timeZone = const Value.absent(),
@@ -23596,6 +24703,7 @@ class $$EntryRecordsTableTableManager
                 kind: kind,
                 dateKey: dateKey,
                 endDateKey: endDateKey,
+                dueDateKey: dueDateKey,
                 startMinute: startMinute,
                 endMinute: endMinute,
                 timeZone: timeZone,
@@ -23628,6 +24736,7 @@ class $$EntryRecordsTableTableManager
                 required String kind,
                 Value<int?> dateKey = const Value.absent(),
                 Value<int?> endDateKey = const Value.absent(),
+                Value<int?> dueDateKey = const Value.absent(),
                 Value<int?> startMinute = const Value.absent(),
                 Value<int?> endMinute = const Value.absent(),
                 Value<String?> timeZone = const Value.absent(),
@@ -23658,6 +24767,7 @@ class $$EntryRecordsTableTableManager
                 kind: kind,
                 dateKey: dateKey,
                 endDateKey: endDateKey,
+                dueDateKey: dueDateKey,
                 startMinute: startMinute,
                 endMinute: endMinute,
                 timeZone: timeZone,
@@ -23920,6 +25030,7 @@ typedef $$TimeEntryRecordsTableCreateCompanionBuilder =
       Value<DateTime?> endedAt,
       Value<String> note,
       required DateTime createdAt,
+      Value<DateTime?> editedAt,
       Value<int> rowid,
     });
 typedef $$TimeEntryRecordsTableUpdateCompanionBuilder =
@@ -23931,6 +25042,7 @@ typedef $$TimeEntryRecordsTableUpdateCompanionBuilder =
       Value<DateTime?> endedAt,
       Value<String> note,
       Value<DateTime> createdAt,
+      Value<DateTime?> editedAt,
       Value<int> rowid,
     });
 
@@ -24002,6 +25114,11 @@ class $$TimeEntryRecordsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<DateTime> get editedAt => $composableBuilder(
+    column: $table.editedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$EntryRecordsTableFilterComposer get entryId {
     final $$EntryRecordsTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -24065,6 +25182,11 @@ class $$TimeEntryRecordsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<DateTime> get editedAt => $composableBuilder(
+    column: $table.editedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$EntryRecordsTableOrderingComposer get entryId {
     final $$EntryRecordsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -24117,6 +25239,9 @@ class $$TimeEntryRecordsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get editedAt =>
+      $composableBuilder(column: $table.editedAt, builder: (column) => column);
 
   $$EntryRecordsTableAnnotationComposer get entryId {
     final $$EntryRecordsTableAnnotationComposer composer = $composerBuilder(
@@ -24179,6 +25304,7 @@ class $$TimeEntryRecordsTableTableManager
                 Value<DateTime?> endedAt = const Value.absent(),
                 Value<String> note = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime?> editedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TimeEntryRecordsCompanion(
                 id: id,
@@ -24188,6 +25314,7 @@ class $$TimeEntryRecordsTableTableManager
                 endedAt: endedAt,
                 note: note,
                 createdAt: createdAt,
+                editedAt: editedAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -24199,6 +25326,7 @@ class $$TimeEntryRecordsTableTableManager
                 Value<DateTime?> endedAt = const Value.absent(),
                 Value<String> note = const Value.absent(),
                 required DateTime createdAt,
+                Value<DateTime?> editedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TimeEntryRecordsCompanion.insert(
                 id: id,
@@ -24208,6 +25336,7 @@ class $$TimeEntryRecordsTableTableManager
                 endedAt: endedAt,
                 note: note,
                 createdAt: createdAt,
+                editedAt: editedAt,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -24350,6 +25479,34 @@ final class $$TagRecordsTableReferences
   }
 
   static MultiTypedResultKey<
+    $JournalEntryTagRecordsTable,
+    List<JournalEntryTagRow>
+  >
+  _journalEntryTagRecordsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.journalEntryTagRecords,
+        aliasName: $_aliasNameGenerator(
+          db.tagRecords.id,
+          db.journalEntryTagRecords.tagId,
+        ),
+      );
+
+  $$JournalEntryTagRecordsTableProcessedTableManager
+  get journalEntryTagRecordsRefs {
+    final manager = $$JournalEntryTagRecordsTableTableManager(
+      $_db,
+      $_db.journalEntryTagRecords,
+    ).filter((f) => f.tagId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _journalEntryTagRecordsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
     $ShiftPatternTagRecordsTable,
     List<ShiftPatternTagRow>
   >
@@ -24472,6 +25629,32 @@ class $$TagRecordsTableFilterComposer
                 $removeJoinBuilderFromRootComposer,
           ),
     );
+    return f(composer);
+  }
+
+  Expression<bool> journalEntryTagRecordsRefs(
+    Expression<bool> Function($$JournalEntryTagRecordsTableFilterComposer f) f,
+  ) {
+    final $$JournalEntryTagRecordsTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.journalEntryTagRecords,
+          getReferencedColumn: (t) => t.tagId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$JournalEntryTagRecordsTableFilterComposer(
+                $db: $db,
+                $table: $db.journalEntryTagRecords,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
     return f(composer);
   }
 
@@ -24656,6 +25839,32 @@ class $$TagRecordsTableAnnotationComposer
     return f(composer);
   }
 
+  Expression<T> journalEntryTagRecordsRefs<T extends Object>(
+    Expression<T> Function($$JournalEntryTagRecordsTableAnnotationComposer a) f,
+  ) {
+    final $$JournalEntryTagRecordsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.journalEntryTagRecords,
+          getReferencedColumn: (t) => t.tagId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$JournalEntryTagRecordsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.journalEntryTagRecords,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
   Expression<T> shiftPatternTagRecordsRefs<T extends Object>(
     Expression<T> Function($$ShiftPatternTagRecordsTableAnnotationComposer a) f,
   ) {
@@ -24699,6 +25908,7 @@ class $$TagRecordsTableTableManager
           PrefetchHooks Function({
             bool spaceId,
             bool entryTagRecordsRefs,
+            bool journalEntryTagRecordsRefs,
             bool shiftPatternTagRecordsRefs,
           })
         > {
@@ -24773,12 +25983,14 @@ class $$TagRecordsTableTableManager
               ({
                 spaceId = false,
                 entryTagRecordsRefs = false,
+                journalEntryTagRecordsRefs = false,
                 shiftPatternTagRecordsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (entryTagRecordsRefs) db.entryTagRecords,
+                    if (journalEntryTagRecordsRefs) db.journalEntryTagRecords,
                     if (shiftPatternTagRecordsRefs) db.shiftPatternTagRecords,
                   ],
                   addJoins:
@@ -24837,6 +26049,27 @@ class $$TagRecordsTableTableManager
                               ),
                           typedResults: items,
                         ),
+                      if (journalEntryTagRecordsRefs)
+                        await $_getPrefetchedData<
+                          TagRow,
+                          $TagRecordsTable,
+                          JournalEntryTagRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$TagRecordsTableReferences
+                              ._journalEntryTagRecordsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$TagRecordsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).journalEntryTagRecordsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.tagId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
                       if (shiftPatternTagRecordsRefs)
                         await $_getPrefetchedData<
                           TagRow,
@@ -24881,6 +26114,7 @@ typedef $$TagRecordsTableProcessedTableManager =
       PrefetchHooks Function({
         bool spaceId,
         bool entryTagRecordsRefs,
+        bool journalEntryTagRecordsRefs,
         bool shiftPatternTagRecordsRefs,
       })
     >;
@@ -25242,6 +26476,948 @@ typedef $$EntryTagRecordsTableProcessedTableManager =
       $$EntryTagRecordsTableUpdateCompanionBuilder,
       (EntryTagRow, $$EntryTagRecordsTableReferences),
       EntryTagRow,
+      PrefetchHooks Function({bool entryId, bool tagId})
+    >;
+typedef $$JournalEntryRecordsTableCreateCompanionBuilder =
+    JournalEntryRecordsCompanion Function({
+      required String id,
+      Value<String?> spaceId,
+      required int dateKey,
+      required String title,
+      Value<String> body,
+      Value<String> place,
+      Value<double?> amount,
+      Value<String> currency,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+typedef $$JournalEntryRecordsTableUpdateCompanionBuilder =
+    JournalEntryRecordsCompanion Function({
+      Value<String> id,
+      Value<String?> spaceId,
+      Value<int> dateKey,
+      Value<String> title,
+      Value<String> body,
+      Value<String> place,
+      Value<double?> amount,
+      Value<String> currency,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+
+final class $$JournalEntryRecordsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $JournalEntryRecordsTable,
+          JournalEntryRow
+        > {
+  $$JournalEntryRecordsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $SpaceRecordsTable _spaceIdTable(_$AppDatabase db) =>
+      db.spaceRecords.createAlias(
+        $_aliasNameGenerator(
+          db.journalEntryRecords.spaceId,
+          db.spaceRecords.id,
+        ),
+      );
+
+  $$SpaceRecordsTableProcessedTableManager? get spaceId {
+    final $_column = $_itemColumn<String>('space_id');
+    if ($_column == null) return null;
+    final manager = $$SpaceRecordsTableTableManager(
+      $_db,
+      $_db.spaceRecords,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_spaceIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $JournalEntryTagRecordsTable,
+    List<JournalEntryTagRow>
+  >
+  _journalEntryTagRecordsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.journalEntryTagRecords,
+        aliasName: $_aliasNameGenerator(
+          db.journalEntryRecords.id,
+          db.journalEntryTagRecords.entryId,
+        ),
+      );
+
+  $$JournalEntryTagRecordsTableProcessedTableManager
+  get journalEntryTagRecordsRefs {
+    final manager = $$JournalEntryTagRecordsTableTableManager(
+      $_db,
+      $_db.journalEntryTagRecords,
+    ).filter((f) => f.entryId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _journalEntryTagRecordsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$JournalEntryRecordsTableFilterComposer
+    extends Composer<_$AppDatabase, $JournalEntryRecordsTable> {
+  $$JournalEntryRecordsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get dateKey => $composableBuilder(
+    column: $table.dateKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get body => $composableBuilder(
+    column: $table.body,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get place => $composableBuilder(
+    column: $table.place,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$SpaceRecordsTableFilterComposer get spaceId {
+    final $$SpaceRecordsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.spaceId,
+      referencedTable: $db.spaceRecords,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SpaceRecordsTableFilterComposer(
+            $db: $db,
+            $table: $db.spaceRecords,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> journalEntryTagRecordsRefs(
+    Expression<bool> Function($$JournalEntryTagRecordsTableFilterComposer f) f,
+  ) {
+    final $$JournalEntryTagRecordsTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.journalEntryTagRecords,
+          getReferencedColumn: (t) => t.entryId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$JournalEntryTagRecordsTableFilterComposer(
+                $db: $db,
+                $table: $db.journalEntryTagRecords,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$JournalEntryRecordsTableOrderingComposer
+    extends Composer<_$AppDatabase, $JournalEntryRecordsTable> {
+  $$JournalEntryRecordsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get dateKey => $composableBuilder(
+    column: $table.dateKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get body => $composableBuilder(
+    column: $table.body,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get place => $composableBuilder(
+    column: $table.place,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$SpaceRecordsTableOrderingComposer get spaceId {
+    final $$SpaceRecordsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.spaceId,
+      referencedTable: $db.spaceRecords,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SpaceRecordsTableOrderingComposer(
+            $db: $db,
+            $table: $db.spaceRecords,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$JournalEntryRecordsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $JournalEntryRecordsTable> {
+  $$JournalEntryRecordsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get dateKey =>
+      $composableBuilder(column: $table.dateKey, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get body =>
+      $composableBuilder(column: $table.body, builder: (column) => column);
+
+  GeneratedColumn<String> get place =>
+      $composableBuilder(column: $table.place, builder: (column) => column);
+
+  GeneratedColumn<double> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumn<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  $$SpaceRecordsTableAnnotationComposer get spaceId {
+    final $$SpaceRecordsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.spaceId,
+      referencedTable: $db.spaceRecords,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SpaceRecordsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.spaceRecords,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> journalEntryTagRecordsRefs<T extends Object>(
+    Expression<T> Function($$JournalEntryTagRecordsTableAnnotationComposer a) f,
+  ) {
+    final $$JournalEntryTagRecordsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.journalEntryTagRecords,
+          getReferencedColumn: (t) => t.entryId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$JournalEntryTagRecordsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.journalEntryTagRecords,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$JournalEntryRecordsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $JournalEntryRecordsTable,
+          JournalEntryRow,
+          $$JournalEntryRecordsTableFilterComposer,
+          $$JournalEntryRecordsTableOrderingComposer,
+          $$JournalEntryRecordsTableAnnotationComposer,
+          $$JournalEntryRecordsTableCreateCompanionBuilder,
+          $$JournalEntryRecordsTableUpdateCompanionBuilder,
+          (JournalEntryRow, $$JournalEntryRecordsTableReferences),
+          JournalEntryRow,
+          PrefetchHooks Function({
+            bool spaceId,
+            bool journalEntryTagRecordsRefs,
+          })
+        > {
+  $$JournalEntryRecordsTableTableManager(
+    _$AppDatabase db,
+    $JournalEntryRecordsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$JournalEntryRecordsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$JournalEntryRecordsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$JournalEntryRecordsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String?> spaceId = const Value.absent(),
+                Value<int> dateKey = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String> body = const Value.absent(),
+                Value<String> place = const Value.absent(),
+                Value<double?> amount = const Value.absent(),
+                Value<String> currency = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => JournalEntryRecordsCompanion(
+                id: id,
+                spaceId: spaceId,
+                dateKey: dateKey,
+                title: title,
+                body: body,
+                place: place,
+                amount: amount,
+                currency: currency,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<String?> spaceId = const Value.absent(),
+                required int dateKey,
+                required String title,
+                Value<String> body = const Value.absent(),
+                Value<String> place = const Value.absent(),
+                Value<double?> amount = const Value.absent(),
+                Value<String> currency = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => JournalEntryRecordsCompanion.insert(
+                id: id,
+                spaceId: spaceId,
+                dateKey: dateKey,
+                title: title,
+                body: body,
+                place: place,
+                amount: amount,
+                currency: currency,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$JournalEntryRecordsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({spaceId = false, journalEntryTagRecordsRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (journalEntryTagRecordsRefs) db.journalEntryTagRecords,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (spaceId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.spaceId,
+                                    referencedTable:
+                                        $$JournalEntryRecordsTableReferences
+                                            ._spaceIdTable(db),
+                                    referencedColumn:
+                                        $$JournalEntryRecordsTableReferences
+                                            ._spaceIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (journalEntryTagRecordsRefs)
+                        await $_getPrefetchedData<
+                          JournalEntryRow,
+                          $JournalEntryRecordsTable,
+                          JournalEntryTagRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$JournalEntryRecordsTableReferences
+                              ._journalEntryTagRecordsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$JournalEntryRecordsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).journalEntryTagRecordsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.entryId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$JournalEntryRecordsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $JournalEntryRecordsTable,
+      JournalEntryRow,
+      $$JournalEntryRecordsTableFilterComposer,
+      $$JournalEntryRecordsTableOrderingComposer,
+      $$JournalEntryRecordsTableAnnotationComposer,
+      $$JournalEntryRecordsTableCreateCompanionBuilder,
+      $$JournalEntryRecordsTableUpdateCompanionBuilder,
+      (JournalEntryRow, $$JournalEntryRecordsTableReferences),
+      JournalEntryRow,
+      PrefetchHooks Function({bool spaceId, bool journalEntryTagRecordsRefs})
+    >;
+typedef $$JournalEntryTagRecordsTableCreateCompanionBuilder =
+    JournalEntryTagRecordsCompanion Function({
+      required String entryId,
+      required String tagId,
+      Value<int> rowid,
+    });
+typedef $$JournalEntryTagRecordsTableUpdateCompanionBuilder =
+    JournalEntryTagRecordsCompanion Function({
+      Value<String> entryId,
+      Value<String> tagId,
+      Value<int> rowid,
+    });
+
+final class $$JournalEntryTagRecordsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $JournalEntryTagRecordsTable,
+          JournalEntryTagRow
+        > {
+  $$JournalEntryTagRecordsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $JournalEntryRecordsTable _entryIdTable(_$AppDatabase db) =>
+      db.journalEntryRecords.createAlias(
+        $_aliasNameGenerator(
+          db.journalEntryTagRecords.entryId,
+          db.journalEntryRecords.id,
+        ),
+      );
+
+  $$JournalEntryRecordsTableProcessedTableManager get entryId {
+    final $_column = $_itemColumn<String>('entry_id')!;
+
+    final manager = $$JournalEntryRecordsTableTableManager(
+      $_db,
+      $_db.journalEntryRecords,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_entryIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $TagRecordsTable _tagIdTable(_$AppDatabase db) =>
+      db.tagRecords.createAlias(
+        $_aliasNameGenerator(db.journalEntryTagRecords.tagId, db.tagRecords.id),
+      );
+
+  $$TagRecordsTableProcessedTableManager get tagId {
+    final $_column = $_itemColumn<String>('tag_id')!;
+
+    final manager = $$TagRecordsTableTableManager(
+      $_db,
+      $_db.tagRecords,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_tagIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$JournalEntryTagRecordsTableFilterComposer
+    extends Composer<_$AppDatabase, $JournalEntryTagRecordsTable> {
+  $$JournalEntryTagRecordsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  $$JournalEntryRecordsTableFilterComposer get entryId {
+    final $$JournalEntryRecordsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.entryId,
+      referencedTable: $db.journalEntryRecords,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$JournalEntryRecordsTableFilterComposer(
+            $db: $db,
+            $table: $db.journalEntryRecords,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$TagRecordsTableFilterComposer get tagId {
+    final $$TagRecordsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.tagId,
+      referencedTable: $db.tagRecords,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TagRecordsTableFilterComposer(
+            $db: $db,
+            $table: $db.tagRecords,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$JournalEntryTagRecordsTableOrderingComposer
+    extends Composer<_$AppDatabase, $JournalEntryTagRecordsTable> {
+  $$JournalEntryTagRecordsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  $$JournalEntryRecordsTableOrderingComposer get entryId {
+    final $$JournalEntryRecordsTableOrderingComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.entryId,
+          referencedTable: $db.journalEntryRecords,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$JournalEntryRecordsTableOrderingComposer(
+                $db: $db,
+                $table: $db.journalEntryRecords,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+
+  $$TagRecordsTableOrderingComposer get tagId {
+    final $$TagRecordsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.tagId,
+      referencedTable: $db.tagRecords,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TagRecordsTableOrderingComposer(
+            $db: $db,
+            $table: $db.tagRecords,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$JournalEntryTagRecordsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $JournalEntryTagRecordsTable> {
+  $$JournalEntryTagRecordsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  $$JournalEntryRecordsTableAnnotationComposer get entryId {
+    final $$JournalEntryRecordsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.entryId,
+          referencedTable: $db.journalEntryRecords,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$JournalEntryRecordsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.journalEntryRecords,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+
+  $$TagRecordsTableAnnotationComposer get tagId {
+    final $$TagRecordsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.tagId,
+      referencedTable: $db.tagRecords,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TagRecordsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.tagRecords,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$JournalEntryTagRecordsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $JournalEntryTagRecordsTable,
+          JournalEntryTagRow,
+          $$JournalEntryTagRecordsTableFilterComposer,
+          $$JournalEntryTagRecordsTableOrderingComposer,
+          $$JournalEntryTagRecordsTableAnnotationComposer,
+          $$JournalEntryTagRecordsTableCreateCompanionBuilder,
+          $$JournalEntryTagRecordsTableUpdateCompanionBuilder,
+          (JournalEntryTagRow, $$JournalEntryTagRecordsTableReferences),
+          JournalEntryTagRow,
+          PrefetchHooks Function({bool entryId, bool tagId})
+        > {
+  $$JournalEntryTagRecordsTableTableManager(
+    _$AppDatabase db,
+    $JournalEntryTagRecordsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$JournalEntryTagRecordsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$JournalEntryTagRecordsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$JournalEntryTagRecordsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> entryId = const Value.absent(),
+                Value<String> tagId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => JournalEntryTagRecordsCompanion(
+                entryId: entryId,
+                tagId: tagId,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String entryId,
+                required String tagId,
+                Value<int> rowid = const Value.absent(),
+              }) => JournalEntryTagRecordsCompanion.insert(
+                entryId: entryId,
+                tagId: tagId,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$JournalEntryTagRecordsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({entryId = false, tagId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (entryId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.entryId,
+                                referencedTable:
+                                    $$JournalEntryTagRecordsTableReferences
+                                        ._entryIdTable(db),
+                                referencedColumn:
+                                    $$JournalEntryTagRecordsTableReferences
+                                        ._entryIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+                    if (tagId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.tagId,
+                                referencedTable:
+                                    $$JournalEntryTagRecordsTableReferences
+                                        ._tagIdTable(db),
+                                referencedColumn:
+                                    $$JournalEntryTagRecordsTableReferences
+                                        ._tagIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$JournalEntryTagRecordsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $JournalEntryTagRecordsTable,
+      JournalEntryTagRow,
+      $$JournalEntryTagRecordsTableFilterComposer,
+      $$JournalEntryTagRecordsTableOrderingComposer,
+      $$JournalEntryTagRecordsTableAnnotationComposer,
+      $$JournalEntryTagRecordsTableCreateCompanionBuilder,
+      $$JournalEntryTagRecordsTableUpdateCompanionBuilder,
+      (JournalEntryTagRow, $$JournalEntryTagRecordsTableReferences),
+      JournalEntryTagRow,
       PrefetchHooks Function({bool entryId, bool tagId})
     >;
 typedef $$CompletionRecordsTableCreateCompanionBuilder =
@@ -35904,6 +38080,13 @@ class $AppDatabaseManager {
       $$TagRecordsTableTableManager(_db, _db.tagRecords);
   $$EntryTagRecordsTableTableManager get entryTagRecords =>
       $$EntryTagRecordsTableTableManager(_db, _db.entryTagRecords);
+  $$JournalEntryRecordsTableTableManager get journalEntryRecords =>
+      $$JournalEntryRecordsTableTableManager(_db, _db.journalEntryRecords);
+  $$JournalEntryTagRecordsTableTableManager get journalEntryTagRecords =>
+      $$JournalEntryTagRecordsTableTableManager(
+        _db,
+        _db.journalEntryTagRecords,
+      );
   $$CompletionRecordsTableTableManager get completionRecords =>
       $$CompletionRecordsTableTableManager(_db, _db.completionRecords);
   $$ReminderRecordsTableTableManager get reminderRecords =>

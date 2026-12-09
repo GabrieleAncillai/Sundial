@@ -67,6 +67,7 @@ abstract final class SyncPayloads {
     'kind': entry.kind.name,
     'date': entry.date?.iso,
     'endDate': entry.endDate?.iso,
+    'dueDate': entry.dueDate?.iso,
     'startMinute': entry.startMinute,
     'endMinute': entry.endMinute,
     'timeZone': entry.timeZone,

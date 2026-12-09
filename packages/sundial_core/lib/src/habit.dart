@@ -7,22 +7,47 @@ import 'local_date.dart';
 /// that stops a due-today task from sitting behind a "low" label.
 enum DeadlineUrgency { none, low, medium, high }
 
-DeadlineUrgency deadlineUrgency(Entry entry, DateTime now) {
-  final due = entry.endAt;
-  if (due == null || entry.endMinute == null || entry.startMinute != null) {
-    return DeadlineUrgency.none;
+/// How urgent an entry is, combining its optional day-level [Entry.dueDate]
+/// with the older timed-deadline shape.
+///
+/// [today] is the viewer's local calendar date. It is required to evaluate a
+/// day deadline, because an all-day date has no instant and must not be
+/// shifted by a timezone conversion. [occurrenceDate] is the current
+/// occurrence for a recurring series, so a due offset follows each occurrence.
+DeadlineUrgency deadlineUrgency(Entry entry, DateTime now, {LocalDate? today, LocalDate? occurrenceDate}) {
+  var urgency = DeadlineUrgency.none;
+
+  final dueDay = entry.dueDayFor(occurrenceDate: occurrenceDate);
+  if (dueDay != null && today != null) {
+    final days = dueDay.differenceInDays(today);
+    if (days <= 0) {
+      urgency = DeadlineUrgency.high;
+    } else if (days == 1) {
+      urgency = DeadlineUrgency.medium;
+    } else if (days <= 3) {
+      urgency = DeadlineUrgency.low;
+    }
   }
-  final remaining = due.difference(now.toUtc());
-  if (remaining <= Duration.zero) return DeadlineUrgency.high;
-  if (remaining <= const Duration(hours: 6)) return DeadlineUrgency.high;
-  if (remaining <= const Duration(hours: 24)) return DeadlineUrgency.medium;
-  if (remaining <= const Duration(hours: 72)) return DeadlineUrgency.low;
-  return DeadlineUrgency.none;
+
+  final due = entry.endAt;
+  if (due != null && entry.endMinute != null && entry.startMinute == null) {
+    final remaining = due.difference(now.toUtc());
+    final timed = remaining <= Duration.zero || remaining <= const Duration(hours: 6)
+        ? DeadlineUrgency.high
+        : remaining <= const Duration(hours: 24)
+        ? DeadlineUrgency.medium
+        : remaining <= const Duration(hours: 72)
+        ? DeadlineUrgency.low
+        : DeadlineUrgency.none;
+    if (timed.index > urgency.index) urgency = timed;
+  }
+
+  return urgency;
 }
 
-EntryPriority effectivePriority(Entry entry, DateTime now) {
+EntryPriority effectivePriority(Entry entry, DateTime now, {LocalDate? today, LocalDate? occurrenceDate}) {
   final explicit = entry.priority;
-  final urgency = switch (deadlineUrgency(entry, now)) {
+  final urgency = switch (deadlineUrgency(entry, now, today: today, occurrenceDate: occurrenceDate)) {
     DeadlineUrgency.none => EntryPriority.none,
     DeadlineUrgency.low => EntryPriority.low,
     DeadlineUrgency.medium => EntryPriority.medium,

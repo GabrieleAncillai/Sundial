@@ -50,6 +50,64 @@ void main() {
     expect(entry.endAt, isNull);
   });
 
+  test('a planned all-day task without a due date stays non-urgent', () {
+    final entry = Entry(
+      id: 'shopping',
+      spaceId: 'home',
+      title: 'Buy groceries',
+      date: day,
+      allDay: true,
+      priority: EntryPriority.low,
+      createdAt: now,
+      updatedAt: now,
+    );
+    expect(entry.dueDayFor(), isNull);
+    expect(deadlineUrgency(entry, now, today: day), DeadlineUrgency.none);
+    expect(effectivePriority(entry, now, today: day), EntryPriority.low);
+  });
+
+  test('an explicit due date drives day-level urgency', () {
+    final dueToday = Entry(
+      id: 'mothers-day',
+      spaceId: 'personal',
+      title: "Mother's Day",
+      date: day,
+      dueDate: day,
+      allDay: true,
+      createdAt: now,
+      updatedAt: now,
+    );
+    expect(dueToday.isDueOn(day), isTrue);
+    expect(deadlineUrgency(dueToday, now, today: day), DeadlineUrgency.high);
+    expect(effectivePriority(dueToday, now, today: day), EntryPriority.high);
+
+    final overdue = dueToday.copyWith(dueDate: day.addDays(-1));
+    expect(deadlineUrgency(overdue, now, today: day), DeadlineUrgency.high);
+
+    final tomorrow = dueToday.copyWith(dueDate: day.addDays(1));
+    expect(deadlineUrgency(tomorrow, now, today: day), DeadlineUrgency.medium);
+
+    final later = dueToday.copyWith(dueDate: day.addDays(4));
+    expect(deadlineUrgency(later, now, today: day), DeadlineUrgency.none);
+  });
+
+  test('a recurring due date follows each occurrence offset', () {
+    final series = Entry(
+      id: 'report',
+      spaceId: 'work',
+      title: 'Weekly report',
+      date: day,
+      dueDate: day.addDays(2),
+      allDay: true,
+      recurrence: const RecurrenceRule(frequency: RecurrenceFrequency.weekly),
+      createdAt: now,
+      updatedAt: now,
+    );
+    final next = day.addDays(7);
+    expect(series.dueDayFor(occurrenceDate: day), day.addDays(2));
+    expect(series.dueDayFor(occurrenceDate: next), next.addDays(2));
+  });
+
   test('deadline urgency raises the effective priority', () {
     final dueSoon = build(end: 13 * 60);
     expect(deadlineUrgency(dueSoon, now), DeadlineUrgency.high);

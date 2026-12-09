@@ -62,6 +62,47 @@ void main() {
     expect(occurrences.map((occurrence) => occurrence.date.iso), ['2026-11-09', '2026-11-16']);
   });
 
+  test('corrects and deletes a session without moving its owner or occurrence', () async {
+    await database.seedDefaults();
+    final monday = LocalDate.parse('2026-11-09');
+    final now = DateTime.utc(2026, 11, 9, 8);
+    await database.saveEntry(
+      Entry(
+        id: 'focus',
+        spaceId: 'personal',
+        title: 'Focus block',
+        date: monday,
+        startMinute: 9 * 60,
+        timeZone: 'Europe/Madrid',
+        recurrence: const RecurrenceRule(frequency: RecurrenceFrequency.weekly, weekdays: {1}),
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+
+    final session = await database.startTimeEntry(entryId: 'focus', occurrenceDateKey: monday.key, at: now);
+    await database.stopTimeEntry(
+      'focus',
+      occurrenceDateKey: monday.key,
+      at: now.add(const Duration(hours: 2)),
+    );
+
+    final corrected = await database.updateTimeEntry(
+      session.id,
+      endedAt: now.add(const Duration(minutes: 30)),
+      note: 'Corrected after the fact',
+    );
+    expect(corrected.entryId, 'focus');
+    expect(corrected.occurrenceDateKey, monday.key);
+    expect(corrected.durationAt(now), const Duration(minutes: 30));
+    expect(corrected.editedAt, isNotNull);
+    expect(corrected.note, 'Corrected after the fact');
+
+    expect(await database.deleteTimeEntry(session.id), isTrue);
+    expect(await database.readTimeEntry(session.id), isNull);
+    expect(await database.deleteTimeEntry(session.id), isFalse);
+  });
+
   test('a timed entry travels with the viewer timezone but an all-day date does not', () async {
     await database.seedDefaults();
     final monday = LocalDate.parse('2026-11-09');

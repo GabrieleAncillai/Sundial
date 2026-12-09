@@ -26,6 +26,10 @@ enum EntryTiming { scheduled, clockIn, deadline, anytime }
 /// All-day entries keep only [date] (and optional [endDate]). A date is not an
 /// instant: a birthday or a tax deadline must not shift by a day when the
 /// device timezone changes.
+///
+/// [date] is when the entry is planned to appear, not when it expires.
+/// [dueDate] is an optional separate deadline and is independent of the
+/// planned date, so a shopping task can sit on a day without becoming urgent.
 class Entry {
   Entry({
     required this.id,
@@ -35,6 +39,7 @@ class Entry {
     this.kind = EntryKind.task,
     this.date,
     this.endDate,
+    this.dueDate,
     this.startMinute,
     this.endMinute,
     this.timeZone,
@@ -75,6 +80,12 @@ class Entry {
 
   /// Last date for a multi-day all-day entry.
   final LocalDate? endDate;
+
+  /// Optional last day on which the entry can be completed.
+  ///
+  /// This is deliberately independent of [date]: a task planned for today may
+  /// have no due date, and an unscheduled task may still be due on Friday.
+  final LocalDate? dueDate;
 
   /// Local minutes from midnight in [timeZone], null for an all-day entry.
   /// An end of 1440 or more means the entry crosses midnight.
@@ -157,6 +168,27 @@ class Entry {
 
   bool get isMaintenance => repeatAfterCompletionDays != null;
 
+  bool get hasDueDate => dueDate != null;
+
+  /// The due day for a concrete occurrence.
+  ///
+  /// A recurring series keeps its due date as an offset from the anchor, so
+  /// every occurrence expires the same number of days after it starts. The
+  /// caller passes the occurrence date; one-off entries ignore it.
+  LocalDate? dueDayFor({LocalDate? occurrenceDate}) {
+    final due = dueDate;
+    if (due == null) return null;
+    final anchor = date;
+    if (anchor == null || occurrenceDate == null || occurrenceDate == anchor) {
+      return due;
+    }
+    return occurrenceDate.addDays(due.differenceInDays(anchor));
+  }
+
+  /// Whether this entry is due on [day] for the given occurrence.
+  bool isDueOn(LocalDate day, {LocalDate? occurrenceDate}) =>
+      dueDayFor(occurrenceDate: occurrenceDate) == day;
+
   /// How many calendar days after [date] the entry ends. Zero for a single-day
   /// entry, including one that crosses midnight through [endMinute].
   int get endDayOffset {
@@ -204,6 +236,7 @@ class Entry {
     EntryKind? kind,
     Object? date = _unset,
     Object? endDate = _unset,
+    Object? dueDate = _unset,
     Object? startMinute = _unset,
     Object? endMinute = _unset,
     Object? timeZone = _unset,
@@ -231,6 +264,7 @@ class Entry {
     kind: kind ?? this.kind,
     date: identical(date, _unset) ? this.date : date as LocalDate?,
     endDate: identical(endDate, _unset) ? this.endDate : endDate as LocalDate?,
+    dueDate: identical(dueDate, _unset) ? this.dueDate : dueDate as LocalDate?,
     startMinute: identical(startMinute, _unset) ? this.startMinute : startMinute as int?,
     endMinute: identical(endMinute, _unset) ? this.endMinute : endMinute as int?,
     timeZone: identical(timeZone, _unset) ? this.timeZone : timeZone as String?,

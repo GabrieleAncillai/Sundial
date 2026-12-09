@@ -37,7 +37,7 @@ class BackupService {
   BackupService(this._database, {this._mediaDirectory});
 
   static const appTag = 'sundial';
-  static const currentSchemaVersion = 16;
+  static const currentSchemaVersion = 20;
 
   /// The oldest payload this build still upgrades. v1 and v2 are excluded on
   /// purpose: they predate timezone-aware entries and cannot be mapped safely.
@@ -77,6 +77,8 @@ class BackupService {
     final tags = await _database.select(_database.tagRecords).get();
     final entries = await _database.select(_database.entryRecords).get();
     final entryTags = await _database.select(_database.entryTagRecords).get();
+    final journalEntries = await _database.select(_database.journalEntryRecords).get();
+    final journalEntryTags = await _database.select(_database.journalEntryTagRecords).get();
     final completions = await _database.select(_database.completionRecords).get();
     final reminders = await _database.select(_database.reminderRecords).get();
     final patterns = await _database.select(_database.shiftPatternRecords).get();
@@ -110,6 +112,11 @@ class BackupService {
     tags.sort((a, b) => a.id.compareTo(b.id));
     entries.sort((a, b) => a.id.compareTo(b.id));
     entryTags.sort((a, b) {
+      final byEntry = a.entryId.compareTo(b.entryId);
+      return byEntry != 0 ? byEntry : a.tagId.compareTo(b.tagId);
+    });
+    journalEntries.sort((a, b) => a.id.compareTo(b.id));
+    journalEntryTags.sort((a, b) {
       final byEntry = a.entryId.compareTo(b.entryId);
       return byEntry != 0 ? byEntry : a.tagId.compareTo(b.tagId);
     });
@@ -302,6 +309,7 @@ class BackupService {
             'endedAt': _nullableDate(row.endedAt),
             'note': row.note,
             'createdAt': _date(row.createdAt),
+            'editedAt': _nullableDate(row.editedAt),
           },
       ],
       'entries': [
@@ -314,6 +322,7 @@ class BackupService {
             'kind': row.kind,
             'dateKey': row.dateKey,
             'endDateKey': row.endDateKey,
+            'dueDateKey': row.dueDateKey,
             'startMinute': row.startMinute,
             'endMinute': row.endMinute,
             'timeZone': row.timeZone,
@@ -339,6 +348,25 @@ class BackupService {
       ],
       'entryTags': [
         for (final row in entryTags) {'entryId': row.entryId, 'tagId': row.tagId},
+      ],
+      'journalEntries': [
+        for (final row in journalEntries)
+          {
+            'id': row.id,
+            'spaceId': row.spaceId,
+            'date': LocalDate.fromKey(row.dateKey).iso,
+            'title': row.title,
+            'body': row.body,
+            'place': row.place,
+            'amount': row.amount,
+            'currency': row.currency,
+            'createdAt': _date(row.createdAt),
+            'updatedAt': _date(row.updatedAt),
+            'deletedAt': _nullableDate(row.deletedAt),
+          },
+      ],
+      'journalEntryTags': [
+        for (final row in journalEntryTags) {'entryId': row.entryId, 'tagId': row.tagId},
       ],
       'completions': [
         for (final row in completions)
@@ -571,6 +599,8 @@ class BackupService {
     final tags = _maps(payload, 'tags');
     final entries = _requiredMaps(payload, 'entries');
     final entryTags = _maps(payload, 'entryTags');
+    final journalEntries = _maps(payload, 'journalEntries');
+    final journalEntryTags = _maps(payload, 'journalEntryTags');
     final completions = _maps(payload, 'completions');
     final reminders = _maps(payload, 'reminders');
     final patterns = _maps(payload, 'shiftPatterns');
@@ -594,6 +624,7 @@ class BackupService {
     // JSON are read with `byName`/`fromJson` later, so a crafted or stale value
     // must be rejected here instead of corrupting a readable database.
     _validateEntries(entries);
+    _validateJournalEntries(journalEntries);
     Directory? mediaDirectory;
     MediaStore? mediaStore;
     final mediaTargets = <String, String>{};
@@ -663,6 +694,8 @@ class BackupService {
       await _database.delete(_database.homeLocationRecords).go();
       await _database.delete(_database.homeUnitRecords).go();
       await _database.delete(_database.entryTagRecords).go();
+      await _database.delete(_database.journalEntryTagRecords).go();
+      await _database.delete(_database.journalEntryRecords).go();
       await _database.delete(_database.completionRecords).go();
       await _database.delete(_database.reminderRecords).go();
       await _database.delete(_database.shiftSlotRecords).go();
@@ -950,6 +983,7 @@ class BackupService {
                 kind: Value(_string(row, 'kind')),
                 dateKey: Value(_optionalInteger(row, 'dateKey')),
                 endDateKey: Value(_optionalInteger(row, 'endDateKey')),
+                dueDateKey: Value(_optionalInteger(row, 'dueDateKey')),
                 startMinute: Value(_optionalInteger(row, 'startMinute')),
                 endMinute: Value(_optionalInteger(row, 'endMinute')),
                 timeZone: Value(_optionalString(row, 'timeZone')),
@@ -1000,6 +1034,38 @@ class BackupService {
             );
       }
 
+      for (final row in journalEntries) {
+        await _database
+            .into(_database.journalEntryRecords)
+            .insert(
+              JournalEntryRecordsCompanion(
+                id: Value(_string(row, 'id')),
+                spaceId: Value(_optionalString(row, 'spaceId')),
+                dateKey: Value(_dateKey(row, 'date')),
+                title: Value(_string(row, 'title')),
+                body: Value(_optionalString(row, 'body') ?? ''),
+                place: Value(_optionalString(row, 'place') ?? ''),
+                amount: Value(_optionalNumber(row, 'amount')),
+                currency: Value(_optionalString(row, 'currency') ?? ''),
+                createdAt: Value(_dateTime(row, 'createdAt')),
+                updatedAt: Value(_dateTime(row, 'updatedAt')),
+                deletedAt: Value(_optionalDateTime(row, 'deletedAt')),
+              ),
+            );
+      }
+
+      for (final row in journalEntryTags) {
+        await _database
+            .into(_database.journalEntryTagRecords)
+            .insert(
+              JournalEntryTagRecordsCompanion.insert(
+                entryId: _string(row, 'entryId'),
+                tagId: _string(row, 'tagId'),
+              ),
+              mode: InsertMode.insertOrIgnore,
+            );
+      }
+
       for (final row in completions) {
         await _database
             .into(_database.completionRecords)
@@ -1038,6 +1104,7 @@ class BackupService {
                 endedAt: Value(_optionalDateTime(row, 'endedAt')),
                 note: Value(_optionalString(row, 'note') ?? ''),
                 createdAt: _dateTime(row, 'createdAt'),
+                editedAt: Value(_optionalDateTime(row, 'editedAt')),
               ),
             );
       }
@@ -1263,6 +1330,7 @@ class BackupService {
           kind: EntryKind.values.byName(kind),
           date: _validatedEntryDate(row, 'dateKey'),
           endDate: _validatedEntryDate(row, 'endDateKey'),
+          dueDate: _validatedEntryDate(row, 'dueDateKey'),
           startMinute: _optionalInteger(row, 'startMinute'),
           endMinute: _optionalInteger(row, 'endMinute'),
           timeZone: zone,
@@ -1289,6 +1357,46 @@ class BackupService {
         rethrow;
       } on Object catch (error) {
         throw BackupFormatException('entry ${row['id']} is invalid: $error');
+      }
+    }
+  }
+
+  /// Journal rows are written directly, so rebuild the same invariants the
+  /// repository enforces before the old plan is cleared.
+  static void _validateJournalEntries(List<Map<String, Object?>> entries) {
+    for (final row in entries) {
+      for (final field in const ['id', 'title']) {
+        final value = _optionalString(row, field);
+        if (value == null || value.isEmpty) {
+          throw BackupFormatException('journal entry is missing $field');
+        }
+      }
+      final date = _optionalString(row, 'date');
+      if (date == null || date.isEmpty) {
+        throw BackupFormatException('journal entry is missing date');
+      }
+      try {
+        LocalDate.parse(date);
+      } on FormatException {
+        throw BackupFormatException('journal entry has an invalid date');
+      }
+      final amount = row['amount'];
+      if (amount != null && (amount is! num || !amount.toDouble().isFinite || amount.toDouble() < 0)) {
+        throw BackupFormatException('journal entry has an invalid amount');
+      }
+      final currency = row['currency'];
+      if (currency != null && currency is! String) {
+        throw BackupFormatException('journal entry has an invalid currency');
+      }
+      for (final field in const ['createdAt', 'updatedAt']) {
+        final value = _optionalString(row, field);
+        if (value == null || DateTime.tryParse(value) == null) {
+          throw BackupFormatException('journal entry is missing $field');
+        }
+      }
+      final deletedAt = _optionalString(row, 'deletedAt');
+      if (deletedAt != null && DateTime.tryParse(deletedAt) == null) {
+        throw BackupFormatException('journal entry has an invalid deletedAt');
       }
     }
   }

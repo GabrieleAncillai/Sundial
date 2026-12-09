@@ -19,7 +19,9 @@ abstract final class SyncRank {
   static const homeItemLocation = 13;
   static const shoppingItem = 14;
   static const homeLog = 15;
-  static const setting = 16;
+  static const journalEntry = 16;
+  static const journalEntryTag = 17;
+  static const setting = 18;
 }
 
 extension SyncDatabase on AppDatabase {
@@ -207,6 +209,7 @@ extension SyncDatabase on AppDatabase {
         SyncFieldGroup('timing', [
           'date_key',
           'end_date_key',
+          'due_date_key',
           'start_minute',
           'end_minute',
           'time_zone',
@@ -261,6 +264,7 @@ extension SyncDatabase on AppDatabase {
       softDelete: false,
       fields: const [
         SyncFieldGroup('session', ['entry_id', 'occurrence_date_key', 'started_at', 'ended_at', 'note']),
+        SyncFieldGroup('edit', ['edited_at']),
       ],
       immutableColumns: const {'created_at'},
     ),
@@ -396,6 +400,30 @@ extension SyncDatabase on AppDatabase {
         ]),
       ],
       immutableColumns: const {'created_at'},
+    ),
+    SyncEntitySpec(
+      name: 'journalEntry',
+      table: journalEntryRecords,
+      keyColumns: const ['id'],
+      rank: SyncRank.journalEntry,
+      softDelete: true,
+      fields: const [
+        SyncFieldGroup('content', ['title', 'body', 'place']),
+        SyncFieldGroup('classification', ['space_id']),
+        SyncFieldGroup('date', ['date_key']),
+        SyncFieldGroup('amount', ['amount', 'currency']),
+      ],
+      immutableColumns: const {'created_at', 'updated_at', 'deleted_at'},
+    ),
+    SyncEntitySpec(
+      name: 'journalEntryTag',
+      table: journalEntryTagRecords,
+      keyColumns: const ['entry_id', 'tag_id'],
+      rank: SyncRank.journalEntryTag,
+      softDelete: false,
+      fields: const [
+        SyncFieldGroup(presentField, ['entry_id', 'tag_id']),
+      ],
     ),
     SyncEntitySpec(
       name: 'setting',

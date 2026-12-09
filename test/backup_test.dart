@@ -11,6 +11,7 @@ import 'package:sundial/models/app_icon_style.dart';
 import 'package:sundial/models/app_settings.dart';
 import 'package:sundial/models/home_item.dart';
 import 'package:sundial/models/home_reference.dart';
+import 'package:sundial/models/journal_entry.dart';
 import 'package:sundial/models/local_identity.dart';
 import 'package:sundial/models/paired_device.dart';
 import 'package:sundial/models/reminder.dart';
@@ -42,6 +43,20 @@ void main() {
     final now = DateTime.utc(2026, 11, 1, 8);
     await database.saveTag(const Tag(id: 'job-a', spaceId: 'work', name: 'Job A', colorValue: 0xFF4A6FA5));
     await database.saveTag(const Tag(id: 'old-tag', name: 'Old', colorValue: 0xFF8A5A5A));
+    await database.saveJournalEntry(
+      JournalEntry(
+        id: 'shave',
+        date: LocalDate.parse('2026-11-09'),
+        title: 'Shaved my beard',
+        body: 'Fresh start',
+        place: 'Bathroom',
+        amount: 0,
+        currency: '€',
+        tagIds: const {'job-a'},
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
     await database.saveContext(
       const PlannerContext(
         id: 'cafe',
@@ -80,6 +95,7 @@ void main() {
         title: 'Bins',
         notes: 'Tuesday night',
         date: LocalDate.parse('2026-11-09'),
+        dueDate: LocalDate.parse('2026-11-12'),
         allDay: true,
         tagIds: const {'old-tag'},
         recurrence: const RecurrenceRule(frequency: RecurrenceFrequency.weekly, weekdays: {1}),
@@ -107,7 +123,12 @@ void main() {
       ),
     );
     await database.startTimeEntry(entryId: 'shift', at: now);
-    await database.stopTimeEntry('shift', at: now.add(const Duration(minutes: 45)));
+    final stopped = await database.stopTimeEntry('shift', at: now.add(const Duration(minutes: 60)));
+    await database.updateTimeEntry(
+      stopped!.id,
+      endedAt: now.add(const Duration(minutes: 30)),
+      note: 'Corrected after the fact',
+    );
     await database.saveEntry(
       Entry(
         id: 'old-entry',
@@ -238,7 +259,7 @@ void main() {
 
     final exported = await BackupService(source).exportJson();
     final payload = jsonDecode(exported) as Map<String, dynamic>;
-    expect(payload['schemaVersion'], 16);
+    expect(payload['schemaVersion'], 20);
     expect(payload.containsKey('identity'), isFalse);
     expect(payload.containsKey('pairedDevices'), isFalse);
     expect(exported, isNot(contains('cGluaGFzaA==')));
@@ -271,6 +292,34 @@ void main() {
     expect(habit.targetPeriod, HabitTargetPeriod.month);
     expect(habit.targetCount, 3);
     expect((await target.watchHabitCompletions().first)['walk']?[LocalDate.parse('2026-11-09')], 2);
+    expect((await target.readEntry('bins'))?.dueDate, LocalDate.parse('2026-11-12'));
+    final journal = (await target.readJournalEntries()).single;
+    expect(journal.title, 'Shaved my beard');
+    expect(journal.place, 'Bathroom');
+    expect(journal.tagIds, {'job-a'});
+    final trackedAt = DateTime.utc(2026, 11, 1, 8);
+    final sessions = await target.readTimeEntriesBetween(trackedAt, trackedAt.add(const Duration(hours: 2)));
+    expect(sessions.single.durationAt(trackedAt), const Duration(minutes: 30));
+    expect(sessions.single.editedAt, isNotNull);
+    expect(sessions.single.note, 'Corrected after the fact');
+  });
+
+  test('accepts a schema v19 session without the correction marker', () async {
+    await seedRealData(source);
+    final payload = jsonDecode(await BackupService(source).exportJson()) as Map<String, Object?>;
+    payload['schemaVersion'] = 19;
+    for (final row in (payload['timeEntries'] as List).cast<Map<String, Object?>>()) {
+      row.remove('editedAt');
+    }
+
+    final target = AppDatabase(NativeDatabase.memory(), defaultTimeZone: 'Europe/Madrid');
+    addTearDown(target.close);
+    await BackupService(target).importJson(jsonEncode(payload));
+
+    final trackedAt = DateTime.utc(2026, 11, 1, 8);
+    final sessions = await target.readTimeEntriesBetween(trackedAt, trackedAt.add(const Duration(hours: 2)));
+    expect(sessions.single.durationAt(trackedAt), const Duration(minutes: 30));
+    expect(sessions.single.editedAt, isNull);
   });
 
   test('a UTC-timed entry survives a backup round-trip', () async {
@@ -379,7 +428,7 @@ void main() {
 
     final exported = await BackupService(sourceDb, mediaDirectory: sourceMedia).exportJson();
     final payload = jsonDecode(exported) as Map<String, Object?>;
-    expect(payload['schemaVersion'], 16);
+    expect(payload['schemaVersion'], 20);
     expect(jsonEncode(payload), isNot(contains('media_cache_records')));
     final contexts = (payload['contexts'] as List).cast<Map<String, Object?>>();
     expect(contexts.single['imageMediaId'], MediaStore.hashBytes(tinyPng));

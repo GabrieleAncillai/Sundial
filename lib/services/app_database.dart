@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
@@ -15,6 +16,7 @@ import '../features/sync/sync_field_groups.dart';
 import '../models/home_item.dart';
 import '../models/home_purchase.dart';
 import '../models/home_reference.dart';
+import '../models/journal_entry.dart';
 import '../models/local_identity.dart';
 import '../models/maintenance_log.dart';
 import '../models/paired_device.dart';
@@ -137,6 +139,10 @@ class TimeEntryRecords extends Table {
   TextColumn get note => text().withDefault(const Constant(''))();
   DateTimeColumn get createdAt => dateTime()();
 
+  /// Set when the row was corrected after the fact. Live clock events leave it
+  /// null so reports can tell measured time from edited time.
+  DateTimeColumn get editedAt => dateTime().nullable()();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 }
@@ -160,6 +166,35 @@ class TagRecords extends Table {
 @DataClassName('EntryTagRow')
 class EntryTagRecords extends Table {
   TextColumn get entryId => text().references(EntryRecords, #id)();
+  TextColumn get tagId => text().references(TagRecords, #id)();
+
+  @override
+  Set<Column<Object>> get primaryKey => {entryId, tagId};
+}
+
+@DataClassName('JournalEntryRow')
+class JournalEntryRecords extends Table {
+  TextColumn get id => text()();
+  TextColumn get spaceId => text().nullable().references(SpaceRecords, #id)();
+
+  /// Day-level fact. A memory is not an instant, so this stays a date key.
+  IntColumn get dateKey => integer()();
+  TextColumn get title => text()();
+  TextColumn get body => text().withDefault(const Constant(''))();
+  TextColumn get place => text().withDefault(const Constant(''))();
+  RealColumn get amount => real().nullable()();
+  TextColumn get currency => text().withDefault(const Constant(''))();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+@DataClassName('JournalEntryTagRow')
+class JournalEntryTagRecords extends Table {
+  TextColumn get entryId => text().references(JournalEntryRecords, #id)();
   TextColumn get tagId => text().references(TagRecords, #id)();
 
   @override
@@ -402,6 +437,10 @@ class EntryRecords extends Table {
 
   /// End date for multi-day all-day entries.
   IntColumn get endDateKey => integer().nullable()();
+
+  /// Optional last day on which the entry can be completed. Independent of
+  /// [dateKey], which is the day the entry is planned to appear.
+  IntColumn get dueDateKey => integer().nullable()();
 
   /// Local minutes from midnight, null for all-day entries. An end of 1440 or
   /// more means the entry crosses midnight.
@@ -660,6 +699,8 @@ class SyncPeerStateRecords extends Table {
     EntryRecords,
     TagRecords,
     EntryTagRecords,
+    JournalEntryRecords,
+    JournalEntryTagRecords,
     CompletionRecords,
     ReminderRecords,
     ShiftPatternRecords,
@@ -724,7 +765,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 17;
+  int get schemaVersion => 20;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -734,6 +775,12 @@ class AppDatabase extends _$AppDatabase {
       await _ensureQueryIndexes();
     },
     onUpgrade: (m, from, to) async {
+      // Row mappers used by older migrations expect every current time-entry
+      // column, so the v20 marker must exist before any mapper reads a session.
+      if (from < 20) await _addV20ColumnsEarly(m);
+      // Row mappers used by older migrations expect every current column, so
+      // the v19 due date must exist before any mapper reads an entry row.
+      if (from < 19) await _addV19ColumnsEarly(m);
       // Row mappers used by older migrations expect every current column, so
       // the v16 habit columns must exist before any mapper reads a row.
       if (from < 16) await _addV16ColumnsEarly(m);
@@ -773,6 +820,11 @@ class AppDatabase extends _$AppDatabase {
       if (from < 15) await _migrateToV15(m);
       if (from < 16) await _migrateToV16(m);
       if (from < 17) await _ensureQueryIndexes();
+      // v18 added the journal and v19 added the optional entry due date. Run
+      // the journal step for v19 too so a database that reached v18 without
+      // the journal (the unreleased intermediate) still gains both tables.
+      if (from < 19) await _migrateToV18(m);
+      if (from < 20) await _migrateToV20(m);
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -1338,8 +1390,15 @@ class AppDatabase extends _$AppDatabase {
   }
 
   Stream<List<TimeEntry>> watchTimeEntriesForEntry(String entryId) {
-    final query = select(timeEntryRecords)..where((row) => row.entryId.equals(entryId));
+    final query = select(timeEntryRecords)
+      ..where((row) => row.entryId.equals(entryId))
+      ..orderBy([(row) => OrderingTerm.asc(row.startedAt)]);
     return query.watch().map((rows) => rows.map(_timeEntryFromRow).toList());
+  }
+
+  Future<TimeEntry?> readTimeEntry(String id) async {
+    final row = await (select(timeEntryRecords)..where((row) => row.id.equals(id))).getSingleOrNull();
+    return row == null ? null : _timeEntryFromRow(row);
   }
 
   Future<List<TimeEntry>> readTimeEntriesBetween(
@@ -1390,6 +1449,7 @@ class AppDatabase extends _$AppDatabase {
       occurrenceDateKey: occurrenceDateKey,
       startedAt: now,
       createdAt: now,
+      editedAt: at == null ? null : DateTime.now().toUtc(),
     );
     await into(timeEntryRecords).insert(
       TimeEntryRecordsCompanion.insert(
@@ -1398,6 +1458,7 @@ class AppDatabase extends _$AppDatabase {
         occurrenceDateKey: Value(entry.occurrenceDateKey),
         startedAt: entry.startedAt,
         createdAt: entry.createdAt,
+        editedAt: Value(entry.editedAt),
       ),
     );
     await recordSyncAfter(syncEntity('timeEntry'), entry.id);
@@ -1410,9 +1471,13 @@ class AppDatabase extends _$AppDatabase {
     final spec = syncEntity('timeEntry');
     final before = await readSyncRow(spec, open.id);
     final now = (at ?? DateTime.now()).toUtc();
-    await (update(
-      timeEntryRecords,
-    )..where((row) => row.id.equals(open.id))).write(TimeEntryRecordsCompanion(endedAt: Value(now)));
+    final editedAt = at == null ? open.editedAt : DateTime.now().toUtc();
+    await (update(timeEntryRecords)..where((row) => row.id.equals(open.id))).write(
+      TimeEntryRecordsCompanion(
+        endedAt: Value(now),
+        editedAt: editedAt == null ? const Value.absent() : Value(editedAt),
+      ),
+    );
     await recordSyncAfter(spec, open.id, before: before);
     return TimeEntry(
       id: open.id,
@@ -1422,7 +1487,108 @@ class AppDatabase extends _$AppDatabase {
       endedAt: now,
       note: open.note,
       createdAt: open.createdAt,
+      editedAt: editedAt,
     );
+  }
+
+  /// Rewrites a stored session. The entry and its occurrence never move; only
+  /// the timestamps and note can change.
+  Future<TimeEntry> updateTimeEntry(String id, {DateTime? startedAt, DateTime? endedAt, String? note}) async {
+    final row = await (select(timeEntryRecords)..where((entry) => entry.id.equals(id))).getSingleOrNull();
+    if (row == null) throw StateError('Unknown time entry: $id');
+    final entryRow = await (select(
+      entryRecords,
+    )..where((entry) => entry.id.equals(row.entryId))).getSingleOrNull();
+    if (entryRow?.readOnly == true) throw StateError('Imported entries are read-only');
+
+    final start = (startedAt ?? row.startedAt).toUtc();
+    final end = (endedAt ?? row.endedAt)?.toUtc();
+    if (end != null && !end.isAfter(start)) {
+      throw ArgumentError.value(endedAt, 'endedAt', 'must be after startedAt');
+    }
+
+    final spec = syncEntity('timeEntry');
+    final before = await readSyncRow(spec, id);
+    final editedAt = DateTime.now().toUtc();
+    await (update(timeEntryRecords)..where((entry) => entry.id.equals(id))).write(
+      TimeEntryRecordsCompanion(
+        startedAt: Value(start),
+        endedAt: end == null ? const Value.absent() : Value(end),
+        note: note == null ? const Value.absent() : Value(note),
+        editedAt: Value(editedAt),
+      ),
+    );
+    await recordSyncAfter(spec, id, before: before);
+    return TimeEntry(
+      id: row.id,
+      entryId: row.entryId,
+      occurrenceDateKey: row.occurrenceDateKey,
+      startedAt: start,
+      endedAt: end,
+      note: note ?? row.note,
+      createdAt: row.createdAt,
+      editedAt: editedAt,
+    );
+  }
+
+  /// Inserts a completed session for work that happened while the timer was
+  /// not running. The start and end are explicit, so the row is marked edited.
+  Future<TimeEntry> insertTimeEntryAt({
+    required String entryId,
+    int? occurrenceDateKey,
+    required DateTime startedAt,
+    required DateTime endedAt,
+    String note = '',
+  }) async {
+    final start = startedAt.toUtc();
+    final end = endedAt.toUtc();
+    if (!end.isAfter(start)) {
+      throw ArgumentError.value(endedAt, 'endedAt', 'must be after startedAt');
+    }
+    final entryRow = await (select(entryRecords)..where((row) => row.id.equals(entryId))).getSingleOrNull();
+    if (entryRow == null) throw StateError('Unknown entry: $entryId');
+    if (entryRow.readOnly) throw StateError('Imported entries are read-only');
+    final now = DateTime.now().toUtc();
+    final session = TimeEntry(
+      id: const Uuid().v4(),
+      entryId: entryId,
+      occurrenceDateKey: occurrenceDateKey,
+      startedAt: start,
+      endedAt: end,
+      note: note,
+      createdAt: now,
+      editedAt: now,
+    );
+    await into(timeEntryRecords).insert(
+      TimeEntryRecordsCompanion.insert(
+        id: session.id,
+        entryId: session.entryId,
+        occurrenceDateKey: Value(session.occurrenceDateKey),
+        startedAt: session.startedAt,
+        endedAt: Value(session.endedAt),
+        note: Value(session.note),
+        createdAt: session.createdAt,
+        editedAt: Value(session.editedAt),
+      ),
+    );
+    await recordSyncAfter(syncEntity('timeEntry'), session.id);
+    return session;
+  }
+
+  /// Deletes a session and records a sync tombstone. Returns false when the id
+  /// was already gone, so a retried call stays idempotent.
+  Future<bool> deleteTimeEntry(String id) async {
+    final row = await (select(timeEntryRecords)..where((entry) => entry.id.equals(id))).getSingleOrNull();
+    if (row == null) return false;
+    final entryRow = await (select(
+      entryRecords,
+    )..where((entry) => entry.id.equals(row.entryId))).getSingleOrNull();
+    if (entryRow?.readOnly == true) throw StateError('Imported entries are read-only');
+    final spec = syncEntity('timeEntry');
+    final before = await readSyncRow(spec, id);
+    await (delete(timeEntryRecords)..where((entry) => entry.id.equals(id))).go();
+    if (before != null) await recordSyncDelete(spec, id, lastRow: before);
+    return true;
   }
 
   Future<Map<String, String>> readSettings() async {
@@ -1477,6 +1643,7 @@ class AppDatabase extends _$AppDatabase {
         EXISTS(SELECT 1 FROM shopping_item_records) +
         EXISTS(SELECT 1 FROM home_purchase_records) +
         EXISTS(SELECT 1 FROM maintenance_log_records) +
+        EXISTS(SELECT 1 FROM journal_entry_records) +
         EXISTS(SELECT 1 FROM tag_records WHERE id NOT IN ($placeholders))
         AS count
       ''', variables: seededTags).getSingle();
@@ -1568,7 +1735,12 @@ class AppDatabase extends _$AppDatabase {
       ];
       final now = DateTime.now().toUtc();
       entries.sort((a, b) {
-        final byPriority = effectivePriority(b, now).index.compareTo(effectivePriority(a, now).index);
+        final byPriority = effectivePriority(
+          b,
+          now,
+          today: until,
+          occurrenceDate: b.date,
+        ).index.compareTo(effectivePriority(a, now, today: until, occurrenceDate: a.date).index);
         if (byPriority != 0) return byPriority;
         final aDate = a.date;
         final bDate = b.date;
@@ -1886,12 +2058,232 @@ class AppDatabase extends _$AppDatabase {
         )..where((row) => row.entryId.equals(link.entryId) & row.tagId.equals(link.tagId))).go();
         await recordSyncDelete(linkSpec, key, lastRow: before);
       }
+      final journalLinkSpec = syncEntity('journalEntryTag');
+      final journalLinks = await (select(journalEntryTagRecords)..where((row) => row.tagId.equals(id))).get();
+      for (final link in journalLinks) {
+        final key = journalLinkSpec.rowKey({'entry_id': link.entryId, 'tag_id': link.tagId});
+        final before = journalLinkSpec.serialize(link);
+        await (delete(
+          journalEntryTagRecords,
+        )..where((row) => row.entryId.equals(link.entryId) & row.tagId.equals(link.tagId))).go();
+        await recordSyncDelete(journalLinkSpec, key, lastRow: before);
+      }
       await (update(tagRecords)..where((row) => row.id.equals(id))).write(
         TagRecordsCompanion(deletedAt: Value(now), updatedAt: Value(now)),
       );
       await recordSyncDelete(spec, id, lastRow: tagBefore);
     });
   }
+
+  // ---------------------------------------------------------------------------
+  // Journal
+
+  /// Journal entries in a date range, newest first. The stream is used by the
+  /// timeline; [readJournalEntries] also supports filters for the MCP surface.
+  Stream<List<JournalEntry>> watchJournalEntries({LocalDate? start, LocalDate? end}) {
+    final query = select(journalEntryRecords)..where((row) => row.deletedAt.isNull());
+    if (start != null) query.where((row) => row.dateKey.isBiggerOrEqualValue(start.key));
+    if (end != null) query.where((row) => row.dateKey.isSmallerOrEqualValue(end.key));
+    query.orderBy([(row) => OrderingTerm.desc(row.dateKey), (row) => OrderingTerm.desc(row.createdAt)]);
+    return query.watch().asyncMap(_journalEntriesFromRows);
+  }
+
+  Future<List<JournalEntry>> readJournalEntries({
+    LocalDate? start,
+    LocalDate? end,
+    String? spaceId,
+    Set<String>? tagIds,
+    String? query,
+    int? limit,
+  }) async {
+    final statement = select(journalEntryRecords)..where((row) => row.deletedAt.isNull());
+    if (start != null) statement.where((row) => row.dateKey.isBiggerOrEqualValue(start.key));
+    if (end != null) statement.where((row) => row.dateKey.isSmallerOrEqualValue(end.key));
+    if (spaceId != null) statement.where((row) => row.spaceId.equals(spaceId));
+    final term = query?.trim().toLowerCase() ?? '';
+    if (term.isNotEmpty) {
+      statement.where(
+        (row) =>
+            row.title.lower().contains(term) |
+            row.body.lower().contains(term) |
+            row.place.lower().contains(term),
+      );
+    }
+    if (tagIds != null && tagIds.isNotEmpty) {
+      final links = await (select(
+        journalEntryTagRecords,
+      )..where((row) => row.tagId.isIn(tagIds.toList()))).get();
+      final ids = {for (final link in links) link.entryId}.toList();
+      if (ids.isEmpty) return const <JournalEntry>[];
+      statement.where((row) => row.id.isIn(ids));
+    }
+    statement.orderBy([(row) => OrderingTerm.desc(row.dateKey), (row) => OrderingTerm.desc(row.createdAt)]);
+    if (limit != null) statement.limit(limit);
+    return _journalEntriesFromRows(await statement.get());
+  }
+
+  Future<JournalEntry?> readJournalEntry(String id) async {
+    final row = await (select(journalEntryRecords)..where((row) => row.id.equals(id))).getSingleOrNull();
+    if (row == null) return null;
+    final links = await (select(journalEntryTagRecords)..where((item) => item.entryId.equals(id))).get();
+    return _journalEntryFromRow(row, tagIds: {for (final link in links) link.tagId});
+  }
+
+  /// Saves a memory and its tag links in one transaction. A null
+  /// [removedTagIds] keeps tags another device added to the same row.
+  Future<void> saveJournalEntry(JournalEntry entry, {Set<String>? removedTagIds}) async {
+    final title = entry.title.trim();
+    if (title.isEmpty) throw ArgumentError.value(entry.title, 'title', 'must not be empty');
+    final amount = entry.amount;
+    if (amount != null && (!amount.isFinite || amount < 0)) {
+      throw ArgumentError.value(amount, 'amount', 'must be a non-negative finite number');
+    }
+    if (entry.spaceId != null) {
+      final space = await (select(
+        spaceRecords,
+      )..where((row) => row.id.equals(entry.spaceId!) & row.deletedAt.isNull())).getSingleOrNull();
+      if (space == null) throw ArgumentError.value(entry.spaceId, 'spaceId', 'unknown space');
+    }
+    if (entry.tagIds.isNotEmpty) {
+      final tags = await (select(
+        tagRecords,
+      )..where((row) => row.id.isIn(entry.tagIds) & row.deletedAt.isNull())).get();
+      if (tags.length != entry.tagIds.length) {
+        throw ArgumentError('Journal entry contains an unknown or deleted tag');
+      }
+    }
+
+    await transaction(() async {
+      final now = DateTime.now();
+      final spec = syncEntity('journalEntry');
+      final existing = await (select(
+        journalEntryRecords,
+      )..where((row) => row.id.equals(entry.id))).getSingleOrNull();
+      final before = existing == null ? null : spec.serialize(existing);
+      await into(journalEntryRecords).insertOnConflictUpdate(
+        JournalEntryRecordsCompanion(
+          id: Value(entry.id),
+          spaceId: Value(entry.spaceId),
+          dateKey: Value(entry.date.key),
+          title: Value(title),
+          body: Value(entry.body),
+          place: Value(entry.place.trim()),
+          amount: Value(amount),
+          currency: Value(entry.currency.trim()),
+          createdAt: Value(existing?.createdAt ?? now),
+          updatedAt: Value(now),
+        ),
+      );
+      final after = await readSyncRow(spec, entry.id);
+      if (after != null) await recordSyncUpsert(spec, entry.id, before: before, after: after);
+      await _saveJournalEntryTags(entry.id, entry.tagIds, removedIds: removedTagIds);
+    });
+  }
+
+  Future<void> softDeleteJournalEntry(String id) {
+    return transaction(() async {
+      final now = DateTime.now();
+      final spec = syncEntity('journalEntry');
+      final before = await readSyncRow(spec, id);
+      final linkSpec = syncEntity('journalEntryTag');
+      final links = await (select(journalEntryTagRecords)..where((row) => row.entryId.equals(id))).get();
+      for (final link in links) {
+        final key = linkSpec.rowKey({'entry_id': link.entryId, 'tag_id': link.tagId});
+        final linkBefore = linkSpec.serialize(link);
+        await (delete(
+          journalEntryTagRecords,
+        )..where((row) => row.entryId.equals(id) & row.tagId.equals(link.tagId))).go();
+        await recordSyncDelete(linkSpec, key, lastRow: linkBefore);
+      }
+      await (update(journalEntryRecords)..where((row) => row.id.equals(id))).write(
+        JournalEntryRecordsCompanion(deletedAt: Value(now), updatedAt: Value(now)),
+      );
+      await recordSyncDelete(spec, id, lastRow: before);
+    });
+  }
+
+  Future<void> _saveJournalEntryTags(String entryId, Set<String> tagIds, {Set<String>? removedIds}) async {
+    final spec = syncEntity('journalEntryTag');
+    final existing = await (select(
+      journalEntryTagRecords,
+    )..where((row) => row.entryId.equals(entryId))).get();
+    final existingIds = {for (final row in existing) row.tagId};
+    final toDelete = [
+      for (final row in existing)
+        if (!tagIds.contains(row.tagId) && (removedIds == null || removedIds.contains(row.tagId))) row,
+    ];
+    for (final row in toDelete) {
+      final key = spec.rowKey({'entry_id': entryId, 'tag_id': row.tagId});
+      final before = spec.serialize(row);
+      await (delete(
+        journalEntryTagRecords,
+      )..where((item) => item.entryId.equals(entryId) & item.tagId.equals(row.tagId))).go();
+      await recordSyncDelete(spec, key, lastRow: before);
+    }
+    for (final tagId in tagIds) {
+      if (existingIds.contains(tagId)) continue;
+      await into(journalEntryTagRecords).insert(
+        JournalEntryTagRecordsCompanion.insert(entryId: entryId, tagId: tagId),
+        mode: InsertMode.insertOrIgnore,
+      );
+      final key = spec.rowKey({'entry_id': entryId, 'tag_id': tagId});
+      final after = await readSyncRow(spec, key);
+      if (after != null) await recordSyncUpsert(spec, key, after: after);
+    }
+  }
+
+  /// Memories from the same month and day in earlier years, newest first.
+  Future<List<JournalEntry>> readJournalOnThisDay(LocalDate date, {int limit = 5}) async {
+    final rows = await (select(
+      journalEntryRecords,
+    )..where((row) => row.deletedAt.isNull() & row.dateKey.isSmallerThanValue(date.key))).get();
+    final monthDay = date.key % 10000;
+    final matches = [
+      for (final row in rows)
+        if (row.dateKey % 10000 == monthDay) row,
+    ]..sort((a, b) => b.dateKey.compareTo(a.dateKey));
+    return _journalEntriesFromRows(matches.take(limit).toList());
+  }
+
+  /// One live memory, for the “surprise me” conversation prompt.
+  Future<JournalEntry?> readRandomJournalEntry() async {
+    final rows = await (select(journalEntryRecords)..where((row) => row.deletedAt.isNull())).get();
+    if (rows.isEmpty) return null;
+    final row = rows[math.Random().nextInt(rows.length)];
+    final links = await (select(journalEntryTagRecords)..where((item) => item.entryId.equals(row.id))).get();
+    return _journalEntryFromRow(row, tagIds: {for (final link in links) link.tagId});
+  }
+
+  Future<List<JournalEntry>> _journalEntriesFromRows(List<JournalEntryRow> rows) async {
+    if (rows.isEmpty) return const <JournalEntry>[];
+    final tagIds = <String, Set<String>>{};
+    final ids = [for (final row in rows) row.id];
+    // Stay under SQLite's bind-variable limit when a long year is loaded.
+    for (var start = 0; start < ids.length; start += 400) {
+      final chunk = ids.sublist(start, math.min(start + 400, ids.length));
+      final links = await (select(journalEntryTagRecords)..where((row) => row.entryId.isIn(chunk))).get();
+      for (final link in links) {
+        (tagIds[link.entryId] ??= <String>{}).add(link.tagId);
+      }
+    }
+    return [for (final row in rows) _journalEntryFromRow(row, tagIds: tagIds[row.id] ?? const <String>{})];
+  }
+
+  JournalEntry _journalEntryFromRow(JournalEntryRow row, {Set<String> tagIds = const <String>{}}) =>
+      JournalEntry(
+        id: row.id,
+        spaceId: row.spaceId,
+        date: LocalDate.fromKey(row.dateKey),
+        title: row.title,
+        body: row.body,
+        place: row.place,
+        amount: row.amount,
+        currency: row.currency,
+        tagIds: tagIds,
+        createdAt: row.createdAt,
+        updatedAt: row.updatedAt,
+        deletedAt: row.deletedAt,
+      );
 
   Stream<List<HomeCategory>> watchHomeCategories() {
     final query = select(homeCategoryRecords)..where((row) => row.deletedAt.isNull());
@@ -3087,11 +3479,24 @@ class AppDatabase extends _$AppDatabase {
     )..where((row) => row.deletedAt.isNull() & row.name.lower().contains(term))).get();
 
     final entryIds = <String>{for (final row in matchingEntries) row.id};
+    final matchingJournal =
+        await (select(journalEntryRecords)..where(
+              (row) =>
+                  row.deletedAt.isNull() &
+                  (row.title.lower().contains(term) |
+                      row.body.lower().contains(term) |
+                      row.place.lower().contains(term)),
+            ))
+            .get();
+    final journalIds = <String>{for (final row in matchingJournal) row.id};
     if (matchingTags.isNotEmpty) {
-      final links = await (select(
-        entryTagRecords,
-      )..where((row) => row.tagId.isIn(matchingTags.map((tag) => tag.id).toList()))).get();
+      final tagIds = matchingTags.map((tag) => tag.id).toList();
+      final links = await (select(entryTagRecords)..where((row) => row.tagId.isIn(tagIds))).get();
       entryIds.addAll(links.map((row) => row.entryId));
+      final journalLinks = await (select(
+        journalEntryTagRecords,
+      )..where((row) => row.tagId.isIn(tagIds))).get();
+      journalIds.addAll(journalLinks.map((row) => row.entryId));
     }
 
     final entries = <Entry>[];
@@ -3133,7 +3538,19 @@ class AppDatabase extends _$AppDatabase {
             .toList()
           ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
 
-    return SearchResults(entries: entries, homeItems: homeItems);
+    final journalRows =
+        journalIds.isEmpty
+              ? <JournalEntryRow>[]
+              : (await (select(
+                  journalEntryRecords,
+                )..where((row) => row.id.isIn(journalIds) & row.deletedAt.isNull())).get())
+          ..sort((a, b) {
+            final byDate = b.dateKey.compareTo(a.dateKey);
+            return byDate != 0 ? byDate : b.createdAt.compareTo(a.createdAt);
+          });
+    final journalEntries = await _journalEntriesFromRows(journalRows);
+
+    return SearchResults(entries: entries, homeItems: homeItems, journalEntries: journalEntries);
   }
 
   Future<bool> hasImportedEntry(String source, String externalId) async {
@@ -3346,6 +3763,8 @@ class AppDatabase extends _$AppDatabase {
       await delete(completionRecords).go();
       await delete(reminderRecords).go();
       await delete(entryTagRecords).go();
+      await delete(journalEntryTagRecords).go();
+      await delete(journalEntryRecords).go();
       await delete(maintenanceLogRecords).go();
       await delete(entryRecords).go();
       await delete(shiftChecklistCompletionRecords).go();
@@ -4020,17 +4439,28 @@ class AppDatabase extends _$AppDatabase {
       tableNames = await tables();
     }
     if (tableNames.contains('time_entry_records')) {
-      final timeColumns = await columnsOf('time_entry_records');
+      var timeColumns = await columnsOf('time_entry_records');
       if (!timeColumns.contains('occurrence_date_key')) {
         await m.addColumn(timeEntryRecords, timeEntryRecords.occurrenceDateKey);
       }
       // The draft session table kept a NOT NULL updated_at that the shipped
       // model does not write. Rebuild it instead of leaving inserts broken.
       if (timeColumns.contains('updated_at')) {
+        // The rename above happens after the early v20 column pass, so mark
+        // edited_at as new or SQLite would read the bare identifier as text.
         // Drift's supported rebuild API is still marked experimental.
-        // ignore: experimental_member_use
-        await m.alterTable(TableMigration(timeEntryRecords));
+        await m.alterTable(
+          // ignore: experimental_member_use
+          TableMigration(
+            timeEntryRecords,
+            newColumns: [if (!timeColumns.contains('edited_at')) timeEntryRecords.editedAt],
+          ),
+        );
         tableNames = await tables();
+        timeColumns = await columnsOf('time_entry_records');
+      }
+      if (!timeColumns.contains('edited_at')) {
+        await m.addColumn(timeEntryRecords, timeEntryRecords.editedAt);
       }
     }
 
@@ -4483,6 +4913,59 @@ class AppDatabase extends _$AppDatabase {
     await seedSyncFieldVersionsForAll();
   }
 
+  /// v19 adds an optional day deadline independent of the planned date.
+  ///
+  /// The column is added before the older backfills so their row mappers can
+  /// read complete rows. There is no data migration: an existing entry has no
+  /// due date, which is the correct default for a planned-but-not-urgent task.
+  Future<void> _addV19ColumnsEarly(Migrator m) async {
+    final tables = (await customSelect(
+      "SELECT name FROM sqlite_master WHERE type = 'table'",
+    ).get()).map((row) => row.read<String>('name')).toSet();
+    if (!tables.contains('entry_records')) return;
+    final columns = (await customSelect(
+      'PRAGMA table_info(entry_records)',
+    ).get()).map((row) => row.read<String>('name')).toSet();
+    if (!columns.contains('due_date_key')) {
+      await m.addColumn(entryRecords, entryRecords.dueDateKey);
+    }
+  }
+
+  /// v20 adds the correction marker on tracked sessions. Existing rows stay
+  /// null: they were written live by the old build, so marking them edited
+  /// would misreport them.
+  Future<void> _addV20ColumnsEarly(Migrator m) async {
+    final tables = (await customSelect(
+      "SELECT name FROM sqlite_master WHERE type = 'table'",
+    ).get()).map((row) => row.read<String>('name')).toSet();
+    if (!tables.contains('time_entry_records')) return;
+    final columns = (await customSelect(
+      'PRAGMA table_info(time_entry_records)',
+    ).get()).map((row) => row.read<String>('name')).toSet();
+    if (!columns.contains('edited_at')) {
+      await m.addColumn(timeEntryRecords, timeEntryRecords.editedAt);
+    }
+  }
+
+  Future<void> _migrateToV20(Migrator m) async {
+    await _addV20ColumnsEarly(m);
+    // The new merge group needs a base version so its first change can be
+    // ordered against peers that already carry the column.
+    await seedSyncFieldVersionsForAll();
+  }
+
+  /// v18 adds the dated journal and its tag join table. Both are new tables,
+  /// so there is no backfill; the shared query-index pass also runs here. The
+  /// checks make the step safe when a v18 intermediate already had one table.
+  Future<void> _migrateToV18(Migrator m) async {
+    final tables = (await customSelect(
+      "SELECT name FROM sqlite_master WHERE type = 'table'",
+    ).get()).map((row) => row.read<String>('name')).toSet();
+    if (!tables.contains('journal_entry_records')) await m.createTable(journalEntryRecords);
+    if (!tables.contains('journal_entry_tag_records')) await m.createTable(journalEntryTagRecords);
+    await _ensureQueryIndexes();
+  }
+
   /// Hashes each existing context/project image into the content-addressed
   /// cache. A missing or unreadable file leaves that row's media id null; one
   /// bad file must never abort the upgrade.
@@ -4571,6 +5054,8 @@ class AppDatabase extends _$AppDatabase {
         columns: ['entry_id', 'performed_date_key'],
       ),
       (name: 'shift_checklist_pattern', table: 'shift_checklist_item_records', columns: ['pattern_id']),
+      (name: 'journal_live_date', table: 'journal_entry_records', columns: ['deleted_at', 'date_key']),
+      (name: 'journal_tag_tag', table: 'journal_entry_tag_records', columns: ['tag_id']),
     ];
 
     final tables = (await customSelect(
@@ -4735,6 +5220,7 @@ TimeEntry _timeEntryFromRow(TimeEntryRow row) => TimeEntry(
   endedAt: row.endedAt?.toUtc(),
   note: row.note,
   createdAt: row.createdAt,
+  editedAt: row.editedAt?.toUtc(),
 );
 
 Reminder _reminderFromRow(ReminderRow row) => Reminder(
@@ -4878,6 +5364,7 @@ Entry _entryFromRow(EntryRow row, {Set<String> tagIds = const <String>{}}) => En
   kind: EntryKind.values.byName(row.kind),
   date: row.dateKey == null ? null : LocalDate.fromKey(row.dateKey!),
   endDate: row.endDateKey == null ? null : LocalDate.fromKey(row.endDateKey!),
+  dueDate: row.dueDateKey == null ? null : LocalDate.fromKey(row.dueDateKey!),
   startMinute: row.startMinute,
   endMinute: row.endMinute,
   timeZone: row.timeZone,
@@ -4912,6 +5399,7 @@ EntryRecordsCompanion _entryCompanion(Entry entry) => EntryRecordsCompanion(
   kind: Value(entry.kind.name),
   dateKey: Value(entry.date?.key),
   endDateKey: Value(entry.endDate?.key),
+  dueDateKey: Value(entry.dueDate?.key),
   startMinute: Value(entry.startMinute),
   endMinute: Value(entry.endMinute),
   timeZone: Value(entry.timeZone),
