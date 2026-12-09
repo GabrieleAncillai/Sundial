@@ -7,6 +7,7 @@ import 'package:sundial_core/sundial_core.dart';
 import '../../../core/i18n/l10n.dart';
 import '../../../core/widgets/ui_kit.dart';
 import '../../../models/home_item.dart';
+import '../../../models/journal_entry.dart';
 import '../../../models/search_results.dart';
 import '../../../state/providers.dart';
 import '../../../theme/app_colors.dart';
@@ -15,6 +16,8 @@ import '../../../theme/app_typography.dart';
 import '../../../widgets/entry_widgets.dart';
 import '../../home_inventory/pages/home_inventory_page.dart';
 import '../../home_inventory/widgets/home_art.dart';
+import '../../journal/widgets/journal_entry_sheet.dart';
+import '../../journal/widgets/journal_entry_tile.dart';
 
 class SearchPage extends ConsumerStatefulWidget {
   const SearchPage({super.key, this.initialQuery});
@@ -152,6 +155,7 @@ class _Results extends ConsumerWidget {
     final viewerTimeZone = ref.watch(deviceTimeZoneProvider);
     final today = localDateAt(ref.watch(nowProvider), viewerTimeZone);
     final completions = ref.watch(entryCompletionsProvider).value ?? const <String, Set<LocalDate>>{};
+    final tags = ref.watch(tagsProvider).value ?? const <Tag>[];
 
     return ListView(
       padding: const EdgeInsets.only(bottom: 24),
@@ -185,6 +189,25 @@ class _Results extends ConsumerWidget {
                   spaces: spaces,
                 );
               },
+            ),
+          ),
+        ],
+        if (results.journalEntries.isNotEmpty) ...[
+          const SizedBox(height: 18),
+          SectionLabel(l10n.journalSearchResults),
+          SoftCard(
+            padding: const EdgeInsets.symmetric(vertical: 2),
+            clip: true,
+            child: SundialPagedList<JournalEntry>(
+              items: results.journalEntries,
+              dividerIndent: 52,
+              itemBuilder: (context, entry, index) => JournalEntryTile(
+                entry: entry,
+                tags: tags,
+                flat: true,
+                showDate: true,
+                onTap: () => showJournalEntrySheet(context, entry: entry),
+              ),
             ),
           ),
         ],

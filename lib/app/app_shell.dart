@@ -10,6 +10,7 @@ import '../core/i18n/l10n.dart';
 import '../core/icons/aero_glyph.dart';
 import '../core/sound/sound_service.dart';
 import '../core/widgets/ui_kit.dart';
+import '../features/journal/pages/journal_page.dart';
 import '../features/plan/pages/plan_page.dart';
 import '../features/search/pages/search_page.dart';
 import '../features/settings/pages/settings_page.dart';
@@ -55,6 +56,7 @@ class _AppShellState extends ConsumerState<AppShell>
     _Destination(label: _Label.home, icon: Icons.home_outlined, selectedIcon: Icons.home),
     _Destination(label: _Label.personal, icon: Icons.people_outline, selectedIcon: Icons.people),
     _Destination(label: _Label.plan, icon: Icons.calendar_month_outlined, selectedIcon: Icons.calendar_month),
+    _Destination(label: _Label.journal, icon: Icons.menu_book_outlined, selectedIcon: Icons.menu_book),
     _Destination(label: _Label.stats, icon: Icons.insights_outlined, selectedIcon: Icons.insights),
   ];
 
@@ -317,6 +319,7 @@ class _AppShellState extends ConsumerState<AppShell>
           SundialContentPane(child: SpaceOverviewPage(spaceId: 'personal')),
           // Plan is a canvas: the month and week grids use the full width.
           PlanPage(),
+          SundialContentPane(child: JournalPage()),
           SundialContentPane(child: StatsPage()),
         ],
       ),
@@ -426,11 +429,12 @@ class _AppShellState extends ConsumerState<AppShell>
     _Label.home => context.l10n.homeTab,
     _Label.personal => context.l10n.personalTab,
     _Label.plan => context.l10n.planTab,
+    _Label.journal => context.l10n.journalTab,
     _Label.stats => context.l10n.statsTab,
   };
 }
 
-enum _Label { today, work, home, personal, plan, stats }
+enum _Label { today, work, home, personal, plan, journal, stats }
 
 /// The tag-filter count, shared by the phone header and the desktop rail.
 class _FilterBadge extends StatelessWidget {

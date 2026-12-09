@@ -4,6 +4,7 @@ import 'mcp_data_tools.dart';
 import 'mcp_errors.dart';
 import 'mcp_home_tools.dart';
 import 'mcp_insight_tools.dart';
+import 'mcp_journal_tools.dart';
 import 'mcp_organization_tools.dart';
 import 'mcp_plan_tools.dart';
 import 'mcp_shift_tools.dart';
@@ -57,6 +58,7 @@ class McpToolService {
     McpOrganizationTools(),
     McpShiftTools(),
     McpInsightTools(),
+    McpJournalTools(),
     McpDataTools(),
   ];
 

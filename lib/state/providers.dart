@@ -17,6 +17,7 @@ import '../features/sync/sync_service.dart';
 import '../models/date_range.dart';
 import '../models/home_item.dart';
 import '../models/home_reference.dart';
+import '../models/journal_entry.dart';
 import '../models/maintenance_log.dart';
 import '../models/time_entry.dart';
 import '../models/local_identity.dart';
@@ -144,6 +145,25 @@ final trackedEntriesProvider = FutureProvider.family<Map<String, Entry>, ({DateT
 }, isAutoDispose: true);
 
 final tagsProvider = StreamProvider<List<Tag>>((ref) => ref.watch(repositoryProvider).watchTags());
+
+/// Journal rows for one visible range. The list is auto-disposed with the
+/// screen, like the calendar's range families.
+final journalRangeProvider = StreamProvider.family<List<JournalEntry>, DateRange>((ref, range) {
+  return ref.watch(repositoryProvider).watchJournalEntries(start: range.start, end: range.end);
+}, isAutoDispose: true);
+
+/// Memories from the same month and day in earlier years. Watching the live
+/// journal keeps this card fresh after a local save or a synced pull.
+final journalOnThisDayProvider = StreamProvider.family<List<JournalEntry>, LocalDate>((ref, date) {
+  return ref.watch(repositoryProvider).watchJournalEntries().map((entries) {
+    final monthDay = date.key % 10000;
+    final matches = [
+      for (final entry in entries)
+        if (entry.date.key < date.key && entry.date.key % 10000 == monthDay) entry,
+    ]..sort((a, b) => b.date.key.compareTo(a.date.key));
+    return matches.take(5).toList();
+  });
+}, isAutoDispose: true);
 
 final homeItemsProvider = StreamProvider<List<HomeItem>>(
   (ref) => ref.watch(repositoryProvider).watchHomeItems(),
