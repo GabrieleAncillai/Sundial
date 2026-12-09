@@ -64,23 +64,36 @@ enum UiSound {
   final String file;
 }
 
+/// Runs a Linux audio command. Injectable so tests do not spawn processes.
+typedef SoundProcessRunner = Future<ProcessResult> Function(String executable, List<String> arguments);
+
 /// Plays optional interaction sounds and alarm previews.
 ///
 /// Android delegates to a SoundPool bridge so no new plugin is needed. Linux
-/// shells out to `aplay` with a cached copy of the bundled asset. Every other
-/// platform, and every failure path, uses Flutter's system sounds.
+/// shells out to `aplay` (ALSA) or `paplay` (PulseAudio/PipeWire) with a cached
+/// copy of the bundled asset. Every other platform, and every failure path,
+/// uses Flutter's system sounds.
 class SoundController {
-  SoundController(this._ref);
+  SoundController(this._ref, {SoundProcessRunner? runProcess}) : _runProcess = runProcess ?? Process.run;
 
   final Ref _ref;
+  final SoundProcessRunner _runProcess;
 
   static const MethodChannel _androidChannel = MethodChannel('sundial/sound');
   static const String _assetRoot = 'assets/sounds';
 
+  /// Linux players in preference order. The Flatpak Freedesktop runtime ships
+  /// `paplay` but not `aplay`, and grants the PulseAudio socket rather than
+  /// PipeWire's, so `paplay` is the fallback that works inside the sandbox.
+  static const List<_LinuxPlayer> _linuxPlayers = <_LinuxPlayer>[
+    _LinuxPlayer('aplay', <String>['-q']),
+    _LinuxPlayer('paplay', <String>[]),
+  ];
+
   final Map<String, String> _cachedPaths = <String, String>{};
   final Map<String, Future<String?>> _pendingPaths = <String, Future<String?>>{};
   final Map<UiSound, DateTime> _lastPlayed = <UiSound, DateTime>{};
-  bool _linuxAudioDisabled = false;
+  int _linuxPlayerIndex = 0;
   bool _androidChannelDisabled = false;
 
   /// The bundled path for [sound] in [pack], shared with the asset tests.
@@ -219,36 +232,41 @@ class SoundController {
   }
 
   Future<bool> _playLinux(String asset) async {
-    if (_linuxAudioDisabled) return false;
-    try {
-      final path = await _cachedAssetPath(asset);
-      if (path == null) {
-        _linuxAudioDisabled = true;
-        return false;
-      }
-      final result = await Process.run('aplay', <String>['-q', path]);
-      if (result.exitCode == 0) return true;
-      _linuxAudioDisabled = true;
-      debugPrint('aplay exited with ${result.exitCode}; disabling Linux sounds.');
-      return false;
-    } on ProcessException {
-      _linuxAudioDisabled = true;
-      debugPrint('aplay is not available; disabling Linux sounds.');
-      return false;
-    } catch (error) {
-      _linuxAudioDisabled = true;
-      debugPrint('Linux sound failed: $error');
+    if (_linuxPlayerIndex >= _linuxPlayers.length) return false;
+    final path = await _cachedAssetPath(asset);
+    if (path == null) {
+      _linuxPlayerIndex = _linuxPlayers.length;
       return false;
     }
+    while (_linuxPlayerIndex < _linuxPlayers.length) {
+      final player = _linuxPlayers[_linuxPlayerIndex];
+      try {
+        final result = await _runProcess(player.command, <String>[...player.leadingArguments, path]);
+        if (result.exitCode == 0) return true;
+        debugPrint('${player.command} exited with ${result.exitCode}.');
+      } on ProcessException {
+        debugPrint('${player.command} is not available.');
+      } catch (error) {
+        debugPrint('${player.command} failed: $error');
+      }
+      _linuxPlayerIndex++;
+    }
+    debugPrint('No Linux sound player available; using system sounds.');
+    return false;
   }
 
   Future<String?> _cachedAssetPath(String asset) {
     final cached = _cachedPaths[asset];
     if (cached != null) return Future<String?>.value(cached);
-    return _pendingPaths.putIfAbsent(
-      asset,
-      () => _materialize(asset).whenComplete(() => _pendingPaths.remove(asset)),
-    );
+    return _pendingPaths.putIfAbsent(asset, () {
+      final pending = _materialize(asset);
+      // A block body keeps the removal from returning the stored future, which
+      // would make `whenComplete` wait on itself and never complete.
+      pending.whenComplete(() {
+        _pendingPaths.remove(asset);
+      });
+      return pending;
+    });
   }
 
   Future<String?> _materialize(String asset) async {
@@ -271,6 +289,13 @@ class SoundController {
       return null;
     }
   }
+}
+
+class _LinuxPlayer {
+  const _LinuxPlayer(this.command, this.leadingArguments);
+
+  final String command;
+  final List<String> leadingArguments;
 }
 
 final soundControllerProvider = Provider<SoundController>((ref) {
