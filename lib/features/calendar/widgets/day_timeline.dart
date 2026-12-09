@@ -19,6 +19,8 @@ import '../../shifts/shift_block_layout.dart';
 import '../../shifts/shift_block_painter.dart';
 import '../../shifts/shift_palette.dart';
 import '../../shifts/widgets/shift_checklist_view.dart';
+import 'all_day_chip.dart';
+import 'all_day_rail.dart';
 
 /// A 24-hour day view. Shifts are drawn as background blocks; entries sit in
 /// front, so a collision is visible without opening anything.
@@ -32,6 +34,7 @@ class DayTimeline extends ConsumerStatefulWidget {
     required this.contexts,
     required this.onAdd,
     this.onShifts,
+    this.onOpenEntry,
     this.fill = false,
   });
 
@@ -44,6 +47,9 @@ class DayTimeline extends ConsumerStatefulWidget {
 
   /// Opens the per-day shift sheet. Null when there is no pattern to adjust.
   final VoidCallback? onShifts;
+
+  /// Opens an all-day chip from the Plan day rail.
+  final ValueChanged<EntryOccurrence>? onOpenEntry;
 
   /// Fill the available height instead of a card-sized viewport. The Plan page
   /// uses this for its collapsed phone day, where the timeline owns the screen.
@@ -110,7 +116,6 @@ class _DayTimelineState extends ConsumerState<DayTimeline> {
   @override
   Widget build(BuildContext context) {
     final c = context.mc;
-    final style = context.style;
     final l10n = context.l10n;
     final timeZone = ref.watch(deviceTimeZoneProvider);
     final now = ref.watch(nowProvider);
@@ -119,7 +124,7 @@ class _DayTimelineState extends ConsumerState<DayTimeline> {
     final shifts = widget.shifts;
     final dayStart = instantAt(day, 0, timeZone);
     final dayEnd = instantAt(day.addDays(1), 0, timeZone);
-    final allDayEntries = entries.where((entry) => entry.startAt == null && entry.endAt == null).toList();
+    final allDayEntries = _openFirst(entries.where((entry) => entry.startAt == null && entry.endAt == null));
     final deadlineEntries = entries.where((entry) => entry.startAt == null && entry.endAt != null).toList();
     final timedEntries = entries.where((entry) => entry.startAt != null).toList();
     final timelineHeight = DayTimeline.hourHeight * 24;
@@ -235,7 +240,11 @@ class _DayTimelineState extends ConsumerState<DayTimeline> {
               child: Scrollbar(
                 controller: _scroll,
                 radius: const Radius.circular(2),
-                child: SingleChildScrollView(controller: _scroll, child: timelineContent),
+                child: SingleChildScrollView(
+                  key: const ValueKey('day-timeline-scroll'),
+                  controller: _scroll,
+                  child: timelineContent,
+                ),
               ),
             )
           : timelineContent,
@@ -268,53 +277,20 @@ class _DayTimelineState extends ConsumerState<DayTimeline> {
             ],
           ),
         if (allDayEntries.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              for (final entry in allDayEntries)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: style.hasSurfaceGradient ? null : c.softForSpace(entry.entry.spaceId),
-                    gradient: style.hasSurfaceGradient
-                        ? LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [c.softForSpace(entry.entry.spaceId), style.colors.surface],
-                          )
-                        : null,
-                    borderRadius: BorderRadius.circular(SundialRadii.xs),
-                    border: Border.all(
-                      color: c
-                          .forSpace(entry.entry.spaceId)
-                          .withValues(alpha: style.hasSurfaceGradient ? 0.34 : 0.2),
-                    ),
-                  ),
-                  foregroundDecoration: style.hasSurfaceGradient && style.gloss
-                      ? BoxDecoration(
-                          borderRadius: BorderRadius.circular(SundialRadii.xs),
-                          gradient: style.glossGradient,
-                        )
-                      : null,
-                  child: Text(
-                    entry.entry.title,
-                    style:
-                        SundialType.body(
-                          11.5,
-                          weight: FontWeight.w700,
-                          color: entry.completed ? c.textTertiary : c.text,
-                        ).copyWith(
-                          decoration: entry.completed ? TextDecoration.lineThrough : null,
-                          decorationColor: c.textTertiary,
-                        ),
-                  ),
-                ),
-            ],
-          ),
+          SizedBox(height: widget.fill ? 4 : 8),
+          if (widget.fill)
+            // Keying by day starts the new day at the leading edge and replays
+            // the entrance instead of painting the new chips at the old offset.
+            AllDayRail(
+              key: ValueKey('all-day-rail-${day.iso}'),
+              entries: allDayEntries,
+              spaces: widget.spaces,
+              onOpen: widget.onOpenEntry,
+            )
+          else
+            _allDayChips(allDayEntries),
         ],
-        if (!widget.fill || allDayEntries.isNotEmpty) const SizedBox(height: 10),
+        if (allDayEntries.isNotEmpty) SizedBox(height: widget.fill ? 6 : 10),
         if (widget.fill)
           Expanded(child: timelineCard())
         else if (empty)
@@ -349,6 +325,42 @@ class _DayTimelineState extends ConsumerState<DayTimeline> {
         ],
       ],
     );
+  }
+
+  /// The non-fill day surfaces keep the quiet chip wrap. The Plan day uses the
+  /// rail so a busy list cannot hard-cut into the hour lane.
+  Widget _allDayChips(List<EntryOccurrence> entries) {
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: [
+        for (final entry in entries)
+          AllDayChip(
+            key: ValueKey('day-all-day-${allDayOccurrenceKey(entry)}'),
+            occurrence: entry,
+            spaceName: _spaceName(entry),
+            maxLines: null,
+          ),
+      ],
+    );
+  }
+
+  String? _spaceName(EntryOccurrence entry) {
+    for (final space in widget.spaces) {
+      if (space.id == entry.entry.spaceId) return space.name;
+    }
+    return null;
+  }
+
+  /// Keeps the incoming title order inside each group. `List.sort` is not
+  /// stable, and the expander already ordered equal days by title.
+  List<EntryOccurrence> _openFirst(Iterable<EntryOccurrence> entries) {
+    final active = <EntryOccurrence>[];
+    final completed = <EntryOccurrence>[];
+    for (final entry in entries) {
+      (entry.completed ? completed : active).add(entry);
+    }
+    return [...active, ...completed];
   }
 
   Widget _deadlineBlock(

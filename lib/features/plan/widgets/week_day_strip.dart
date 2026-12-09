@@ -29,7 +29,7 @@ class WeekDayStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final start = selected.startOfWeek(weekStart);
     return SizedBox(
-      height: 46,
+      height: 42,
       child: Row(
         children: [
           for (var index = 0; index < 7; index++)

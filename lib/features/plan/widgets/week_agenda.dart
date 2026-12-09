@@ -13,7 +13,11 @@ import '../../../widgets/entry_widgets.dart';
 /// A vertical seven-day agenda. Phones use it instead of the seven-column
 /// [WeekTimeGrid], which needs more width than a 360 dp screen can give each
 /// day.
-class WeekAgenda extends StatelessWidget {
+///
+/// The agenda scrolls itself to today so opening the week does not strand the
+/// user on earlier days, and reveals today again whenever the visible week
+/// changes to one that contains it.
+class WeekAgenda extends StatefulWidget {
   const WeekAgenda({
     super.key,
     required this.start,
@@ -22,6 +26,7 @@ class WeekAgenda extends StatelessWidget {
     required this.shifts,
     required this.spaces,
     required this.contexts,
+    this.focused = true,
   });
 
   final LocalDate start;
@@ -31,31 +36,124 @@ class WeekAgenda extends StatelessWidget {
   final List<Space> spaces;
   final List<PlannerContext> contexts;
 
+  /// Whether the week is the visible surface. The agenda can stay mounted
+  /// behind the month panel, so becoming focused again re-runs the reveal.
+  final bool focused;
+
+  @override
+  State<WeekAgenda> createState() => _WeekAgendaState();
+}
+
+class _WeekAgendaState extends State<WeekAgenda> {
+  final _scroll = ScrollController();
+  final _dayKeys = List.generate(7, (_) => GlobalKey());
+  bool _userScrolled = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.focused) _scheduleReveal();
+  }
+
+  @override
+  void didUpdateWidget(covariant WeekAgenda oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final becameFocused = widget.focused && !oldWidget.focused;
+    final weekMoved = widget.start != oldWidget.start;
+    final dayChanged = widget.today != oldWidget.today;
+    final dataChanged =
+        widget.entries.length != oldWidget.entries.length || widget.shifts.length != oldWidget.shifts.length;
+    if (becameFocused || (widget.focused && (weekMoved || dayChanged))) {
+      _userScrolled = false;
+      _scheduleReveal();
+    } else if (widget.focused && dataChanged && !_userScrolled) {
+      // The first reveal can run before the week's streams arrive. Re-align
+      // once the cards have their real height, but never fight a manual scroll.
+      _scheduleReveal();
+    }
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  int? get _todayIndex {
+    for (var index = 0; index < 7; index++) {
+      if (widget.start.addDays(index) == widget.today) return index;
+    }
+    return null;
+  }
+
+  void _scheduleReveal() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final index = _todayIndex;
+      // A week without today starts at its first day instead of keeping the
+      // offset from the week the user came from.
+      if (index == null) {
+        if (_scroll.hasClients && _scroll.offset > 0) _scroll.jumpTo(0);
+        return;
+      }
+      final target = _dayKeys[index].currentContext;
+      if (target == null) return;
+      Scrollable.ensureVisible(
+        target,
+        alignment: 0,
+        duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 260),
+        curve: Curves.easeOutCubic,
+      );
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
+    final start = widget.start;
     final entriesByDate = <LocalDate, List<EntryOccurrence>>{};
-    for (final occurrence in entries) {
+    for (final occurrence in widget.entries) {
       (entriesByDate[occurrence.displayDate] ??= []).add(occurrence);
     }
     final shiftsByDate = <LocalDate, List<ShiftOccurrence>>{};
-    for (final occurrence in shifts) {
+    for (final occurrence in widget.shifts) {
       (shiftsByDate[occurrence.displayDate] ??= []).add(occurrence);
     }
 
-    return Column(
-      children: [
-        for (var index = 0; index < 7; index++) ...[
-          WeekAgendaDay(
-            date: start.addDays(index),
-            isToday: start.addDays(index) == today,
-            entries: entriesByDate[start.addDays(index)] ?? const [],
-            shifts: shiftsByDate[start.addDays(index)] ?? const [],
-            spaces: spaces,
-            contexts: contexts,
+    return LayoutBuilder(
+      builder: (context, constraints) => NotificationListener<ScrollNotification>(
+        onNotification: (notification) {
+          if (notification is ScrollStartNotification && notification.dragDetails != null) {
+            _userScrolled = true;
+          }
+          return false;
+        },
+        child: SingleChildScrollView(
+          controller: _scroll,
+          // Today is usually the last day of the week. Without room below it,
+          // the last card can only be revealed at the bottom edge; the extra
+          // viewport lets the reveal put its header at the top.
+          padding: EdgeInsets.only(bottom: constraints.hasBoundedHeight ? constraints.maxHeight + 6 : 6),
+          child: Column(
+            children: [
+              for (var index = 0; index < 7; index++) ...[
+                KeyedSubtree(
+                  key: ValueKey('week-agenda-${start.addDays(index).iso}'),
+                  child: WeekAgendaDay(
+                    key: _dayKeys[index],
+                    date: start.addDays(index),
+                    isToday: start.addDays(index) == widget.today,
+                    entries: entriesByDate[start.addDays(index)] ?? const [],
+                    shifts: shiftsByDate[start.addDays(index)] ?? const [],
+                    spaces: widget.spaces,
+                    contexts: widget.contexts,
+                  ),
+                ),
+                if (index < 6) const SizedBox(height: 10),
+              ],
+            ],
           ),
-          if (index < 6) const SizedBox(height: 10),
-        ],
-      ],
+        ),
+      ),
     );
   }
 }

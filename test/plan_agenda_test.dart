@@ -82,6 +82,27 @@ void main() {
     expect(find.text('Nov 9 – Nov 15'), findsOneWidget);
     expect(find.text('Sort the garage'), findsOneWidget);
 
+    // The agenda opens on today (Sunday Nov 15) instead of the top of the week.
+    final viewport = tester.getRect(
+      find.descendant(of: find.byType(WeekAgenda), matching: find.byType(Scrollable)).first,
+    );
+    final todayCard = find.byKey(const ValueKey('week-agenda-2026-11-15'));
+    expect(tester.getRect(todayCard).top, greaterThanOrEqualTo(viewport.top));
+    expect(tester.getRect(todayCard).bottom, lessThanOrEqualTo(viewport.bottom + 0.5));
+
+    // Leaving Week for Month and coming back reveals today again.
+    await tester.drag(
+      find.descendant(of: find.byType(WeekAgenda), matching: find.byType(Scrollable)),
+      const Offset(0, 600),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Month'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Week'));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(todayCard).top, greaterThanOrEqualTo(viewport.top));
+    expect(tester.getRect(todayCard).bottom, lessThanOrEqualTo(viewport.bottom + 0.5));
+
     await tester.tap(find.byTooltip('Next week'));
     await tester.pumpAndSettle();
     expect(find.text('Nov 16 – Nov 22'), findsOneWidget);
@@ -92,6 +113,62 @@ void main() {
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('the week agenda re-aligns after the week entries arrive', (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final weekStart = LocalDate.parse('2026-11-09');
+    final today = LocalDate.parse('2026-11-15');
+    final entries = ValueNotifier<List<EntryOccurrence>>(const []);
+    addTearDown(entries.dispose);
+
+    EntryOccurrence allDay(String id, LocalDate date, String title) {
+      final entry = Entry(
+        id: id,
+        spaceId: 'home',
+        title: title,
+        date: date,
+        allDay: true,
+        createdAt: now,
+        updatedAt: now,
+      );
+      return EntryOccurrence(date: date, displayDate: date, entry: entry);
+    }
+
+    await tester.pumpWidget(
+      host(
+        ValueListenableBuilder<List<EntryOccurrence>>(
+          valueListenable: entries,
+          builder: (context, value, child) => WeekAgenda(
+            start: weekStart,
+            today: today,
+            entries: value,
+            shifts: const [],
+            spaces: const [],
+            contexts: const [],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // The first frame has no stream data, so every card is short. When the
+    // week loads, Monday grows and used to push today out of view for good.
+    entries.value = [
+      for (var index = 0; index < 8; index++) allDay('monday-$index', weekStart, 'Monday task $index'),
+      allDay('sunday', today, 'Sunday task'),
+    ];
+    await tester.pumpAndSettle();
+
+    final viewport = tester.getRect(
+      find.descendant(of: find.byType(WeekAgenda), matching: find.byType(Scrollable)).first,
+    );
+    final todayCard = find.byKey(const ValueKey('week-agenda-2026-11-15'));
+    expect(tester.getRect(todayCard).top, greaterThanOrEqualTo(viewport.top - 0.5));
+    expect(tester.getRect(todayCard).top, lessThan(viewport.top + 1.5));
   });
 
   testWidgets('a space page offers a task before its first context', (tester) async {

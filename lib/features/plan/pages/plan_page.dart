@@ -168,13 +168,14 @@ class _PlanPageState extends ConsumerState<PlanPage> with SingleTickerProviderSt
               padding: const EdgeInsets.only(top: 8),
               child: SundialNotice(text: l10n.couldNotLoadShifts('$shiftsError')),
             ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 6),
           Expanded(
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final timeline = _timelinePanel(
                   context,
                   view: _expanded ? _collapsedView : view,
+                  weekFocused: _view == _PlanView.week,
                   desktop: desktop,
                   entries: timelineEntries,
                   shifts: timelineShifts,
@@ -305,6 +306,7 @@ class _PlanPageState extends ConsumerState<PlanPage> with SingleTickerProviderSt
   Widget _timelinePanel(
     BuildContext context, {
     required _PlanView view,
+    required bool weekFocused,
     required bool desktop,
     required List<EntryOccurrence> entries,
     required List<ShiftOccurrence> shifts,
@@ -329,7 +331,7 @@ class _PlanPageState extends ConsumerState<PlanPage> with SingleTickerProviderSt
       foregroundDecoration: style.hasSurfaceGradient && style.gloss
           ? BoxDecoration(borderRadius: BorderRadius.circular(SundialRadii.lg), gradient: style.glossGradient)
           : null,
-      padding: EdgeInsets.fromLTRB(10, 10, 10, desktop ? 6 : 8),
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 6),
       child: switch (view) {
         _PlanView.week when desktop => WeekTimeGrid(
           weekStart: _selected.startOfWeek(ref.read(settingsProvider).weekStart),
@@ -351,16 +353,14 @@ class _PlanPageState extends ConsumerState<PlanPage> with SingleTickerProviderSt
           onMove: (occurrence, date, start, end) => _move(context, occurrence, date, start, end),
           onResize: (occurrence, end) => _resize(context, occurrence, end),
         ),
-        _PlanView.week => SingleChildScrollView(
-          padding: const EdgeInsets.only(bottom: 6),
-          child: WeekAgenda(
-            start: _selected.startOfWeek(weekStart),
-            today: today,
-            entries: entries,
-            shifts: shifts,
-            spaces: spaces,
-            contexts: contexts,
-          ),
+        _PlanView.week => WeekAgenda(
+          start: _selected.startOfWeek(weekStart),
+          today: today,
+          focused: weekFocused,
+          entries: entries,
+          shifts: shifts,
+          spaces: spaces,
+          contexts: contexts,
         ),
         _PlanView.day => Column(
           children: [
@@ -375,6 +375,12 @@ class _PlanPageState extends ConsumerState<PlanPage> with SingleTickerProviderSt
                 spaces: spaces,
                 contexts: contexts,
                 onAdd: () => showEntryEditor(context, initialDate: _selected, spaces: spaces),
+                onOpenEntry: (occurrence) => showEntryEditor(
+                  context,
+                  entry: occurrence.entry,
+                  initialDate: occurrence.date,
+                  spaces: spaces,
+                ),
               ),
             ),
           ],

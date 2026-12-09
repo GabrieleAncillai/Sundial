@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sundial/core/i18n/l10n.dart';
 import 'package:sundial/features/plan/pages/plan_page.dart';
 import 'package:sundial/models/app_settings.dart';
+import 'package:sundial/screens/entry_editor.dart';
 import 'package:sundial/services/app_database.dart';
 import 'package:sundial/state/providers.dart';
 import 'package:sundial/state/settings_controller.dart';
@@ -185,6 +186,134 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('plan-week-day-2026-11-16')), findsOneWidget);
     expect(find.byKey(const ValueKey('plan-week-day-2026-11-09')), findsNothing);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('a busy all-day day keeps the timeline and sinks a completed task', (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final database = await seededDatabase();
+    addTearDown(database.close);
+    final now = DateTime.utc(2026, 11, 15, 12);
+    for (var index = 0; index < 7; index++) {
+      await database.saveEntry(
+        Entry(
+          id: 'busy-$index',
+          spaceId: 'home',
+          title: 'Long household task number $index for the selected day',
+          date: LocalDate.parse('2026-11-15'),
+          allDay: true,
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
+    }
+    await database.saveEntry(
+      Entry(
+        id: 'condo',
+        spaceId: 'home',
+        title: 'Pago de condominio',
+        date: LocalDate.parse('2026-11-15'),
+        allDay: true,
+        recurrence: const RecurrenceRule(frequency: RecurrenceFrequency.monthly, monthDay: 15),
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(database),
+          deviceTimeZoneProvider.overrideWith(() => DeviceTimeZoneController(initial: 'Europe/Madrid')),
+          nowProvider.overrideWithValue(now),
+          initialSettingsProvider.overrideWithValue(const AppSettings()),
+        ],
+        child: MaterialApp(
+          theme: SundialTheme.light,
+          locale: const Locale('en'),
+          localizationsDelegates: const [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const Scaffold(body: PlanPage()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Day'));
+    await tester.pumpAndSettle();
+
+    // Several all-day items live in one compact row and must not squeeze the
+    // hour lane.
+    expect(find.byKey(const ValueKey('all-day-rail')), findsOneWidget);
+    expect(find.byKey(const ValueKey('all-day-wheel')), findsNothing);
+    expect(find.text('01 / 08'), findsNothing);
+    expect(tester.getSize(find.byKey(const ValueKey('all-day-rail'))).height, lessThan(50));
+    final timeline = tester.getRect(find.byKey(const ValueKey('day-timeline-scroll')));
+    expect(timeline.height, greaterThan(200));
+
+    await database.setOccurrenceCompleted('condo', LocalDate.parse('2026-11-15'), completed: true);
+    await tester.pumpAndSettle();
+
+    // The done chip sinks to the end of the row and keeps the check and strike.
+    final lastOpen = tester.getRect(find.byKey(const ValueKey('day-all-day-busy-6@2026-11-15')));
+    final doneChip = tester.getRect(find.byKey(const ValueKey('day-all-day-condo@2026-11-15')));
+    expect(doneChip.left, greaterThan(lastOpen.left));
+    final done = tester.widget<Text>(find.text('Pago de condominio'));
+    expect(done.style?.decoration, TextDecoration.lineThrough);
+    expect(find.byIcon(Icons.check), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('the plan day rail opens the selected all-day entry', (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final database = await seededDatabase();
+    addTearDown(database.close);
+    final now = DateTime.utc(2026, 11, 15, 12);
+    await database.saveEntry(
+      Entry(
+        id: 'garage',
+        spaceId: 'home',
+        title: 'Sort the garage',
+        date: LocalDate.parse('2026-11-15'),
+        allDay: true,
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(database),
+          deviceTimeZoneProvider.overrideWith(() => DeviceTimeZoneController(initial: 'Europe/Madrid')),
+          nowProvider.overrideWithValue(now),
+          initialSettingsProvider.overrideWithValue(const AppSettings()),
+        ],
+        child: MaterialApp(
+          theme: SundialTheme.light,
+          locale: const Locale('en'),
+          localizationsDelegates: const [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const Scaffold(body: PlanPage()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Day'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Sort the garage'));
+    await tester.pumpAndSettle();
+    expect(find.byType(EntryEditorSheet), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 1));
