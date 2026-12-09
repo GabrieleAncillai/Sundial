@@ -696,6 +696,25 @@
     }
   },
   "syncStatusReplacing": "Replacing this device's plan…",
+  "syncOnline": "Online",
+  "syncOffline": "Offline",
+  "syncUnknownStatus": "Not detected",
+  "syncChecking": "Checking…",
+  "syncNearby": "Found on this network",
+  "syncConnectionDetails": "Connection details",
+  "syncDetailStatus": "Status",
+  "syncDetailAddress": "Address",
+  "syncDetailDiscovered": "Last found on this network",
+  "syncDetailContact": "Last successful contact",
+  "syncDetailProbe": "Last connection check",
+  "syncDetailSync": "Last synced",
+  "syncDetailError": "Last sync error",
+  "syncDiscoveryState": "Network discovery",
+  "syncDiscoveryAvailable": "Available",
+  "syncDiscoveryUnavailable": "Unavailable",
+  "syncNever": "Never",
+  "syncNone": "None",
+  "syncCheckNow": "Check now",
   "differentPlanTitle": "Different plan",
   "differentPlanBody": "{name} keeps its own plan. Choose which plan this device should use.",
   "@differentPlanBody": {
@@ -769,6 +788,20 @@
     }
   },
   "serverOff": "Server off",
+  "syncLocalOnline": "Online · {address}:{port}",
+  "@syncLocalOnline": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      },
+      "port": {
+        "type": "int"
+      }
+    }
+  },
+  "syncLocalWaiting": "Waiting for a LAN address",
+  "syncLocalOffline": "Offline",
+  "syncReconnecting": "Reconnecting after a network change…",
   "discoveryUnavailable": "Network discovery is unavailable. Use the address manually.",
   "identityFingerprint": "Certificate fingerprint",
   "manualAddress": "Device address",
@@ -1242,6 +1275,44 @@
   },
   "overdue": "Overdue",
   "anytime": "Anytime",
+  "dueDate": "Due date",
+  "noDueDate": "No due date",
+  "dueDateHint": "Optional. The date above is when you plan to see it; this is when it expires.",
+  "dueToday": "Due today",
+  "dueTomorrow": "Due tomorrow",
+  "dueOnDate": "Due {date}",
+  "@dueOnDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "endsToday": "Ends today",
+  "endsOnDate": "Ends {date}",
+  "@endsOnDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "dueAtTime": "Due {time}",
+  "@dueAtTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dueTodayCount": "Due today: {count}",
+  "@dueTodayCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "priority": "Priority",
   "priorityNone": "No priority",
   "priorityLow": "Low",
@@ -1563,6 +1634,17 @@
   "sessionsTracked": "{count} sessions",
   "@sessionsTracked": {"placeholders": {"count": {"type": "int"}}},
   "sessionsTrackedOne": "1 session",
+  "trackedSessions": "Tracked sessions",
+  "noTrackedSessions": "No tracked sessions yet.",
+  "editSession": "Edit session",
+  "deleteSession": "Delete session",
+  "sessionDeleted": "Session deleted.",
+  "sessionRunning": "Running",
+  "sessionEdited": "Edited",
+  "sessionEndBeforeStart": "The end must be after the start.",
+  "sessionStartInFuture": "The start cannot be in the future.",
+  "sessionEndInFuture": "The end cannot be in the future.",
+  "sessionSaveFailed": "The session could not be saved.",
   "recurrenceUntil": "until {date}",
   "@recurrenceUntil": {"placeholders": {"date": {} }},
 
@@ -1779,5 +1861,70 @@
   "syncDebugLastSynced": "Last synced",
   "syncDebugPeerError": "Error",
   "syncDebugUpdated": "Updated",
-  "saveSettings": "Save"
+  "saveSettings": "Save",
+  "journalTab": "Journal",
+  "journalHeadline": "Memories",
+  "journalSubtitle": "Small things worth remembering.",
+  "journalTimeline": "Timeline",
+  "journalInsights": "Insights",
+  "journalQuickHint": "What happened today?",
+  "journalQuickAdd": "Save memory",
+  "journalAddMemory": "Add a memory",
+  "journalEditMemory": "Edit memory",
+  "journalEmptyTitle": "No memories yet.",
+  "journalEmptyBody": "Write down something small. Future you will be glad you did.",
+  "journalOnThisDay": "On this day",
+  "journalRandomMemory": "Surprise me",
+  "journalRandomEmpty": "Write a memory first and this will pick one for you.",
+  "journalSearchHint": "Search memories",
+  "journalAllSpaces": "All",
+  "journalMonthEmpty": "No memories this month.",
+  "journalDate": "Date",
+  "journalTodayQuick": "Today",
+  "journalYesterdayQuick": "Yesterday",
+  "journalMemoryTitle": "What happened?",
+  "journalTitleRequired": "Write what happened first.",
+  "journalDetails": "Details",
+  "journalPlace": "Place (optional)",
+  "journalPlaceHint": "Under the pillow",
+  "journalAmount": "Amount (optional)",
+  "journalCurrency": "Currency",
+  "journalNotes": "More details (optional)",
+  "journalTags": "Tags",
+  "journalDeleteQuestion": "Delete this memory?",
+  "journalDeleteBody": "It will disappear from your journal.",
+  "journalMemorySaved": "Memory saved.",
+  "journalMemoryDeleted": "Memory deleted.",
+  "journalCouldNotLoad": "Could not load memories: {error}",
+  "@journalCouldNotLoad": {"placeholders": {"error": {"type": "String"}}},
+  "journalCouldNotSave": "Could not save the memory: {error}",
+  "@journalCouldNotSave": {"placeholders": {"error": {"type": "String"}}},
+  "journalCouldNotDelete": "Could not delete the memory: {error}",
+  "@journalCouldNotDelete": {"placeholders": {"error": {"type": "String"}}},
+  "journalMemoriesCount": "{count, plural, =1{1 memory} other{{count} memories}}",
+  "@journalMemoriesCount": {"placeholders": {"count": {"type": "int"}}},
+  "journalStatsEntries": "Memories",
+  "journalStatsActiveDays": "Active days",
+  "journalStatsRecorded": "Recorded",
+  "journalStatsTopTags": "Most logged",
+  "journalStatsSpending": "Spending by tag",
+  "journalStatsWeekdays": "By weekday",
+  "journalStatsMonths": "By month",
+  "journalStatsEmpty": "Add a few memories to see patterns here.",
+  "journalStatsThisMonth": "This month",
+  "journalStatsThisYear": "This year",
+  "journalStatsAllTime": "All time",
+  "journalStatsNoAmount": "No amounts recorded yet.",
+  "journalStatsNoTags": "Tag memories to see topics here.",
+  "journalStatsTagCount": "{count, plural, =1{1 memory} other{{count} memories}}",
+  "@journalStatsTagCount": {"placeholders": {"count": {"type": "int"}}},
+  "journalSearchResults": "Memories",
+  "journalNoSpace": "No space",
+  "journalYearsAgo": "{years, plural, =1{1 year ago} other{{years} years ago}}",
+  "@journalYearsAgo": {"placeholders": {"years": {"type": "int"}}},
+  "journalFilterTags": "Filter by memory tag",
+  "journalStatsAverage": "Average",
+  "journalAmountInvalid": "Use a positive amount.",
+  "journalMoreOptions": "Add details",
+  "journalNoMatches": "No memories match these filters."
 }

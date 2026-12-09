@@ -2055,6 +2055,120 @@ abstract class AppLocalizations {
   /// **'Replacing this device\'s plan…'**
   String get syncStatusReplacing;
 
+  /// No description provided for @syncOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'Online'**
+  String get syncOnline;
+
+  /// No description provided for @syncOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get syncOffline;
+
+  /// No description provided for @syncUnknownStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Not detected'**
+  String get syncUnknownStatus;
+
+  /// No description provided for @syncChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking…'**
+  String get syncChecking;
+
+  /// No description provided for @syncNearby.
+  ///
+  /// In en, this message translates to:
+  /// **'Found on this network'**
+  String get syncNearby;
+
+  /// No description provided for @syncConnectionDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection details'**
+  String get syncConnectionDetails;
+
+  /// No description provided for @syncDetailStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get syncDetailStatus;
+
+  /// No description provided for @syncDetailAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get syncDetailAddress;
+
+  /// No description provided for @syncDetailDiscovered.
+  ///
+  /// In en, this message translates to:
+  /// **'Last found on this network'**
+  String get syncDetailDiscovered;
+
+  /// No description provided for @syncDetailContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Last successful contact'**
+  String get syncDetailContact;
+
+  /// No description provided for @syncDetailProbe.
+  ///
+  /// In en, this message translates to:
+  /// **'Last connection check'**
+  String get syncDetailProbe;
+
+  /// No description provided for @syncDetailSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Last synced'**
+  String get syncDetailSync;
+
+  /// No description provided for @syncDetailError.
+  ///
+  /// In en, this message translates to:
+  /// **'Last sync error'**
+  String get syncDetailError;
+
+  /// No description provided for @syncDiscoveryState.
+  ///
+  /// In en, this message translates to:
+  /// **'Network discovery'**
+  String get syncDiscoveryState;
+
+  /// No description provided for @syncDiscoveryAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Available'**
+  String get syncDiscoveryAvailable;
+
+  /// No description provided for @syncDiscoveryUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable'**
+  String get syncDiscoveryUnavailable;
+
+  /// No description provided for @syncNever.
+  ///
+  /// In en, this message translates to:
+  /// **'Never'**
+  String get syncNever;
+
+  /// No description provided for @syncNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get syncNone;
+
+  /// No description provided for @syncCheckNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Check now'**
+  String get syncCheckNow;
+
   /// No description provided for @differentPlanTitle.
   ///
   /// In en, this message translates to:
@@ -2156,6 +2270,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Server off'**
   String get serverOff;
+
+  /// No description provided for @syncLocalOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'Online · {address}:{port}'**
+  String syncLocalOnline(String address, int port);
+
+  /// No description provided for @syncLocalWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for a LAN address'**
+  String get syncLocalWaiting;
+
+  /// No description provided for @syncLocalOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get syncLocalOffline;
+
+  /// No description provided for @syncReconnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnecting after a network change…'**
+  String get syncReconnecting;
 
   /// No description provided for @discoveryUnavailable.
   ///
@@ -3584,6 +3722,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Anytime'**
   String get anytime;
+
+  /// No description provided for @dueDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Due date'**
+  String get dueDate;
+
+  /// No description provided for @noDueDate.
+  ///
+  /// In en, this message translates to:
+  /// **'No due date'**
+  String get noDueDate;
+
+  /// No description provided for @dueDateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional. The date above is when you plan to see it; this is when it expires.'**
+  String get dueDateHint;
+
+  /// No description provided for @dueToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Due today'**
+  String get dueToday;
+
+  /// No description provided for @dueTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Due tomorrow'**
+  String get dueTomorrow;
+
+  /// No description provided for @dueOnDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Due {date}'**
+  String dueOnDate(String date);
+
+  /// No description provided for @endsToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends today'**
+  String get endsToday;
+
+  /// No description provided for @endsOnDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends {date}'**
+  String endsOnDate(String date);
+
+  /// No description provided for @dueAtTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Due {time}'**
+  String dueAtTime(String time);
+
+  /// No description provided for @dueTodayCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Due today: {count}'**
+  String dueTodayCount(int count);
 
   /// No description provided for @priority.
   ///
@@ -5019,6 +5217,72 @@ abstract class AppLocalizations {
   /// **'1 session'**
   String get sessionsTrackedOne;
 
+  /// No description provided for @trackedSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracked sessions'**
+  String get trackedSessions;
+
+  /// No description provided for @noTrackedSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'No tracked sessions yet.'**
+  String get noTrackedSessions;
+
+  /// No description provided for @editSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit session'**
+  String get editSession;
+
+  /// No description provided for @deleteSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete session'**
+  String get deleteSession;
+
+  /// No description provided for @sessionDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Session deleted.'**
+  String get sessionDeleted;
+
+  /// No description provided for @sessionRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Running'**
+  String get sessionRunning;
+
+  /// No description provided for @sessionEdited.
+  ///
+  /// In en, this message translates to:
+  /// **'Edited'**
+  String get sessionEdited;
+
+  /// No description provided for @sessionEndBeforeStart.
+  ///
+  /// In en, this message translates to:
+  /// **'The end must be after the start.'**
+  String get sessionEndBeforeStart;
+
+  /// No description provided for @sessionStartInFuture.
+  ///
+  /// In en, this message translates to:
+  /// **'The start cannot be in the future.'**
+  String get sessionStartInFuture;
+
+  /// No description provided for @sessionEndInFuture.
+  ///
+  /// In en, this message translates to:
+  /// **'The end cannot be in the future.'**
+  String get sessionEndInFuture;
+
+  /// No description provided for @sessionSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The session could not be saved.'**
+  String get sessionSaveFailed;
+
   /// No description provided for @recurrenceUntil.
   ///
   /// In en, this message translates to:
@@ -6116,6 +6380,360 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Save'**
   String get saveSettings;
+
+  /// No description provided for @journalTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Journal'**
+  String get journalTab;
+
+  /// No description provided for @journalHeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'Memories'**
+  String get journalHeadline;
+
+  /// No description provided for @journalSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Small things worth remembering.'**
+  String get journalSubtitle;
+
+  /// No description provided for @journalTimeline.
+  ///
+  /// In en, this message translates to:
+  /// **'Timeline'**
+  String get journalTimeline;
+
+  /// No description provided for @journalInsights.
+  ///
+  /// In en, this message translates to:
+  /// **'Insights'**
+  String get journalInsights;
+
+  /// No description provided for @journalQuickHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What happened today?'**
+  String get journalQuickHint;
+
+  /// No description provided for @journalQuickAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Save memory'**
+  String get journalQuickAdd;
+
+  /// No description provided for @journalAddMemory.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a memory'**
+  String get journalAddMemory;
+
+  /// No description provided for @journalEditMemory.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit memory'**
+  String get journalEditMemory;
+
+  /// No description provided for @journalEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No memories yet.'**
+  String get journalEmptyTitle;
+
+  /// No description provided for @journalEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Write down something small. Future you will be glad you did.'**
+  String get journalEmptyBody;
+
+  /// No description provided for @journalOnThisDay.
+  ///
+  /// In en, this message translates to:
+  /// **'On this day'**
+  String get journalOnThisDay;
+
+  /// No description provided for @journalRandomMemory.
+  ///
+  /// In en, this message translates to:
+  /// **'Surprise me'**
+  String get journalRandomMemory;
+
+  /// No description provided for @journalRandomEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a memory first and this will pick one for you.'**
+  String get journalRandomEmpty;
+
+  /// No description provided for @journalSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search memories'**
+  String get journalSearchHint;
+
+  /// No description provided for @journalAllSpaces.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get journalAllSpaces;
+
+  /// No description provided for @journalMonthEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No memories this month.'**
+  String get journalMonthEmpty;
+
+  /// No description provided for @journalDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get journalDate;
+
+  /// No description provided for @journalTodayQuick.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get journalTodayQuick;
+
+  /// No description provided for @journalYesterdayQuick.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get journalYesterdayQuick;
+
+  /// No description provided for @journalMemoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What happened?'**
+  String get journalMemoryTitle;
+
+  /// No description provided for @journalTitleRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Write what happened first.'**
+  String get journalTitleRequired;
+
+  /// No description provided for @journalDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get journalDetails;
+
+  /// No description provided for @journalPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Place (optional)'**
+  String get journalPlace;
+
+  /// No description provided for @journalPlaceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Under the pillow'**
+  String get journalPlaceHint;
+
+  /// No description provided for @journalAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount (optional)'**
+  String get journalAmount;
+
+  /// No description provided for @journalCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency'**
+  String get journalCurrency;
+
+  /// No description provided for @journalNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'More details (optional)'**
+  String get journalNotes;
+
+  /// No description provided for @journalTags.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags'**
+  String get journalTags;
+
+  /// No description provided for @journalDeleteQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this memory?'**
+  String get journalDeleteQuestion;
+
+  /// No description provided for @journalDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It will disappear from your journal.'**
+  String get journalDeleteBody;
+
+  /// No description provided for @journalMemorySaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory saved.'**
+  String get journalMemorySaved;
+
+  /// No description provided for @journalMemoryDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory deleted.'**
+  String get journalMemoryDeleted;
+
+  /// No description provided for @journalCouldNotLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load memories: {error}'**
+  String journalCouldNotLoad(String error);
+
+  /// No description provided for @journalCouldNotSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the memory: {error}'**
+  String journalCouldNotSave(String error);
+
+  /// No description provided for @journalCouldNotDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not delete the memory: {error}'**
+  String journalCouldNotDelete(String error);
+
+  /// No description provided for @journalMemoriesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 memory} other{{count} memories}}'**
+  String journalMemoriesCount(int count);
+
+  /// No description provided for @journalStatsEntries.
+  ///
+  /// In en, this message translates to:
+  /// **'Memories'**
+  String get journalStatsEntries;
+
+  /// No description provided for @journalStatsActiveDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Active days'**
+  String get journalStatsActiveDays;
+
+  /// No description provided for @journalStatsRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded'**
+  String get journalStatsRecorded;
+
+  /// No description provided for @journalStatsTopTags.
+  ///
+  /// In en, this message translates to:
+  /// **'Most logged'**
+  String get journalStatsTopTags;
+
+  /// No description provided for @journalStatsSpending.
+  ///
+  /// In en, this message translates to:
+  /// **'Spending by tag'**
+  String get journalStatsSpending;
+
+  /// No description provided for @journalStatsWeekdays.
+  ///
+  /// In en, this message translates to:
+  /// **'By weekday'**
+  String get journalStatsWeekdays;
+
+  /// No description provided for @journalStatsMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'By month'**
+  String get journalStatsMonths;
+
+  /// No description provided for @journalStatsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a few memories to see patterns here.'**
+  String get journalStatsEmpty;
+
+  /// No description provided for @journalStatsThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get journalStatsThisMonth;
+
+  /// No description provided for @journalStatsThisYear.
+  ///
+  /// In en, this message translates to:
+  /// **'This year'**
+  String get journalStatsThisYear;
+
+  /// No description provided for @journalStatsAllTime.
+  ///
+  /// In en, this message translates to:
+  /// **'All time'**
+  String get journalStatsAllTime;
+
+  /// No description provided for @journalStatsNoAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'No amounts recorded yet.'**
+  String get journalStatsNoAmount;
+
+  /// No description provided for @journalStatsNoTags.
+  ///
+  /// In en, this message translates to:
+  /// **'Tag memories to see topics here.'**
+  String get journalStatsNoTags;
+
+  /// No description provided for @journalStatsTagCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 memory} other{{count} memories}}'**
+  String journalStatsTagCount(int count);
+
+  /// No description provided for @journalSearchResults.
+  ///
+  /// In en, this message translates to:
+  /// **'Memories'**
+  String get journalSearchResults;
+
+  /// No description provided for @journalNoSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'No space'**
+  String get journalNoSpace;
+
+  /// No description provided for @journalYearsAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{years, plural, =1{1 year ago} other{{years} years ago}}'**
+  String journalYearsAgo(int years);
+
+  /// No description provided for @journalFilterTags.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter by memory tag'**
+  String get journalFilterTags;
+
+  /// No description provided for @journalStatsAverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Average'**
+  String get journalStatsAverage;
+
+  /// No description provided for @journalAmountInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a positive amount.'**
+  String get journalAmountInvalid;
+
+  /// No description provided for @journalMoreOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Add details'**
+  String get journalMoreOptions;
+
+  /// No description provided for @journalNoMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No memories match these filters.'**
+  String get journalNoMatches;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

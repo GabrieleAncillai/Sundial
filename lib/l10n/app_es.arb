@@ -696,6 +696,25 @@
     }
   },
   "syncStatusReplacing": "Reemplazando el plan de este dispositivo…",
+  "syncOnline": "En línea",
+  "syncOffline": "Sin conexión",
+  "syncUnknownStatus": "No detectado",
+  "syncChecking": "Comprobando…",
+  "syncNearby": "Encontrado en esta red",
+  "syncConnectionDetails": "Detalles de conexión",
+  "syncDetailStatus": "Estado",
+  "syncDetailAddress": "Dirección",
+  "syncDetailDiscovered": "Visto por última vez en esta red",
+  "syncDetailContact": "Último contacto correcto",
+  "syncDetailProbe": "Última comprobación",
+  "syncDetailSync": "Última sincronización",
+  "syncDetailError": "Último error de sincronización",
+  "syncDiscoveryState": "Descubrimiento en red",
+  "syncDiscoveryAvailable": "Disponible",
+  "syncDiscoveryUnavailable": "No disponible",
+  "syncNever": "Nunca",
+  "syncNone": "Ninguno",
+  "syncCheckNow": "Comprobar ahora",
   "differentPlanTitle": "Plan distinto",
   "differentPlanBody": "{name} mantiene su propio plan. Elige qué plan debe usar este dispositivo.",
   "@differentPlanBody": {
@@ -769,6 +788,20 @@
     }
   },
   "serverOff": "Servidor apagado",
+  "syncLocalOnline": "En línea · {address}:{port}",
+  "@syncLocalOnline": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      },
+      "port": {
+        "type": "int"
+      }
+    }
+  },
+  "syncLocalWaiting": "Esperando una dirección de red local",
+  "syncLocalOffline": "Sin conexión",
+  "syncReconnecting": "Reconectando tras un cambio de red…",
   "discoveryUnavailable": "El descubrimiento en red no está disponible. Usa la dirección manualmente.",
   "identityFingerprint": "Huella del certificado",
   "manualAddress": "Dirección del dispositivo",
@@ -1242,6 +1275,44 @@
   },
   "overdue": "Atrasada",
   "anytime": "Cuando sea",
+  "dueDate": "Fecha límite",
+  "noDueDate": "Sin fecha límite",
+  "dueDateHint": "Opcional. La fecha de arriba es cuándo quieres verla; esta es cuándo vence.",
+  "dueToday": "Vence hoy",
+  "dueTomorrow": "Vence mañana",
+  "dueOnDate": "Vence el {date}",
+  "@dueOnDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "endsToday": "Termina hoy",
+  "endsOnDate": "Termina el {date}",
+  "@endsOnDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "dueAtTime": "Vence a las {time}",
+  "@dueAtTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dueTodayCount": "Para hoy: {count}",
+  "@dueTodayCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "priority": "Prioridad",
   "priorityNone": "Sin prioridad",
   "priorityLow": "Baja",
@@ -1563,6 +1634,17 @@
   "sessionsTracked": "{count} sesiones",
   "@sessionsTracked": {"placeholders": {"count": {"type": "int"}}},
   "sessionsTrackedOne": "1 sesión",
+  "trackedSessions": "Sesiones registradas",
+  "noTrackedSessions": "Aún no hay sesiones registradas.",
+  "editSession": "Editar sesión",
+  "deleteSession": "Eliminar sesión",
+  "sessionDeleted": "Sesión eliminada.",
+  "sessionRunning": "En curso",
+  "sessionEdited": "Editada",
+  "sessionEndBeforeStart": "El fin debe ser posterior al inicio.",
+  "sessionStartInFuture": "El inicio no puede estar en el futuro.",
+  "sessionEndInFuture": "El fin no puede estar en el futuro.",
+  "sessionSaveFailed": "No se pudo guardar la sesión.",
   "recurrenceUntil": "hasta el {date}",
   "@recurrenceUntil": {"placeholders": {"date": {} }},
 
@@ -1779,5 +1861,70 @@
   "syncDebugLastSynced": "Última sincronización",
   "syncDebugPeerError": "Error",
   "syncDebugUpdated": "Actualizado",
-  "saveSettings": "Guardar"
+  "saveSettings": "Guardar",
+  "journalTab": "Diario",
+  "journalHeadline": "Recuerdos",
+  "journalSubtitle": "Pequeñas cosas que merece la pena recordar.",
+  "journalTimeline": "Cronología",
+  "journalInsights": "Análisis",
+  "journalQuickHint": "¿Qué ha pasado hoy?",
+  "journalQuickAdd": "Guardar recuerdo",
+  "journalAddMemory": "Añadir un recuerdo",
+  "journalEditMemory": "Editar recuerdo",
+  "journalEmptyTitle": "Aún no hay recuerdos.",
+  "journalEmptyBody": "Apunta algo pequeño. Tu yo del futuro lo agradecerá.",
+  "journalOnThisDay": "Tal día como hoy",
+  "journalRandomMemory": "Sorpréndeme",
+  "journalRandomEmpty": "Escribe primero un recuerdo y elegiré uno por ti.",
+  "journalSearchHint": "Buscar recuerdos",
+  "journalAllSpaces": "Todos",
+  "journalMonthEmpty": "No hay recuerdos este mes.",
+  "journalDate": "Fecha",
+  "journalTodayQuick": "Hoy",
+  "journalYesterdayQuick": "Ayer",
+  "journalMemoryTitle": "¿Qué ha pasado?",
+  "journalTitleRequired": "Escribe primero qué ha pasado.",
+  "journalDetails": "Detalles",
+  "journalPlace": "Lugar (opcional)",
+  "journalPlaceHint": "Debajo de la almohada",
+  "journalAmount": "Importe (opcional)",
+  "journalCurrency": "Moneda",
+  "journalNotes": "Más detalles (opcional)",
+  "journalTags": "Etiquetas",
+  "journalDeleteQuestion": "¿Eliminar este recuerdo?",
+  "journalDeleteBody": "Desaparecerá de tu diario.",
+  "journalMemorySaved": "Recuerdo guardado.",
+  "journalMemoryDeleted": "Recuerdo eliminado.",
+  "journalCouldNotLoad": "No se pudieron cargar los recuerdos: {error}",
+  "@journalCouldNotLoad": {"placeholders": {"error": {"type": "String"}}},
+  "journalCouldNotSave": "No se pudo guardar el recuerdo: {error}",
+  "@journalCouldNotSave": {"placeholders": {"error": {"type": "String"}}},
+  "journalCouldNotDelete": "No se pudo eliminar el recuerdo: {error}",
+  "@journalCouldNotDelete": {"placeholders": {"error": {"type": "String"}}},
+  "journalMemoriesCount": "{count, plural, =1{1 recuerdo} other{{count} recuerdos}}",
+  "@journalMemoriesCount": {"placeholders": {"count": {"type": "int"}}},
+  "journalStatsEntries": "Recuerdos",
+  "journalStatsActiveDays": "Días activos",
+  "journalStatsRecorded": "Registrado",
+  "journalStatsTopTags": "Más registrados",
+  "journalStatsSpending": "Gasto por etiqueta",
+  "journalStatsWeekdays": "Por día de la semana",
+  "journalStatsMonths": "Por mes",
+  "journalStatsEmpty": "Añade algunos recuerdos para ver patrones aquí.",
+  "journalStatsThisMonth": "Este mes",
+  "journalStatsThisYear": "Este año",
+  "journalStatsAllTime": "Todo",
+  "journalStatsNoAmount": "Aún no hay importes registrados.",
+  "journalStatsNoTags": "Etiqueta recuerdos para ver temas aquí.",
+  "journalStatsTagCount": "{count, plural, =1{1 recuerdo} other{{count} recuerdos}}",
+  "@journalStatsTagCount": {"placeholders": {"count": {"type": "int"}}},
+  "journalSearchResults": "Recuerdos",
+  "journalNoSpace": "Sin espacio",
+  "journalYearsAgo": "{years, plural, =1{hace 1 año} other{hace {years} años}}",
+  "@journalYearsAgo": {"placeholders": {"years": {"type": "int"}}},
+  "journalFilterTags": "Filtrar por etiqueta del diario",
+  "journalStatsAverage": "Media",
+  "journalAmountInvalid": "Usa un importe positivo.",
+  "journalMoreOptions": "Añadir detalles",
+  "journalNoMatches": "Ningún recuerdo coincide con estos filtros."
 }

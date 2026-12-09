@@ -1109,6 +1109,63 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncStatusReplacing => 'Replacing this device\'s plan…';
 
   @override
+  String get syncOnline => 'Online';
+
+  @override
+  String get syncOffline => 'Offline';
+
+  @override
+  String get syncUnknownStatus => 'Not detected';
+
+  @override
+  String get syncChecking => 'Checking…';
+
+  @override
+  String get syncNearby => 'Found on this network';
+
+  @override
+  String get syncConnectionDetails => 'Connection details';
+
+  @override
+  String get syncDetailStatus => 'Status';
+
+  @override
+  String get syncDetailAddress => 'Address';
+
+  @override
+  String get syncDetailDiscovered => 'Last found on this network';
+
+  @override
+  String get syncDetailContact => 'Last successful contact';
+
+  @override
+  String get syncDetailProbe => 'Last connection check';
+
+  @override
+  String get syncDetailSync => 'Last synced';
+
+  @override
+  String get syncDetailError => 'Last sync error';
+
+  @override
+  String get syncDiscoveryState => 'Network discovery';
+
+  @override
+  String get syncDiscoveryAvailable => 'Available';
+
+  @override
+  String get syncDiscoveryUnavailable => 'Unavailable';
+
+  @override
+  String get syncNever => 'Never';
+
+  @override
+  String get syncNone => 'None';
+
+  @override
+  String get syncCheckNow => 'Check now';
+
+  @override
   String get differentPlanTitle => 'Different plan';
 
   @override
@@ -1175,6 +1232,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get serverOff => 'Server off';
+
+  @override
+  String syncLocalOnline(String address, int port) {
+    return 'Online · $address:$port';
+  }
+
+  @override
+  String get syncLocalWaiting => 'Waiting for a LAN address';
+
+  @override
+  String get syncLocalOffline => 'Offline';
+
+  @override
+  String get syncReconnecting => 'Reconnecting after a network change…';
 
   @override
   String get discoveryUnavailable => 'Network discovery is unavailable. Use the address manually.';
@@ -1977,6 +2048,44 @@ class AppLocalizationsEn extends AppLocalizations {
   String get anytime => 'Anytime';
 
   @override
+  String get dueDate => 'Due date';
+
+  @override
+  String get noDueDate => 'No due date';
+
+  @override
+  String get dueDateHint => 'Optional. The date above is when you plan to see it; this is when it expires.';
+
+  @override
+  String get dueToday => 'Due today';
+
+  @override
+  String get dueTomorrow => 'Due tomorrow';
+
+  @override
+  String dueOnDate(String date) {
+    return 'Due $date';
+  }
+
+  @override
+  String get endsToday => 'Ends today';
+
+  @override
+  String endsOnDate(String date) {
+    return 'Ends $date';
+  }
+
+  @override
+  String dueAtTime(String time) {
+    return 'Due $time';
+  }
+
+  @override
+  String dueTodayCount(int count) {
+    return 'Due today: $count';
+  }
+
+  @override
   String get priority => 'Priority';
 
   @override
@@ -2731,6 +2840,39 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sessionsTrackedOne => '1 session';
 
   @override
+  String get trackedSessions => 'Tracked sessions';
+
+  @override
+  String get noTrackedSessions => 'No tracked sessions yet.';
+
+  @override
+  String get editSession => 'Edit session';
+
+  @override
+  String get deleteSession => 'Delete session';
+
+  @override
+  String get sessionDeleted => 'Session deleted.';
+
+  @override
+  String get sessionRunning => 'Running';
+
+  @override
+  String get sessionEdited => 'Edited';
+
+  @override
+  String get sessionEndBeforeStart => 'The end must be after the start.';
+
+  @override
+  String get sessionStartInFuture => 'The start cannot be in the future.';
+
+  @override
+  String get sessionEndInFuture => 'The end cannot be in the future.';
+
+  @override
+  String get sessionSaveFailed => 'The session could not be saved.';
+
+  @override
   String recurrenceUntil(Object date) {
     return 'until $date';
   }
@@ -3332,4 +3474,211 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get saveSettings => 'Save';
+
+  @override
+  String get journalTab => 'Journal';
+
+  @override
+  String get journalHeadline => 'Memories';
+
+  @override
+  String get journalSubtitle => 'Small things worth remembering.';
+
+  @override
+  String get journalTimeline => 'Timeline';
+
+  @override
+  String get journalInsights => 'Insights';
+
+  @override
+  String get journalQuickHint => 'What happened today?';
+
+  @override
+  String get journalQuickAdd => 'Save memory';
+
+  @override
+  String get journalAddMemory => 'Add a memory';
+
+  @override
+  String get journalEditMemory => 'Edit memory';
+
+  @override
+  String get journalEmptyTitle => 'No memories yet.';
+
+  @override
+  String get journalEmptyBody => 'Write down something small. Future you will be glad you did.';
+
+  @override
+  String get journalOnThisDay => 'On this day';
+
+  @override
+  String get journalRandomMemory => 'Surprise me';
+
+  @override
+  String get journalRandomEmpty => 'Write a memory first and this will pick one for you.';
+
+  @override
+  String get journalSearchHint => 'Search memories';
+
+  @override
+  String get journalAllSpaces => 'All';
+
+  @override
+  String get journalMonthEmpty => 'No memories this month.';
+
+  @override
+  String get journalDate => 'Date';
+
+  @override
+  String get journalTodayQuick => 'Today';
+
+  @override
+  String get journalYesterdayQuick => 'Yesterday';
+
+  @override
+  String get journalMemoryTitle => 'What happened?';
+
+  @override
+  String get journalTitleRequired => 'Write what happened first.';
+
+  @override
+  String get journalDetails => 'Details';
+
+  @override
+  String get journalPlace => 'Place (optional)';
+
+  @override
+  String get journalPlaceHint => 'Under the pillow';
+
+  @override
+  String get journalAmount => 'Amount (optional)';
+
+  @override
+  String get journalCurrency => 'Currency';
+
+  @override
+  String get journalNotes => 'More details (optional)';
+
+  @override
+  String get journalTags => 'Tags';
+
+  @override
+  String get journalDeleteQuestion => 'Delete this memory?';
+
+  @override
+  String get journalDeleteBody => 'It will disappear from your journal.';
+
+  @override
+  String get journalMemorySaved => 'Memory saved.';
+
+  @override
+  String get journalMemoryDeleted => 'Memory deleted.';
+
+  @override
+  String journalCouldNotLoad(String error) {
+    return 'Could not load memories: $error';
+  }
+
+  @override
+  String journalCouldNotSave(String error) {
+    return 'Could not save the memory: $error';
+  }
+
+  @override
+  String journalCouldNotDelete(String error) {
+    return 'Could not delete the memory: $error';
+  }
+
+  @override
+  String journalMemoriesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count memories',
+      one: '1 memory',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get journalStatsEntries => 'Memories';
+
+  @override
+  String get journalStatsActiveDays => 'Active days';
+
+  @override
+  String get journalStatsRecorded => 'Recorded';
+
+  @override
+  String get journalStatsTopTags => 'Most logged';
+
+  @override
+  String get journalStatsSpending => 'Spending by tag';
+
+  @override
+  String get journalStatsWeekdays => 'By weekday';
+
+  @override
+  String get journalStatsMonths => 'By month';
+
+  @override
+  String get journalStatsEmpty => 'Add a few memories to see patterns here.';
+
+  @override
+  String get journalStatsThisMonth => 'This month';
+
+  @override
+  String get journalStatsThisYear => 'This year';
+
+  @override
+  String get journalStatsAllTime => 'All time';
+
+  @override
+  String get journalStatsNoAmount => 'No amounts recorded yet.';
+
+  @override
+  String get journalStatsNoTags => 'Tag memories to see topics here.';
+
+  @override
+  String journalStatsTagCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count memories',
+      one: '1 memory',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get journalSearchResults => 'Memories';
+
+  @override
+  String get journalNoSpace => 'No space';
+
+  @override
+  String journalYearsAgo(int years) {
+    String _temp0 = intl.Intl.pluralLogic(
+      years,
+      locale: localeName,
+      other: '$years years ago',
+      one: '1 year ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get journalFilterTags => 'Filter by memory tag';
+
+  @override
+  String get journalStatsAverage => 'Average';
+
+  @override
+  String get journalAmountInvalid => 'Use a positive amount.';
+
+  @override
+  String get journalMoreOptions => 'Add details';
+
+  @override
+  String get journalNoMatches => 'No memories match these filters.';
 }
