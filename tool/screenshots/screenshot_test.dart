@@ -20,6 +20,7 @@ import 'package:sundial/features/home_inventory/pages/shopping_list_page.dart';
 import 'package:sundial/features/sync/pages/sync_debug_page.dart';
 import 'package:sundial/models/app_settings.dart';
 import 'package:sundial/models/home_item.dart';
+import 'package:sundial/models/journal_entry.dart';
 import 'package:sundial/models/shopping_item.dart';
 import 'package:sundial/services/app_database.dart';
 import 'package:sundial/services/notification_service.dart';
@@ -244,6 +245,90 @@ void main() {
       },
     );
   });
+
+  testWidgets('render v4 Today desktop', (tester) async {
+    await _renderShell(
+      tester,
+      'v4-today-desktop.png',
+      database,
+      view: _desktop,
+      settings: const AppSettings(visualStyle: SundialVisualStyle.aero),
+    );
+  });
+
+  testWidgets('render v4 Plan month desktop', (tester) async {
+    await _renderShell(
+      tester,
+      'v4-plan-desktop.png',
+      database,
+      view: _desktop,
+      settings: const AppSettings(visualStyle: SundialVisualStyle.aero),
+      act: (tester) async {
+        await tester.tap(find.text('Plan'));
+        await tester.pumpAndSettle();
+      },
+    );
+  });
+
+  testWidgets('render v4 Plan week desktop', (tester) async {
+    await _renderShell(
+      tester,
+      'v4-plan-week-desktop.png',
+      database,
+      view: _desktop,
+      settings: const AppSettings(visualStyle: SundialVisualStyle.aero),
+      act: (tester) async {
+        await tester.tap(find.text('Plan'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Week'));
+        await tester.pumpAndSettle();
+      },
+    );
+  });
+
+  testWidgets('render v4 Journal timeline desktop', (tester) async {
+    await _renderShell(
+      tester,
+      'v4-journal-desktop.png',
+      database,
+      view: _desktop,
+      settings: const AppSettings(visualStyle: SundialVisualStyle.aero),
+      act: (tester) async {
+        await tester.tap(find.text('Journal'));
+        await tester.pumpAndSettle();
+      },
+    );
+  });
+
+  testWidgets('render v4 Journal insights desktop', (tester) async {
+    await _renderShell(
+      tester,
+      'v4-journal-insights-desktop.png',
+      database,
+      view: _desktop,
+      settings: const AppSettings(visualStyle: SundialVisualStyle.aero),
+      act: (tester) async {
+        await tester.tap(find.text('Journal'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Insights'));
+        await tester.pumpAndSettle();
+      },
+    );
+  });
+
+  testWidgets('render v4 Stats desktop', (tester) async {
+    await _renderShell(
+      tester,
+      'v4-stats-desktop.png',
+      database,
+      view: _desktop,
+      settings: const AppSettings(visualStyle: SundialVisualStyle.aero),
+      act: (tester) async {
+        await tester.tap(find.text('Stats'));
+        await tester.pumpAndSettle();
+      },
+    );
+  });
 }
 
 Future<void> _loadFonts() async {
@@ -320,6 +405,7 @@ Future<void> _renderShell(
             initialSettingsProvider.overrideWithValue(settings),
             deviceTimeZoneProvider.overrideWith(() => DeviceTimeZoneController(initial: 'Europe/Madrid')),
             nowProvider.overrideWithValue(_now),
+            clockProvider.overrideWithValue(() => _now),
           ],
           child: AppSettingsScope(
             settings: settings,
@@ -481,7 +567,132 @@ Future<void> _seed(AppDatabase database) async {
     ),
   );
 
+  for (final tag in const [
+    Tag(id: 'health', name: 'Health', colorValue: 0xFF4A6FA5),
+    Tag(id: 'money', name: 'Money', colorValue: 0xFFB07D5C),
+    Tag(id: 'social', name: 'Social', colorValue: 0xFFB06AB3),
+  ]) {
+    await database.saveTag(tag);
+  }
+  for (final memory in [
+    JournalEntry(
+      id: 'memory-crash',
+      date: LocalDate(2025, 11, 9),
+      title: 'Watched a car crash',
+      body: 'From the bus window, nobody hurt.',
+      place: 'Av. Libertador',
+      createdAt: created,
+      updatedAt: created,
+    ),
+    JournalEntry(
+      id: 'memory-lunch',
+      date: _today,
+      title: 'Lunch with Marta',
+      body: 'Paella and too much coffee.',
+      place: 'La Latina',
+      amount: 18.5,
+      currency: 'EUR',
+      tagIds: const {'social'},
+      createdAt: created,
+      updatedAt: created,
+    ),
+    JournalEntry(
+      id: 'memory-lamp',
+      date: _today.addDays(-4),
+      title: 'Bought the desk lamp',
+      place: 'Market',
+      amount: 42,
+      currency: 'EUR',
+      tagIds: const {'money'},
+      createdAt: created,
+      updatedAt: created,
+    ),
+    JournalEntry(
+      id: 'memory-run',
+      date: _today.addDays(-2),
+      title: 'First 5k in months',
+      body: 'Slow, but the knee held.',
+      tagIds: const {'health'},
+      createdAt: created,
+      updatedAt: created,
+    ),
+    JournalEntry(
+      id: 'memory-monitor',
+      date: LocalDate(2026, 10, 18),
+      title: 'Sold the old monitor',
+      place: 'Wallapop',
+      amount: 120,
+      currency: 'EUR',
+      tagIds: const {'money'},
+      createdAt: created,
+      updatedAt: created,
+    ),
+    JournalEntry(
+      id: 'memory-dinner',
+      date: LocalDate(2026, 10, 3),
+      title: 'Dinner with Ana',
+      place: 'El Rincón',
+      amount: 34,
+      currency: 'EUR',
+      tagIds: const {'social'},
+      createdAt: created,
+      updatedAt: created,
+    ),
+    JournalEntry(
+      id: 'memory-10k',
+      date: LocalDate(2026, 8, 21),
+      title: 'Ran 10k without stopping',
+      body: 'Hot morning, cold shower after.',
+      tagIds: const {'health'},
+      createdAt: created,
+      updatedAt: created,
+    ),
+    JournalEntry(
+      id: 'memory-beach',
+      date: LocalDate(2026, 6, 14),
+      title: 'Beach weekend',
+      place: 'Choroní',
+      amount: 60,
+      currency: 'USD',
+      tagIds: const {'social'},
+      createdAt: created,
+      updatedAt: created,
+    ),
+  ]) {
+    await database.saveJournalEntry(memory);
+  }
+
   await database.startTimeEntry(entryId: 'review', at: DateTime.utc(2026, 11, 9, 10));
+  await database.insertTimeEntryAt(
+    entryId: 'inbox-zero',
+    startedAt: DateTime.utc(2026, 11, 9, 8),
+    endedAt: DateTime.utc(2026, 11, 9, 8, 45),
+    note: 'Triaged and answered',
+  );
+  await database.insertTimeEntryAt(
+    entryId: 'standup',
+    startedAt: DateTime.utc(2026, 11, 9, 10),
+    endedAt: DateTime.utc(2026, 11, 9, 10, 30),
+    note: '',
+  );
+  await database.insertTimeEntryAt(
+    entryId: 'plants',
+    startedAt: DateTime.utc(2026, 11, 9, 7, 45),
+    endedAt: DateTime.utc(2026, 11, 9, 8, 10),
+    note: '',
+  );
+  await database.insertTimeEntryAt(
+    entryId: 'fix-tap',
+    startedAt: DateTime.utc(2026, 11, 4, 10),
+    endedAt: DateTime.utc(2026, 11, 4, 10, 40),
+    note: 'New cartridge',
+  );
+  await database.insertTimeEntryAt(
+    entryId: 'insurance',
+    startedAt: DateTime.utc(2026, 11, 6, 9),
+    endedAt: DateTime.utc(2026, 11, 6, 9, 20),
+    note: '',
+  );
 
   await database.saveHomeItem(
     const HomeItem(
@@ -645,6 +856,8 @@ List<Entry> _entries(DateTime created) {
     EntryStatus status = EntryStatus.open,
     DateTime? completedAt,
     LocalDate? date,
+    LocalDate? dueDate,
+    bool undated = false,
     int? repeatAfterCompletionDays,
     DateTime? lastCompletedAt,
   }) {
@@ -653,7 +866,8 @@ List<Entry> _entries(DateTime created) {
       spaceId: space,
       title: title,
       kind: kind,
-      date: date ?? _today,
+      date: undated ? null : (date ?? _today),
+      dueDate: dueDate,
       allDay: allDay,
       startMinute: allDay ? null : start,
       endMinute: allDay ? null : end,
@@ -748,6 +962,147 @@ List<Entry> _entries(DateTime created) {
       end: 22 * 60,
       context: 'family',
       date: _today.addDays(3),
+    ),
+    entry(
+      'taxes',
+      'personal',
+      'File the property tax',
+      kind: EntryKind.obligation,
+      context: 'family',
+      dueDate: _today.addDays(-2),
+      priority: EntryPriority.high,
+    ),
+    entry(
+      'water-bill',
+      'home',
+      'Pay the water bill',
+      context: 'apartment',
+      dueDate: _today,
+      priority: EntryPriority.medium,
+    ),
+    entry(
+      'undated-high',
+      'personal',
+      'Book the dentist follow-up',
+      context: 'family',
+      priority: EntryPriority.medium,
+      undated: true,
+    ),
+    entry(
+      'undated-done',
+      'work',
+      'Send the September invoice',
+      context: 'studio',
+      status: EntryStatus.done,
+      completedAt: DateTime.utc(2026, 11, 9, 9, 50),
+      undated: true,
+    ),
+    entry(
+      'inbox-zero',
+      'work',
+      'Clear the inbox',
+      allDay: false,
+      start: 8 * 60,
+      end: 9 * 60,
+      context: 'studio',
+      project: 'relaunch',
+      status: EntryStatus.done,
+      completedAt: DateTime.utc(2026, 11, 9, 8, 55),
+    ),
+    entry('groceries', 'personal', 'Buy groceries', context: 'family', date: _today.addDays(1)),
+    entry(
+      'yoga',
+      'personal',
+      'Yoga class',
+      allDay: false,
+      start: 19 * 60,
+      end: 20 * 60,
+      context: 'family',
+      date: _today.addDays(1),
+    ),
+    entry(
+      'design-review',
+      'work',
+      'Design review',
+      allDay: false,
+      start: 15 * 60,
+      end: 16 * 60,
+      context: 'studio',
+      project: 'relaunch',
+      date: _today.addDays(2),
+    ),
+    entry(
+      'bike',
+      'home',
+      'Fix the bike chain',
+      kind: EntryKind.obligation,
+      context: 'apartment',
+      date: _today.addDays(5),
+    ),
+    entry(
+      'dentist-appt',
+      'personal',
+      'Dentist appointment',
+      allDay: false,
+      start: 11 * 60,
+      end: 12 * 60,
+      context: 'family',
+      date: _today.addDays(9),
+    ),
+    entry(
+      'rent',
+      'home',
+      'Pay the rent',
+      kind: EntryKind.obligation,
+      context: 'apartment',
+      date: _today.addDays(11),
+    ),
+    entry(
+      'offsite',
+      'work',
+      'Team offsite',
+      allDay: false,
+      start: 10 * 60,
+      end: 17 * 60,
+      context: 'studio',
+      date: _today.addDays(15),
+    ),
+    entry(
+      'deep-clean-kitchen',
+      'home',
+      'Deep clean the kitchen',
+      kind: EntryKind.obligation,
+      context: 'apartment',
+      date: _today.addDays(18),
+    ),
+    entry(
+      'plants',
+      'home',
+      'Water the plants',
+      kind: EntryKind.obligation,
+      context: 'apartment',
+      status: EntryStatus.done,
+      completedAt: DateTime.utc(2026, 11, 9, 8, 10),
+    ),
+    entry(
+      'fix-tap',
+      'home',
+      'Fix the kitchen tap',
+      kind: EntryKind.obligation,
+      context: 'apartment',
+      date: _today.addDays(-5),
+      status: EntryStatus.done,
+      completedAt: DateTime.utc(2026, 11, 4, 10, 40),
+    ),
+    entry(
+      'insurance',
+      'personal',
+      'Renew the home insurance',
+      kind: EntryKind.obligation,
+      context: 'family',
+      date: _today.addDays(-3),
+      status: EntryStatus.done,
+      completedAt: DateTime.utc(2026, 11, 6, 9, 20),
     ),
   ];
 }

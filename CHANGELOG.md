@@ -3,6 +3,41 @@
 Sundial's public releases use integer versions. Decimal versions such as `1.43`
 are internal builds and do not get a public entry.
 
+## Sundial 4 — 2026-12-11
+
+Planner, journal and time release. Existing databases migrate automatically on
+first launch; as with every release, keep a backup before upgrading.
+
+### Added
+
+- **Memories**, a dated journal with places, amounts and tags, an *On This Day*
+  callback and an Insights view with memory, tag and spending breakdowns.
+- **Due dates** on entries, with overdue and due-today cues, a due-today count on
+  Today and a clear action in the editor.
+- **Time session editing**: add, correct or delete a tracked session from the
+  session sheet. Finishing a running task now asks whether to complete it, keep
+  it open or remember the answer; long-press finishes and completes, and a
+  Reopen action restores the session.
+- **Done today**: completed undated tasks collect in a collapsible section on
+  Today with their completion time, context and tracked minutes. The entry
+  detail shows when it was completed.
+- **Session guards**: an optional warning when a session passes a configurable
+  number of hours, an optional pause at midnight, and a 24-hour cap when
+  correcting a session by hand.
+- Plan day view replaces the all-day wheel with a compact rail, leaving room for
+  the hour grid.
+- LAN sync shows the peer's presence and recovers from a network rebind.
+- English and Spanish interface strings.
+
+### Changed
+
+- Today orders incomplete work above completed work and groups by priority.
+- `time.finish` accepts `complete`, resolves an omitted value from
+  `settings.finishBehavior` and returns `needsDecision` instead of guessing;
+  session updates and `at` timestamps follow the documented MCP schema.
+- Linux plays interface sounds through `paplay` when the audio plugin is
+  unavailable.
+
 ## Sundial 3 — 2026-12-05
 
 Reliability fixes. No schema, backup or planner data changes; Android behavior

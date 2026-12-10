@@ -40,6 +40,23 @@ hardening, AppImage packaging and the Flatpak sandbox pass followed on
 2026-11-28; Flathub offline-source vendoring remains deferred. See
 `docs/distribution.md`.
 
+## 2026-12-10 v4 release preparation
+
+- **The ten-case v4 device suite passes 10/10** on the MAR-LX3A (1:00), including
+  Done today and the finish-decision flow. Report:
+  `docs/device-run-2026-12-10.md`.
+- **Version bumped to Sundial 4** (`4.0.0+14`); `lib/app_version.dart` regenerated
+  and checked with `tool/release_version.dart`.
+- **CHANGELOG and metainfo** carry the v4 entry; `docs/release.md` lists Sundial 4
+  as current stable and `v4` as the tag.
+- **Six desktop screenshots** for the store listing: Today (due/overdue, running
+  timer), Plan week, Memories, Journal insights, Stats and Plan month. They are
+  committed under `docs/screenshots/v4-*.png`; the metainfo references six images
+  with captions. The screenshot seed now covers due dates, undated completions,
+  cross-space tracked sessions and journal memories so the listing is not empty.
+- The metainfo validates with `appstreamcli validate`.
+- Full suite: 684 tests pass; analyzer and formatter clean; debug APK builds.
+
 ## 2026-12-09 Timer finishing, Done today and session guard
 
 - **Both issue reports are implemented.** `time.finish` takes `complete`;

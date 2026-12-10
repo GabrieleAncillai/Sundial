@@ -115,7 +115,7 @@ The Flatpak always uses the Azure Noon icon.
 FlatPark is a separate, signed community Flatpak remote. It wraps the official
 AppImage as an `extra-data` package and does not require Flathub's domain
 verification or AI/manifest policy. The `app.sundial.Sundial` package is being
-prepared from the v3 AppImage in `flatpark/flatpark`; once listed it installs
+prepared from the v4 AppImage in `flatpark/flatpark`; once listed it installs
 with `flatpak --user install flatpark app.sundial.Sundial`. The local manifest
 above remains for direct bundle testing.
 

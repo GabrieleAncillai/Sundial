@@ -61,9 +61,9 @@ Android is the daily driver. Linux is the planning desk. Neither needs an accoun
 <br/>
 <br/>
 
-<img src="docs/screenshots/v2-aero-plan-desktop.png" width="860" alt="Sundial Plan calendar on Linux desktop" />
+<img src="docs/screenshots/v4-today-desktop.png" width="860" alt="Today with due dates and a running timer on Linux desktop" />
 
-<sub>One plan across phone and desktop, with two complete visual styles.</sub>
+<sub>One plan across phone and desktop: due dates, tracked time and Memories.</sub>
 
 </div>
 
@@ -264,11 +264,11 @@ rule; IzzyOnDroid is not planned. See [docs/distribution.md](docs/distribution.m
 
 ## Project status
 
-Sundials 1 and 2 are published. Sundial 3 (`3.0.0+13`) is the current release:
-it fixes the Linux close crash and the MCP response media type while Android
-behavior is otherwise unchanged. The planner, Classic and Aero surfaces, Android
-and Linux packaging, and automated quality gates are in place. The FlatPark
-package is being prepared from the v3 AppImage; the remaining real-device checks
+Sundials 1 through 3 are published. Sundial 4 (`4.0.0+14`) is the current release:
+it adds the Memories journal, due dates, finishable tracked tasks, Done today and
+session guards. The planner, Classic and Aero surfaces, Android and Linux
+packaging, and automated quality gates are in place. The FlatPark package is
+being prepared from the v4 AppImage; the remaining real-device checks
 are listed below. The row-by-row evidence and open items are in
 [docs/compliance-matrix.md](docs/compliance-matrix.md).
 
