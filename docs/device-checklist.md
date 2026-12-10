@@ -15,6 +15,10 @@ release-signed v3 build still needs the checks below.
 
 ## Latest verification
 
+2026-12-10: the full ten-case v4 suite passed on the HUAWEI device (1:00),
+including the new Done-today and finish-decision flows. Details are in
+[device-run-2026-12-10.md](device-run-2026-12-10.md).
+
 2026-12-09: full v4 certification on the HUAWEI device. The integration suite
 `integration_test/v4_device_test.dart` passed 8/8 on the phone (journal, due
 dates, tracked sessions, all-day rail, completed entries, priority order,

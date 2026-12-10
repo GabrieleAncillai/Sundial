@@ -48,10 +48,10 @@ version bump and CHANGELOG entry are release work that has not been done yet.
 00:57 +8: All tests passed!
 ```
 
-> **Follow-up (same day):** two more cases were added after this run — "Done
-> today lists an undated completion with its time" and "finishing a running task
-> asks, completes and keeps the session". They are part of the suite but have not
-> run on hardware yet; the phone was disconnected before the re-run. The eight
+> **Follow-up:** two more cases were added after this run — "Done today lists an
+> undated completion with its time" and "finishing a running task asks, completes
+> and keeps the session". The full ten-case suite passed on the same phone on
+> 2026-12-10; see [device-run-2026-12-10.md](device-run-2026-12-10.md). The eight
 > flows below were all executed on the MAR-LX3A.
 
 | Test | Flow exercised | Result |

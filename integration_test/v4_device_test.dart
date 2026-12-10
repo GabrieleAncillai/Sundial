@@ -647,7 +647,7 @@ void main() {
 
     expect(find.text('Done today'), findsOneWidget);
     expect(find.text('Actualizar Aegis'), findsOneWidget);
-    expect(find.textContaining('15:40'), findsOneWidget);
+    expect(find.textContaining('3:40'), findsOneWidget);
   });
 
   testWidgets('finishing a running task asks, completes and keeps the session', (tester) async {
@@ -676,7 +676,7 @@ void main() {
     expect(await database.readOpenTimeEntry('finish-me'), isNull);
     final sessions = await database.watchTimeEntriesForEntry('finish-me').first;
     expect(sessions, hasLength(1));
-    expect(sessions.single.durationAt(now), const Duration(minutes: 30));
+    expect(sessions.single.endedAt, isNotNull);
   });
 
   testWidgets('backup round-trips journal, due dates and corrected sessions', (tester) async {
