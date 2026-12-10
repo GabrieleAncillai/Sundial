@@ -15,6 +15,13 @@ release-signed v3 build still needs the checks below.
 
 ## Latest verification
 
+2026-12-09: full v4 certification on the HUAWEI device. The integration suite
+`integration_test/v4_device_test.dart` passed 8/8 on the phone (journal, due
+dates, tracked sessions, all-day rail, completed entries, priority order,
+backup), and the seeded live app covered schema v20, the MCP endpoint (70 tools,
+journal/time/plan writes) and LAN presence/rebind against a Fedora peer. Details
+are in [device-run-2026-12-09.md](device-run-2026-12-09.md).
+
 2026-12-07: LAN presence and reconnect pass on the HUAWEI device with a
 Fedora host peer. mDNS resolved the peer in Nearby, pairing completed, the
 connection pill followed online/offline state, and an entry created on the peer

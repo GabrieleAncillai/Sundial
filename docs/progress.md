@@ -40,6 +40,30 @@ hardening, AppImage packaging and the Flatpak sandbox pass followed on
 2026-11-28; Flathub offline-source vendoring remains deferred. See
 `docs/distribution.md`.
 
+## 2026-12-09 v4 device certification
+
+- **Every v4 surface passed on the physical MAR-LX3A.** The new
+  `integration_test/v4_device_test.dart` runs eight real widget flows on the
+  phone's engine (journal capture/editor/navigation/insights, due-date
+  add/clear/count, priority order, tracked-session edit/delete, all-day rail,
+  completed entries in Week and Day, backup round-trip) and passes 8/8. The
+  seeded live app covered the real sqlite file at schema v20, the 70-tool MCP
+  endpoint (`journal.*`, `time.*`, `plan.*`, `spaceId`, title/notes) and LAN
+  presence/rebind against the Fedora peer. Report:
+  `docs/device-run-2026-12-09.md`; captures under `build/device-tests/v4`.
+- **Harness corrections.** The suite now overrides
+  `notificationServiceProvider` (an uninitialised service no-ops scheduling and
+  stubs permissions), taps the `IconButton` enclosing a field's clear tooltip
+  instead of the zero-size tooltip surrogate, and scrolls sheet targets into the
+  clipped viewport with the title field unfocused. Without these the due-date
+  flow failed after the row had already been written.
+- **Validation.** 668 app tests and 127 core tests pass; analyzer and formatter
+  clean on the new file. The EMUI `flutter test` launch flake (`log reader
+  stopped unexpectedly`) reproduced twice in five launches and is documented in
+  the report.
+- **Still pending for the release:** the 4.0.0 version bump, CHANGELOG section
+  and `v4` tag; the true Wi-Fi A → B SSID switch remains the router-level check.
+
 ## 2026-12-09 Time tracking corrections (schema v20)
 
 - **Runaway sessions are correctable.** `time.start`, `time.stop` and
