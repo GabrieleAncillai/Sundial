@@ -48,6 +48,12 @@ version bump and CHANGELOG entry are release work that has not been done yet.
 00:57 +8: All tests passed!
 ```
 
+> **Follow-up (same day):** two more cases were added after this run — "Done
+> today lists an undated completion with its time" and "finishing a running task
+> asks, completes and keeps the session". They are part of the suite but have not
+> run on hardware yet; the phone was disconnected before the re-run. The eight
+> flows below were all executed on the MAR-LX3A.
+
 | Test | Flow exercised | Result |
 |---|---|---|
 | `journal quick capture, on this day, insights and month navigation` | Quick capture writes a row; ON THIS DAY pulls last year; space and tag filters; month back/forward and Jump to today; insights totals; random memory opens the editor | PASS |

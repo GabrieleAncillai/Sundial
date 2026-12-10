@@ -154,6 +154,17 @@ class McpPlanTools implements McpToolModule {
     'at': _instantSchema('ISO-8601 instant to record instead of now, for ending a forgotten timer.'),
   };
 
+  static final Map<String, Object?> _timeFinishProperties = <String, Object?>{
+    ..._timeMutationProperties,
+    'complete': {
+      'type': ['boolean', 'null'],
+      'description':
+          'Close the session and complete the task (or the recurring occurrence). '
+          'Omit or null to use the finish behaviour setting; when that setting asks, '
+          'the call returns needsDecision and changes nothing.',
+    },
+  };
+
   static final Map<String, Object?> _sessionUpdateProperties = <String, Object?>{
     'sessionId': _idSchema('Tracked session id.'),
     'startedAt': _instantSchema('New start instant.'),
@@ -413,8 +424,9 @@ class McpPlanTools implements McpToolModule {
     ),
     mcpToolDefinition(
       'time.finish',
-      'Stop tracking and record the end time of a clock-in task without completing it.',
-      _timeMutationProperties,
+      'Stop tracking and record the end time. With complete it also completes the task; '
+          'omit complete to use the finishBehaviour setting, which may return needsDecision.',
+      _timeFinishProperties,
       required: const ['entryId'],
       write: true,
       idempotent: true,
@@ -1145,9 +1157,38 @@ class McpPlanTools implements McpToolModule {
           }
         }
       }
+      bool? requestedComplete;
+      if (finish && arguments.containsKey('complete')) {
+        final raw = arguments['complete'];
+        if (raw != null && raw is! bool) {
+          throw const McpException.invalidParams('complete must be a boolean or null');
+        }
+        requestedComplete = raw as bool?;
+      }
+      var complete = false;
+      if (finish) {
+        if (requestedComplete != null) {
+          complete = requestedComplete;
+        } else {
+          final behavior = context.settings().finishBehavior;
+          if (behavior == TimeFinishBehavior.ask) {
+            final open = await context.repository.readOpenTimeEntry(
+              entry.id,
+              occurrenceDateKey: entry.recurrence == null ? null : date.key,
+            );
+            return {
+              'needsDecision': true,
+              'entryId': entry.id,
+              'entry': _entryJson(entry),
+              'session': open == null ? null : _sessionJson(open, entry, context.clock()),
+            };
+          }
+          complete = behavior == TimeFinishBehavior.complete;
+        }
+      }
       final TimeEntry? session;
       if (finish) {
-        session = await context.repository.finishTracked(occurrence, at: at);
+        session = await context.repository.finishTracked(occurrence, at: at, complete: complete);
       } else if (stop) {
         session = await context.repository.clockOut(occurrence, at: at);
       } else {
@@ -1161,6 +1202,7 @@ class McpPlanTools implements McpToolModule {
         if (!finish && !stop) 'started': true,
         if (stop) 'stopped': session != null,
         if (finish) 'finished': true,
+        if (finish) 'completed': complete,
         'session': session == null ? null : _sessionJson(session, persisted ?? entry, context.clock()),
         'entry': _entryJson(persisted ?? entry),
         'reminders': [for (final reminder in reminders) _reminderJson(reminder)],

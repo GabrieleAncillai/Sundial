@@ -30,6 +30,7 @@ import '../services/app_database.dart';
 import '../services/notification_service.dart';
 import '../services/planner_repository.dart';
 import '../services/reminder_coordinator.dart';
+import '../services/time_session_guard.dart';
 
 /// Overridden in `main()` with the opened database.
 final databaseProvider = Provider<AppDatabase>((ref) {
@@ -75,6 +76,19 @@ final reminderCoordinatorProvider = Provider<ReminderCoordinator>(
     settings: ref.watch(settingsProvider),
   ),
 );
+
+/// Runaway-warning and midnight-pause guardrail for running sessions.
+final timeGuardProvider = Provider<TimeSessionGuard>((ref) {
+  final guard = TimeSessionGuard(
+    repository: ref.watch(repositoryProvider),
+    notifications: ref.watch(notificationServiceProvider),
+    settings: () => ref.read(settingsProvider),
+    deviceTimeZone: () => ref.read(deviceTimeZoneProvider),
+    clock: ref.read(clockProvider),
+  );
+  ref.onDispose(guard.dispose);
+  return guard;
+});
 
 final repositoryProvider = Provider<PlannerRepository>(
   (ref) => PlannerRepository(ref.watch(databaseProvider)),
@@ -122,6 +136,15 @@ final openEntriesProvider = StreamProvider.family<List<Entry>, LocalDate>((ref, 
 final entryCompletionsProvider = StreamProvider<Map<String, Set<LocalDate>>>(
   (ref) => ref.watch(repositoryProvider).watchEntryCompletions(),
 );
+
+/// Undated entries completed on the viewer's current day. Today's "Done today"
+/// section is the home for completed work that has no date to sit on.
+final undatedCompletedProvider = StreamProvider.family<List<Entry>, LocalDate>((ref, day) {
+  final zone = ref.watch(deviceTimeZoneProvider);
+  final start = instantAt(day, 0, zone).toUtc();
+  final end = instantAt(day.addDays(1), 0, zone).toUtc();
+  return ref.watch(repositoryProvider).watchUndatedCompletedBetween(start, end);
+}, isAutoDispose: true);
 
 final entryTimeProvider = StreamProvider.family<List<TimeEntry>, String>(
   (ref, entryId) => ref.watch(repositoryProvider).watchTimeEntriesForEntry(entryId),

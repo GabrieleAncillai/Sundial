@@ -630,6 +630,55 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
+  testWidgets('Done today lists an undated completion with its time', (tester) async {
+    await database.saveEntry(
+      Entry(
+        id: 'done-undated',
+        spaceId: 'personal',
+        title: 'Actualizar Aegis',
+        status: EntryStatus.done,
+        completedAt: now.subtract(const Duration(minutes: 20)),
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+    await tester.pumpWidget(host(const TodayScreen()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Done today'), findsOneWidget);
+    expect(find.text('Actualizar Aegis'), findsOneWidget);
+    expect(find.textContaining('15:40'), findsOneWidget);
+  });
+
+  testWidgets('finishing a running task asks, completes and keeps the session', (tester) async {
+    final entry = Entry(
+      id: 'finish-me',
+      spaceId: 'personal',
+      title: 'Finish me',
+      createdAt: now,
+      updatedAt: now,
+    );
+    await database.saveEntry(entry);
+    await database.startTimeEntry(entryId: 'finish-me', at: now.subtract(const Duration(minutes: 30)));
+
+    await tester.pumpWidget(host(TaskCard(entry: entry)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Finish'));
+    await tester.pumpAndSettle();
+    expect(find.text('Complete "Finish me"?'), findsOneWidget);
+
+    await tester.tap(find.text('Finish and complete'));
+    await tester.pumpAndSettle();
+
+    final row = await database.readEntry('finish-me');
+    expect(row!.status, EntryStatus.done);
+    expect(row.completedAt, isNotNull);
+    expect(await database.readOpenTimeEntry('finish-me'), isNull);
+    final sessions = await database.watchTimeEntriesForEntry('finish-me').first;
+    expect(sessions, hasLength(1));
+    expect(sessions.single.durationAt(now), const Duration(minutes: 30));
+  });
+
   testWidgets('backup round-trips journal, due dates and corrected sessions', (tester) async {
     await database.saveTag(const Tag(id: 'health', name: 'Health', colorValue: 0xFF4A6FA5));
     await database.saveJournalEntry(

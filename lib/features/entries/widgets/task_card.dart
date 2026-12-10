@@ -10,13 +10,16 @@ import '../../../core/i18n/l10n.dart';
 import '../../../core/sound/sound_service.dart';
 import '../../../core/time/duration_format.dart';
 import '../../../core/widgets/ui_kit.dart';
+import '../../../models/app_settings.dart';
 import '../../../models/time_entry.dart';
 import '../../../screens/entry_editor.dart';
 import '../../../state/providers.dart';
+import '../../../state/settings_controller.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_radii.dart';
 import '../../../theme/app_typography.dart';
 import '../../../theme/sundial_style.dart';
+import 'finish_decision_sheet.dart';
 import 'tracked_sessions_sheet.dart';
 
 /// A friendly task row used by Today, space overviews and project screens.
@@ -71,6 +74,11 @@ class TaskCard extends ConsumerWidget {
 
     return Pressable(
       onTap: () => showEntryEditor(context, entry: entry, initialDate: occurrence?.date, spaces: spaces),
+      // Secondary action: one long-press finishes the timer and completes the
+      // task without going through the decision sheet.
+      onLongPress: !entry.readOnly && !completed && running
+          ? () => _finish(ref, timeZone, context: context, forceComplete: true)
+          : null,
       child: Container(
         padding: EdgeInsets.fromLTRB(compact ? 10 : 12, compact ? 9 : 11, 10, compact ? 9 : 11),
         decoration: BoxDecoration(
@@ -209,10 +217,10 @@ class TaskCard extends ConsumerWidget {
                       visualDensity: VisualDensity.compact,
                     ),
                   ),
-                if (!entry.readOnly && !completed && entry.isClockInTask && running)
+                if (!entry.readOnly && !completed && running)
                   IconButton(
                     tooltip: l10n.finishTask,
-                    onPressed: () => _finish(ref, timeZone),
+                    onPressed: () => _finish(ref, timeZone, context: context),
                     icon: Icon(Icons.stop_circle_outlined, color: c.textSecondary),
                     visualDensity: VisualDensity.compact,
                   ),
@@ -354,13 +362,54 @@ class TaskCard extends ConsumerWidget {
     ref.read(soundControllerProvider).play(running ? UiSound.pause : UiSound.start);
   }
 
-  Future<void> _finish(WidgetRef ref, String timeZone) async {
+  Future<void> _finish(
+    WidgetRef ref,
+    String timeZone, {
+    required BuildContext context,
+    bool forceComplete = false,
+  }) async {
     if (entry.readOnly) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
+    final settings = ref.read(settingsProvider);
+    bool complete;
+    var remember = false;
+    if (forceComplete) {
+      complete = true;
+    } else {
+      switch (settings.finishBehavior) {
+        case TimeFinishBehavior.complete:
+          complete = true;
+        case TimeFinishBehavior.keepOpen:
+          complete = false;
+        case TimeFinishBehavior.ask:
+          final decision = await showFinishDecisionSheet(context, title: entry.title);
+          if (decision == null) return;
+          complete = decision.complete;
+          remember = decision.remember;
+      }
+    }
     final today = localDateAt(ref.read(nowProvider).toUtc(), timeZone);
     final occ = _asOccurrence(today);
-    await ref.read(repositoryProvider).finishTracked(occ);
+    await ref.read(repositoryProvider).finishTracked(occ, complete: complete);
+    if (remember) {
+      await ref
+          .read(settingsProvider.notifier)
+          .setFinishBehavior(complete ? TimeFinishBehavior.complete : TimeFinishBehavior.keepOpen);
+    }
     await ref.read(reminderCoordinatorProvider).reschedule();
     ref.read(soundControllerProvider).play(UiSound.finish);
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(complete ? l10n.finishCompleted : l10n.finishKeptOpen),
+        action: complete
+            ? SnackBarAction(
+                label: l10n.reopenTask,
+                onPressed: () => ref.read(repositoryProvider).setCompletion(occ, completed: false),
+              )
+            : null,
+      ),
+    );
   }
 
   String _timeLabel(BuildContext context, DateTime startAt, DateTime? endAt, String timeZone) {

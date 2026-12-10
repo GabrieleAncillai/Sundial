@@ -48,7 +48,19 @@ abstract final class SettingsKeys {
   static const alarmSound = 'alarmSound';
   static const timezoneOverride = 'timezoneOverride';
   static const developerOptions = 'developerOptions';
+
+  /// What the finish control does when the user has not chosen yet.
+  static const finishBehavior = 'finishBehavior';
+
+  /// Hours a running session may reach before the runaway warning. 0 disables.
+  static const runawayWarnHours = 'runawayWarnHours';
+
+  /// Pauses running sessions at the local day boundary.
+  static const autoPauseAtMidnight = 'autoPauseAtMidnight';
 }
+
+/// The finish decision: ask every time, or remember one of the two answers.
+enum TimeFinishBehavior { ask, complete, keepOpen }
 
 enum SundialAccentScheme { sage, ocean, sunset, violet, mono }
 
@@ -101,6 +113,9 @@ class AppSettings {
     this.alarmSound = SundialAlarmSound.chime,
     this.timezoneOverride = '',
     this.developerOptionsEnabled = false,
+    this.finishBehavior = TimeFinishBehavior.ask,
+    this.runawayWarnHours = 8,
+    this.autoPauseAtMidnight = false,
   });
 
   final ThemeMode themeMode;
@@ -169,6 +184,15 @@ class AppSettings {
   /// Reveals local diagnostic tools such as the sync debug log. Device-local
   /// and never synced.
   final bool developerOptionsEnabled;
+
+  /// What the finish control does until the user picks "remember".
+  final TimeFinishBehavior finishBehavior;
+
+  /// Hours before the runaway warning fires for a running session. 0 disables.
+  final int runawayWarnHours;
+
+  /// Pauses running sessions at the local day boundary.
+  final bool autoPauseAtMidnight;
 
   Duration get commute => Duration(minutes: sleepCommuteMinutes);
   Duration get windDown => Duration(minutes: sleepWindDownMinutes);
@@ -249,7 +273,23 @@ class AppSettings {
       quietHoursStartMinute: _minutes(values[SettingsKeys.quietHoursStart], 22 * 60),
       quietHoursEndMinute: _minutes(values[SettingsKeys.quietHoursEnd], 7 * 60),
       developerOptionsEnabled: values[SettingsKeys.developerOptions] == 'true',
+      finishBehavior: _finishBehavior(values[SettingsKeys.finishBehavior]),
+      runawayWarnHours: _runawayHours(values[SettingsKeys.runawayWarnHours]),
+      autoPauseAtMidnight: values[SettingsKeys.autoPauseAtMidnight] == 'true',
     );
+  }
+
+  static TimeFinishBehavior _finishBehavior(String? value) {
+    for (final behavior in TimeFinishBehavior.values) {
+      if (behavior.name == value) return behavior;
+    }
+    return TimeFinishBehavior.ask;
+  }
+
+  static int _runawayHours(String? value) {
+    final parsed = int.tryParse(value ?? '');
+    if (parsed == null) return 8;
+    return parsed.clamp(0, 24);
   }
 
   static int _keep(String? value) {
@@ -382,6 +422,9 @@ class AppSettings {
     SundialAlarmSound? alarmSound,
     String? timezoneOverride,
     bool? developerOptionsEnabled,
+    TimeFinishBehavior? finishBehavior,
+    int? runawayWarnHours,
+    bool? autoPauseAtMidnight,
   }) => AppSettings(
     themeMode: themeMode ?? this.themeMode,
     locale: clearLocale ? null : (locale ?? this.locale),
@@ -419,5 +462,8 @@ class AppSettings {
     alarmSound: alarmSound ?? this.alarmSound,
     timezoneOverride: timezoneOverride ?? this.timezoneOverride,
     developerOptionsEnabled: developerOptionsEnabled ?? this.developerOptionsEnabled,
+    finishBehavior: finishBehavior ?? this.finishBehavior,
+    runawayWarnHours: runawayWarnHours ?? this.runawayWarnHours,
+    autoPauseAtMidnight: autoPauseAtMidnight ?? this.autoPauseAtMidnight,
   );
 }

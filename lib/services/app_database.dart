@@ -1396,6 +1396,14 @@ class AppDatabase extends _$AppDatabase {
     return query.watch().map((rows) => rows.map(_timeEntryFromRow).toList());
   }
 
+  /// Every session still running, across all entries.
+  Stream<List<TimeEntry>> watchOpenTimeEntries() {
+    final query = select(timeEntryRecords)
+      ..where((row) => row.endedAt.isNull())
+      ..orderBy([(row) => OrderingTerm.asc(row.startedAt)]);
+    return query.watch().map((rows) => rows.map(_timeEntryFromRow).toList());
+  }
+
   Future<TimeEntry?> readTimeEntry(String id) async {
     final row = await (select(timeEntryRecords)..where((row) => row.id.equals(id))).getSingleOrNull();
     return row == null ? null : _timeEntryFromRow(row);
@@ -1753,6 +1761,38 @@ class AppDatabase extends _$AppDatabase {
         return a.title.toLowerCase().compareTo(b.title.toLowerCase());
       });
       return entries;
+    });
+  }
+
+  /// Undated entries completed inside [start, end), newest completion first.
+  ///
+  /// Dated completions already appear on their day in the calendar, so this
+  /// surface exists for the "do it sometime" tasks that would otherwise leave
+  /// no trace.
+  Stream<List<Entry>> watchUndatedCompletedBetween(DateTime start, DateTime end) {
+    final query =
+        select(entryRecords)
+            .join([leftOuterJoin(entryTagRecords, entryTagRecords.entryId.equalsExp(entryRecords.id))])
+          ..where(
+            entryRecords.deletedAt.isNull() &
+                entryRecords.dateKey.isNull() &
+                entryRecords.status.equals(EntryStatus.done.name) &
+                entryRecords.completedAt.isBiggerOrEqualValue(start.toUtc()) &
+                entryRecords.completedAt.isSmallerThanValue(end.toUtc()),
+          );
+
+    return query.watch().map((rows) {
+      final entryRows = <String, EntryRow>{};
+      final tagIds = <String, Set<String>>{};
+      for (final row in rows) {
+        final entryRow = row.readTable(entryRecords);
+        entryRows[entryRow.id] = entryRow;
+        final tag = row.readTableOrNull(entryTagRecords);
+        if (tag != null) (tagIds[entryRow.id] ??= <String>{}).add(tag.tagId);
+      }
+      return [
+        for (final row in entryRows.values) _entryFromRow(row, tagIds: tagIds[row.id] ?? const <String>{}),
+      ]..sort((a, b) => (b.completedAt ?? DateTime(0)).compareTo(a.completedAt ?? DateTime(0)));
     });
   }
 
@@ -3719,21 +3759,22 @@ class AppDatabase extends _$AppDatabase {
     return nextDue;
   }
 
-  Future<void> setEntryStatus(String id, EntryStatus status) {
-    return transaction(() => _setEntryStatus(id, status));
+  Future<void> setEntryStatus(String id, EntryStatus status, {DateTime? at}) {
+    return transaction(() => _setEntryStatus(id, status, at: at));
   }
 
-  Future<void> _setEntryStatus(String id, EntryStatus status) async {
+  Future<void> _setEntryStatus(String id, EntryStatus status, {DateTime? at}) async {
     final existing = await (select(entryRecords)..where((row) => row.id.equals(id))).getSingleOrNull();
     if (existing?.readOnly == true) throw StateError('Imported entries are read-only');
-    if (status == EntryStatus.done) await stopTimeEntry(id);
+    if (status == EntryStatus.done) await stopTimeEntry(id, at: at);
     final spec = syncEntity('entry');
     final before = existing == null ? null : spec.serialize(existing);
     final now = DateTime.now();
+    final completedAt = status == EntryStatus.done ? (at ?? now).toUtc() : null;
     await (update(entryRecords)..where((row) => row.id.equals(id))).write(
       EntryRecordsCompanion(
         status: Value(status.name),
-        completedAt: Value(status == EntryStatus.done ? now.toUtc() : null),
+        completedAt: Value(completedAt),
         updatedAt: Value(now),
       ),
     );
@@ -3904,21 +3945,35 @@ class AppDatabase extends _$AppDatabase {
 
   /// Marks one occurrence of a recurring entry done without touching the
   /// others. Used by daily chores and shift checklists.
-  Future<void> setOccurrenceCompleted(String entryId, LocalDate date, {required bool completed}) {
-    return transaction(() => _setOccurrenceCompleted(entryId, date, completed: completed));
+  Future<void> setOccurrenceCompleted(
+    String entryId,
+    LocalDate date, {
+    required bool completed,
+    DateTime? at,
+  }) {
+    return transaction(() => _setOccurrenceCompleted(entryId, date, completed: completed, at: at));
   }
 
-  Future<void> _setOccurrenceCompleted(String entryId, LocalDate date, {required bool completed}) async {
+  Future<void> _setOccurrenceCompleted(
+    String entryId,
+    LocalDate date, {
+    required bool completed,
+    DateTime? at,
+  }) async {
     final existing = await (select(entryRecords)..where((row) => row.id.equals(entryId))).getSingleOrNull();
     if (existing?.readOnly == true) throw StateError('Imported entries are read-only');
     final spec = syncEntity('completion');
     final key = spec.rowKey({'entry_id': entryId, 'date_key': date.key});
     final existingCompletion = await readSyncRow(spec, key);
     if (completed) {
-      await stopTimeEntry(entryId, occurrenceDateKey: date.key);
+      await stopTimeEntry(entryId, occurrenceDateKey: date.key, at: at);
       if (existingCompletion != null) return;
       await into(completionRecords).insert(
-        CompletionRecordsCompanion.insert(entryId: entryId, dateKey: date.key, createdAt: DateTime.now()),
+        CompletionRecordsCompanion.insert(
+          entryId: entryId,
+          dateKey: date.key,
+          createdAt: at ?? DateTime.now(),
+        ),
       );
       await recordSyncAfter(spec, key);
       return;

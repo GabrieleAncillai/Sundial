@@ -218,6 +218,22 @@ class SettingsController extends Notifier<AppSettings> {
   }
 
   int _cleanMinutes(int value) => value.clamp(0, 24 * 60);
+
+  Future<void> setFinishBehavior(TimeFinishBehavior value) async {
+    state = state.copyWith(finishBehavior: value);
+    await _repository.writeSetting(SettingsKeys.finishBehavior, value.name);
+  }
+
+  Future<void> setRunawayWarnHours(int value) async {
+    final hours = value.clamp(0, 24);
+    state = state.copyWith(runawayWarnHours: hours);
+    await _repository.writeSetting(SettingsKeys.runawayWarnHours, '$hours');
+  }
+
+  Future<void> setAutoPauseAtMidnight(bool value) async {
+    state = state.copyWith(autoPauseAtMidnight: value);
+    await _repository.writeSetting(SettingsKeys.autoPauseAtMidnight, '$value');
+  }
 }
 
 final settingsProvider = NotifierProvider<SettingsController, AppSettings>(SettingsController.new);

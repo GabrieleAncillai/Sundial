@@ -103,6 +103,7 @@ class _AppShellState extends ConsumerState<AppShell>
     }
     if (!mounted) return;
     await ref.read(reminderCoordinatorProvider).reschedule();
+    ref.read(timeGuardProvider).start();
     await ref.read(serviceCoordinatorProvider).apply(ref.read(settingsProvider));
     ref.read(soundControllerProvider).preload();
     await _updateHomeWidget();
@@ -120,6 +121,7 @@ class _AppShellState extends ConsumerState<AppShell>
     }
     if (!mounted) return;
     await ref.read(reminderCoordinatorProvider).reschedule();
+    await ref.read(timeGuardProvider).rebuild();
     final settings = ref.read(settingsProvider);
     await ref.read(serviceCoordinatorProvider).apply(settings);
     if (settings.onlineEnabled) {
@@ -147,6 +149,9 @@ class _AppShellState extends ConsumerState<AppShell>
       };
       if (entities.any(reminderEntities.contains)) {
         await ref.read(reminderCoordinatorProvider).reschedule();
+      }
+      if (entities.contains('timeEntry')) {
+        await ref.read(timeGuardProvider).rebuild();
       }
       await _updateHomeWidget();
     } catch (error) {

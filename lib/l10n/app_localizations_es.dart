@@ -2119,7 +2119,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get completeTask => 'Completar tarea';
 
   @override
-  String get reopenTask => 'Reabrir tarea';
+  String get reopenTask => 'Reabrir';
 
   @override
   String get plan => 'Plan';
@@ -2886,6 +2886,84 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get sessionSaveFailed => 'No se pudo guardar la sesión.';
+
+  @override
+  String finishDecisionTitle(String title) {
+    return '¿Completar \"$title\"?';
+  }
+
+  @override
+  String get finishDecisionBody => 'El cronómetro sigue hasta que elijas.';
+
+  @override
+  String get finishAndComplete => 'Terminar y completar';
+
+  @override
+  String get finishKeepOpen => 'Terminar y dejarla abierta';
+
+  @override
+  String get finishRemember => 'Recordar mi elección';
+
+  @override
+  String get finishCompleted => 'Terminada y completada.';
+
+  @override
+  String get finishKeptOpen => 'Terminada. La tarea sigue abierta.';
+
+  @override
+  String get doneToday => 'Hechas hoy';
+
+  @override
+  String completedAt(String date) {
+    return 'Completada $date';
+  }
+
+  @override
+  String get timeTrackingSection => 'Registro de tiempo';
+
+  @override
+  String get settingsTimerFinish => 'Terminar un cronómetro';
+
+  @override
+  String get settingsTimerFinishHint => 'Preguntar cada vez, completar la tarea o dejarla abierta.';
+
+  @override
+  String get finishBehaviorAsk => 'Preguntar';
+
+  @override
+  String get finishBehaviorComplete => 'Completar';
+
+  @override
+  String get finishBehaviorKeepOpen => 'Dejar abierta';
+
+  @override
+  String get settingsTimerGuard => 'Aviso de cronómetro largo';
+
+  @override
+  String get settingsTimerGuardHint =>
+      'Avisa cuando una sesión en marcha pase de este límite. 0 lo desactiva.';
+
+  @override
+  String settingsRunawayHours(int hours) {
+    return 'Avisar a las $hours h';
+  }
+
+  @override
+  String get settingsAutoPause => 'Pausar a medianoche';
+
+  @override
+  String get settingsAutoPauseHint =>
+      'Detiene las sesiones en marcha al cambiar el día para que un cronómetro olvidado no sume un día entero.';
+
+  @override
+  String runawayTimerTitle(String title) {
+    return '¿Sigues con $title?';
+  }
+
+  @override
+  String runawayTimerBody(int hours) {
+    return 'El cronómetro lleva $hours horas funcionando.';
+  }
 
   @override
   String recurrenceUntil(Object date) {

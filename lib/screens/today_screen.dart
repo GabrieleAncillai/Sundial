@@ -5,11 +5,13 @@ import 'package:sundial_core/sundial_core.dart';
 
 import '../core/i18n/date_labels.dart';
 import '../core/i18n/l10n.dart';
+import '../core/time/duration_format.dart';
 import '../core/widgets/ui_kit.dart';
 import '../features/calendar/widgets/day_timeline.dart';
 import '../features/entries/widgets/task_card.dart';
 import '../features/sleep/sleep_window_card.dart';
 import '../features/shifts/widgets/shift_checklist_view.dart';
+import '../models/time_entry.dart';
 import '../state/providers.dart';
 import '../state/settings_controller.dart';
 import '../theme/app_colors.dart';
@@ -42,6 +44,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     final entriesState = ref.watch(entriesProvider(range));
     final shiftsState = ref.watch(shiftsProvider(range));
     final openState = ref.watch(openEntriesProvider(today));
+    final doneToday = ref.watch(undatedCompletedProvider(today)).value ?? const <Entry>[];
     final l10n = context.l10n;
     final c = context.mc;
 
@@ -155,6 +158,10 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                       contexts: contexts,
                     ),
             ),
+          if (_mode == _TodayMode.list && doneToday.isNotEmpty) ...[
+            const SizedBox(height: 18),
+            _DoneTodaySection(entries: doneToday, contexts: contexts, timeZone: deviceTimeZone),
+          ],
           if (occurrences.isEmpty && extras.isEmpty && shifts.isEmpty) ...[
             const SizedBox(height: 10),
             SoftCard(
@@ -439,6 +446,123 @@ class _TodayTimeline extends StatelessWidget {
         ),
         if (shifts.isNotEmpty) const SizedBox(height: 4),
       ],
+    );
+  }
+}
+
+class _DoneTodaySection extends StatefulWidget {
+  const _DoneTodaySection({required this.entries, required this.contexts, required this.timeZone});
+
+  final List<Entry> entries;
+  final List<PlannerContext> contexts;
+  final String timeZone;
+
+  @override
+  State<_DoneTodaySection> createState() => _DoneTodaySectionState();
+}
+
+class _DoneTodaySectionState extends State<_DoneTodaySection> {
+  bool _open = true;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final c = context.mc;
+    return SoftCard(
+      padding: EdgeInsets.zero,
+      color: c.surface.withValues(alpha: 0.75),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Pressable(
+            onTap: () => setState(() => _open = !_open),
+            semanticButton: true,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+              child: Row(
+                children: [
+                  Icon(Icons.check_circle_outline, size: 18, color: c.success),
+                  const SizedBox(width: 8),
+                  Text(l10n.doneToday, style: SundialType.label(11, color: c.textSecondary)),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: c.success.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(SundialRadii.marker),
+                    ),
+                    child: Text('${widget.entries.length}', style: SundialType.label(10, color: c.success)),
+                  ),
+                  const Spacer(),
+                  Icon(_open ? Icons.expand_less : Icons.expand_more, size: 18, color: c.textTertiary),
+                ],
+              ),
+            ),
+          ),
+          if (_open)
+            for (final entry in widget.entries)
+              _DoneTodayRow(entry: entry, contexts: widget.contexts, timeZone: widget.timeZone),
+        ],
+      ),
+    );
+  }
+}
+
+class _DoneTodayRow extends ConsumerWidget {
+  const _DoneTodayRow({required this.entry, required this.contexts, required this.timeZone});
+
+  final Entry entry;
+  final List<PlannerContext> contexts;
+  final String timeZone;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.mc;
+    final now = ref.watch(nowProvider).toUtc();
+    final sessions = ref.watch(entryTimeProvider(entry.id)).value ?? const <TimeEntry>[];
+    final tracked = sessions.fold(Duration.zero, (sum, session) => sum + session.durationAt(now));
+    final completedAt = entry.completedAt;
+    PlannerContext? plannerContext;
+    for (final item in contexts) {
+      if (item.id == entry.contextId) {
+        plannerContext = item;
+        break;
+      }
+    }
+    final meta = <String>[
+      if (completedAt != null) formatInstantTime(context, completedAt, timeZone),
+      if (plannerContext != null) plannerContext.name,
+      if (tracked > Duration.zero) formatTrackedDuration(tracked),
+    ].join(' · ');
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 2, 14, 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Icon(Icons.check, size: 15, color: c.success),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  entry.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: SundialType.body(
+                    13,
+                    color: c.textSecondary,
+                  ).copyWith(decoration: TextDecoration.lineThrough, decorationColor: c.textTertiary),
+                ),
+                if (meta.isNotEmpty) Text(meta, style: SundialType.body(11, color: c.textTertiary)),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

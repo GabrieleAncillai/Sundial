@@ -333,10 +333,10 @@ class PlannerRepository {
         return;
       }
       if (entry.recurrence != null) {
-        await _database.setOccurrenceCompleted(entry.id, occurrence.date, completed: true);
+        await _database.setOccurrenceCompleted(entry.id, occurrence.date, completed: true, at: at);
         return;
       }
-      await _database.setEntryStatus(entry.id, EntryStatus.done);
+      await _database.setEntryStatus(entry.id, EntryStatus.done, at: at);
       return;
     }
 
@@ -351,6 +351,17 @@ class PlannerRepository {
 
   Stream<List<TimeEntry>> watchTimeEntriesForEntry(String entryId) =>
       _database.watchTimeEntriesForEntry(entryId);
+
+  /// Every session still running, across all entries.
+  Stream<List<TimeEntry>> watchOpenTimeEntries() => _database.watchOpenTimeEntries();
+
+  /// Stops one stored session by its entry and occurrence keys.
+  Future<TimeEntry?> stopSession(TimeEntry session, {DateTime? at}) =>
+      _database.stopTimeEntry(session.entryId, occurrenceDateKey: session.occurrenceDateKey, at: at);
+
+  /// Undated entries completed inside the given UTC window, newest first.
+  Stream<List<Entry>> watchUndatedCompletedBetween(DateTime startUtc, DateTime endUtc) =>
+      _database.watchUndatedCompletedBetween(startUtc, endUtc);
 
   Future<TimeEntry?> readTimeEntry(String id) => _database.readTimeEntry(id);
 
@@ -396,21 +407,28 @@ class PlannerRepository {
       _database.stopTimeEntry(occurrence.entry.id, occurrenceDateKey: _occurrenceDateKey(occurrence), at: at);
 
   /// Stops the running session and, for a clock-in task, records the entry's
-  /// end. This is the explicit finish path; it does not complete the entry.
-  Future<TimeEntry?> finishTracked(EntryOccurrence occurrence, {DateTime? at}) async {
-    final stopped = await _database.stopTimeEntry(
-      occurrence.entry.id,
-      occurrenceDateKey: _occurrenceDateKey(occurrence),
-      at: at,
-    );
+  /// end. With [complete] the entry (or the recurring occurrence) is marked done
+  /// in the same transaction, at the session's end instant.
+  Future<TimeEntry?> finishTracked(EntryOccurrence occurrence, {DateTime? at, bool complete = false}) async {
     final entry = occurrence.entry;
-    if (entry.isClockInTask && entry.timeZone != null) {
-      final endedAt = stopped?.endedAt ?? at ?? DateTime.now().toUtc();
-      var minute = localMinuteAt(endedAt, entry.timeZone!);
-      if (minute <= entry.startMinute!) minute += 1440;
-      await saveEntry(entry.copyWith(endMinute: minute, updatedAt: DateTime.now().toUtc()));
-    }
-    return stopped;
+    if (entry.readOnly) throw StateError('Imported entries are read-only');
+    return _database.transaction(() async {
+      final stopped = await _database.stopTimeEntry(
+        occurrence.entry.id,
+        occurrenceDateKey: _occurrenceDateKey(occurrence),
+        at: at,
+      );
+      if (entry.isClockInTask && entry.timeZone != null) {
+        final endedAt = stopped?.endedAt ?? at ?? DateTime.now().toUtc();
+        var minute = localMinuteAt(endedAt, entry.timeZone!);
+        if (minute <= entry.startMinute!) minute += 1440;
+        await saveEntry(entry.copyWith(endMinute: minute, updatedAt: DateTime.now().toUtc()));
+      }
+      if (complete) {
+        await setCompletion(occurrence, completed: true, at: at ?? stopped?.endedAt);
+      }
+      return stopped;
+    });
   }
 
   int? _occurrenceDateKey(EntryOccurrence occurrence) =>

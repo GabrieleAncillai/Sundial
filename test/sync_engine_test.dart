@@ -202,6 +202,26 @@ void main() {
     }
   });
 
+  test('a corrected time session replicates its note and end instant', () async {
+    await seedDesktopEntry();
+    await adoptDataset(phone, desktop);
+    await phoneEngine.pull(desktopPeer, localDeviceId: 'phone');
+
+    await desktop.startTimeEntry(entryId: 'dentist', at: now.subtract(const Duration(hours: 2)));
+    final running = (await desktop.watchTimeEntriesForEntry('dentist').first).single;
+    await desktop.stopTimeEntry('dentist', at: now.subtract(const Duration(hours: 1)));
+    final correctedEnd = now.subtract(const Duration(minutes: 30));
+    await desktop.updateTimeEntry(running.id, endedAt: correctedEnd, note: 'Corrected on desktop');
+
+    await phoneEngine.pull(desktopPeer, localDeviceId: 'phone');
+
+    final sessions = await phone.watchTimeEntriesForEntry('dentist').first;
+    expect(sessions, hasLength(1));
+    expect(sessions.single.endedAt, correctedEnd);
+    expect(sessions.single.note, 'Corrected on desktop');
+    expect(sessions.single.editedAt, isNotNull);
+  });
+
   test('a peer epoch change falls back to a fresh snapshot', () async {
     await seedDesktopEntry();
     await adoptDataset(phone, desktop);

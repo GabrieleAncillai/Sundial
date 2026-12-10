@@ -390,6 +390,56 @@ class SettingsDetailPage extends ConsumerWidget {
       ),
       SettingsSection(
         highlight: highlight,
+        title: l10n.timeTrackingSection,
+        children: [
+          SettingsChoiceRow(
+            icon: Icons.timer_outlined,
+            title: l10n.settingsTimerFinish,
+            subtitle: l10n.settingsTimerFinishHint,
+            choice: SundialSegmented<TimeFinishBehavior>(
+              segments: [
+                SundialSegment(value: TimeFinishBehavior.ask, label: l10n.finishBehaviorAsk),
+                SundialSegment(value: TimeFinishBehavior.complete, label: l10n.finishBehaviorComplete),
+                SundialSegment(value: TimeFinishBehavior.keepOpen, label: l10n.finishBehaviorKeepOpen),
+              ],
+              selected: settings.finishBehavior,
+              onChanged: controller.setFinishBehavior,
+              compact: true,
+            ),
+          ),
+          SettingsChoiceRow(
+            icon: Icons.notifications_active_outlined,
+            title: l10n.settingsTimerGuard,
+            subtitle: l10n.settingsTimerGuardHint,
+            choice: SundialSegmented<int>(
+              segments: [
+                SundialSegment(value: 0, label: l10n.off),
+                SundialSegment(value: 4, label: '4 h'),
+                SundialSegment(value: 8, label: '8 h'),
+                SundialSegment(value: 12, label: '12 h'),
+              ],
+              selected: settings.runawayWarnHours,
+              onChanged: (value) async {
+                await controller.setRunawayWarnHours(value);
+                await ref.read(timeGuardProvider).rebuild();
+              },
+              compact: true,
+            ),
+          ),
+          SettingsSwitchRow(
+            icon: Icons.bedtime_outlined,
+            title: l10n.settingsAutoPause,
+            subtitle: l10n.settingsAutoPauseHint,
+            value: settings.autoPauseAtMidnight,
+            onChanged: (value) async {
+              await controller.setAutoPauseAtMidnight(value);
+              await ref.read(timeGuardProvider).rebuild();
+            },
+          ),
+        ],
+      ),
+      SettingsSection(
+        highlight: highlight,
         title: l10n.sleepWindow,
         children: [
           SettingsSwitchRow(

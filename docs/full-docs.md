@@ -992,6 +992,29 @@ Sundial implements those rules in `sundial_core` (`src/time.dart`, `src/entry.da
 product's core domain. The references remain the source for the app shell,
 theme, settings, notifications and release work.
 
+### v4 time finishing and session guard (2026-12-09)
+
+**Deviation from the references:** neither GymMane nor Streak has a
+finish-a-timer decision, a completed-undated surface, a runaway-timer warning or
+a midnight pause. Sundial adds them because undated tasks are the dominant shape
+here and a forgotten timer corrupted a real week's totals:
+
+- `time.finish` takes `complete` and resolves an omitted value from
+  `settings.finishBehavior` (`ask` never guesses: it returns `needsDecision`).
+- The finish control opens the shared sheet pattern from the references; the
+  choice can be remembered in the same setting.
+- Completed undated work lands in a collapsible "Done today" section on Today,
+  modelled on the reference habit rows, with its completion time, context and
+  tracked minutes.
+- `TimeSessionGuard` warns once when a session crosses
+  `settings.runawayWarnHours` and optionally pauses every running session at the
+  local day boundary.
+- The entry detail shows `completedAt`, and a finish-completion can be reopened
+  from the snackbar without deleting the tracked session.
+
+These are planner-specific and stay out of the reference code paths; the sheet,
+settings rows, notification service and sound controller are reused unchanged.
+
 ### v0.2 Daily use (done)
 
 **Calendar and navigation**

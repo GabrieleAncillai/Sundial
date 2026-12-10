@@ -633,7 +633,7 @@ void main() {
     expect((await repository.readEntry(entryId))!.endMinute, isNull);
 
     await call('time.start', {'entryId': entryId});
-    final finished = await call('time.finish', {'entryId': entryId});
+    final finished = await call('time.finish', {'entryId': entryId, 'complete': false});
     expect(finished['finished'], isTrue);
     final finishedEntry = await repository.readEntry(entryId);
     expect(finishedEntry!.endMinute, 780);
@@ -685,7 +685,11 @@ void main() {
     final endedAt = startedAt.add(const Duration(minutes: 30));
 
     await call('time.start', {'entryId': entryId, 'at': startedAt.toIso8601String()});
-    final finished = await call('time.finish', {'entryId': entryId, 'at': endedAt.toIso8601String()});
+    final finished = await call('time.finish', {
+      'entryId': entryId,
+      'at': endedAt.toIso8601String(),
+      'complete': false,
+    });
     final session = finished['session'] as Map;
     expect(session['durationMinutes'], 30);
     expect(session['endedAt'], endedAt.toIso8601String());
@@ -704,13 +708,18 @@ void main() {
       call('time.finish', {
         'entryId': secondId,
         'at': now.subtract(const Duration(hours: 3)).toIso8601String(),
+        'complete': false,
       }),
       invalidParams('at must be after the running session startedAt'),
     );
     expect(await database.readOpenTimeEntry(secondId), isNotNull);
 
     await expectLater(
-      call('time.finish', {'entryId': secondId, 'at': now.add(const Duration(minutes: 5)).toIso8601String()}),
+      call('time.finish', {
+        'entryId': secondId,
+        'at': now.add(const Duration(minutes: 5)).toIso8601String(),
+        'complete': false,
+      }),
       invalidParams('at must not be in the future'),
     );
     expect(await database.readOpenTimeEntry(secondId), isNotNull);
@@ -731,13 +740,14 @@ void main() {
       'at': now.subtract(const Duration(hours: 25)).toIso8601String(),
     });
     await expectLater(
-      call('time.finish', {'entryId': entryId}),
+      call('time.finish', {'entryId': entryId, 'complete': false}),
       invalidParams('This session has been running for more than 24 hours; pass at with the corrected end'),
     );
 
     final finished = await call('time.finish', {
       'entryId': entryId,
       'at': now.subtract(const Duration(hours: 24)).toIso8601String(),
+      'complete': false,
     });
     expect((finished['session'] as Map)['durationMinutes'], 60);
   });
@@ -800,6 +810,81 @@ void main() {
       call('time.session.update', {'sessionId': 'missing', 'note': 'Nope'}),
       invalidParams('Unknown sessionId: missing'),
     );
+  });
+
+  test('time.finish asks before completing, then honours an explicit answer', () async {
+    final created = await call('plan.create', {
+      'title': 'Certify finish',
+      'spaceId': 'personal',
+      'reminders': <Object?>[],
+    });
+    final entryId = created['id'] as String;
+    final startedAt = now.subtract(const Duration(minutes: 40));
+    await call('time.start', {'entryId': entryId, 'at': startedAt.toIso8601String()});
+
+    // The default setting asks, so the tool must not choose or mutate.
+    final decision = await call('time.finish', {'entryId': entryId});
+    expect(decision['needsDecision'], isTrue);
+    expect(decision['session'], isNotNull);
+    expect(await database.readOpenTimeEntry(entryId), isNotNull);
+    expect((await database.readEntry(entryId))!.status, EntryStatus.open);
+
+    // An explicit answer closes the session and completes the entry in one call.
+    final endedAt = startedAt.add(const Duration(minutes: 30));
+    final completed = await call('time.finish', {
+      'entryId': entryId,
+      'at': endedAt.toIso8601String(),
+      'complete': true,
+    });
+    expect(completed['completed'], isTrue);
+    final row = (await database.readEntry(entryId))!;
+    expect(row.status, EntryStatus.done);
+    expect(row.completedAt, endedAt);
+    expect((completed['session'] as Map)['durationMinutes'], 30);
+    expect(await database.readOpenTimeEntry(entryId), isNull);
+  });
+
+  test('finishBehaviour resolves the decision when it is not ask', () async {
+    Future<String> startOpen(String title) async {
+      final created = await call('plan.create', {
+        'title': title,
+        'spaceId': 'personal',
+        'reminders': <Object?>[],
+      });
+      final entryId = created['id'] as String;
+      await call('time.start', {
+        'entryId': entryId,
+        'at': now.subtract(const Duration(minutes: 20)).toIso8601String(),
+      });
+      return entryId;
+    }
+
+    settings = const AppSettings(finishBehavior: TimeFinishBehavior.complete);
+    final completeId = await startOpen('Remembered complete');
+    final completed = await call('time.finish', {'entryId': completeId});
+    expect(completed['completed'], isTrue);
+    expect((await database.readEntry(completeId))!.status, EntryStatus.done);
+
+    settings = const AppSettings(finishBehavior: TimeFinishBehavior.keepOpen);
+    final keepId = await startOpen('Remembered open');
+    final kept = await call('time.finish', {'entryId': keepId});
+    expect(kept['completed'], isFalse);
+    expect((await database.readEntry(keepId))!.status, EntryStatus.open);
+    expect(await database.readOpenTimeEntry(keepId), isNull);
+  });
+
+  test('finish complete on a recurring entry completes only that occurrence', () async {
+    final entryId = await createWeekly(anchor: today);
+    await call('time.start', {'entryId': entryId, 'occurrenceDate': today.iso});
+    final finished = await call('time.finish', {
+      'entryId': entryId,
+      'occurrenceDate': today.iso,
+      'complete': true,
+    });
+    expect(finished['completed'], isTrue);
+    final completions = await database.watchEntryCompletions().first;
+    expect(completions[entryId], contains(today));
+    expect((await database.readEntry(entryId))!.status, isNot(EntryStatus.done));
   });
 
   test('plan.update advertises and applies title, notes and spaceId', () async {

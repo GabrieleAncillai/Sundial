@@ -2104,7 +2104,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get completeTask => 'Complete task';
 
   @override
-  String get reopenTask => 'Reopen task';
+  String get reopenTask => 'Reopen';
 
   @override
   String get plan => 'Plan';
@@ -2871,6 +2871,84 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sessionSaveFailed => 'The session could not be saved.';
+
+  @override
+  String finishDecisionTitle(String title) {
+    return 'Complete \"$title\"?';
+  }
+
+  @override
+  String get finishDecisionBody => 'The timer keeps running until you choose.';
+
+  @override
+  String get finishAndComplete => 'Finish and complete';
+
+  @override
+  String get finishKeepOpen => 'Finish and leave open';
+
+  @override
+  String get finishRemember => 'Remember my choice';
+
+  @override
+  String get finishCompleted => 'Finished and completed.';
+
+  @override
+  String get finishKeptOpen => 'Finished. The task stays open.';
+
+  @override
+  String get doneToday => 'Done today';
+
+  @override
+  String completedAt(String date) {
+    return 'Completed $date';
+  }
+
+  @override
+  String get timeTrackingSection => 'Time tracking';
+
+  @override
+  String get settingsTimerFinish => 'Finishing a timer';
+
+  @override
+  String get settingsTimerFinishHint => 'Ask each time, complete the task, or leave it open.';
+
+  @override
+  String get finishBehaviorAsk => 'Ask';
+
+  @override
+  String get finishBehaviorComplete => 'Complete';
+
+  @override
+  String get finishBehaviorKeepOpen => 'Leave open';
+
+  @override
+  String get settingsTimerGuard => 'Long timer warning';
+
+  @override
+  String get settingsTimerGuardHint =>
+      'Warn when a running session passes this limit. 0 turns the warning off.';
+
+  @override
+  String settingsRunawayHours(int hours) {
+    return 'Warn after $hours h';
+  }
+
+  @override
+  String get settingsAutoPause => 'Pause at midnight';
+
+  @override
+  String get settingsAutoPauseHint =>
+      'Stop running sessions at the day boundary so a forgotten timer cannot bank a whole day.';
+
+  @override
+  String runawayTimerTitle(String title) {
+    return 'Still working on $title?';
+  }
+
+  @override
+  String runawayTimerBody(int hours) {
+    return 'The timer has been running for $hours hours.';
+  }
 
   @override
   String recurrenceUntil(Object date) {

@@ -322,6 +322,25 @@ void main() {
     expect(sessions.single.editedAt, isNull);
   });
 
+  test('finish and guard preferences survive a backup round-trip', () async {
+    await source.writeSetting(SettingsKeys.finishBehavior, TimeFinishBehavior.complete.name);
+    await source.writeSetting(SettingsKeys.runawayWarnHours, '4');
+    await source.writeSetting(SettingsKeys.autoPauseAtMidnight, 'true');
+
+    final target = AppDatabase(NativeDatabase.memory(), defaultTimeZone: 'Europe/Madrid');
+    addTearDown(target.close);
+    await BackupService(target).importJson(await BackupService(source).exportJson());
+
+    final values = await target.readSettings();
+    expect(values[SettingsKeys.finishBehavior], 'complete');
+    expect(values[SettingsKeys.runawayWarnHours], '4');
+    expect(values[SettingsKeys.autoPauseAtMidnight], 'true');
+    final settings = AppSettings.fromMap(values);
+    expect(settings.finishBehavior, TimeFinishBehavior.complete);
+    expect(settings.runawayWarnHours, 4);
+    expect(settings.autoPauseAtMidnight, isTrue);
+  });
+
   test('a UTC-timed entry survives a backup round-trip', () async {
     final now = DateTime.utc(2026, 11, 1, 8);
     final date = LocalDate.parse('2026-11-10');

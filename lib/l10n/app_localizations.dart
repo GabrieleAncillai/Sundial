@@ -3822,7 +3822,7 @@ abstract class AppLocalizations {
   /// No description provided for @reopenTask.
   ///
   /// In en, this message translates to:
-  /// **'Reopen task'**
+  /// **'Reopen'**
   String get reopenTask;
 
   /// No description provided for @plan.
@@ -5282,6 +5282,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The session could not be saved.'**
   String get sessionSaveFailed;
+
+  /// No description provided for @finishDecisionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete \"{title}\"?'**
+  String finishDecisionTitle(String title);
+
+  /// No description provided for @finishDecisionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The timer keeps running until you choose.'**
+  String get finishDecisionBody;
+
+  /// No description provided for @finishAndComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish and complete'**
+  String get finishAndComplete;
+
+  /// No description provided for @finishKeepOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish and leave open'**
+  String get finishKeepOpen;
+
+  /// No description provided for @finishRemember.
+  ///
+  /// In en, this message translates to:
+  /// **'Remember my choice'**
+  String get finishRemember;
+
+  /// No description provided for @finishCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished and completed.'**
+  String get finishCompleted;
+
+  /// No description provided for @finishKeptOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished. The task stays open.'**
+  String get finishKeptOpen;
+
+  /// No description provided for @doneToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Done today'**
+  String get doneToday;
+
+  /// No description provided for @completedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed {date}'**
+  String completedAt(String date);
+
+  /// No description provided for @timeTrackingSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Time tracking'**
+  String get timeTrackingSection;
+
+  /// No description provided for @settingsTimerFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'Finishing a timer'**
+  String get settingsTimerFinish;
+
+  /// No description provided for @settingsTimerFinishHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask each time, complete the task, or leave it open.'**
+  String get settingsTimerFinishHint;
+
+  /// No description provided for @finishBehaviorAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask'**
+  String get finishBehaviorAsk;
+
+  /// No description provided for @finishBehaviorComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete'**
+  String get finishBehaviorComplete;
+
+  /// No description provided for @finishBehaviorKeepOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave open'**
+  String get finishBehaviorKeepOpen;
+
+  /// No description provided for @settingsTimerGuard.
+  ///
+  /// In en, this message translates to:
+  /// **'Long timer warning'**
+  String get settingsTimerGuard;
+
+  /// No description provided for @settingsTimerGuardHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Warn when a running session passes this limit. 0 turns the warning off.'**
+  String get settingsTimerGuardHint;
+
+  /// No description provided for @settingsRunawayHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Warn after {hours} h'**
+  String settingsRunawayHours(int hours);
+
+  /// No description provided for @settingsAutoPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause at midnight'**
+  String get settingsAutoPause;
+
+  /// No description provided for @settingsAutoPauseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop running sessions at the day boundary so a forgotten timer cannot bank a whole day.'**
+  String get settingsAutoPauseHint;
+
+  /// No description provided for @runawayTimerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Still working on {title}?'**
+  String runawayTimerTitle(String title);
+
+  /// No description provided for @runawayTimerBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The timer has been running for {hours} hours.'**
+  String runawayTimerBody(int hours);
 
   /// No description provided for @recurrenceUntil.
   ///

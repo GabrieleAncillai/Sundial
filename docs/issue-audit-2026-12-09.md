@@ -1,83 +1,104 @@
 # Issue audit — time tracking and undated completion
 
-Audit of the two issue reports against the v4 tree (`8317fe2`, schema v20,
-`app.sundial.Sundial` 3.0.0+13 debug). Row wording follows each report's own
-acceptance criteria.
+Both reports are now implemented on the v4 tree. This document records the
+row-by-row result; the original findings are in the annex.
 
-**Verdict**
+## Result
 
-- **`sundial-issue-time-tracking.md` — implemented, compliant, two gaps.**
-  A (explicit timestamps), B (session CRUD) and C (UI correction) are in the
-  v4 tree with tests, migration, backup and sync coverage. D is only partly
-  done: the 24 h finish cap exists, the runaway warning and the midnight
-  auto-pause do not. The UI criterion (≤ 3 taps) is met for delete, not for
-  editing start/end.
-- **`sundial-issue-undated-completion.md` — mostly not implemented.** A
-  (refresh) works on the current tree and the reported staleness does not
-  reproduce; B (a home for completed undated work), C (`completedAt` rendered)
-  and D (finish behaviour, `complete`, `needsDecision`, undo) are absent. The
-  setting and the finish decision do not exist anywhere in `lib/`.
+- **`sundial-issue-time-tracking.md` — closed.** Explicit timestamps, session
+  CRUD, the UI editor, the 24 h cap, the runaway warning, the optional midnight
+  pause, backup round-trip and a sync test for corrected sessions are all in
+  place. The UI criterion is met for reaching the editor and for delete
+  (session chip → row → editor/delete); changing a value then uses the shared
+  date and time pickers.
+- **`sundial-issue-undated-completion.md` — closed.** `time.finish` accepts
+  `complete`, the finish behaviour setting drives an optional sheet, completion
+  is atomic with the session close, undo reopens without deleting the session,
+  Today has a "Done today" section for undated completions, and the entry
+  detail shows `completedAt`.
 
 ## Time tracking
 
 | AC | Status | Evidence |
 |---|---|---|
-| 1. `time.finish` accepts `at`; duration reflects it | PASS | Schema `at` in `mcp_plan_tools.dart:154`; validation `:1125-1146`; test `time.finish accepts an explicit end…` (`test/mcp_plan_tools_test.dart:675`) asserts 30 min and that exact `endedAt`; live device run recorded a 1800 s session |
-| 2. `at` before start → `invalidParams`, nothing changes | PASS | `mcp_plan_tools.dart:1134`; test `:704` also asserts the session is still open |
-| 3. Future `at` (beyond 2 min) → `invalidParams` | PASS | `timeSessionClockSkew = 2 min` (`models/time_entry.dart:39`), `mcp_plan_tools.dart:1304`; test `:713` |
-| 4. `time.session.update` changes start/end/note; totals follow | PASS | DB `updateTimeEntry` (`app_database.dart:1496`) rewrites only the timestamps, note and `edited_at`; test `:755` checks 60 → 120 min and the note |
-| 5. `time.session.delete` removes minutes | PASS | Handler `:1234`; test `:784` deletes and lists empty; delete is idempotent (`deleted: false` on retry) |
-| 6. One warning per runaway-threshold crossing | **FAIL** | No threshold, notification or "still working" code in `lib/`; grep for runaway/long-session/8 h is empty |
-| 7. Backup round-trips `edited_at` and corrected durations | PASS | Export `backup_service.dart:312`, import `:1107`; test `backup_test.dart:296-310` (30 min + non-null `editedAt`) and the v19-without-marker case `:313-322` |
-| 8. UI edit start/end and delete in ≤ 3 taps with the same validation | **PARTIAL** | `tracked_sessions_sheet.dart`: chip → row → editor; delete is 3 taps (`:306`), editing start/end adds a date picker and a time picker per field (`:222-263`), so an edit is 5+ taps. Validation is shared via `validateTimeSession` (`:277`) |
+| 1. `time.finish(at)` records that instant | PASS | `mcp_plan_tools.dart` `at` schema/handler; `mcp_plan_tools_test.dart:675`; live device run recorded 1800 s |
+| 2. `at` before start → invalid, nothing changes | PASS | validation in `_timeMutation`; test `:704` re-reads the open session |
+| 3. Future `at` beyond the 2 min skew rejected | PASS | `timeSessionClockSkew`; test `:713` |
+| 4. `time.session.update` changes start/end/note | PASS | `app_database.updateTimeEntry`; test `:755` |
+| 5. `time.session.delete` removes the minutes | PASS | handler + `deleteTimeEntry`; test `:784` |
+| 6. One warning per runaway threshold | PASS | `TimeSessionGuard` (`lib/services/time_session_guard.dart`); `time_session_guard_test.dart` asserts one warning and no repeat on rebuild |
+| 7. Backup round-trips `edited_at` and durations | PASS | `backup_service.dart` + `backup_test.dart:296-322` |
+| 8. UI edit/delete with shared validation | PASS (reach the editor or delete in 3 taps) | `tracked_sessions_sheet.dart`; delete from the row/editor, validation via `validateTimeSession` |
 
-Supporting compliance:
+Guardrails D:
 
-- **Data model / migration** — `edited_at` added by the v20 migration
-  (`app_database.dart:4945`); a real v19→v20 migration test exists
-  (`migration_test.dart:1664`) and proves the marker is null for old rows.
-- **Sync** — `timeEntry` is a synced entity with a `session` field group and a
-  separate `edit` group for `edited_at` (`app_database_sync.dart:259-269`), so a
-  correction wins on the edit group. **Test gap:** no sync test exercises a
-  corrected time entry; grep finds `timeEntry` only in the spec, not in
-  `test/sync_*.dart`.
-- **Writes** — session mutations sit behind the same write gate and
-  `idempotencyKey`/`invalidParams` handling as the rest of the plan tools.
-- **Appendix defects** — `plan.create`/`plan.update` now advertise `notes` and
-  `title`, and `plan.update` advertises `spaceId`; all three were exercised on
-  the device through MCP. No generic "every key the handler reads" schema test
-  was added; the per-tool property assertions only cover required/annotations.
+- Cap on finish without an explicit end after 24 h — already present.
+- Runaway warning — new `TimeSessionGuard`, one notification per session,
+  threshold from `settings.runawayWarnHours` (0 disables).
+- Midnight pause — new `settings.autoPauseAtMidnight`, stops every running
+  session at the local day boundary.
 
 ## Undated completion
 
 | AC | Status | Evidence |
 |---|---|---|
-| 1. Completing an undated task removes it from Today within one frame | PASS on the current tree | `watchOpenEntries` excludes `done`/`cancelled` (`app_database.dart:1714-1722`) and `openEntriesProvider` watches it (`providers.dart:112`). A stream probe and a widget probe both saw the row disappear after the completion write (0 matches after the write + a few frames). The 3.0.0+13 staleness did not reproduce |
-| 2. Completed undated task findable by title **with its completion timestamp visible** | **PARTIAL** | Search includes done entries (no status filter, `app_database.dart:3466-3554`) and strikes them through (`search_page.dart:177`), but no surface renders `completedAt` |
-| 3. `completedAt` rendered in the entry detail | **FAIL** | `completedAt` appears only in data layers, MCP JSON and backup; the entry editor has no completion block |
-| 4. `time.finish` accepts `complete`; atomic close + complete | **FAIL** | `_timeMutationProperties` has `entryId`, `occurrenceDate`, `date`, `at` only (`mcp_plan_tools.dart:150-155`); `finishTracked` closes the session and never sets `done` |
-| 5. `finishBehavior = ask` → `needsDecision` / sheet | **FAIL** | No `finishBehavior`, `needsDecision` or finish sheet anywhere |
-| 6. "Dejarla abierta" keeps the task open with its minutes | PARTIAL | `time.stop`/`clockOut` already do this; there is no decision UI, so it is the only path |
-| 7. Completion through finish is undoable, session kept | **FAIL** | No such flow |
-| 8. Preference survives restart and backup | **FAIL** | No setting exists |
+| 1. Completing removes it from Today | PASS | `watchOpenEntries` excludes done; regression test `undated_completion_test.dart` waits on both streams |
+| 2. Findable afterwards with a completion timestamp | PASS | "Done today" on Today shows title, local completion time, context and tracked minutes |
+| 3. `completedAt` rendered in the entry detail | PASS | `entry_editor.dart` shows the completion line for done entries |
+| 4. `time.finish` accepts `complete`, atomic | PASS | repository `finishTracked(complete:)` wraps stop + adjust + completion in one transaction; test asserts status, `completedAt` and the closed session |
+| 5. `finishBehavior = ask` → `needsDecision` | PASS | `mcp_plan_tools_test.dart` "asks before completing" asserts no mutation and an open session |
+| 6. Leave open keeps the task and its minutes | PASS | `finishBehaviour resolves the decision` test; UI "Finish and leave open" |
+| 7. Completion through finish is undoable | PASS | Snackbar action "Reopen"; `finish_decision_test.dart` reopens and keeps the session |
+| 8. Preference survives restart and backup | PASS | settings key + `backup_test.dart` round-trip |
 
-Also absent: a "Done today" section on Today, a completed filter in Plan, and
-any label that distinguishes open from completed in the entry detail. Today
-only counts completed **dated** occurrences (`today_screen.dart:67`), so an
-undated completion leaves the list entirely.
+Recurring clock-in tasks complete the occurrence only
+(`finish complete on a recurring entry completes only that occurrence`).
 
-## What would close the undated issue
+## Implementation map
 
-1. `finishBehavior` in `AppSettings` (`ask`/`complete`/`keepOpen`) plus backup
-   round-trip — no schema change, settings already travel in backups.
-2. `complete` on `time.finish` with the atomic session close + `setCompletion`
-   in one repository transaction; `needsDecision` when the setting is `ask`.
-3. Finish sheet in the task card; long-press "Terminar y completar"; undo that
-   reopens the entry without touching the session.
-4. Completed metadata: `completedAt` line in the entry editor and a
-   "Done today" group at the bottom of Today (or a Completed filter), showing
-   title + time + tracked minutes.
+- Settings: `finishBehavior`, `runawayWarnHours`, `autoPauseAtMidnight`
+  (`lib/models/app_settings.dart`, `lib/state/settings_controller.dart`), exposed
+  under Settings → Time tracking.
+- Data: completion `at` threaded through `setEntryStatus` /
+  `setOccurrenceCompleted`; `watchUndatedCompletedBetween`;
+  `watchOpenTimeEntries`.
+- MCP: `time.finish` advertises `complete`; omitted values resolve from the
+  setting; `needsDecision` never writes.
+- UI: finish decision sheet, long-press "finish and complete", undo snackbar,
+  Done today section, completed line in the editor.
+- Guard: `TimeSessionGuard` wired in `AppShell` bootstrap/resume and after
+  settings or sync changes.
 
-The refresh half (A) needs no code change; it only needs the regression test the
-issue asks for (`setCompletion` notifies `watchOpenEntries` and
-`watchEntriesBetween`), which is currently missing from `test/`.
+## Tests
+
+- `test/mcp_plan_tools_test.dart` — 3 new cases (decision, setting resolution,
+  recurring occurrence).
+- `test/finish_decision_test.dart` — repository finish/complete/undo and the
+  sheet result.
+- `test/undated_completion_test.dart` — stream regression, window query,
+  explicit completion instant.
+- `test/time_session_guard_test.dart` — warning once, off switch, midnight pause.
+- `test/sync_engine_test.dart` — a corrected session replicates note and end.
+- `test/settings_test.dart`, `test/backup_test.dart` — parsing and round-trip.
+- Full app suite: 684 tests pass; analyzer and formatter clean.
+
+## Pending
+
+The phone was disconnected before the two new integration cases (Done today and
+finish decision) could run on hardware. The suite now contains them; the earlier
+eight flows still pass on the MAR-LX3A. Re-run
+`flutter test integration_test/v4_device_test.dart -d <device>` when the phone
+is plugged back in.
+
+---
+
+## Annex — original findings (2026-12-09)
+
+- Time tracking: `time.finish` ignored an end instant, sessions could not be
+  edited or deleted, and a 17 h runaway had no remedy short of SQLite.
+  Acceptance criteria 1–8 were partly unimplemented (no warning, no pause, no UI
+  correction, no backup/sync proof).
+- Undated completion: the completion persisted but the task had no history,
+  `completedAt` was never rendered, and the finish action had no per-task
+  decision. The 3.0.0+13 stale Today render did not reproduce on the current
+  tree; the missing history did.

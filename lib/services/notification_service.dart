@@ -72,6 +72,19 @@ class NotificationService {
 
   static String channelIdFor(SundialAlarmSound sound) => 'sundial_reminders_${sound.name}';
 
+  /// A warning is informational: it carries no snooze/complete actions because
+  /// the decision belongs in the app, not in the shade.
+  static const runawayDetails = NotificationDetails(
+    android: AndroidNotificationDetails(
+      channelId,
+      channelName,
+      channelDescription: channelDescription,
+      importance: Importance.high,
+      priority: Priority.high,
+    ),
+    linux: LinuxNotificationDetails(),
+  );
+
   /// Android keeps one channel per alarm sound because a channel's sound cannot
   /// be changed after creation. Linux uses the desktop notification sound.
   static NotificationDetails detailsFor(SundialAlarmSound sound) => NotificationDetails(
@@ -344,6 +357,19 @@ class NotificationService {
       await _plugin.cancel(id: notificationId);
     } catch (_) {
       // Best effort.
+    }
+  }
+
+  /// A single "still working?" warning for a runaway session.
+  Future<void> showRunawayWarning({
+    required int notificationId,
+    required String title,
+    required String body,
+  }) async {
+    try {
+      await _plugin.show(id: notificationId, title: title, body: body, notificationDetails: runawayDetails);
+    } catch (error) {
+      debugPrint('Runaway warning failed: $error');
     }
   }
 

@@ -40,6 +40,31 @@ hardening, AppImage packaging and the Flatpak sandbox pass followed on
 2026-11-28; Flathub offline-source vendoring remains deferred. See
 `docs/distribution.md`.
 
+## 2026-12-09 Timer finishing, Done today and session guard
+
+- **Both issue reports are implemented.** `time.finish` takes `complete`;
+  `settings.finishBehavior` (`ask`/`complete`/`keepOpen`) resolves an omitted
+  value, and `ask` returns `needsDecision` and writes nothing. The finish control
+  opens a decision sheet (with "remember my choice"), a long-press finishes and
+  completes, and the completion snackbar offers "Reopen" without deleting the
+  tracked session. Recurring entries complete the occurrence only. Completion
+  and the session close share one repository transaction and accept an explicit
+  completion instant.
+- **Undated completions now have a home.** Today shows a collapsible "Done
+  today" section with completion time, context and tracked minutes, and the
+  entry detail renders `completedAt`. No schema change: the section reads the
+  existing `completed_at` and the preferences live in `setting_records`.
+- **Guardrails.** `TimeSessionGuard` fires one notification when a session
+  crosses `runawayWarnHours` (0 disables) and optionally pauses every running
+  session at the local day boundary (`autoPauseAtMidnight`). Settings → Time
+  tracking exposes both, plus the finish behaviour.
+- **Tests.** New coverage in `mcp_plan_tools_test.dart`, `finish_decision_test.dart`,
+  `undated_completion_test.dart`, `time_session_guard_test.dart`,
+  `sync_engine_test.dart`, `settings_test.dart` and `backup_test.dart`; full app
+  suite 684 tests pass, analyzer and formatter clean. Two integration cases for
+  "Done today" and the finish decision were added but not run on hardware (the
+  phone was disconnected); the previous eight device flows still stand.
+
 ## 2026-12-09 Issue audit: time tracking and undated completion
 
 - **`sundial-issue-time-tracking.md` is implemented in v4.** `at` on

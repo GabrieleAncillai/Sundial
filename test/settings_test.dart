@@ -74,6 +74,33 @@ void main() {
     expect(settings.weekStart, DateTime.monday);
   });
 
+  test('parses the timer finish and guard settings with safe defaults', () {
+    expect(const AppSettings().finishBehavior, TimeFinishBehavior.ask);
+    expect(const AppSettings().runawayWarnHours, 8);
+    expect(const AppSettings().autoPauseAtMidnight, isFalse);
+
+    final parsed = AppSettings.fromMap({
+      SettingsKeys.finishBehavior: 'complete',
+      SettingsKeys.runawayWarnHours: '4',
+      SettingsKeys.autoPauseAtMidnight: 'true',
+    });
+    expect(parsed.finishBehavior, TimeFinishBehavior.complete);
+    expect(parsed.runawayWarnHours, 4);
+    expect(parsed.autoPauseAtMidnight, isTrue);
+
+    final clamped = AppSettings.fromMap({
+      SettingsKeys.finishBehavior: 'nonsense',
+      SettingsKeys.runawayWarnHours: '99',
+    });
+    expect(clamped.finishBehavior, TimeFinishBehavior.ask);
+    expect(clamped.runawayWarnHours, 24);
+
+    final copied = parsed.copyWith(finishBehavior: TimeFinishBehavior.keepOpen, runawayWarnHours: 0);
+    expect(copied.finishBehavior, TimeFinishBehavior.keepOpen);
+    expect(copied.runawayWarnHours, 0);
+    expect(copied.autoPauseAtMidnight, isTrue);
+  });
+
   test('parses the device-local launcher icon choice', () {
     expect(const AppSettings().appIconStyle, AppIconStyle.azureNoon);
     expect(

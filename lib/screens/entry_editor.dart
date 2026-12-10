@@ -198,6 +198,14 @@ class _EntryEditorSheetState extends ConsumerState<EntryEditorSheet> {
 
   LocalDate _today() => localDateAt(ref.read(nowProvider), _deviceTimeZone);
 
+  String _completedLabel(BuildContext context) {
+    final completedAt = widget.entry?.completedAt;
+    if (completedAt == null) return '';
+    final local = localDateTimeAt(completedAt, _deviceTimeZone);
+    final time = MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(local));
+    return '${formatFullDate(context, local)} · $time';
+  }
+
   /// Loads the stored series for a recurring occurrence.
   ///
   /// Cards open the editor with the expanded occurrence, whose title and notes
@@ -387,6 +395,22 @@ class _EntryEditorSheetState extends ConsumerState<EntryEditorSheet> {
                 textCapitalization: TextCapitalization.sentences,
                 decoration: InputDecoration(labelText: l10n.notesOptional, alignLabelWithHint: true),
               ),
+              if (widget.entry?.status == EntryStatus.done && widget.entry?.completedAt != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Row(
+                    children: [
+                      Icon(Icons.check_circle_outline, size: 16, color: c.success),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          l10n.completedAt(_completedLabel(context)),
+                          style: SundialType.body(12, color: c.textSecondary),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               const SizedBox(height: 12),
               _seriesLocked(
                 Column(
