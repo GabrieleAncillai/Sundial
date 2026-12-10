@@ -40,6 +40,22 @@ hardening, AppImage packaging and the Flatpak sandbox pass followed on
 2026-11-28; Flathub offline-source vendoring remains deferred. See
 `docs/distribution.md`.
 
+## 2026-12-09 Issue audit: time tracking and undated completion
+
+- **`sundial-issue-time-tracking.md` is implemented in v4.** `at` on
+  `time.start`/`stop`/`finish` with the 2-minute skew and 24-hour cap, session
+  `add`/`update`/`delete`, the session editor with shared validation, the v20
+  `edited_at` migration, backup round-trip and the `timeEntry` sync field groups
+  are all in place and tested. Gaps: no runaway warning, no midnight auto-pause,
+  the UI edit path takes more than three taps, and no sync test covers a
+  corrected session.
+- **`sundial-issue-undated-completion.md` is mostly unimplemented.** The
+  completion refresh works on the current tree (the 3.0.0+13 staleness does not
+  reproduce), but there is no "Done today" surface, `completedAt` is never
+  rendered, and `time.finish` has no `complete`/`needsDecision` with no
+  `finishBehavior` setting or finish sheet. Audit:
+  `docs/issue-audit-2026-12-09.md`.
+
 ## 2026-12-09 v4 device certification
 
 - **Every v4 surface passed on the physical MAR-LX3A.** The new
