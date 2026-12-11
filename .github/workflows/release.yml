@@ -208,6 +208,17 @@ jobs:
             SHA256SUMS
           generate_release_notes: true
 
+      # FlatPark wraps this AppImage as its Flatpak. It only learns about a new
+      # release from this ping: the `release` event does not start an `on:
+      # release` workflow, because softprops creates the release with the
+      # default GITHUB_TOKEN. A FlatPark outage must never fail the release.
+      - name: Notify FlatPark
+        continue-on-error: true
+        uses: flatpark/publish-action@v1
+        with:
+          app-id: app.sundial.Sundial
+          tag: ${{ github.ref_name }}
+
       - name: Remove signing files
         if: always()
         run: rm -f android/key.properties "$RUNNER_TEMP/sundial-release.jks"

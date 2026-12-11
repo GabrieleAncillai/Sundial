@@ -236,7 +236,11 @@ and AppStream metadata are already in their submission shape.
 
 FlatPark is a separate, signed community Flatpak remote. It does not build from
 source: it pins the official AppImage by checksum and size and wraps it as an
-`extra-data` Flatpak. It does not require Flathub's domain verification or
+`extra-data` Flatpak. `release.yml` pings FlatPark's `publish-action` after the
+release is published, so a `v*` tag re-pins and publishes the Flatpak without a
+manual step. The ping has to live in that workflow: an `on: release` workflow
+would never fire, because `softprops/action-gh-release` creates the release with
+the default `GITHUB_TOKEN`. It does not require Flathub's domain verification or
 AI/manifest policy. The `app.sundial.Sundial` package is being prepared from the
 v4 AppImage in `flatpark/flatpark`; once listed:
 
@@ -265,8 +269,9 @@ Do not use `v5.0.0`; the public stable tag is the integer `v5`.
 The workflow publishes the three APKs, the Linux AppImage, its
 `.AppImage.zsync` sidecar and `SHA256SUMS`. Check the release page, install the
 arm64 APK on the device, verify the production certificate, and confirm the About
-screen shows **Sundial 5**. Download and run the AppImage on Linux. FlatPark
-packaging starts from this release's AppImage; Flathub is deferred.
+screen shows **Sundial 5**. Download and run the AppImage on Linux. FlatPark is
+notified by the release workflow and re-pins this AppImage on its own; Flathub is
+deferred.
 
 ## Obtainium
 
