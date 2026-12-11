@@ -1,5 +1,13 @@
 # Sundial 4 release plan — 2026-12-11
 
+> **Result:** published 2026-12-11. Workflow run
+> [48719630807](https://github.com/GabrieleAncillai/Sundial/actions/runs/48719630807)
+> passed; release <https://github.com/GabrieleAncillai/Sundial/releases/tag/v4>
+> carries the three APKs, AppImage, zsync and SHA256SUMS. The arm64 APK and
+> AppImage checksums were verified after download, and the AppImage metainfo
+> contains the six screenshots. FlatPark registry PR branch:
+> `GabrieleAncillai/flatpark:sundial-v4-screenshots`.
+
 Goal: publish **Sundial 4** today. Everything that can be prepared before the tag
 is prepared; the tag is the only irreversible step and needs the user's go-ahead.
 

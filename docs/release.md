@@ -250,21 +250,22 @@ releases itself.
 
 ## Tag and publish
 
-Sundials 1, 2 and 3 are published. For the current release:
+Sundials 1 through 4 are published. For the next release, replace the version
+and tag accordingly:
 
 ```bash
-git tag -a v4 -m "Sundial 4"
-git push origin v4
+git tag -a v5 -m "Sundial 5"
+git push origin v5
 ```
 
 For internal/nightly builds, use a decimal version such as `4.1`. Do not publish
 it with a public `v*` release tag; the release workflow rejects decimal versions.
-Do not use `v4.0.0`; the public stable tag is the integer `v4`.
+Do not use `v5.0.0`; the public stable tag is the integer `v5`.
 
 The workflow publishes the three APKs, the Linux AppImage, its
 `.AppImage.zsync` sidecar and `SHA256SUMS`. Check the release page, install the
 arm64 APK on the device, verify the production certificate, and confirm the About
-screen shows **Sundial 4**. Download and run the AppImage on Linux. FlatPark
+screen shows **Sundial 5**. Download and run the AppImage on Linux. FlatPark
 packaging starts from this release's AppImage; Flathub is deferred.
 
 ## Obtainium

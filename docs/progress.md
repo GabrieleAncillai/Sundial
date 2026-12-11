@@ -40,6 +40,18 @@ hardening, AppImage packaging and the Flatpak sandbox pass followed on
 2026-11-28; Flathub offline-source vendoring remains deferred. See
 `docs/distribution.md`.
 
+## 2026-12-11 Sundial 4 published
+
+- **Release:** https://github.com/GabrieleAncillai/Sundial/releases/tag/v4 — CI run
+  `48719630807` passed. Assets: three split APKs, `Sundial-4-x86_64.AppImage`,
+  `.zsync` and `SHA256SUMS`.
+- **Verified after download:** arm64 APK is `versionName=4`, code `2014`, signed
+  with `6D:E6:…:41:44`; APK and AppImage match `SHA256SUMS`; the AppImage's
+  metainfo carries six screenshots and the v4 release entry.
+- **FlatPark:** the registry copies the metainfo, so the listing needed its own
+  change. A branch with six screenshots and the v4 release is pushed to
+  `GabrieleAncillai/flatpark:sundial-v4-screenshots`; the PR is pending.
+
 ## 2026-12-10 v4 release preparation
 
 - **The ten-case v4 device suite passes 10/10** on the MAR-LX3A (1:00), including
