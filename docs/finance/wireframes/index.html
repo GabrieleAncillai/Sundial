@@ -1,0 +1,1803 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sundial · Finance module — wireframes</title>
+<style>
+@font-face { font-family: Nunito; src: url("../../../assets/fonts/Nunito-Regular.ttf"); font-weight: 400; font-display: swap; }
+@font-face { font-family: Nunito; src: url("../../../assets/fonts/Nunito-SemiBold.ttf"); font-weight: 600; font-display: swap; }
+@font-face { font-family: Nunito; src: url("../../../assets/fonts/Nunito-ExtraBold.ttf"); font-weight: 800; font-display: swap; }
+
+:root{
+  --canvas:#EDEAE3; --page:#F6F4EF; --surface:#FFFEFA; --surface-alt:#EFECE5; --surface-high:#E7E3DA;
+  --border:#DED9CF; --border-strong:#C7C0B3;
+  --text:#1D1B17; --text-2:#5C574F; --text-3:#8C857A;
+  --accent:#4F6D5A; --accent-soft:rgba(79,109,90,.12); --on-accent:#FFFFFF;
+  --personal:#B07D5C; --personal-soft:rgba(176,125,92,.12);
+  --work:#4A6FA5; --work-soft:rgba(74,111,165,.12);
+  --home:#5B7F6B; --home-soft:rgba(91,127,107,.12);
+  --danger:#B3402F; --danger-soft:rgba(179,64,47,.11);
+  --warning:#96621A; --warning-soft:rgba(150,98,26,.12);
+  --success:#3D7A52; --success-soft:rgba(61,122,82,.12);
+  --info:#3268A0; --info-soft:rgba(50,104,160,.11);
+  --nav:rgba(255,254,250,.82);
+  --bezel:#191B1A;
+  --shadow-sm:0 1px 2px rgba(24,22,18,.05), 0 8px 24px -16px rgba(24,22,18,.35);
+  --shadow-lg:0 24px 60px -28px rgba(24,22,18,.45);
+}
+[data-theme="dark"]{
+  --canvas:#0B0D0C; --page:#0F1210; --surface:#191D1A; --surface-alt:#222823; --surface-high:#2B322C;
+  --border:#313832; --border-strong:#465046;
+  --text:#F2F0EB; --text-2:#A7ADA5; --text-3:#7C837B;
+  --accent:#8FB39D; --accent-soft:rgba(143,179,157,.16); --on-accent:#0F1210;
+  --personal:#D29A72; --personal-soft:rgba(210,154,114,.16);
+  --work:#7FA3D1; --work-soft:rgba(127,163,209,.16);
+  --home:#7EA88F; --home-soft:rgba(126,168,143,.16);
+  --danger:#E0715F; --danger-soft:rgba(224,113,95,.16);
+  --warning:#D6A34A; --warning-soft:rgba(214,163,74,.16);
+  --success:#77B98D; --success-soft:rgba(119,185,141,.16);
+  --info:#7FB0E0; --info-soft:rgba(127,176,224,.16);
+  --nav:rgba(25,29,26,.78);
+  --bezel:#050606;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.4), 0 10px 26px -18px rgba(0,0,0,.8);
+  --shadow-lg:0 30px 70px -30px rgba(0,0,0,.85);
+}
+
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  background:var(--canvas); color:var(--text);
+  font-family:Nunito, "Nunito Sans", "Cantarell", "Segoe UI", system-ui, sans-serif;
+  font-size:15px; line-height:1.45; -webkit-font-smoothing:antialiased;
+}
+button{font:inherit;color:inherit}
+a{color:inherit}
+
+/* ── shell ─────────────────────────────────────────────── */
+.wrap{max-width:1520px;margin:0 auto;padding:30px 30px 90px}
+.hero{display:flex;justify-content:space-between;align-items:flex-end;gap:28px;flex-wrap:wrap;
+  padding-bottom:22px;border-bottom:1px solid var(--border)}
+.hero h1{margin:0;font-size:34px;font-weight:800;letter-spacing:-.9px;line-height:1.05}
+.hero .kicker{font-size:10.5px;font-weight:800;letter-spacing:1.6px;text-transform:uppercase;color:var(--accent);margin-bottom:8px}
+.hero p{margin:10px 0 0;max-width:640px;color:var(--text-2);font-size:14px}
+.hero .meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.hero-actions{display:flex;gap:10px;align-items:center}
+.btn{border:1px solid var(--border-strong);background:var(--surface);border-radius:14px;padding:9px 14px;
+  font-size:12.5px;font-weight:700;cursor:pointer;box-shadow:var(--shadow-sm)}
+.btn.ghost{background:transparent;border-color:var(--border)}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);background:var(--surface);
+  border-radius:999px;padding:5px 10px;font-size:11.5px;font-weight:700;color:var(--text-2)}
+.pill.draft{border-color:var(--warning);color:var(--warning);background:var(--warning-soft)}
+
+.shell{display:grid;grid-template-columns:236px minmax(0,1fr);gap:34px;margin-top:26px}
+.index{position:sticky;top:26px;align-self:start;font-size:13px}
+.index h3{margin:18px 0 6px;font-size:10.5px;letter-spacing:1.4px;text-transform:uppercase;color:var(--text-3)}
+.index a{display:block;padding:4px 0;color:var(--text-2);text-decoration:none;border-left:2px solid transparent;padding-left:10px}
+.index a:hover{color:var(--text)}
+.index .legend{margin-top:18px;display:grid;gap:6px;color:var(--text-3);font-size:11.5px;line-height:1.4}
+
+section{margin:0 0 54px;scroll-margin-top:20px}
+.section-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:18px;flex-wrap:wrap}
+.section-head h2{margin:0;font-size:22px;font-weight:800;letter-spacing:-.4px}
+.section-head p{margin:0;color:var(--text-3);font-size:12.5px;font-weight:600;max-width:560px}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(404px,1fr));gap:42px 30px;align-items:start}
+.screen{width:390px;max-width:100%}
+.screen.wide{grid-column:1/-1;width:100%}
+
+/* ── phone ─────────────────────────────────────────────── */
+.phone{position:relative;width:390px;min-height:0;border-radius:38px;background:var(--page);overflow:hidden;
+  border:1px solid var(--border);box-shadow:0 0 0 9px var(--bezel),var(--shadow-lg)}
+.phone.fixedh{height:844px}
+.statusbar{position:absolute;top:0;left:0;right:0;height:42px;display:flex;align-items:center;justify-content:space-between;
+  padding:0 26px;font-size:11.5px;font-weight:800;letter-spacing:.2px;z-index:8;color:var(--text)}
+.statusbar .sb-r{display:flex;align-items:center;gap:6px;color:var(--text-2);font-size:10px;font-weight:700}
+.statusbar .batt{width:20px;height:10px;border:1.4px solid var(--text-2);border-radius:3px;position:relative}
+.statusbar .batt:after{content:"";position:absolute;left:1.5px;top:1.5px;bottom:1.5px;width:11px;background:var(--text-2);border-radius:1.5px}
+.page{position:relative;display:flex;flex-direction:column}
+.pagehead{padding:50px 20px 8px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.pagehead .htext{min-width:0}
+.h1{font-size:28px;font-weight:800;letter-spacing:-.7px;line-height:1.1}
+.h1.sm{font-size:23px}
+.sub{font-size:12.5px;color:var(--text-3);font-weight:600;margin-top:3px}
+.content{flex:0 0 auto;overflow:visible;padding:6px 20px 14px;scrollbar-width:thin}
+.phone.fixedh .content{flex:1;overflow:hidden}
+.content.tight{padding-bottom:10px}
+
+.iconbtn{width:36px;height:36px;border-radius:14px;background:var(--surface);border:1px solid var(--border);
+  display:grid;place-items:center;color:var(--text-2);flex:0 0 auto}
+.ico{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ico.sm{width:17px;height:17px}
+.ico.xs{width:14px;height:14px}
+
+.shelf{position:relative;flex:0 0 auto;left:auto;right:auto;bottom:auto;margin:14px 8px 14px;height:56px;border-radius:28px;background:var(--nav);
+  border:1px solid var(--border);backdrop-filter:blur(16px);display:flex;align-items:center;padding:0 6px;
+  box-shadow:var(--shadow-sm);z-index:7}
+.phone.fixedh .shelf{position:absolute;left:8px;right:8px;bottom:12px;margin:0}
+.shelf .tab{flex:1;height:44px;border-radius:22px;display:grid;place-items:center;color:var(--text-3);background:none;border:0}
+.shelf .tab.on{background:var(--accent-soft);color:var(--accent)}
+
+/* ── components ────────────────────────────────────────── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:24px;padding:16px;box-shadow:var(--shadow-sm)}
+.card.flat{box-shadow:none}
+.card.tint{background:var(--surface-alt);border-color:transparent;box-shadow:none}
+.row{display:flex;align-items:center;gap:12px}
+.row.between{justify-content:space-between}
+.stack{display:grid;gap:10px}
+.stack.lg{gap:14px}
+.stack.sm{gap:6px}
+.grow{flex:1;min-width:0}
+.muted{color:var(--text-3)}
+.small{font-size:11.5px}
+.tiny{font-size:10.5px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:var(--text-3)}
+.money{font-variant-numeric:tabular-nums;font-weight:800;letter-spacing:-.3px;white-space:nowrap}
+.money.lg{font-size:30px;letter-spacing:-1px}
+.money.md{font-size:19px}
+.money.xl{font-size:38px;letter-spacing:-1.4px;line-height:1}
+.pos{color:var(--success)} .neg{color:var(--danger)}
+.tnum{font-variant-numeric:tabular-nums}
+
+.chip{display:inline-flex;align-items:center;gap:5px;border-radius:14px;padding:4px 9px;font-size:11px;font-weight:800;
+  background:var(--surface-alt);color:var(--text-2);white-space:nowrap}
+.chip.out{background:var(--surface-alt);color:var(--text-2)}
+.chip.success{background:var(--success-soft);color:var(--success)}
+.chip.warn{background:var(--warning-soft);color:var(--warning)}
+.chip.info{background:var(--info-soft);color:var(--info)}
+.chip.danger{background:var(--danger-soft);color:var(--danger)}
+.chip.accent{background:var(--accent-soft);color:var(--accent)}
+.chip.work{background:var(--work-soft);color:var(--work)}
+.chip .dot{width:5px;height:5px;border-radius:50%;background:currentColor}
+
+.seg{display:flex;background:var(--surface-alt);border-radius:16px;padding:3px;gap:2px}
+.seg .item{flex:1;border:0;background:none;border-radius:13px;padding:7px 8px;font-size:12px;font-weight:800;color:var(--text-3)}
+.seg .item.on{background:var(--surface);color:var(--text);box-shadow:var(--shadow-sm)}
+
+.field{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:10px 14px}
+.field .lab{font-size:10px;font-weight:800;letter-spacing:1.1px;text-transform:uppercase;color:var(--text-3)}
+.field .val{font-size:15px;font-weight:600;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.field .val.num{font-variant-numeric:tabular-nums}
+.field .hint{font-size:11px;color:var(--text-3);font-weight:600;margin-top:2px}
+.fields{display:grid;gap:8px}
+.fields.two{grid-template-columns:1fr 1fr}
+
+.btn-primary{width:100%;border:0;border-radius:18px;background:var(--accent);color:var(--on-accent);
+  padding:14px;font-size:14.5px;font-weight:800;letter-spacing:.1px;box-shadow:var(--shadow-sm)}
+.btn-soft{width:100%;border:1px solid var(--border);border-radius:18px;background:var(--surface);color:var(--text);
+  padding:12px;font-size:13px;font-weight:800}
+.btn-text{border:0;background:none;color:var(--text-3);font-size:12.5px;font-weight:800;padding:8px}
+
+.divider{height:1px;background:var(--border);margin:12px 0}
+.sectionlabel{font-size:10.5px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:var(--text-3);
+  margin:18px 2px 8px}
+.avatar{width:38px;height:38px;border-radius:13px;display:grid;place-items:center;background:var(--surface-alt);color:var(--text-2);flex:0 0 auto}
+.avatar.cop{background:var(--home-soft);color:var(--home)}
+.avatar.usd{background:var(--work-soft);color:var(--work)}
+.avatar.card{background:var(--personal-soft);color:var(--personal)}
+.avatar.cash{background:var(--surface-high);color:var(--text-2)}
+.chev{color:var(--text-3);flex:0 0 auto}
+
+.fab{position:relative;right:auto;bottom:auto;margin:10px 14px 0 auto;width:54px;height:54px;border-radius:19px;background:var(--accent);
+  color:var(--on-accent);display:grid;place-items:center;box-shadow:0 14px 30px -12px rgba(0,0,0,.5);z-index:7;border:0}
+.fab .ico{width:26px;height:26px;stroke-width:2.2}
+
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--border);
+  border-radius:30px 30px 0 0;padding:10px 20px 22px;z-index:9;box-shadow:0 -30px 60px -30px rgba(0,0,0,.4);
+  max-height:86%;display:flex;flex-direction:column}
+.sheet .grab{width:40px;height:4px;border-radius:2px;background:var(--border-strong);margin:4px auto 12px}
+.sheet .body{overflow-y:auto;padding-bottom:6px}
+.scrim{position:absolute;inset:0;background:rgba(12,14,13,.42);z-index:8}
+
+/* ledger */
+.ledger{display:grid;gap:2px}
+.ledrow{display:flex;align-items:center;gap:12px;padding:11px 2px;border-bottom:1px solid var(--border)}
+.ledrow:last-child{border-bottom:0}
+.ledrow .t{font-size:14px;font-weight:700}
+.ledrow .m2{font-size:10.5px;color:var(--text-3);font-weight:700}
+.ledrow .amt{text-align:right}
+.ledrow .amt .money{font-size:14.5px}
+.ledrow .amt .alt{font-size:10.5px;color:var(--text-3);font-weight:700;font-variant-numeric:tabular-nums}
+
+.oblig{display:grid;gap:8px}
+.obligrow{display:flex;gap:12px;align-items:flex-start;padding:12px;border-radius:20px;background:var(--surface);
+  border:1px solid var(--border)}
+.obligrow .when{display:flex;flex-direction:column;align-items:center;justify-content:center;width:52px;height:52px;
+  border-radius:16px;background:var(--surface-alt);flex:0 0 auto}
+.obligrow .when .d{font-size:17px;font-weight:800;line-height:1}
+.obligrow .when .m{font-size:9.5px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--text-3)}
+
+.note{font-size:12.5px;color:var(--text-2);background:var(--info-soft);border-radius:14px;padding:10px 12px;border:1px solid transparent}
+.note.warn{background:var(--warning-soft);color:var(--warning)}
+.note.danger{background:var(--danger-soft);color:var(--danger)}
+
+/* camera */
+.camera{position:absolute;inset:0;background:
+  radial-gradient(120% 90% at 50% 0%, #3A4038 0%, #20241F 45%, #141714 100%);
+  overflow:hidden}
+.camera .doc{position:absolute;left:50%;top:50%;width:286px;height:430px;transform:translate(-50%,-52%) rotate(-2.2deg);
+  background:linear-gradient(175deg,#FBFAF6,#EFEDE6);border-radius:6px;box-shadow:0 30px 60px -20px rgba(0,0,0,.7);padding:22px 20px}
+.camera .doc .line{height:7px;border-radius:3px;background:#DCD8CC;margin:9px 0}
+.camera .doc .line.w60{width:60%} .camera .doc .line.w40{width:40%} .camera .doc .line.w80{width:80%}
+.camera .doc .ttl{height:12px;width:52%;background:#C9C4B5;border-radius:3px;margin-bottom:16px}
+.camera .doc .total{margin-top:18px;display:flex;justify-content:space-between;align-items:center;border-top:1px dashed #CFCaba;padding-top:10px}
+.camera .doc .total span{font-size:11px;font-weight:800;color:#6E6A5F;letter-spacing:.5px}
+.camera .guide{position:absolute;left:36px;right:36px;top:120px;bottom:200px;border-radius:10px}
+.camera .guide i{position:absolute;width:26px;height:26px;border:3px solid rgba(255,255,255,.85);border-radius:4px}
+.camera .guide i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0;border-top-left-radius:10px}
+.camera .guide i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0;border-top-right-radius:10px}
+.camera .guide i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0;border-bottom-left-radius:10px}
+.camera .guide i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0;border-bottom-right-radius:10px}
+.camera .hint{position:absolute;left:0;right:0;top:78px;text-align:center;color:rgba(255,255,255,.92);font-size:12.5px;font-weight:700}
+.camera .cbar{position:absolute;left:0;right:0;bottom:0;height:150px;display:flex;align-items:center;justify-content:space-between;
+  padding:0 30px 26px;background:linear-gradient(to top,rgba(8,10,9,.85),rgba(8,10,9,0))}
+.camera .shutter{width:66px;height:66px;border-radius:50%;border:4px solid rgba(255,255,255,.9);background:rgba(255,255,255,.28)}
+.camera .ctool{width:46px;height:46px;border-radius:16px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);
+  display:grid;place-items:center;color:#fff}
+.camera .topbar{position:absolute;top:46px;left:20px;right:20px;display:flex;justify-content:space-between;align-items:center;z-index:3}
+
+/* desktop */
+.desktop{width:100%;border-radius:20px;border:1px solid var(--border);background:var(--page);overflow:hidden;
+  box-shadow:var(--shadow-lg);display:flex;height:820px}
+.drail{width:78px;border-right:1px solid var(--border);display:flex;flex-direction:column;align-items:center;padding:16px 0;gap:6px;background:var(--surface)}
+.drail .logo{width:40px;height:40px;border-radius:14px;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font-weight:800;margin-bottom:12px}
+.drail .dtab{width:46px;height:44px;border-radius:16px;display:grid;place-items:center;color:var(--text-3)}
+.drail .dtab.on{background:var(--accent-soft);color:var(--accent)}
+.drail .spacer{flex:1}
+.dmain{flex:1;padding:22px 26px 24px;overflow:hidden;display:flex;flex-direction:column}
+.dhead{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:16px}
+.dcols{display:grid;grid-template-columns:1.35fr 1fr;gap:18px;flex:1;min-height:0}
+.dcol{display:grid;gap:14px;align-content:start;min-height:0;overflow-y:auto;padding-right:2px}
+.dtable{display:grid;gap:0}
+.drow{display:grid;grid-template-columns:1.6fr 1fr .9fr;align-items:center;gap:14px;padding:12px 2px;border-bottom:1px solid var(--border)}
+.drow:last-child{border-bottom:0}
+.drow.head{border-bottom:1px solid var(--border);padding-bottom:8px}
+.drow.head span{font-size:10px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:var(--text-3)}
+.drow .native{text-align:right} .drow .alt{text-align:right}
+
+/* annotations */
+.notes{margin-top:14px;padding:0 2px}
+.notes h3{margin:0 0 4px;font-size:14px;font-weight:800;letter-spacing:-.2px}
+.notes h3 span{color:var(--text-3);font-weight:700;font-size:12px;margin-left:6px}
+.notes ul{margin:8px 0 0;padding-left:16px;color:var(--text-2);font-size:12.5px;line-height:1.5}
+.notes li{margin:3px 0}
+.notes .ref{margin-top:8px;font-size:11px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--accent)}
+.notes .flag{margin-top:8px;font-size:12px;color:var(--warning);background:var(--warning-soft);border-radius:12px;padding:8px 10px}
+
+/* map + matrix */
+.map{display:flex;gap:12px;flex-wrap:wrap;align-items:stretch}
+.mapbox{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:12px 14px;min-width:150px;
+  box-shadow:var(--shadow-sm)}
+.mapbox .k{font-size:9.5px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:var(--text-3)}
+.mapbox .v{font-size:13px;font-weight:800;margin-top:2px}
+.maparrow{align-self:center;color:var(--text-3);font-size:18px}
+table.matrix{width:100%;border-collapse:collapse;font-size:12.5px;background:var(--surface);border-radius:16px;overflow:hidden}
+table.matrix th,table.matrix td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:top}
+table.matrix th{font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:var(--text-3);background:var(--surface-alt)}
+table.matrix td:first-child{font-weight:700;width:44%}
+table.matrix tr:last-child td{border-bottom:0}
+
+.legend-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.legend-grid .item{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:10px 12px;font-size:12px;color:var(--text-2)}
+
+footer{margin-top:60px;padding-top:18px;border-top:1px solid var(--border);color:var(--text-3);font-size:12px;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+
+@media (max-width:1180px){
+  .shell{grid-template-columns:1fr}
+  .index{position:static;display:flex;flex-wrap:wrap;gap:4px 14px}
+  .index h3{margin:8px 0 0;width:100%}
+  .index .legend{display:none}
+}
+@media (max-width:520px){
+  .wrap{padding:20px 14px 70px}
+  .hero h1{font-size:27px}
+  .grid{grid-template-columns:1fr}
+  .screen{width:100%}
+  .phone{width:100%}
+}
+.screen.wide{overflow-x:auto}
+.screen.wide .desktop{min-width:920px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-today" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="4"/><path d="M8 3v4M16 3v4M3.5 10h17M8.5 14.5l2.2 2.2 4.3-4.3"/></symbol>
+  <symbol id="i-work" viewBox="0 0 24 24"><rect x="3" y="7.5" width="18" height="12" rx="3.5"/><path d="M9 7.5V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1.5M3 12.5h18"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 10.6 12 4l8 6.6V19a1.6 1.6 0 0 1-1.6 1.6H5.6A1.6 1.6 0 0 1 4 19z"/><path d="M9.8 20.5v-6h4.4v6"/></symbol>
+  <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c.6-3 2.8-4.7 5.5-4.7s4.9 1.7 5.5 4.7"/><path d="M16 5.8a3 3 0 0 1 0 5.6M17.6 14.9c2 .6 3.2 2.2 3.6 4.6"/></symbol>
+  <symbol id="i-plan" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="4"/><path d="M8 3v4M16 3v4M3.5 10h17"/><path d="M8 13.5h.01M12 13.5h.01M16 13.5h.01M8 17h.01M12 17h.01"/></symbol>
+  <symbol id="i-journal" viewBox="0 0 24 24"><path d="M5 4.5h11a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3z"/><path d="M5 17.5h14M9 8h6M9 11.5h4"/></symbol>
+  <symbol id="i-stats" viewBox="0 0 24 24"><path d="M4 20V4"/><path d="M4 20h16"/><rect x="7" y="12" width="3.4" height="5" rx="1"/><rect x="12" y="8.5" width="3.4" height="8.5" rx="1"/><rect x="17" y="5.5" width="3.4" height="11.5" rx="1"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M4 7.5A3.5 3.5 0 0 1 7.5 4H17a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7.5A3.5 3.5 0 0 1 4 16.5z"/><path d="M4 8h13"/><path d="M16.5 12.2h3.3v4h-3.3a2 2 0 0 1 0-4z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.4" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.9l1.3-1.6h4.6L15.6 6h1.9A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.4" r="3.4"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.8 12S6 6.4 12 6.4 21.2 12 21.2 12 18 17.6 12 17.6 2.8 12 2.8 12z"/><circle cx="12" cy="12" r="2.8"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4.5V9h-4.5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.8l4.4 4.4L19 7.6"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4.5 21 19.5H3z"/><path d="M12 9.6v4.1M12 16.6v.01"/></symbol>
+  <symbol id="i-bank" viewBox="0 0 24 24"><path d="M3.5 9.5 12 4l8.5 5.5"/><path d="M5.5 10v8M10 10v8M14 10v8M18.5 10v8M3.5 20h17"/></symbol>
+  <symbol id="i-cash" viewBox="0 0 24 24"><rect x="3" y="6.5" width="18" height="11" rx="3"/><circle cx="12" cy="12" r="2.6"/><path d="M6.5 9.5v5M17.5 9.5v5"/></symbol>
+  <symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="3.5"/><path d="M3 10h18"/><path d="M7 15h3"/></symbol>
+  <symbol id="i-transfer" viewBox="0 0 24 24"><path d="M4 8h13M13 4l4 4-4 4"/><path d="M20 16H7M11 12l-4 4 4 4"/></symbol>
+  <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M6 3.5h12v17l-2.4-1.6-1.8 1.6-1.8-1.6L10.2 20.5 8.4 18.9 6 20.5z"/><path d="M9 8h6M9 11.5h6M9 15h4"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 14.4a7.8 7.8 0 0 0 .1-4.8l1.7-1.3-1.9-3.3-2 .8a7.8 7.8 0 0 0-4.2-2.4L12.7 1h-3.4L9 3.4A7.8 7.8 0 0 0 4.8 5.8l-2-.8L.9 8.3l1.7 1.3a7.8 7.8 0 0 0 .1 4.8L1 15.7l1.9 3.3 2-.8a7.8 7.8 0 0 0 4.2 2.4l.4 2.4h3.4l.4-2.4a7.8 7.8 0 0 0 4.2-2.4l2 .8 1.9-3.3z" transform="scale(.86) translate(2 2)"/></symbol>
+  <symbol id="i-dollar" viewBox="0 0 24 24"><path d="M12 3.5v17M16 7.5c-.8-1.4-2.2-2.2-4-2.2-2.3 0-4 1.2-4 3 0 2 1.8 2.7 4.2 3.4 2.5.7 4 1.5 4 3.4 0 2-1.9 3.1-4.2 3.1-1.9 0-3.4-.8-4.2-2.3"/></symbol>
+</svg>
+
+<div class="wrap">
+  <header class="hero">
+    <div>
+      <div class="kicker">Sundial · draft wireframes</div>
+      <h1>Finance module</h1>
+      <p>Accounts, recurring payments with windows, invoice capture, and balances in a second currency.
+        Sample data only — the COP/USD rate is the live Frankfurter v2 rate for 13 Dec 2026 (3,507.56),
+        and the historical line uses the real 2 Jan 2025 rate (4,414.16).</p>
+      <div class="meta">
+        <span class="pill draft">Draft · awaiting review</span>
+        <span class="pill">13 Dec 2026</span>
+        <span class="pill">Spec: docs/finance/README.md</span>
+        <span class="pill">Classic · Nunito</span>
+      </div>
+    </div>
+    <div class="hero-actions">
+      <a class="btn ghost" href="#decisions">Decisions</a>
+      <button class="btn" id="themeBtn" type="button">Dark preview</button>
+    </div>
+  </header>
+
+  <div class="shell">
+    <nav class="index">
+      <h3>Map</h3>
+      <a href="#map">Screen map &amp; requirements</a>
+      <h3>Money at rest</h3>
+      <a href="#f01">F-01 · Finance hub</a>
+      <a href="#f02">F-02 · Account detail</a>
+      <a href="#f03">F-03 · Account editor</a>
+      <a href="#f12">F-12 · Desktop hub</a>
+      <h3>Recurring</h3>
+      <a href="#f04">F-04 · Recurring list</a>
+      <a href="#f05">F-05 · Recurring editor</a>
+      <a href="#f06">F-06 · Record payment</a>
+      <a href="#f11">F-11 · Today integration</a>
+      <h3>Spending</h3>
+      <a href="#f07">F-07 · Capture</a>
+      <a href="#f08">F-08 · Capture review</a>
+      <a href="#f09">F-09 · Transaction detail</a>
+      <h3>Settings</h3>
+      <a href="#f10">F-10 · Settings → Finance</a>
+      <h3>Review</h3>
+      <a href="#decisions">Decisions to confirm</a>
+      <a href="#matrix">Requirement coverage</a>
+      <div class="legend">
+        <span><b>Chip colours</b></span>
+        <span><span class="chip accent">Auto</span> posts itself</span>
+        <span><span class="chip warn">Manual</span> needs a number</span>
+        <span><span class="chip info">Variable</span> amount changes</span>
+        <span><span class="chip danger">Overdue</span> window closed</span>
+      </div>
+    </nav>
+
+    <main>
+      <section id="map">
+        <div class="section-head">
+          <h2>Screen map</h2>
+          <p>Eight destinations fit the existing shell: Finance is a sibling of Stats. On a 390 dp phone the
+            navigation shelf already drops labels below 60 dp per slot, so it stays icon-only.</p>
+        </div>
+
+        <div class="map">
+          <div class="mapbox"><div class="k">Entry</div><div class="v">Finance tab</div><div class="small muted">F-01 hub</div></div>
+          <div class="maparrow">→</div>
+          <div class="mapbox"><div class="k">Accounts</div><div class="v">Ledger</div><div class="small muted">F-02 · F-03 · F-09</div></div>
+          <div class="maparrow">↔</div>
+          <div class="mapbox"><div class="k">Recurring</div><div class="v">Templates &amp; windows</div><div class="small muted">F-04 · F-05 · F-06</div></div>
+          <div class="maparrow">↔</div>
+          <div class="mapbox"><div class="k">Capture</div><div class="v">Photo → fields</div><div class="small muted">F-07 · F-08</div></div>
+          <div class="maparrow">↔</div>
+          <div class="mapbox"><div class="k">Settings</div><div class="v">FX &amp; privacy</div><div class="small muted">F-10</div></div>
+        </div>
+
+        <div class="sectionlabel">Insertion points in the existing app</div>
+        <div class="legend-grid">
+          <div class="item"><b>Today</b> — a Finance section under the task groups (F-11)</div>
+          <div class="item"><b>Settings → Online functionalities</b> — Exchange rates switch, off by default</div>
+          <div class="item"><b>Plan</b> — untouched in v1; obligations already surface in Today</div>
+          <div class="item"><b>Backup / sync</b> — five new entities, rates stay device-local</div>
+        </div>
+      </section>
+
+      <section>
+        <div class="section-head">
+          <h2>Money at rest</h2>
+          <p>Native currency first, display currency underneath. Every converted number carries its rate and date;
+            a stale rate dims instead of lying.</p>
+        </div>
+
+        <div class="grid">
+          <!-- F-01 -->
+          <figure class="screen" id="f01" style="margin:0">
+            <div class="phone">
+              <div class="statusbar"><span>9:41</span><span class="sb-r">5G <span class="batt"></span></span></div>
+              <div class="page">
+                <header class="pagehead">
+                  <div class="htext">
+                    <div class="h1">Finance</div>
+                    <div class="sub">4 accounts · rates 2 min ago</div>
+                  </div>
+                  <div class="row" style="gap:8px">
+                    <div class="iconbtn"><svg class="ico"><use href="#i-eye"/></svg></div>
+                    <div class="iconbtn"><svg class="ico"><use href="#i-settings"/></svg></div>
+                  </div>
+                </header>
+                <div class="content">
+                  <div class="card" style="background:var(--accent);color:var(--on-accent);border-color:transparent">
+                    <div class="row between">
+                      <span class="tiny" style="color:inherit;opacity:.75">Total · USD</span>
+                      <span class="chip" style="background:rgba(255,255,255,.16);color:inherit">Display</span>
+                    </div>
+                    <div class="money xl" style="margin-top:6px">$5,378.22</div>
+                    <div class="small" style="opacity:.8;margin-top:2px">≈ COP 18,864,423 · rate 3,507.56</div>
+                    <div class="row" style="gap:14px;margin-top:14px">
+                      <div class="grow"><div class="tiny" style="color:inherit;opacity:.7">In · Dec</div>
+                        <div class="money" style="font-size:15px">+$2,400.00</div></div>
+                      <div class="grow"><div class="tiny" style="color:inherit;opacity:.7">Out · Dec</div>
+                        <div class="money" style="font-size:15px">−$1,847.30</div></div>
+                      <div class="grow"><div class="tiny" style="color:inherit;opacity:.7">Net</div>
+                        <div class="money" style="font-size:15px">+$552.70</div></div>
+                    </div>
+                  </div>
+
+                  <div class="sectionlabel">Accounts</div>
+                  <div class="stack sm">
+                    <div class="card" style="padding:14px">
+                      <div class="row">
+                        <div class="avatar cop"><svg class="ico"><use href="#i-bank"/></svg></div>
+                        <div class="grow">
+                          <div class="row between"><span style="font-weight:700;font-size:14px">Banco Atlántida</span>
+                            <span class="money" style="font-size:15px">COP 8,420,000.00</span></div>
+                          <div class="row between" style="margin-top:2px">
+                            <span class="m2 muted small">Bank · COP</span>
+                            <span class="small muted tnum">≈ USD 2,400.53</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="card" style="padding:14px">
+                      <div class="row">
+                        <div class="avatar usd"><svg class="ico"><use href="#i-bank"/></svg></div>
+                        <div class="grow">
+                          <div class="row between"><span style="font-weight:700;font-size:14px">Wise</span>
+                            <span class="money" style="font-size:15px">$3,412.55</span></div>
+                          <div class="row between" style="margin-top:2px">
+                            <span class="m2 muted small">Bank · USD</span>
+                            <span class="small muted">display currency</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="card" style="padding:14px">
+                      <div class="row">
+                        <div class="avatar cash"><svg class="ico"><use href="#i-cash"/></svg></div>
+                        <div class="grow">
+                          <div class="row between"><span style="font-weight:700;font-size:14px">Efectivo</span>
+                            <span class="money" style="font-size:15px">COP 320,000.00</span></div>
+                          <div class="row between" style="margin-top:2px">
+                            <span class="m2 muted small">Cash · COP</span>
+                            <span class="small muted tnum">≈ USD 91.23</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="card" style="padding:14px">
+                      <div class="row">
+                        <div class="avatar card"><svg class="ico"><use href="#i-card"/></svg></div>
+                        <div class="grow">
+                          <div class="row between"><span style="font-weight:700;font-size:14px">Visa Platinum</span>
+                            <span class="money neg" style="font-size:15px">−COP 1,845,300.00</span></div>
+                          <div class="row between" style="margin-top:2px">
+                            <span class="m2 muted small">Card · COP · owed</span>
+                            <span class="small muted tnum">≈ −USD 526.09</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="row between" style="margin:20px 2px 8px">
+                    <span class="tiny" style="margin:0">Coming up</span>
+                    <span class="small" style="color:var(--accent);font-weight:800">All recurring</span>
+                  </div>
+                  <div class="oblig">
+                    <div class="obligrow">
+                      <div class="when"><span class="d">29</span><span class="m">Dec</span></div>
+                      <div class="grow">
+                        <div class="row between"><span style="font-weight:800;font-size:13.5px">Visa Platinum</span>
+                          <span class="money" style="font-size:13px">COP 1,845,300</span></div>
+                        <div class="row" style="gap:6px;margin-top:5px;flex-wrap:wrap">
+                          <span class="chip warn">Manual</span><span class="chip info">Variable</span>
+                          <span class="small muted">closes 29 Dec</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="obligrow">
+                      <div class="when"><span class="d">1</span><span class="m">Jan</span></div>
+                      <div class="grow">
+                        <div class="row between"><span style="font-weight:800;font-size:13.5px">Condominio Oasis 6-III</span>
+                          <span class="money" style="font-size:13px">COP 1,284,000</span></div>
+                        <div class="row" style="gap:6px;margin-top:5px;flex-wrap:wrap">
+                          <span class="chip warn">Manual</span><span class="chip info">Variable</span>
+                          <span class="small muted">1 → 11 Jan</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="obligrow">
+                      <div class="when"><span class="d">5</span><span class="m">Jan</span></div>
+                      <div class="grow">
+                        <div class="row between"><span style="font-weight:800;font-size:13.5px">Internet Datalink</span>
+                          <span class="money" style="font-size:13px">COP 189,900</span></div>
+                        <div class="row" style="gap:6px;margin-top:5px;flex-wrap:wrap">
+                          <span class="chip accent">Auto</span><span class="chip">Fixed</span>
+                          <span class="small muted">5 → 10 Jan</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <button class="fab"><svg class="ico"><use href="#i-plus"/></svg></button>
+                <nav class="shelf">
+                  <button class="tab"><svg class="ico"><use href="#i-today"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-work"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-home"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-people"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-plan"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-journal"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-stats"/></svg></button>
+                  <button class="tab on"><svg class="ico"><use href="#i-wallet"/></svg></button>
+                </nav>
+              </div>
+            </div>
+            <figcaption class="notes">
+              <h3>F-01 · Finance hub <span>dashboard</span></h3>
+              <ul>
+                <li>Native balance is the headline; the converted line sits under it with the rate date. With FX off,
+                  the line disappears entirely — no gap, no placeholder.</li>
+                <li>Card balances are negative and read “owed”; the total is net of debt.</li>
+                <li>“Coming up” mixes manual obligations and auto-posted rows, ordered by window close.</li>
+                <li>FAB opens three actions: Add account, Record spending, Capture invoice.</li>
+              </ul>
+              <div class="ref">Spec §4 · §6.4 · F-01</div>
+            </figcaption>
+          </figure>
+
+          <!-- F-02 -->
+          <figure class="screen" id="f02" style="margin:0">
+            <div class="phone">
+              <div class="statusbar"><span>9:41</span><span class="sb-r">5G <span class="batt"></span></span></div>
+              <div class="page">
+                <header class="pagehead">
+                  <div class="row" style="gap:10px;align-items:center">
+                    <div class="iconbtn"><svg class="ico"><use href="#i-back"/></svg></div>
+                    <div>
+                      <div class="h1 sm">Banco Atlántida</div>
+                      <div class="sub">Bank · COP · since 2019</div>
+                    </div>
+                  </div>
+                  <div class="iconbtn"><svg class="ico"><use href="#i-more"/></svg></div>
+                </header>
+                <div class="content">
+                  <div class="card">
+                    <div class="tiny">Available</div>
+                    <div class="money lg" style="margin-top:4px">COP 8,420,000.00</div>
+                    <div class="row between" style="margin-top:4px">
+                      <span class="small muted tnum">≈ USD 2,400.53</span>
+                      <span class="small muted">rate 3,507.56 · 13 Dec</span>
+                    </div>
+                  </div>
+
+                  <div class="seg" style="margin:14px 0 10px">
+                    <button class="item on">December</button>
+                    <button class="item">November</button>
+                    <button class="item">All</button>
+                  </div>
+
+                  <div class="row between" style="margin:0 2px 4px">
+                    <span class="tiny">Movements</span>
+                    <span class="small" style="color:var(--accent);font-weight:800">Filter</span>
+                  </div>
+                  <div class="ledger">
+                    <div class="ledrow">
+                      <div class="avatar cop" style="width:34px;height:34px;border-radius:12px"><svg class="ico sm"><use href="#i-dollar"/></svg></div>
+                      <div class="grow">
+                        <div class="t">Pida Pizza · payroll</div>
+                        <div class="m2">12 Dec · Income</div>
+                      </div>
+                      <div class="amt">
+                        <div class="money pos">+1,850,000.00</div>
+                        <div class="alt">≈ +USD 527.43</div>
+                      </div>
+                    </div>
+                    <div class="ledrow">
+                      <div class="avatar" style="width:34px;height:34px;border-radius:12px"><svg class="ico sm"><use href="#i-home"/></svg></div>
+                      <div class="grow">
+                        <div class="t">Internet Datalink</div>
+                        <div class="m2">9 Dec · Utilities · auto-posted</div>
+                      </div>
+                      <div class="amt">
+                        <div class="money">−189,900.00</div>
+                        <div class="alt">≈ −USD 54.14</div>
+                      </div>
+                    </div>
+                    <div class="ledrow">
+                      <div class="avatar" style="width:34px;height:34px;border-radius:12px;background:var(--home-soft);color:var(--home)"><svg class="ico sm"><use href="#i-receipt"/></svg></div>
+                      <div class="grow">
+                        <div class="t">Condominio Oasis 6-III</div>
+                        <div class="m2">8 Dec · Housing · receipt</div>
+                      </div>
+                      <div class="amt">
+                        <div class="money">−1,284,000.00</div>
+                        <div class="alt">≈ −USD 366.07</div>
+                      </div>
+                    </div>
+                    <div class="ledrow">
+                      <div class="avatar" style="width:34px;height:34px;border-radius:12px"><svg class="ico sm"><use href="#i-cash"/></svg></div>
+                      <div class="grow">
+                        <div class="t">Supermercado Éxito</div>
+                        <div class="m2">5 Dec · Food</div>
+                      </div>
+                      <div class="amt">
+                        <div class="money">−320,000.00</div>
+                        <div class="alt">≈ −USD 91.23</div>
+                      </div>
+                    </div>
+                    <div class="ledrow">
+                      <div class="avatar" style="width:34px;height:34px;border-radius:12px"><svg class="ico sm"><use href="#i-transfer"/></svg></div>
+                      <div class="grow">
+                        <div class="t">Transfer → Wise</div>
+                        <div class="m2">3 Dec · USD 300.00 · rate 3,498.20</div>
+                      </div>
+                      <div class="amt">
+                        <div class="money">−1,049,460.00</div>
+                        <div class="alt">transfer out</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="note" style="margin-top:14px">
+                    Running balance after each row is available on tap. The converted column uses each row’s own
+                    date, not today’s rate.
+                  </div>
+                </div>
+                <div style="padding:0 20px 4px">
+                  <button class="btn-primary">Add transaction</button>
+                </div>
+                <nav class="shelf">
+                  <button class="tab"><svg class="ico"><use href="#i-today"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-work"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-home"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-people"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-plan"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-journal"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-stats"/></svg></button>
+                  <button class="tab on"><svg class="ico"><use href="#i-wallet"/></svg></button>
+                </nav>
+              </div>
+            </div>
+            <figcaption class="notes">
+              <h3>F-02 · Account detail <span>ledger</span></h3>
+              <ul>
+                <li>The header shows the native balance and the converted one with its rate and date; both are
+                  the account’s, not the display total.</li>
+                <li>Converted amounts per row use the transaction date. A transfer out carries the rate that was
+                  used for the transfer.</li>
+                <li>Auto-posted rows are labelled in the subtitle, not with a separate colour.</li>
+                <li>No stored balance column: the figure is derived from the opening balance plus rows.</li>
+              </ul>
+              <div class="ref">Spec §4.1 · §5 · F-02</div>
+            </figcaption>
+          </figure>
+
+          <!-- F-03 -->
+          <figure class="screen" id="f03" style="margin:0">
+            <div class="phone fixedh">
+              <div class="statusbar"><span>9:41</span><span class="sb-r">5G <span class="batt"></span></span></div>
+              <div class="page">
+                <header class="pagehead">
+                  <div class="h1 sm">New account</div>
+                  <div class="iconbtn"><svg class="ico"><use href="#i-plus"/></svg></div>
+                </header>
+                <div class="content tight" style="filter:blur(1px);opacity:.55">
+                  <div class="card"><div class="tiny">Available</div><div class="money lg">COP 8,420,000.00</div></div>
+                </div>
+                <div class="scrim"></div>
+                <div class="sheet">
+                  <div class="grab"></div>
+                  <div class="row between" style="padding:0 2px 10px">
+                    <div style="font-weight:800;font-size:17px">Account</div>
+                    <span class="chip">Save</span>
+                  </div>
+                  <div class="body">
+                    <div class="fields">
+                      <div class="field"><div class="lab">Name</div><div class="val">Banco Atlántida</div></div>
+                      <div class="seg">
+                        <button class="item on">Bank</button><button class="item">Cash</button>
+                        <button class="item">Card</button><button class="item">Savings</button>
+                      </div>
+                      <div class="field">
+                        <div class="lab">Currency</div>
+                        <div class="row between"><div class="val">COP · Colombian Peso</div>
+                          <svg class="ico chev sm"><use href="#i-chev"/></svg></div>
+                        <div class="hint">219 currencies, searchable. Offline shows the cached list.</div>
+                      </div>
+                      <div class="fields two">
+                        <div class="field"><div class="lab">Opening balance</div><div class="val num">8,561,900.00</div></div>
+                        <div class="field"><div class="lab">As of</div><div class="val num">30 Nov 2026</div></div>
+                      </div>
+                      <div class="field"><div class="lab">Institution (optional)</div><div class="val">Banco Atlántida</div></div>
+                      <div class="field">
+                        <div class="lab">Icon &amp; colour</div>
+                        <div class="row" style="gap:8px;margin-top:6px">
+                          <span class="avatar cop" style="width:32px;height:32px;border-radius:11px"><svg class="ico sm"><use href="#i-bank"/></svg></span>
+                          <span class="avatar usd" style="width:32px;height:32px;border-radius:11px"><svg class="ico sm"><use href="#i-cash"/></svg></span>
+                          <span class="avatar card" style="width:32px;height:32px;border-radius:11px"><svg class="ico sm"><use href="#i-card"/></svg></span>
+                          <span class="chip accent">+</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="note" style="margin-top:12px">
+                      The opening balance is a date-stamped anchor; every later figure is derived from it.
+                    </div>
+                    <div style="margin-top:12px"><button class="btn-primary">Create account</button></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <figcaption class="notes">
+              <h3>F-03 · Account editor <span>sheet</span></h3>
+              <ul>
+                <li>Four fields carry the whole configuration: name, kind, currency, opening balance + date.</li>
+                <li>Kind changes only the icon, the “owed” copy and the default sign behaviour — never the maths.</li>
+                <li>Currency picker is the shared searchable selector; FX is not required to create an account.</li>
+                <li>Editing an existing account cannot change its currency once it has movements (offered as
+                  “create a new account” instead).</li>
+              </ul>
+              <div class="ref">Spec §4.1 · F-03</div>
+            </figcaption>
+          </figure>
+
+          <!-- F-12 desktop -->
+          <figure class="screen wide" id="f12" style="margin:0">
+            <div class="desktop">
+              <div class="drail">
+                <div class="logo">S</div>
+                <div class="dtab"><svg class="ico"><use href="#i-today"/></svg></div>
+                <div class="dtab"><svg class="ico"><use href="#i-work"/></svg></div>
+                <div class="dtab"><svg class="ico"><use href="#i-home"/></svg></div>
+                <div class="dtab"><svg class="ico"><use href="#i-people"/></svg></div>
+                <div class="dtab"><svg class="ico"><use href="#i-plan"/></svg></div>
+                <div class="dtab"><svg class="ico"><use href="#i-journal"/></svg></div>
+                <div class="dtab"><svg class="ico"><use href="#i-stats"/></svg></div>
+                <div class="dtab on"><svg class="ico"><use href="#i-wallet"/></svg></div>
+                <div class="spacer"></div>
+                <div class="dtab"><svg class="ico"><use href="#i-settings"/></svg></div>
+              </div>
+              <div class="dmain">
+                <div class="dhead">
+                  <div>
+                    <div class="h1">Finance</div>
+                    <div class="sub">4 accounts · total in USD · rate 3,507.56 · 13 Dec 2026 09:41</div>
+                  </div>
+                  <div class="row" style="gap:8px">
+                    <span class="chip accent">Display · USD</span>
+                    <span class="chip">This month</span>
+                    <div class="iconbtn"><svg class="ico"><use href="#i-eye"/></svg></div>
+                  </div>
+                </div>
+                <div class="dcols">
+                  <div class="dcol">
+                    <div class="card">
+                      <div class="row between">
+                        <div>
+                          <div class="tiny">Total · display currency</div>
+                          <div class="money" style="font-size:32px;letter-spacing:-1.2px">$5,378.22</div>
+                        </div>
+                        <div style="text-align:right">
+                          <div class="tiny">In / out this month</div>
+                          <div class="money" style="font-size:16px"><span class="pos">+$2,400.00</span>
+                            <span class="muted">/</span> <span class="neg">−$1,847.30</span></div>
+                        </div>
+                      </div>
+                      <div class="divider"></div>
+                      <div class="dtable">
+                        <div class="drow head"><span>Account</span><span class="native">Native</span><span class="alt">Display</span></div>
+                        <div class="drow">
+                          <div class="row" style="gap:10px"><div class="avatar cop" style="width:30px;height:30px;border-radius:10px"><svg class="ico sm"><use href="#i-bank"/></svg></div>
+                            <div><div style="font-weight:700;font-size:13px">Banco Atlántida</div><div class="tiny" style="letter-spacing:.6px;text-transform:none;font-weight:700;color:var(--text-3)">Bank · COP</div></div></div>
+                          <div class="native money" style="font-size:13.5px">COP 8,420,000.00</div>
+                          <div class="alt money muted" style="font-size:13px">$2,400.53</div>
+                        </div>
+                        <div class="drow">
+                          <div class="row" style="gap:10px"><div class="avatar usd" style="width:30px;height:30px;border-radius:10px"><svg class="ico sm"><use href="#i-bank"/></svg></div>
+                            <div><div style="font-weight:700;font-size:13px">Wise</div><div class="tiny" style="letter-spacing:.6px;text-transform:none;font-weight:700;color:var(--text-3)">Bank · USD</div></div></div>
+                          <div class="native money" style="font-size:13.5px">$3,412.55</div>
+                          <div class="alt money muted" style="font-size:13px">$3,412.55</div>
+                        </div>
+                        <div class="drow">
+                          <div class="row" style="gap:10px"><div class="avatar cash" style="width:30px;height:30px;border-radius:10px"><svg class="ico sm"><use href="#i-cash"/></svg></div>
+                            <div><div style="font-weight:700;font-size:13px">Efectivo</div><div class="tiny" style="letter-spacing:.6px;text-transform:none;font-weight:700;color:var(--text-3)">Cash · COP</div></div></div>
+                          <div class="native money" style="font-size:13.5px">COP 320,000.00</div>
+                          <div class="alt money muted" style="font-size:13px">$91.23</div>
+                        </div>
+                        <div class="drow">
+                          <div class="row" style="gap:10px"><div class="avatar card" style="width:30px;height:30px;border-radius:10px"><svg class="ico sm"><use href="#i-card"/></svg></div>
+                            <div><div style="font-weight:700;font-size:13px">Visa Platinum</div><div class="tiny" style="letter-spacing:.6px;text-transform:none;font-weight:700;color:var(--text-3)">Card · COP · owed</div></div></div>
+                          <div class="native money neg" style="font-size:13.5px">−COP 1,845,300.00</div>
+                          <div class="alt money neg" style="font-size:13px">−$526.09</div>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="card tint">
+                      <div class="row between">
+                        <div class="tiny">Spending · December</div>
+                        <span class="small" style="font-weight:800;color:var(--accent)">Open ledger</span>
+                      </div>
+                      <div class="row" style="gap:8px;align-items:flex-end;height:74px;margin-top:10px">
+                        <div style="flex:1;background:var(--accent-soft);border-radius:6px;height:34%"></div>
+                        <div style="flex:1;background:var(--accent-soft);border-radius:6px;height:52%"></div>
+                        <div style="flex:1;background:var(--accent);border-radius:6px;height:88%"></div>
+                        <div style="flex:1;background:var(--accent-soft);border-radius:6px;height:41%"></div>
+                        <div style="flex:1;background:var(--accent-soft);border-radius:6px;height:66%"></div>
+                        <div style="flex:1;background:var(--accent-soft);border-radius:6px;height:23%"></div>
+                      </div>
+                      <div class="row between" style="margin-top:8px">
+                        <span class="tiny" style="letter-spacing:.6px;text-transform:none;font-weight:700">Housing 62%</span>
+                        <span class="tiny" style="letter-spacing:.6px;text-transform:none;font-weight:700">Food 18%</span>
+                        <span class="tiny" style="letter-spacing:.6px;text-transform:none;font-weight:700">Utilities 14%</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="dcol">
+                    <div class="card">
+                      <div class="row between" style="margin-bottom:8px">
+                        <span style="font-weight:800;font-size:14px">Coming up</span>
+                        <span class="small muted">next 30 days</span>
+                      </div>
+                      <div class="stack sm">
+                        <div class="row between" style="padding:8px 0;border-bottom:1px solid var(--border)">
+                          <div><div style="font-weight:700;font-size:13px">Visa Platinum</div><div class="tiny" style="letter-spacing:.5px;text-transform:none;font-weight:700;color:var(--text-3)">closes 29 Dec · manual · variable</div></div>
+                          <div style="text-align:right"><div class="money" style="font-size:13px">COP 1,845,300</div><div class="tiny" style="letter-spacing:.5px;text-transform:none;font-weight:700;color:var(--text-3)">≈ $526.09</div></div>
+                        </div>
+                        <div class="row between" style="padding:8px 0;border-bottom:1px solid var(--border)">
+                          <div><div style="font-weight:700;font-size:13px">Condominio Oasis 6-III</div><div class="tiny" style="letter-spacing:.5px;text-transform:none;font-weight:700;color:var(--text-3)">1 → 11 Jan · manual · variable</div></div>
+                          <div style="text-align:right"><div class="money" style="font-size:13px">≈ COP 1,284,000</div><div class="tiny" style="letter-spacing:.5px;text-transform:none;font-weight:700;color:var(--text-3)">last paid</div></div>
+                        </div>
+                        <div class="row between" style="padding:8px 0;border-bottom:1px solid var(--border)">
+                          <div><div style="font-weight:700;font-size:13px">Internet Datalink</div><div class="tiny" style="letter-spacing:.5px;text-transform:none;font-weight:700;color:var(--text-3)">5 → 10 Jan · auto · fixed</div></div>
+                          <div style="text-align:right"><div class="money" style="font-size:13px">COP 189,900</div><div class="tiny" style="letter-spacing:.5px;text-transform:none;font-weight:700;color:var(--text-3)">≈ $54.14</div></div>
+                        </div>
+                        <div class="row between" style="padding:8px 0">
+                          <div><div style="font-weight:700;font-size:13px">Salario · Sofka</div><div class="tiny" style="letter-spacing:.5px;text-transform:none;font-weight:700;color:var(--text-3)">26 Dec · auto · fixed</div></div>
+                          <div style="text-align:right"><div class="money pos" style="font-size:13px">+$2,400.00</div><div class="tiny" style="letter-spacing:.5px;text-transform:none;font-weight:700;color:var(--text-3)">incoming</div></div>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="card">
+                      <div class="row between">
+                        <div>
+                          <div class="tiny">Exchange rates</div>
+                          <div style="font-weight:800;font-size:13px;margin-top:3px">Frankfurter v2 · keyless</div>
+                          <div class="small muted" style="margin-top:2px">Last sync 09:39 · 12 cached pairs</div>
+                        </div>
+                        <span class="chip success"><span class="dot"></span>Live</span>
+                      </div>
+                      <div class="divider"></div>
+                      <div class="row between">
+                        <span class="small muted">USD → COP</span>
+                        <span class="money" style="font-size:13px">3,507.56</span>
+                      </div>
+                      <div class="row between" style="margin-top:4px">
+                        <span class="small muted">COP → USD</span>
+                        <span class="money" style="font-size:13px">0.0002851</span>
+                      </div>
+                    </div>
+                    <div class="card">
+                      <div class="row between" style="margin-bottom:6px">
+                        <span style="font-weight:800;font-size:14px">Recent</span>
+                        <span class="small muted">Banco Atlántida</span>
+                      </div>
+                      <div class="row between" style="padding:6px 0;border-bottom:1px solid var(--border)">
+                        <div><div style="font-weight:700;font-size:12.5px">Condominio Oasis 6-III</div>
+                          <div class="tiny" style="letter-spacing:.5px;text-transform:none;font-weight:700;color:var(--text-3)">8 Dec · Housing</div></div>
+                        <div class="money" style="font-size:12.5px">−COP 1,284,000</div>
+                      </div>
+                      <div class="row between" style="padding:6px 0;border-bottom:1px solid var(--border)">
+                        <div><div style="font-weight:700;font-size:12.5px">Supermercado Éxito</div>
+                          <div class="tiny" style="letter-spacing:.5px;text-transform:none;font-weight:700;color:var(--text-3)">5 Dec · Food</div></div>
+                        <div class="money" style="font-size:12.5px">−COP 320,000</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <figcaption class="notes">
+              <h3>F-12 · Desktop hub <span>wide layout ≥ 900 dp</span></h3>
+              <ul>
+                <li>Same data, denser: accounts become a table with native and display columns; balances stay
+                  tabular-aligned.</li>
+                <li>The right column is the “what needs me” rail: obligations, then provider status. No new interaction
+                  pattern.</li>
+                <li>Spending by category is a month summary, not a budgeting feature.</li>
+                <li>Side rail follows the existing desktop shell (settings at the bottom).</li>
+              </ul>
+              <div class="ref">Spec §8 · F-12</div>
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section>
+        <div class="section-head">
+          <h2>Recurring payments</h2>
+          <p>The window is the point: due day 1, pay by day 11, amount confirmed each month. Auto-posting is only
+            offered where the amount is known in advance.</p>
+        </div>
+
+        <div class="grid">
+          <!-- F-04 -->
+          <figure class="screen" id="f04" style="margin:0">
+            <div class="phone">
+              <div class="statusbar"><span>9:41</span><span class="sb-r">5G <span class="batt"></span></span></div>
+              <div class="page">
+                <header class="pagehead">
+                  <div class="htext">
+                    <div class="h1">Recurring</div>
+                    <div class="sub">4 templates · 2 manual · next: 15 Dec</div>
+                  </div>
+                  <div class="iconbtn"><svg class="ico"><use href="#i-plus"/></svg></div>
+                </header>
+                <div class="content">
+                  <div class="seg" style="margin-bottom:14px">
+                    <button class="item on">All</button><button class="item">Outgoing</button><button class="item">Incoming</button>
+                  </div>
+
+                  <div class="sectionlabel" style="margin-top:0">Outgoing</div>
+                  <div class="stack sm">
+                    <div class="card" style="padding:14px">
+                      <div class="row">
+                        <div class="avatar card" style="width:36px;height:36px;border-radius:12px"><svg class="ico sm"><use href="#i-card"/></svg></div>
+                        <div class="grow">
+                          <div class="row between"><span style="font-weight:800;font-size:14px">Visa Platinum</span>
+                            <span class="money" style="font-size:13.5px">Variable</span></div>
+                          <div class="small muted" style="margin-top:2px">Monthly · day 15 · window 15 → 29</div>
+                          <div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap">
+                            <span class="chip warn">Manual</span>
+                            <span class="small muted">last COP 1,845,300</span>
+                          </div>
+                        </div>
+                        <svg class="ico chev sm"><use href="#i-chev"/></svg>
+                      </div>
+                    </div>
+                    <div class="card" style="padding:14px">
+                      <div class="row">
+                        <div class="avatar cop" style="width:36px;height:36px;border-radius:12px"><svg class="ico sm"><use href="#i-home"/></svg></div>
+                        <div class="grow">
+                          <div class="row between"><span style="font-weight:800;font-size:14px">Condominio Oasis 6-III</span>
+                            <span class="money" style="font-size:13.5px">Variable</span></div>
+                          <div class="small muted" style="margin-top:2px">Monthly · day 1 · window 1 → 11</div>
+                          <div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap">
+                            <span class="chip warn">Manual</span>
+                            <span class="small muted">last COP 1,284,000</span>
+                          </div>
+                        </div>
+                        <svg class="ico chev sm"><use href="#i-chev"/></svg>
+                      </div>
+                    </div>
+                    <div class="card" style="padding:14px">
+                      <div class="row">
+                        <div class="avatar" style="width:36px;height:36px;border-radius:12px"><svg class="ico sm"><use href="#i-receipt"/></svg></div>
+                        <div class="grow">
+                          <div class="row between"><span style="font-weight:800;font-size:14px">Internet Datalink</span>
+                            <span class="money" style="font-size:13.5px">COP 189,900</span></div>
+                          <div class="small muted" style="margin-top:2px">Monthly · day 5 · window 5 → 10</div>
+                          <div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap">
+                            <span class="chip accent">Auto</span><span class="chip">Fixed</span>
+                          </div>
+                        </div>
+                        <svg class="ico chev sm"><use href="#i-chev"/></svg>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="sectionlabel">Incoming</div>
+                  <div class="card" style="padding:14px">
+                    <div class="row">
+                      <div class="avatar" style="width:36px;height:36px;border-radius:12px;background:var(--success-soft);color:var(--success)"><svg class="ico sm"><use href="#i-dollar"/></svg></div>
+                      <div class="grow">
+                        <div class="row between"><span style="font-weight:800;font-size:14px">Salario · Sofka</span>
+                          <span class="money pos" style="font-size:13.5px">+$2,400.00</span></div>
+                        <div class="small muted" style="margin-top:2px">Monthly · day 26 · no window</div>
+                        <div class="row" style="gap:6px;margin-top:6px">
+                          <span class="chip accent">Auto</span><span class="chip">Fixed</span>
+                        </div>
+                      </div>
+                      <svg class="ico chev sm"><use href="#i-chev"/></svg>
+                    </div>
+                  </div>
+
+                  <div class="note" style="margin-top:16px">
+                    Swipe a row for Skip this month and Pause. Paused templates stay listed, dimmed, and stop
+                    generating occurrences.
+                  </div>
+                </div>
+                <nav class="shelf">
+                  <button class="tab"><svg class="ico"><use href="#i-today"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-work"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-home"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-people"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-plan"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-journal"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-stats"/></svg></button>
+                  <button class="tab on"><svg class="ico"><use href="#i-wallet"/></svg></button>
+                </nav>
+              </div>
+            </div>
+            <figcaption class="notes">
+              <h3>F-04 · Recurring list <span>templates</span></h3>
+              <ul>
+                <li>Manual + variable is the condominium case: the row shows the last amount as history, never as
+                  the amount due.</li>
+                <li>Window is written as a range so nobody has to remember what “day 11” means.</li>
+                <li>Auto is only present on fixed templates; the list makes the difference visible at a glance.</li>
+                <li>Incoming and outgoing share one list with a filter, not two screens.</li>
+              </ul>
+              <div class="ref">Spec §4.3 · §4.4 · F-04</div>
+            </figcaption>
+          </figure>
+
+          <!-- F-05 -->
+          <figure class="screen" id="f05" style="margin:0">
+            <div class="phone">
+              <div class="statusbar"><span>9:41</span><span class="sb-r">5G <span class="batt"></span></span></div>
+              <div class="page">
+                <header class="pagehead">
+                  <div class="row" style="gap:10px;align-items:center">
+                    <div class="iconbtn"><svg class="ico"><use href="#i-back"/></svg></div>
+                    <div><div class="h1 sm">Recurring payment</div><div class="sub">Condominio Oasis 6-III</div></div>
+                  </div>
+                  <span class="chip accent">Save</span>
+                </header>
+                <div class="content tight">
+                  <div class="fields">
+                    <div class="field"><div class="lab">Name</div><div class="val">Condominio Oasis 6-III</div></div>
+                    <div class="seg"><button class="item on">Outgoing</button><button class="item">Incoming</button></div>
+                    <div class="field"><div class="lab">Account</div>
+                      <div class="row between"><div class="val">Banco Atlántida · COP</div><svg class="ico chev sm"><use href="#i-chev"/></svg></div></div>
+
+                    <div class="field">
+                      <div class="lab">Amount</div>
+                      <div class="seg" style="margin-top:6px">
+                        <button class="item">Fixed</button><button class="item on">Variable</button>
+                      </div>
+                      <div class="hint" style="margin-top:8px">You confirm the amount each month.
+                        Last: COP 1,284,000 on 8 Dec.</div>
+                    </div>
+
+                    <div class="field">
+                      <div class="lab">Repeat</div>
+                      <div class="row between"><div class="val">Monthly · day 1</div><svg class="ico chev sm"><use href="#i-chev"/></svg></div>
+                      <div class="hint">Short months clamp: day 31 → 28/30.</div>
+                    </div>
+
+                    <div class="field">
+                      <div class="lab">Payment window</div>
+                      <div class="seg" style="margin-top:6px">
+                        <button class="item">Same day</button><button class="item on">Day of month</button><button class="item">Days after</button>
+                      </div>
+                      <div class="fields two" style="margin-top:8px">
+                        <div class="field" style="padding:8px 12px"><div class="lab">Due</div><div class="val num">Day 1</div></div>
+                        <div class="field" style="padding:8px 12px"><div class="lab">Pay by</div><div class="val num">Day 11</div></div>
+                      </div>
+                      <div class="note" style="margin-top:8px">
+                        Next: <b>1 → 11 Jan</b> · then 1 → 11 Feb · 1 → 11 Mar
+                      </div>
+                    </div>
+
+                    <div class="field">
+                      <div class="lab">Posting</div>
+                      <div class="seg" style="margin-top:6px">
+                        <button class="item on">Manual</button><button class="item" style="opacity:.45">Auto</button>
+                      </div>
+                      <div class="hint" style="margin-top:8px">Auto needs a fixed amount; this template asks you
+                        for the number inside the window.</div>
+                    </div>
+
+                    <div class="field">
+                      <div class="lab">Reminders</div>
+                      <div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap">
+                        <span class="chip accent">7 days before close</span>
+                        <span class="chip accent">On the last day</span>
+                        <span class="chip">+ Custom</span>
+                      </div>
+                    </div>
+
+                    <div class="fields two">
+                      <div class="field"><div class="lab">Category</div><div class="val">Housing</div></div>
+                      <div class="field"><div class="lab">Payee</div><div class="val">Administración</div></div>
+                    </div>
+                  </div>
+                  <div class="note warn" style="margin-top:12px">
+                    Changing the schedule never rewrites months already paid.
+                  </div>
+                  <div style="margin-top:10px"><button class="btn-text" style="width:100%;color:var(--danger)">Delete template</button></div>
+                </div>
+                <nav class="shelf">
+                  <button class="tab"><svg class="ico"><use href="#i-today"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-work"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-home"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-people"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-plan"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-journal"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-stats"/></svg></button>
+                  <button class="tab on"><svg class="ico"><use href="#i-wallet"/></svg></button>
+                </nav>
+              </div>
+            </div>
+            <figcaption class="notes">
+              <h3>F-05 · Recurring editor <span>the condominium case</span></h3>
+              <ul>
+                <li>“Day of month” window states due 1 and pay-by 11 explicitly; the preview renders the next three
+                  real date ranges — that is where February clamping is proven.</li>
+                <li>Auto is visibly disabled (not hidden) for a variable amount, with the reason in one line.</li>
+                <li>Reminders are chips on the occurrence window, reusing the notification planner.</li>
+                <li>Save is a chip in the header; destructive action lives at the bottom, never near Save.</li>
+              </ul>
+              <div class="ref">Spec §4.3 · §9 · F-05</div>
+            </figcaption>
+          </figure>
+
+          <!-- F-06 -->
+          <figure class="screen" id="f06" style="margin:0">
+            <div class="phone fixedh">
+              <div class="statusbar"><span>9:41</span><span class="sb-r">5G <span class="batt"></span></span></div>
+              <div class="page">
+                <header class="pagehead">
+                  <div class="htext"><div class="h1 sm">Visa Platinum</div><div class="sub">Recurring · closes 29 Dec</div></div>
+                  <div class="iconbtn"><svg class="ico"><use href="#i-more"/></svg></div>
+                </header>
+                <div class="content tight" style="filter:blur(1px);opacity:.5">
+                  <div class="card"><div class="tiny">Available</div><div class="money lg">COP 8,420,000.00</div></div>
+                </div>
+                <div class="scrim"></div>
+                <div class="sheet">
+                  <div class="grab"></div>
+                  <div class="row between" style="padding:0 2px 8px">
+                    <div style="font-weight:800;font-size:17px">Record payment</div>
+                    <div class="iconbtn" style="width:30px;height:30px;border-radius:11px"><svg class="ico xs"><use href="#i-plus"/></svg></div>
+                  </div>
+                  <div class="body">
+                    <div class="field" style="padding:12px 14px">
+                      <div class="lab">Amount · COP</div>
+                      <div class="row between" style="align-items:baseline;margin-top:2px">
+                        <div class="money" style="font-size:28px;letter-spacing:-.8px">1,845,300.00</div>
+                        <span class="small muted">last: 1,845,300</span>
+                      </div>
+                      <div class="hint">Any number is accepted; the template stays variable.</div>
+                    </div>
+                    <div class="fields two" style="margin-top:8px">
+                      <div class="field"><div class="lab">Date</div><div class="val num">13 Dec 2026</div></div>
+                      <div class="field"><div class="lab">Account</div><div class="val">Banco Atlántida</div></div>
+                    </div>
+                    <div class="field" style="margin-top:8px">
+                      <div class="lab">Receipt</div>
+                      <div class="row" style="gap:10px;margin-top:4px">
+                        <span class="avatar" style="width:36px;height:36px;border-radius:12px"><svg class="ico sm"><use href="#i-camera"/></svg></span>
+                        <div class="grow"><div style="font-weight:700;font-size:13px">Add a photo</div>
+                          <div class="small muted">Stays on this device</div></div>
+                        <span class="chip">Optional</span>
+                      </div>
+                    </div>
+                    <div class="note" style="margin-top:10px">
+                      ≈ <b>USD 526.09</b> at 3,507.56 · today. The snapshot is saved with the payment.
+                    </div>
+                    <div class="note warn" style="margin-top:8px">
+                      Paying outside the window is allowed; the occurrence is still marked paid.
+                    </div>
+                    <div style="margin-top:12px"><button class="btn-primary">Record payment</button></div>
+                    <div style="text-align:center;margin-top:6px"><button class="btn-text">Skip this month</button></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <figcaption class="notes">
+              <h3>F-06 · Record payment <span>the manual step</span></h3>
+              <ul>
+                <li>Amount is prefilled with the last one and fully editable — that is the whole point for a
+                  variable bill.</li>
+                <li>The FX line shows what will be snapshotted; with FX off, it is absent.</li>
+                <li>Paying late is never blocked, only warned; the ledger date is the payment date.</li>
+                <li>“Skip this month” is a first-class outcome: an occurrence can close without money moving.</li>
+              </ul>
+              <div class="ref">Spec §4.4 · §4.5 · F-06</div>
+            </figcaption>
+          </figure>
+
+          <!-- F-11 -->
+          <figure class="screen" id="f11" style="margin:0">
+            <div class="phone">
+              <div class="statusbar"><span>9:41</span><span class="sb-r">5G <span class="batt"></span></span></div>
+              <div class="page">
+                <header class="pagehead">
+                  <div class="htext"><div class="h1">Today</div><div class="sub">Sunday, 13 December</div></div>
+                  <div class="iconbtn"><svg class="ico"><use href="#i-eye"/></svg></div>
+                </header>
+                <div class="content">
+                  <div class="card tint" style="padding:12px 14px">
+                    <div class="row between">
+                      <div><div class="tiny">Progress</div><div style="font-weight:800;font-size:14px">3 of 7 done</div></div>
+                      <div style="width:120px;height:8px;border-radius:4px;background:var(--surface-high);overflow:hidden">
+                        <div style="width:43%;height:100%;background:var(--accent)"></div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="sectionlabel">Personal</div>
+                  <div class="card" style="padding:12px 14px">
+                    <div class="row"><span class="avatar" style="width:26px;height:26px;border-radius:9px"><svg class="ico xs"><use href="#i-check"/></svg></span>
+                      <div class="grow"><div style="font-weight:700;font-size:13.5px">Renew passport</div>
+                        <div class="small muted">Deadline · 18 Dec</div></div>
+                      <span class="chip">High</span></div>
+                  </div>
+
+                  <div class="sectionlabel">Finance</div>
+                  <div class="card" style="padding:14px;border-color:var(--accent);border-width:1.5px">
+                    <div class="row between">
+                      <div class="row" style="gap:10px">
+                        <div class="avatar card" style="width:34px;height:34px;border-radius:12px"><svg class="ico sm"><use href="#i-card"/></svg></div>
+                        <div>
+                          <div style="font-weight:800;font-size:13.5px">Visa Platinum</div>
+                          <div class="small muted">Manual · variable · closes in 16 days</div>
+                        </div>
+                      </div>
+                      <div style="text-align:right">
+                        <div class="money" style="font-size:13px">COP 1,845,300</div>
+                        <div class="small muted tnum">≈ USD 526.09</div>
+                      </div>
+                    </div>
+                    <div class="row" style="gap:8px;margin-top:10px">
+                      <button class="btn-soft" style="padding:9px;font-size:12.5px">Mark paid</button>
+                      <button class="btn-soft" style="padding:9px;font-size:12.5px;background:transparent">Open</button>
+                    </div>
+                  </div>
+                  <div class="card" style="padding:12px 14px;margin-top:8px">
+                    <div class="row between">
+                      <div class="row" style="gap:10px">
+                        <div class="avatar" style="width:32px;height:32px;border-radius:11px"><svg class="ico sm"><use href="#i-home"/></svg></div>
+                        <div><div style="font-weight:700;font-size:13px">Condominio Oasis 6-III</div>
+                          <div class="small muted">Next window 1 → 11 Jan</div></div>
+                      </div>
+                      <span class="chip">Upcoming</span>
+                    </div>
+                  </div>
+                  <div class="card" style="padding:12px 14px;margin-top:8px;opacity:.75">
+                    <div class="row between">
+                      <div class="row" style="gap:10px">
+                        <div class="avatar" style="width:32px;height:32px;border-radius:11px;background:var(--success-soft);color:var(--success)"><svg class="ico sm"><use href="#i-check"/></svg></div>
+                        <div><div style="font-weight:700;font-size:13px;text-decoration:line-through">Internet Datalink</div>
+                          <div class="small muted">Auto-posted · 9 Dec · COP 189,900</div></div>
+                      </div>
+                      <span class="chip accent">Auto</span>
+                    </div>
+                  </div>
+
+                  <div class="note" style="margin-top:14px">
+                    Finance rows are not tasks: there is nothing to “complete”, only money to confirm.
+                  </div>
+                </div>
+                <nav class="shelf">
+                  <button class="tab on"><svg class="ico"><use href="#i-today"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-work"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-home"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-people"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-plan"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-journal"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-stats"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-wallet"/></svg></button>
+                </nav>
+              </div>
+            </div>
+            <figcaption class="notes">
+              <h3>F-11 · Today integration <span>planner meets money</span></h3>
+              <ul>
+                <li>Manual obligations appear as cards with “Mark paid”; auto-posted rows are informational and
+                  struck through.</li>
+                <li>Cards reuse the task-card language, so Today stays one list — no second design system.</li>
+                <li>Nothing is added to the calendar in v1; the obligation’s window is enough context.</li>
+              </ul>
+              <div class="ref">Spec §9 · F-11</div>
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section>
+        <div class="section-head">
+          <h2>Spending from a photo</h2>
+          <p>On-device reading, every field editable, and a designed failure state. Nothing is saved without a tap,
+            and no image leaves the phone.</p>
+        </div>
+
+        <div class="grid">
+          <!-- F-07 -->
+          <figure class="screen" id="f07" style="margin:0">
+            <div class="phone fixedh">
+              <div class="statusbar" style="color:#fff"><span>9:41</span><span class="sb-r" style="color:rgba(255,255,255,.8)">5G <span class="batt" style="border-color:rgba(255,255,255,.7)"></span></span></div>
+              <div class="camera">
+                <div class="topbar">
+                  <div class="ctool"><svg class="ico"><use href="#i-back"/></svg></div>
+                  <span class="chip" style="background:rgba(255,255,255,.16);color:#fff">Invoice</span>
+                  <div class="ctool"><svg class="ico"><use href="#i-plus"/></svg></div>
+                </div>
+                <div class="hint">Fit the whole invoice — the total is what matters</div>
+                <div class="guide"><i></i><i></i><i></i><i></i></div>
+                <div class="doc">
+                  <div class="ttl"></div>
+                  <div class="line"></div><div class="line w80"></div><div class="line w60"></div>
+                  <div class="line"></div><div class="line w40"></div><div class="line w80"></div>
+                  <div class="line w60"></div><div class="line"></div>
+                  <div class="total"><span>TOTAL</span><span style="font-size:14px;font-weight:800;color:#3A3830">184.300,00</span></div>
+                </div>
+                <div class="cbar">
+                  <div class="ctool"><svg class="ico"><use href="#i-receipt"/></svg></div>
+                  <div class="shutter"></div>
+                  <div class="ctool"><svg class="ico"><use href="#i-cash"/></svg></div>
+                </div>
+              </div>
+            </div>
+            <figcaption class="notes">
+              <h3>F-07 · Capture <span>camera</span></h3>
+              <ul>
+                <li>Full-bleed camera with invoice guides; the mode chip makes clear this is not a generic photo.</li>
+                <li>Gallery and “type it instead” (bottom-left) are always one tap away.</li>
+                <li>Android only. On Linux this screen is replaced by “Choose a photo” plus the manual form.</li>
+                <li>Camera permission is requested on first use, never on app start.</li>
+              </ul>
+              <div class="ref">Spec §7 · F-07</div>
+            </figcaption>
+          </figure>
+
+          <!-- F-08 -->
+          <figure class="screen" id="f08" style="margin:0">
+            <div class="phone">
+              <div class="statusbar"><span>9:41</span><span class="sb-r">5G <span class="batt"></span></span></div>
+              <div class="page">
+                <header class="pagehead">
+                  <div class="row" style="gap:10px;align-items:center">
+                    <div class="iconbtn"><svg class="ico"><use href="#i-back"/></svg></div>
+                    <div><div class="h1 sm">Review spending</div><div class="sub">Read on this device · 0.9 s</div></div>
+                  </div>
+                  <span class="chip">Retake</span>
+                </header>
+                <div class="content tight">
+                  <div class="row" style="gap:12px;align-items:center">
+                    <div style="width:62px;height:78px;border-radius:10px;background:linear-gradient(170deg,#FBFAF6,#E9E6DC);
+                      border:1px solid var(--border);display:grid;place-items:center;color:#8A8577">
+                      <svg class="ico"><use href="#i-receipt"/></svg>
+                    </div>
+                    <div class="grow small muted">
+                      Éxito receipt, 12 Dec. Four fields found; check the date.
+                    </div>
+                  </div>
+
+                  <div class="fields" style="margin-top:12px">
+                    <div class="field">
+                      <div class="row between"><div class="lab">Merchant</div><span class="chip success"><span class="dot"></span>High</span></div>
+                      <div class="val">Supermercado Éxito</div>
+                    </div>
+                    <div class="field">
+                      <div class="row between"><div class="lab">Total</div><span class="chip success"><span class="dot"></span>High</span></div>
+                      <div class="row between" style="align-items:baseline">
+                        <div class="money" style="font-size:22px">COP 184,300.00</div>
+                        <span class="small muted">3 item lines</span>
+                      </div>
+                    </div>
+                    <div class="fields two">
+                      <div class="field">
+                        <div class="row between"><div class="lab">Date</div><span class="chip warn"><span class="dot"></span>Check</span></div>
+                        <div class="val num">12 Dec 2026</div>
+                      </div>
+                      <div class="field">
+                        <div class="row between"><div class="lab">Currency</div><span class="chip success"><span class="dot"></span>High</span></div>
+                        <div class="val">COP</div>
+                      </div>
+                    </div>
+                    <div class="note warn">
+                      A bare “$” was resolved to COP from the account. Change the currency if the receipt is in USD.
+                    </div>
+                    <div class="field">
+                      <div class="lab">Category</div>
+                      <div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap">
+                        <span class="chip accent">Food</span><span class="chip">Housing</span>
+                        <span class="chip">Health</span><span class="chip">+</span>
+                      </div>
+                    </div>
+                    <div class="field">
+                      <div class="lab">Link to a recurring payment</div>
+                      <div class="row between"><div class="val" style="color:var(--text-3)">Not linked</div>
+                        <svg class="ico chev sm"><use href="#i-chev"/></svg></div>
+                    </div>
+                  </div>
+                </div>
+                <div style="padding:0 20px 4px;display:grid;gap:8px">
+                  <button class="btn-primary">Save spending</button>
+                  <button class="btn-text">Enter manually instead</button>
+                </div>
+                <nav class="shelf">
+                  <button class="tab"><svg class="ico"><use href="#i-today"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-work"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-home"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-people"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-plan"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-journal"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-stats"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-wallet"/></svg></button>
+                </nav>
+              </div>
+            </div>
+            <figcaption class="notes">
+              <h3>F-08 · Capture review <span>success state</span></h3>
+              <ul>
+                <li>Every extracted field shows its confidence as a chip; “Check” is not an error, it is a nudge.</li>
+                <li>The ambiguity of a bare “$” is surfaced, not silently resolved.</li>
+                <li>No field is locked. The save button is the only write.</li>
+                <li>Linking to a recurring payment is optional here; it is how a fixed bill photographed once becomes
+                  a template.</li>
+              </ul>
+              <div class="ref">Spec §7 · F-08</div>
+            </figcaption>
+          </figure>
+
+          <!-- F-08b error -->
+          <figure class="screen" id="f08b" style="margin:0">
+            <div class="phone">
+              <div class="statusbar"><span>9:41</span><span class="sb-r">5G <span class="batt"></span></span></div>
+              <div class="page">
+                <header class="pagehead">
+                  <div class="row" style="gap:10px;align-items:center">
+                    <div class="iconbtn"><svg class="ico"><use href="#i-back"/></svg></div>
+                    <div><div class="h1 sm">Review spending</div><div class="sub">Photo kept · nothing saved yet</div></div>
+                  </div>
+                  <span class="chip">Retake</span>
+                </header>
+                <div class="content tight">
+                  <div class="row" style="gap:12px;align-items:center">
+                    <div style="width:62px;height:78px;border-radius:10px;background:linear-gradient(170deg,#FBFAF6,#E9E6DC);
+                      border:1px solid var(--border);display:grid;place-items:center;color:#8A8577">
+                      <svg class="ico"><use href="#i-receipt"/></svg>
+                    </div>
+                    <div class="grow small muted">The photo is attached to the transaction either way.</div>
+                  </div>
+
+                  <div class="note danger" style="margin-top:12px">
+                    <b>Couldn’t find a total.</b> The invoice may be folded, blurry or in a currency the parser
+                    doesn’t know. Type the amount below — the rest is prefilled.
+                  </div>
+
+                  <div class="fields" style="margin-top:10px">
+                    <div class="field">
+                      <div class="row between"><div class="lab">Merchant</div><span class="chip warn"><span class="dot"></span>Check</span></div>
+                      <div class="val">Ferretería El Tornillo</div>
+                    </div>
+                    <div class="field" style="border-color:var(--danger)">
+                      <div class="row between"><div class="lab" style="color:var(--danger)">Total</div><span class="chip danger">Missing</span></div>
+                      <div class="val" style="color:var(--text-3)">Type the amount</div>
+                      <div class="hint">Currency defaults to COP from the account.</div>
+                    </div>
+                    <div class="fields two">
+                      <div class="field"><div class="lab">Date</div><div class="val num">12 Dec 2026</div></div>
+                      <div class="field"><div class="lab">Currency</div><div class="val">COP</div></div>
+                    </div>
+                  </div>
+                </div>
+                <div style="padding:0 20px 4px">
+                  <button class="btn-primary" style="opacity:.5">Save spending</button>
+                </div>
+                <nav class="shelf">
+                  <button class="tab"><svg class="ico"><use href="#i-today"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-work"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-home"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-people"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-plan"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-journal"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-stats"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-wallet"/></svg></button>
+                </nav>
+              </div>
+            </div>
+            <figcaption class="notes">
+              <h3>F-08b · Capture review <span>failure state</span></h3>
+              <ul>
+                <li>A failed read keeps the photo and every field that did parse; only the total is missing.</li>
+                <li>The primary action stays visible but disabled until the number exists — no dead end, no modal.</li>
+                <li>Copy names the likely causes so the user can fix the photo or give up on it deliberately.</li>
+              </ul>
+              <div class="ref">Spec §7 · F-08b</div>
+            </figcaption>
+          </figure>
+
+          <!-- F-09 -->
+          <figure class="screen" id="f09" style="margin:0">
+            <div class="phone">
+              <div class="statusbar"><span>9:41</span><span class="sb-r">5G <span class="batt"></span></span></div>
+              <div class="page">
+                <header class="pagehead">
+                  <div class="row" style="gap:10px;align-items:center">
+                    <div class="iconbtn"><svg class="ico"><use href="#i-back"/></svg></div>
+                    <div><div class="h1 sm">Transaction</div><div class="sub">2 Jan 2025 · Banco Atlántida</div></div>
+                  </div>
+                  <div class="iconbtn"><svg class="ico"><use href="#i-more"/></svg></div>
+                </header>
+                <div class="content">
+                  <div style="text-align:center;padding:6px 0 2px">
+                    <div class="avatar" style="width:52px;height:52px;border-radius:17px;margin:0 auto 10px">
+                      <svg class="ico"><use href="#i-receipt"/></svg></div>
+                    <div style="font-weight:800;font-size:15px">Ferretería El Tornillo</div>
+                    <div class="money" style="font-size:32px;letter-spacing:-1px;margin-top:4px">−COP 250,000.00</div>
+                    <div class="small muted tnum" style="margin-top:2px">≈ −USD 56.64</div>
+                  </div>
+
+                  <div class="card" style="margin-top:14px;background:var(--info-soft);border-color:transparent">
+                    <div class="row between">
+                      <div>
+                        <div class="tiny" style="color:var(--info)">Rate on this date</div>
+                        <div style="font-weight:800;font-size:13.5px;margin-top:3px">USD 1 = COP 4,414.16</div>
+                      </div>
+                      <span class="chip info">2 Jan 2025</span>
+                    </div>
+                    <div class="small muted" style="margin-top:6px">
+                      Snapshot saved with the row. Revising today’s rate cannot rewrite it.
+                    </div>
+                  </div>
+
+                  <div class="stack sm" style="margin-top:14px">
+                    <div class="field"><div class="lab">Account</div>
+                      <div class="row between"><div class="val">Banco Atlántida · COP</div><svg class="ico chev sm"><use href="#i-chev"/></svg></div></div>
+                    <div class="field"><div class="lab">Category</div>
+                      <div class="row between"><div class="val">Home · Repairs</div><svg class="ico chev sm"><use href="#i-chev"/></svg></div></div>
+                    <div class="field"><div class="lab">Receipt</div>
+                      <div class="row" style="gap:10px;margin-top:4px">
+                        <div style="width:44px;height:56px;border-radius:8px;background:linear-gradient(170deg,#FBFAF6,#E9E6DC);border:1px solid var(--border)"></div>
+                        <div class="grow"><div style="font-weight:700;font-size:13px">IMG_2041.jpg</div>
+                          <div class="small muted">1.2 MB · on this device</div></div>
+                        <span class="chip">View</span>
+                      </div>
+                    </div>
+                    <div class="field"><div class="lab">Linked recurring</div>
+                      <div class="val" style="color:var(--text-3)">None</div></div>
+                    <div class="field"><div class="lab">Notes</div>
+                      <div class="val" style="white-space:normal">Wire crimper + ferrules for the kitchen outlets</div></div>
+                  </div>
+
+                  <button class="btn-text" style="width:100%;color:var(--danger);margin-top:12px">Delete transaction</button>
+                </div>
+                <nav class="shelf">
+                  <button class="tab"><svg class="ico"><use href="#i-today"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-work"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-home"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-people"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-plan"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-journal"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-stats"/></svg></button>
+                  <button class="tab on"><svg class="ico"><use href="#i-wallet"/></svg></button>
+                </nav>
+              </div>
+            </div>
+            <figcaption class="notes">
+              <h3>F-09 · Transaction detail <span>historical money</span></h3>
+              <ul>
+                <li>The question “what was that in USD back then?” is answered with the rate of that day, and the
+                  rate is stored with the transaction.</li>
+                <li>The rate card is tinted as information, not as a warning; it is a fact, not a problem.</li>
+                <li>Receipt and notes are part of the same record; deleting the transaction keeps the media cache
+                  consistent.</li>
+              </ul>
+              <div class="ref">Spec §4.5 · §6.4 · F-09</div>
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section>
+        <div class="section-head">
+          <h2>Settings and gating</h2>
+          <p>Exchange rates sit behind the existing Online functionalities master switch. Off by default, and the
+            app is complete without it.</p>
+        </div>
+
+        <div class="grid">
+          <!-- F-10 -->
+          <figure class="screen" id="f10" style="margin:0">
+            <div class="phone">
+              <div class="statusbar"><span>9:41</span><span class="sb-r">5G <span class="batt"></span></span></div>
+              <div class="page">
+                <header class="pagehead">
+                  <div class="row" style="gap:10px;align-items:center">
+                    <div class="iconbtn"><svg class="ico"><use href="#i-back"/></svg></div>
+                    <div><div class="h1 sm">Settings</div><div class="sub">Finance &amp; exchange rates</div></div>
+                  </div>
+                  <div class="iconbtn"><svg class="ico"><use href="#i-refresh"/></svg></div>
+                </header>
+                <div class="content">
+                  <div class="card" style="padding:12px 14px">
+                    <div class="row between">
+                      <div><div style="font-weight:800;font-size:14px">Online functionalities</div>
+                        <div class="small muted">Off by default</div></div>
+                      <span class="chip accent">On</span>
+                    </div>
+                  </div>
+                  <div class="note" style="margin-top:8px">
+                    With this off, the rates section collapses to one row and no request is ever made.
+                  </div>
+
+                  <div class="sectionlabel">Exchange rates</div>
+                  <div class="card" style="padding:0">
+                    <div style="padding:14px">
+                      <div class="row between">
+                        <div class="grow">
+                          <div style="font-weight:800;font-size:14px">Exchange rates</div>
+                          <div class="small muted" style="margin-top:2px">Frankfurter v2 · keyless · off by default;
+                            only currency codes and dates leave the device</div>
+                        </div>
+                        <span class="chip success">On</span>
+                      </div>
+                      <div class="divider"></div>
+                      <div class="row between">
+                        <div><div class="tiny">Display currency</div>
+                          <div style="font-weight:700;font-size:13.5px;margin-top:3px">USD · US Dollar</div></div>
+                        <svg class="ico chev sm"><use href="#i-chev"/></svg>
+                      </div>
+                      <div class="divider"></div>
+                      <div class="row between">
+                        <div><div class="tiny">Last update</div>
+                          <div style="font-weight:700;font-size:13.5px;margin-top:3px">2 minutes ago · 12 pairs cached</div></div>
+                        <span class="chip">Refresh</span>
+                      </div>
+                      <div class="divider"></div>
+                      <div class="row between">
+                        <div><div class="tiny">Manual rates</div>
+                          <div class="small muted" style="margin-top:3px">Overrides for pairs the provider misses</div></div>
+                        <div class="row" style="gap:6px"><span class="chip">0</span><svg class="ico chev sm"><use href="#i-chev"/></svg></div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="sectionlabel">Finance</div>
+                  <div class="card" style="padding:0">
+                    <div style="padding:14px">
+                      <div class="row between">
+                        <div><div style="font-weight:800;font-size:14px">Hide balances</div>
+                          <div class="small muted" style="margin-top:2px">Blur every amount until tapped</div></div>
+                        <span class="chip">Off</span>
+                      </div>
+                      <div class="divider"></div>
+                      <div class="row between">
+                        <div><div style="font-weight:800;font-size:14px">Default account</div>
+                          <div class="small muted" style="margin-top:2px">Banco Atlántida · COP</div></div>
+                        <svg class="ico chev sm"><use href="#i-chev"/></svg>
+                      </div>
+                      <div class="divider"></div>
+                      <div class="row between">
+                        <div><div style="font-weight:800;font-size:14px">Categories</div>
+                          <div class="small muted" style="margin-top:2px">8 defaults · reorder, rename</div></div>
+                        <svg class="ico chev sm"><use href="#i-chev"/></svg>
+                      </div>
+                      <div class="divider"></div>
+                      <div class="row between">
+                        <div><div style="font-weight:800;font-size:14px">Receipts</div>
+                          <div class="small muted" style="margin-top:2px">24.3 MB · clear cache</div></div>
+                        <svg class="ico chev sm"><use href="#i-chev"/></svg>
+                      </div>
+                      <div class="divider"></div>
+                      <div class="row between">
+                        <div><div style="font-weight:800;font-size:14px">Export CSV</div>
+                          <div class="small muted" style="margin-top:2px">Transactions, accounts, obligations</div></div>
+                        <svg class="ico chev sm"><use href="#i-chev"/></svg>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="note" style="margin-top:12px">
+                    With the master switch off, this section collapses to one row and no request is ever made.
+                  </div>
+                </div>
+                <nav class="shelf">
+                  <button class="tab"><svg class="ico"><use href="#i-today"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-work"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-home"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-people"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-plan"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-journal"/></svg></button>
+                  <button class="tab"><svg class="ico"><use href="#i-stats"/></svg></button>
+                  <button class="tab on"><svg class="ico"><use href="#i-wallet"/></svg></button>
+                </nav>
+              </div>
+            </div>
+            <figcaption class="notes">
+              <h3>F-10 · Settings → Finance <span>the switch</span></h3>
+              <ul>
+                <li>Rates are the only networked part of the module; everything else works in airplane mode.</li>
+                <li>“Only currency codes and dates leave the device” is a literal description of the request, and it
+                  is shown where the switch is.</li>
+                <li>Manual rates are the escape hatch for a provider gap — no silent fallback to a stale number.</li>
+                <li>Hide balances is privacy, not security: it survives navigation, not a restart.</li>
+              </ul>
+              <div class="ref">Spec §6 · §10 · F-10</div>
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section id="decisions">
+        <div class="section-head">
+          <h2>Decisions to confirm</h2>
+          <p>These change the build; the rest of the document follows from them.</p>
+        </div>
+        <table class="matrix">
+          <tr><th>#</th><th>Decision</th><th>Recommendation</th></tr>
+          <tr><td>D1</td><td>Finance as an 8th top-level destination, or nested in Personal?</td>
+            <td>8th destination. The shelf is already icon-only on phones; nesting hides money behind a space.</td></tr>
+          <tr><td>D2</td><td>Approve ML Kit for invoice reading?</td>
+            <td>Yes, Android only, behind a platform guard; photo + manual everywhere else.</td></tr>
+          <tr><td>D3</td><td>Auto-post when the app was closed on the due date?</td>
+            <td>Post once with the scheduled date and flag it late. Never backfill a series.</td></tr>
+          <tr><td>D4</td><td>Credit cards as accounts with negative balances?</td>
+            <td>Yes; the cut/due cycle stays a recurring obligation, not a statement engine.</td></tr>
+          <tr><td>D5</td><td>One global display currency?</td>
+            <td>Yes, default USD, per-account override later if it hurts.</td></tr>
+          <tr><td>D6</td><td>Is Finance visible without enabling online features?</td>
+            <td>Yes; only rates are gated.</td></tr>
+          <tr><td>D7</td><td>Convert the existing condo/internet/credit-card entries?</td>
+            <td>Offer it once on first open, never automatic.</td></tr>
+        </table>
+      </section>
+
+      <section id="matrix">
+        <div class="section-head">
+          <h2>Requirement coverage</h2>
+          <p>Each request, where it lives, and the frame that proves it.</p>
+        </div>
+        <table class="matrix">
+          <tr><th>Request</th><th>Where</th><th>Evidence</th></tr>
+          <tr><td>Configure bank accounts easily</td><td>F-01, F-03, spec §4.1</td><td>Four fields, any ISO currency, opening balance dated</td></tr>
+          <tr><td>Recurring in/out, auto or manual</td><td>F-04, F-05, spec §4.3</td><td>Direction, cadence, posting mode per template</td></tr>
+          <tr><td>Variable amount + payment window</td><td>F-05, F-06, spec §4.3/§4.4</td><td>Due 1 → pay by 11, last amount as hint, no auto for variable</td></tr>
+          <tr><td>Register spending from a photo</td><td>F-07, F-08, F-08b, spec §7</td><td>On-device OCR, editable fields, designed failure</td></tr>
+          <tr><td>Second currency under the native balance</td><td>F-01, F-02, F-12, spec §6.4</td><td>Converted line with rate and date, optional per settings</td></tr>
+          <tr><td>Historical rate for old purchases</td><td>F-09, spec §4.5/§6.3</td><td>Snapshot on the row, 2 Jan 2025 example with the real rate</td></tr>
+          <tr><td>Enable/disable from online settings</td><td>F-10, spec §10</td><td>Exchange rates switch under Online functionalities, off by default</td></tr>
+          <tr><td>Offline, no accounts, GPL</td><td>spec §11–§13</td><td>Rates are the only network call; everything else local</td></tr>
+        </table>
+      </section>
+
+      <footer>
+        <span>Draft v0.1 · 13 Dec 2026 · Sundial Finance · sampled data, real FX rates</span>
+        <span>Review gate: approve frames or list changes. No code until 🟢.</span>
+      </footer>
+    </main>
+  </div>
+</div>
+
+<script>
+(function(){
+  var root = document.documentElement;
+  var btn = document.getElementById('themeBtn');
+  btn.addEventListener('click', function(){
+    var dark = root.getAttribute('data-theme') === 'dark';
+    root.setAttribute('data-theme', dark ? 'light' : 'dark');
+    btn.textContent = dark ? 'Dark preview' : 'Light preview';
+  });
+})();
+</script>
+</body>
+</html>
