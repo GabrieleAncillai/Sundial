@@ -182,14 +182,29 @@ allowed, caching encouraged.
 
 ### 6.2 Cache
 
-Table `fx_rates`: `base`, `quote`, `date`, `rate` (decimal text), `source`, `fetched_at`,
-`provider`. Unique `(base, quote, date)`.
+Table `fx_rates`: `base`, `quote`, `rate_date_key`, `rate_text`, `source` (`frankfurter` ·
+`manual`), `provider`, `fetched_at`. Primary key `(base, quote, rate_date_key)`.
 
-- Historical rows are kept forever; today's row is refreshed when older than 6 h.
-- Rates are **device-local**: excluded from backup and sync (they are reproducible),
-  while each transaction keeps its own snapshot.
-- Offline: last known rate is used with an explicit `as of <date>` and a stale dot; a
-  missing rate renders `—`, never a guessed number.
+- Rates are fetched **on demand for the pairs actually in use** (each account currency ↔
+  the display currency), never a bulk download of the 219-currency catalogue.
+- A dated row is kept forever. Today's row is refreshed at most once every 6 h, and only
+  while the app is open — there is no background polling and no scheduled sync.
+- When the provider has nothing for a date (weekend, holiday, early morning), walk back up
+  to 7 days and store the date actually used, so the UI can always name the real date.
+- A `manual` row beats a provider row for the same pair and date. Refreshing never
+  overwrites a manual rate.
+- **Offline:** the last cached rate for the pair is used, always labelled with its date.
+  Freshness bands: `< 36 h` normal; `36 h – 7 d` dimmed with "as of"; older than that a
+  warning chip carrying the date. No rate at all renders `—` plus "Add a rate" — never a
+  guessed number, and never a blocked screen.
+- Each pair therefore needs **one successful fetch at some point**, or a manual rate. After
+  that, every screen works offline indefinitely.
+- The cache is **device-local**: excluded from backup and sync, because it is reproducible
+  and a months-old restored rate would masquerade as current. Transaction snapshots (§6.4)
+  do travel with the data.
+- No backfill: a transaction saved offline keeps `fx_rate = null` even after the rate
+  becomes available. A snapshot written late was not the rate the user saw, so the detail
+  screen labels it as a lookup instead. See §6.4.
 
 ### 6.3 What leaves the device
 
@@ -199,9 +214,14 @@ No amounts, no account names, no identifiers. This is stated in the settings row
 ### 6.4 Display
 
 - Hub and account header: native balance (large) + display-currency line with the rate and
-  its date.
-- Ledger rows: converted amount in the right column under the native one, using the
-  transaction-date rate.
+  its date. The freshness bands from §6.2 decide whether that line is plain, dimmed or a
+  warning.
+- Ledger rows: converted amount under the native one. A row with a snapshot uses its own
+  rate and date; a row without one (saved offline) is converted from the cached rate for
+  that date and labelled "looked up", not "saved with the entry".
+- Transaction detail (F-09) shows one of three states: **snapshot** ("rate 4,414.16 on
+  2 Jan 2025, saved with the entry", immutable), **lookup** ("rate for that date, looked
+  up later"), or **unavailable** ("—", with the reason).
 - The switch lives in **Settings → Online functionalities → Exchange rates** (off by
   default) and, when off, every secondary line disappears without leaving a gap.
 
