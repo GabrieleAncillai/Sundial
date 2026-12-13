@@ -708,7 +708,11 @@ class SyncService {
   }
 
   PeerPresence _presenceFor(PeerSyncState peer, DateTime now) {
-    if (peer.pulling || peer.replacing) return PeerPresence.online;
+    // A pull in flight does not prove reachability: the flag is set before the
+    // request leaves, so an unreachable address would show "online" for the
+    // whole timeout. Only a replacement keeps the pill green, because it is
+    // reading from the peer while the local endpoint is down.
+    if (peer.replacing) return PeerPresence.online;
     if (peer.lastProbeSucceeded == false) return PeerPresence.offline;
     final contact = peer.lastContactAt;
     if (contact == null) return PeerPresence.unknown;
