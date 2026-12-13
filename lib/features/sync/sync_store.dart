@@ -457,33 +457,39 @@ class SyncStore {
         localTombstone: localTombstone,
       );
     } catch (error) {
-      if (!_isForeignKeyFailure(error)) rethrow;
+      if (!_isRowConstraintFailure(error)) rethrow;
       // A child row can outlive a soft-deleted parent locally, for example a
       // reminder whose entry was deleted. The snapshot carries the parent as a
-      // tombstone, so the child has nowhere to attach. Skip that row instead
-      // of failing the whole page or replacement.
+      // tombstone, so the child has nowhere to attach. A row recorded by an
+      // older build can also miss a column that later became NOT NULL. Skip
+      // that row instead of failing the whole page or replacement; one
+      // unappliable row must never block every other change behind it.
       return false;
     }
   }
 
-  static bool _isForeignKeyFailure(Object error) {
-    if (error is SqliteException) return _isForeignKeyViolation(error);
+  static bool _isRowConstraintFailure(Object error) {
+    if (error is SqliteException) return _isRowConstraintViolation(error);
     // Native databases run in a background isolate. Drift's public wrapper
     // type is still experimental, so read its public cause dynamically rather
     // than pinning that import.
     try {
       final dynamic wrapper = error;
       final Object? cause = wrapper.remoteCause as Object?;
-      if (cause is SqliteException) return _isForeignKeyViolation(cause);
+      if (cause is SqliteException) return _isRowConstraintViolation(cause);
     } on NoSuchMethodError {
       // Not a Drift isolate wrapper.
     }
     final text = error.toString();
-    return text.contains('FOREIGN KEY constraint failed') && text.contains('(code 787)');
+    return (text.contains('FOREIGN KEY constraint failed') || text.contains('NOT NULL constraint failed')) &&
+        text.contains('(code ');
   }
 
-  static bool _isForeignKeyViolation(SqliteException error) =>
-      error.extendedResultCode == 787 || (error.resultCode == 19 && error.message.contains('FOREIGN KEY'));
+  static bool _isRowConstraintViolation(SqliteException error) =>
+      error.extendedResultCode == 787 ||
+      error.extendedResultCode == 1299 ||
+      (error.resultCode == 19 &&
+          (error.message.contains('FOREIGN KEY') || error.message.contains('NOT NULL')));
 
   Future<bool> _applyDelete(
     _ApplyContext context,
@@ -563,11 +569,10 @@ class SyncStore {
 
     final merged = <String, Object?>{};
     if (localRow == null) {
-      for (final column in spec.payloadColumns) {
-        if (!payload.row.containsKey(column)) {
-          throw SyncProtocolException('Incomplete ${spec.name} row for ${payload.key}');
-        }
-      }
+      // A peer whose build predates a column omits it entirely instead of
+      // sending null, so a payload is never required to be complete. Missing
+      // columns stay out of the INSERT and SQLite applies their default (or
+      // NULL); a row that violates a constraint is skipped by [_applyRow].
       merged.addAll(payload.row);
     } else {
       merged.addAll(localRow);
