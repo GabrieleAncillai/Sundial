@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:bonsoir/bonsoir.dart';
 
@@ -61,6 +62,11 @@ class BonsoirPeerDiscovery implements PeerDiscovery {
 
   @override
   Future<void> start({required LocalIdentity identity, required int port, required String host}) async {
+    // Re-registering without releasing the previous registration makes the
+    // platform daemon keep the old TXT record alive under a renamed service
+    // ("Honor 200 (2)"), so peers keep dialling an address from the network the
+    // device already left.
+    await stop();
     final fingerprint = await fingerprintOfCertificatePem(identity.certificatePem);
     _selfFingerprint = fingerprint;
     // The TXT address is the IPv4 the HTTPS server actually bound. Avahi on
@@ -139,10 +145,22 @@ class BonsoirPeerDiscovery implements PeerDiscovery {
     );
   }
 
-  /// Prefer the IPv4 address advertised in the TXT record. Avahi can resolve a
-  /// dual-stack host to an IPv6 link-local address that an IPv4-only listener
-  /// cannot answer.
-  static String? resolvedHost(BonsoirService service) => service.attributes['ip4'] ?? service.host;
+  /// Prefers the address the platform resolved from the SRV/AAAA record.
+  ///
+  /// The TXT `ip4` hint is captured when the peer registers and stays stale
+  /// until it re-registers, so a peer that moved networks can advertise its old
+  /// address for a long time. The resolved record follows the peer. The hint is
+  /// still the fallback for a daemon that resolves a dual-stack host to an IPv6
+  /// link-local address an IPv4-only listener cannot answer, and for platforms
+  /// that report a hostname instead of an address.
+  static String? resolvedHost(BonsoirService service) {
+    final host = service.host;
+    if (host != null && host.isNotEmpty) {
+      final address = InternetAddress.tryParse(host);
+      if (address != null && address.type == InternetAddressType.IPv4) return host;
+    }
+    return service.attributes['ip4'] ?? host;
+  }
 
   @override
   Future<void> stop() async {
