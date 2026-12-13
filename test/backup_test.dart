@@ -47,11 +47,7 @@ void main() {
       JournalEntry(
         id: 'shave',
         date: LocalDate.parse('2026-11-09'),
-        title: 'Shaved my beard',
-        body: 'Fresh start',
-        place: 'Bathroom',
-        amount: 0,
-        currency: '€',
+        text: 'Shaved my beard\n\nFresh start\n\nBathroom',
         tagIds: const {'job-a'},
         createdAt: now,
         updatedAt: now,
@@ -259,7 +255,7 @@ void main() {
 
     final exported = await BackupService(source).exportJson();
     final payload = jsonDecode(exported) as Map<String, dynamic>;
-    expect(payload['schemaVersion'], 20);
+    expect(payload['schemaVersion'], 21);
     expect(payload.containsKey('identity'), isFalse);
     expect(payload.containsKey('pairedDevices'), isFalse);
     expect(exported, isNot(contains('cGluaGFzaA==')));
@@ -294,14 +290,43 @@ void main() {
     expect((await target.watchHabitCompletions().first)['walk']?[LocalDate.parse('2026-11-09')], 2);
     expect((await target.readEntry('bins'))?.dueDate, LocalDate.parse('2026-11-12'));
     final journal = (await target.readJournalEntries()).single;
-    expect(journal.title, 'Shaved my beard');
-    expect(journal.place, 'Bathroom');
+    expect(journal.text, 'Shaved my beard\n\nFresh start\n\nBathroom');
     expect(journal.tagIds, {'job-a'});
     final trackedAt = DateTime.utc(2026, 11, 1, 8);
     final sessions = await target.readTimeEntriesBetween(trackedAt, trackedAt.add(const Duration(hours: 2)));
     expect(sessions.single.durationAt(trackedAt), const Duration(minutes: 30));
     expect(sessions.single.editedAt, isNotNull);
     expect(sessions.single.note, 'Corrected after the fact');
+  });
+
+  test('imports a pre-v21 memory by folding its title, body, place and amount', () async {
+    final payload = <String, Object?>{
+      'app': 'sundial',
+      'schemaVersion': 20,
+      'spaces': <Object?>[],
+      'entries': <Object?>[],
+      'journalEntries': [
+        {
+          'id': 'legacy',
+          'date': '2026-11-09',
+          'title': 'Shaved my beard',
+          'body': 'Fresh start',
+          'place': 'Bathroom',
+          'amount': 12.5,
+          'currency': '€',
+          'createdAt': '2026-11-09T08:00:00.000Z',
+          'updatedAt': '2026-11-09T08:00:00.000Z',
+        },
+      ],
+    };
+    final target = AppDatabase(NativeDatabase.memory(), defaultTimeZone: 'Europe/Madrid');
+    addTearDown(target.close);
+    await target.seedDefaults();
+
+    await BackupService(target).importJson(jsonEncode(payload));
+
+    final memory = (await target.readJournalEntries()).single;
+    expect(memory.text, 'Shaved my beard\n\nFresh start\n\nBathroom\n\n€12.50');
   });
 
   test('accepts a schema v19 session without the correction marker', () async {
@@ -407,6 +432,54 @@ void main() {
     expect(orphan.existsSync(), isTrue);
   });
 
+  test('a memory photo survives export and restore', () async {
+    final sourceMedia = await Directory.systemTemp.createTemp('sundial-journal-media');
+    final restoreMedia = await Directory.systemTemp.createTemp('sundial-journal-restore');
+    final pictures = await Directory.systemTemp.createTemp('sundial-journal-pictures');
+    addTearDown(() async {
+      for (final directory in [sourceMedia, restoreMedia, pictures]) {
+        if (directory.existsSync()) await directory.delete(recursive: true);
+      }
+    });
+    final source = AppDatabase(
+      NativeDatabase.memory(),
+      defaultTimeZone: 'Europe/Madrid',
+      mediaStore: MediaStore(directory: sourceMedia),
+    );
+    addTearDown(source.close);
+    await source.seedDefaults();
+    final photo = await writePng(pictures, 'beach.png', tinyPng);
+    final capturedAt = DateTime.utc(2026, 11, 9, 8);
+    await source.saveJournalEntry(
+      JournalEntry(
+        id: 'beach',
+        date: LocalDate.parse('2026-11-09'),
+        text: 'Beach weekend',
+        imagePaths: [photo.path],
+        createdAt: capturedAt,
+        updatedAt: capturedAt,
+      ),
+    );
+
+    final exported = await BackupService(source, mediaDirectory: sourceMedia).exportJson();
+    final payload = jsonDecode(exported) as Map<String, Object?>;
+    expect((payload['media'] as Map).keys, contains(photo.path));
+    expect(payload['journalImages'], [
+      {'entryId': 'beach', 'path': photo.path, 'position': 0},
+    ]);
+
+    final target = AppDatabase(NativeDatabase.memory(), defaultTimeZone: 'Europe/Madrid');
+    addTearDown(target.close);
+    await target.seedDefaults();
+    await BackupService(target, mediaDirectory: restoreMedia).importJson(exported);
+
+    final memory = (await target.readJournalEntries()).single;
+    expect(memory.text, 'Beach weekend');
+    expect(memory.imagePaths, hasLength(1));
+    expect(memory.imagePaths.single, startsWith(restoreMedia.path));
+    expect(File(memory.imagePaths.single).readAsBytesSync(), tinyPng);
+  });
+
   test('v15 backups carry image ids and rebuild the local media index', () async {
     final sourceMedia = await Directory.systemTemp.createTemp('sundial-backup-source');
     final restoreMedia = await Directory.systemTemp.createTemp('sundial-backup-restore');
@@ -447,7 +520,7 @@ void main() {
 
     final exported = await BackupService(sourceDb, mediaDirectory: sourceMedia).exportJson();
     final payload = jsonDecode(exported) as Map<String, Object?>;
-    expect(payload['schemaVersion'], 20);
+    expect(payload['schemaVersion'], 21);
     expect(jsonEncode(payload), isNot(contains('media_cache_records')));
     final contexts = (payload['contexts'] as List).cast<Map<String, Object?>>();
     expect(contexts.single['imageMediaId'], MediaStore.hashBytes(tinyPng));

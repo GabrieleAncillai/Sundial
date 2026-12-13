@@ -23,9 +23,10 @@ defects; a true SSID A → B switch remains on the checklist.
 Aero 2.0 shipped on 2026-11-23 as a first-class, brightness-aware style system;
 see the new entry below and `docs/aero-2.md`. The earlier “stop gate” notes are
 historical. The dated journal shipped on 2026-12-08 (schema v18, protocol 5)
-with eight `journal.*` MCP tools. The current schema is v20, which adds the
-tracked-session correction marker on top of the v19 optional entry due date; both
-paired devices must run the current build before journal rows can cross the LAN.
+with eight `journal.*` MCP tools. The current schema is v21, which simplifies a
+memory to one free-form text plus photos and drops its space/amount fields on top
+of the v20 correction marker and the v19 optional entry due date; both paired
+devices must run the current build before journal rows can cross the LAN.
 
 A full pre-distribution sanity pass ran on 2026-11-26. It added 23 fixes with
 regression tests and an interactive device sweep. The MCP endpoint was hardened
@@ -39,6 +40,42 @@ The permanent Android and Linux identity migrated to `app.sundial.Sundial` on
 hardening, AppImage packaging and the Flatpak sandbox pass followed on
 2026-11-28; Flathub offline-source vendoring remains deferred. See
 `docs/distribution.md`.
+
+## 2026-12-13 Journal simplification (schema v21)
+
+- **One memory, one field.** The editor is now a single auto-growing multi-line
+  text field plus date, tag chips and photos. Space, place, amount and currency
+  are gone from the model, the sheet, the filters, the insights and the MCP
+  surface. The migration folds the old columns into `text` as paragraphs
+  (title, body, place, then `€12.50`) instead of dropping them, so no note is
+  lost; `_migrateToV21` rebuilds the table through Drift's `TableMigration` and
+  adds `journal_image_records`.
+- **Consistent tag affordance.** `TagChip` is now the one tappable tag: flat
+  pill with a 16 px icon when unselected, tag-colour fill + 1.5 px rim + a check
+  on a solid plate when selected. It is used by the journal picker, the filter
+  row and the entry editor, and the list card uses the same 16 px plate, so icon
+  size no longer varies between screens. The global chip theme uses an opaque
+  accent tint so Material chips elsewhere (priority, weekdays, targets) show
+  selection too.
+- **Photos.** `media/journal/` holds full-size picked images, linked by
+  `journal_image_records(entry_id, path, position)`. The sheet shows thumbnails
+  with a remove badge, unsaved copies are cleaned up when the sheet is
+  dismissed, and backups carry the files. Photos stay out of the live sync feed:
+  the LAN media endpoint only moves small PNG stickers, so memories sync their
+  text and tags but not their images.
+- **Insights** drop the recorded/average amount cards and the spending-by-tag
+  section; they now report memories, active days, top tags, photo-including tag
+  counts, and the weekday/month histograms.
+- **Compatibility.** Backup schema 21 exports `journalImages` and still imports
+  a pre-v21 payload by folding title/body/place/amount. The sync store now
+  ignores a merge group a peer build no longer carries (the journal's
+  `classification`/`amount` groups), so a mixed-version mesh degrades to a
+  partial row instead of failing whole pages.
+- **Verification:** `dart run build_runner build --delete-conflicting-outputs`,
+  `flutter gen-l10n`, `flutter analyze --no-fatal-infos` clean, `flutter test`
+  (722 passed, including new chip-state, v20→v21 fold, photo round-trip and
+  legacy-sync tests), and `dart format --line-length 110` clean on hand-written
+  files.
 
 ## 2026-12-11 Sundial 4 published
 

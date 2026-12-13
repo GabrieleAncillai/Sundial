@@ -3599,12 +3599,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get journalSearchHint => 'Search memories';
 
   @override
-  String get journalAllSpaces => 'All';
-
-  @override
-  String get journalMonthEmpty => 'No memories this month.';
-
-  @override
   String get journalDate => 'Date';
 
   @override
@@ -3620,25 +3614,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get journalTitleRequired => 'Write what happened first.';
 
   @override
-  String get journalDetails => 'Details';
-
-  @override
-  String get journalPlace => 'Place (optional)';
-
-  @override
-  String get journalPlaceHint => 'Under the pillow';
-
-  @override
-  String get journalAmount => 'Amount (optional)';
-
-  @override
-  String get journalCurrency => 'Currency';
-
-  @override
-  String get journalNotes => 'More details (optional)';
-
-  @override
   String get journalTags => 'Tags';
+
+  @override
+  String get journalPhotos => 'Photos';
+
+  @override
+  String get journalAddPhoto => 'Add photo';
+
+  @override
+  String get journalRemovePhoto => 'Remove photo';
+
+  @override
+  String get journalPhotoError => 'Could not attach that image.';
 
   @override
   String get journalDeleteQuestion => 'Delete this memory?';
@@ -3685,13 +3673,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get journalStatsActiveDays => 'Active days';
 
   @override
-  String get journalStatsRecorded => 'Recorded';
-
-  @override
   String get journalStatsTopTags => 'Most logged';
-
-  @override
-  String get journalStatsSpending => 'Spending by tag';
 
   @override
   String get journalStatsWeekdays => 'By weekday';
@@ -3712,50 +3694,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get journalStatsAllTime => 'All time';
 
   @override
-  String get journalStatsNoAmount => 'No amounts recorded yet.';
-
-  @override
   String get journalStatsNoTags => 'Tag memories to see topics here.';
-
-  @override
-  String journalStatsTagCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count memories',
-      one: '1 memory',
-    );
-    return '$_temp0';
-  }
 
   @override
   String get journalSearchResults => 'Memories';
 
   @override
-  String get journalNoSpace => 'No space';
-
-  @override
-  String journalYearsAgo(int years) {
-    String _temp0 = intl.Intl.pluralLogic(
-      years,
-      locale: localeName,
-      other: '$years years ago',
-      one: '1 year ago',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get journalFilterTags => 'Filter by memory tag';
 
   @override
-  String get journalStatsAverage => 'Average';
-
-  @override
-  String get journalAmountInvalid => 'Use a positive amount.';
-
-  @override
-  String get journalMoreOptions => 'Add details';
+  String get journalMoreOptions => 'Write more';
 
   @override
   String get journalNoMatches => 'No memories match these filters.';

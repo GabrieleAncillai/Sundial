@@ -1,7 +1,6 @@
 import 'package:sundial_core/sundial_core.dart';
 
-/// One dated memory: a short thing that happened, optionally tagged, placed
-/// and associated with an amount.
+/// One dated memory: a free-form note, optionally tagged and with photos.
 ///
 /// Journal dates are [LocalDate] values, not instants. “Today I shaved” is a
 /// day-level fact; it must not move when the device travels. [createdAt] keeps
@@ -9,14 +8,10 @@ import 'package:sundial_core/sundial_core.dart';
 class JournalEntry {
   const JournalEntry({
     required this.id,
-    this.spaceId,
     required this.date,
-    required this.title,
-    this.body = '',
-    this.place = '',
-    this.amount,
-    this.currency = '',
+    required this.text,
     this.tagIds = const <String>{},
+    this.imagePaths = const <String>[],
     required this.createdAt,
     required this.updatedAt,
     this.deletedAt,
@@ -26,60 +21,41 @@ class JournalEntry {
 
   final String id;
 
-  /// Optional space classification. Null keeps a memory outside the three
-  /// planner spaces, which is the default for a quick capture.
-  final String? spaceId;
-
   /// The day the memory belongs to.
   final LocalDate date;
 
-  /// The one-line memory, for example “Shaved my beard”.
-  final String title;
-
-  /// Longer details, for example where the money was left.
-  final String body;
-
-  /// Optional place, for example “under the pillow”.
-  final String place;
-
-  /// Optional money amount. Null means this memory has no amount.
-  final double? amount;
-
-  /// The symbol or code used for [amount], for example “€” or “USD”.
-  final String currency;
+  /// The memory itself. One field with as many lines as the thought needs.
+  final String text;
 
   /// Tags let the same memory participate in topic counts and filters.
   final Set<String> tagIds;
+
+  /// Photos attached to the memory, in display order.
+  ///
+  /// Paths are device-local copies inside the app's media folder. They stay
+  /// out of the sync protocol on purpose: the media endpoint only carries
+  /// small PNG stickers, while a memory photo is a full-size camera image.
+  final List<String> imagePaths;
 
   final DateTime createdAt;
   final DateTime updatedAt;
   final DateTime? deletedAt;
 
-  bool get hasAmount => amount != null;
-
   JournalEntry copyWith({
     String? id,
-    Object? spaceId = _unset,
     LocalDate? date,
-    String? title,
-    String? body,
-    String? place,
-    Object? amount = _unset,
-    String? currency,
+    String? text,
     Set<String>? tagIds,
+    List<String>? imagePaths,
     DateTime? createdAt,
     DateTime? updatedAt,
     Object? deletedAt = _unset,
   }) => JournalEntry(
     id: id ?? this.id,
-    spaceId: identical(spaceId, _unset) ? this.spaceId : spaceId as String?,
     date: date ?? this.date,
-    title: title ?? this.title,
-    body: body ?? this.body,
-    place: place ?? this.place,
-    amount: identical(amount, _unset) ? this.amount : amount as double?,
-    currency: currency ?? this.currency,
+    text: text ?? this.text,
     tagIds: tagIds ?? this.tagIds,
+    imagePaths: imagePaths ?? this.imagePaths,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
     deletedAt: identical(deletedAt, _unset) ? this.deletedAt : deletedAt as DateTime?,

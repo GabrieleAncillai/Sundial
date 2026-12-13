@@ -69,11 +69,7 @@ void main() {
       JournalEntry(
         id: 'shave',
         date: day,
-        title: 'Shaved my beard',
-        body: 'Fresh start',
-        place: 'Bathroom',
-        amount: 0,
-        currency: '€',
+        text: 'Shaved my beard\n\nFresh start\n\nBathroom',
         tagIds: const {'shaved'},
         createdAt: now,
         updatedAt: now,
@@ -86,18 +82,15 @@ void main() {
 
     await pull(from: first, to: second, peerId: 'device-a');
     final onSecond = (await second.readJournalEntries()).single;
-    expect(onSecond.title, 'Shaved my beard');
-    expect(onSecond.body, 'Fresh start');
-    expect(onSecond.place, 'Bathroom');
-    expect(onSecond.currency, '€');
+    expect(onSecond.text, 'Shaved my beard\n\nFresh start\n\nBathroom');
     expect(onSecond.tagIds, {'shaved'});
 
     await Future<void>.delayed(const Duration(milliseconds: 2));
     await second.saveJournalEntry(
-      onSecond.copyWith(title: 'Shaved again', updatedAt: DateTime.utc(2026, 11, 9, 9)),
+      onSecond.copyWith(text: 'Shaved again', updatedAt: DateTime.utc(2026, 11, 9, 9)),
     );
     await pull(from: second, to: first, peerId: 'device-b');
-    expect((await first.readJournalEntries()).single.title, 'Shaved again');
+    expect((await first.readJournalEntries()).single.text, 'Shaved again');
 
     await Future<void>.delayed(const Duration(milliseconds: 2));
     await first.softDeleteJournalEntry('shave');

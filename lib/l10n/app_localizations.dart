@@ -6603,18 +6603,6 @@ abstract class AppLocalizations {
   /// **'Search memories'**
   String get journalSearchHint;
 
-  /// No description provided for @journalAllSpaces.
-  ///
-  /// In en, this message translates to:
-  /// **'All'**
-  String get journalAllSpaces;
-
-  /// No description provided for @journalMonthEmpty.
-  ///
-  /// In en, this message translates to:
-  /// **'No memories this month.'**
-  String get journalMonthEmpty;
-
   /// No description provided for @journalDate.
   ///
   /// In en, this message translates to:
@@ -6645,47 +6633,35 @@ abstract class AppLocalizations {
   /// **'Write what happened first.'**
   String get journalTitleRequired;
 
-  /// No description provided for @journalDetails.
-  ///
-  /// In en, this message translates to:
-  /// **'Details'**
-  String get journalDetails;
-
-  /// No description provided for @journalPlace.
-  ///
-  /// In en, this message translates to:
-  /// **'Place (optional)'**
-  String get journalPlace;
-
-  /// No description provided for @journalPlaceHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Under the pillow'**
-  String get journalPlaceHint;
-
-  /// No description provided for @journalAmount.
-  ///
-  /// In en, this message translates to:
-  /// **'Amount (optional)'**
-  String get journalAmount;
-
-  /// No description provided for @journalCurrency.
-  ///
-  /// In en, this message translates to:
-  /// **'Currency'**
-  String get journalCurrency;
-
-  /// No description provided for @journalNotes.
-  ///
-  /// In en, this message translates to:
-  /// **'More details (optional)'**
-  String get journalNotes;
-
   /// No description provided for @journalTags.
   ///
   /// In en, this message translates to:
   /// **'Tags'**
   String get journalTags;
+
+  /// No description provided for @journalPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos'**
+  String get journalPhotos;
+
+  /// No description provided for @journalAddPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Add photo'**
+  String get journalAddPhoto;
+
+  /// No description provided for @journalRemovePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove photo'**
+  String get journalRemovePhoto;
+
+  /// No description provided for @journalPhotoError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not attach that image.'**
+  String get journalPhotoError;
 
   /// No description provided for @journalDeleteQuestion.
   ///
@@ -6747,23 +6723,11 @@ abstract class AppLocalizations {
   /// **'Active days'**
   String get journalStatsActiveDays;
 
-  /// No description provided for @journalStatsRecorded.
-  ///
-  /// In en, this message translates to:
-  /// **'Recorded'**
-  String get journalStatsRecorded;
-
   /// No description provided for @journalStatsTopTags.
   ///
   /// In en, this message translates to:
   /// **'Most logged'**
   String get journalStatsTopTags;
-
-  /// No description provided for @journalStatsSpending.
-  ///
-  /// In en, this message translates to:
-  /// **'Spending by tag'**
-  String get journalStatsSpending;
 
   /// No description provided for @journalStatsWeekdays.
   ///
@@ -6801,23 +6765,11 @@ abstract class AppLocalizations {
   /// **'All time'**
   String get journalStatsAllTime;
 
-  /// No description provided for @journalStatsNoAmount.
-  ///
-  /// In en, this message translates to:
-  /// **'No amounts recorded yet.'**
-  String get journalStatsNoAmount;
-
   /// No description provided for @journalStatsNoTags.
   ///
   /// In en, this message translates to:
   /// **'Tag memories to see topics here.'**
   String get journalStatsNoTags;
-
-  /// No description provided for @journalStatsTagCount.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 memory} other{{count} memories}}'**
-  String journalStatsTagCount(int count);
 
   /// No description provided for @journalSearchResults.
   ///
@@ -6825,40 +6777,16 @@ abstract class AppLocalizations {
   /// **'Memories'**
   String get journalSearchResults;
 
-  /// No description provided for @journalNoSpace.
-  ///
-  /// In en, this message translates to:
-  /// **'No space'**
-  String get journalNoSpace;
-
-  /// No description provided for @journalYearsAgo.
-  ///
-  /// In en, this message translates to:
-  /// **'{years, plural, =1{1 year ago} other{{years} years ago}}'**
-  String journalYearsAgo(int years);
-
   /// No description provided for @journalFilterTags.
   ///
   /// In en, this message translates to:
   /// **'Filter by memory tag'**
   String get journalFilterTags;
 
-  /// No description provided for @journalStatsAverage.
-  ///
-  /// In en, this message translates to:
-  /// **'Average'**
-  String get journalStatsAverage;
-
-  /// No description provided for @journalAmountInvalid.
-  ///
-  /// In en, this message translates to:
-  /// **'Use a positive amount.'**
-  String get journalAmountInvalid;
-
   /// No description provided for @journalMoreOptions.
   ///
   /// In en, this message translates to:
-  /// **'Add details'**
+  /// **'Write more'**
   String get journalMoreOptions;
 
   /// No description provided for @journalNoMatches.

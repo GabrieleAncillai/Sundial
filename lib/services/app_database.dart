@@ -175,21 +175,32 @@ class EntryTagRecords extends Table {
 @DataClassName('JournalEntryRow')
 class JournalEntryRecords extends Table {
   TextColumn get id => text()();
-  TextColumn get spaceId => text().nullable().references(SpaceRecords, #id)();
 
   /// Day-level fact. A memory is not an instant, so this stays a date key.
   IntColumn get dateKey => integer()();
-  TextColumn get title => text()();
-  TextColumn get body => text().withDefault(const Constant(''))();
-  TextColumn get place => text().withDefault(const Constant(''))();
-  RealColumn get amount => real().nullable()();
-  TextColumn get currency => text().withDefault(const Constant(''))();
+
+  /// The memory itself, free-form and multi-line. The Dart getter cannot be
+  /// named `text` because [Table] already exposes that member, so the SQL
+  /// column keeps the name and the getter carries the explicit one.
+  TextColumn get memoryText => text().named('text')();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
   DateTimeColumn get deletedAt => dateTime().nullable()();
 
   @override
   Set<Column<Object>> get primaryKey => {id};
+}
+
+/// Device-local photos for a memory. [path] never syncs; it points inside the
+/// app's media folder on this device.
+@DataClassName('JournalImageRow')
+class JournalImageRecords extends Table {
+  TextColumn get entryId => text().references(JournalEntryRecords, #id)();
+  TextColumn get path => text()();
+  IntColumn get position => integer().withDefault(const Constant(0))();
+
+  @override
+  Set<Column<Object>> get primaryKey => {entryId, path};
 }
 
 @DataClassName('JournalEntryTagRow')
@@ -701,6 +712,7 @@ class SyncPeerStateRecords extends Table {
     EntryTagRecords,
     JournalEntryRecords,
     JournalEntryTagRecords,
+    JournalImageRecords,
     CompletionRecords,
     ReminderRecords,
     ShiftPatternRecords,
@@ -765,7 +777,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 20;
+  int get schemaVersion => 21;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -825,6 +837,9 @@ class AppDatabase extends _$AppDatabase {
       // the journal (the unreleased intermediate) still gains both tables.
       if (from < 19) await _migrateToV18(m);
       if (from < 20) await _migrateToV20(m);
+      // v21 folds the memory's title/body/place/amount into one free-form text
+      // column and adds the device-local photo table.
+      if (from < 21) await _migrateToV21(m);
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -2131,7 +2146,6 @@ class AppDatabase extends _$AppDatabase {
   Future<List<JournalEntry>> readJournalEntries({
     LocalDate? start,
     LocalDate? end,
-    String? spaceId,
     Set<String>? tagIds,
     String? query,
     int? limit,
@@ -2139,16 +2153,8 @@ class AppDatabase extends _$AppDatabase {
     final statement = select(journalEntryRecords)..where((row) => row.deletedAt.isNull());
     if (start != null) statement.where((row) => row.dateKey.isBiggerOrEqualValue(start.key));
     if (end != null) statement.where((row) => row.dateKey.isSmallerOrEqualValue(end.key));
-    if (spaceId != null) statement.where((row) => row.spaceId.equals(spaceId));
     final term = query?.trim().toLowerCase() ?? '';
-    if (term.isNotEmpty) {
-      statement.where(
-        (row) =>
-            row.title.lower().contains(term) |
-            row.body.lower().contains(term) |
-            row.place.lower().contains(term),
-      );
-    }
+    if (term.isNotEmpty) statement.where((row) => row.memoryText.lower().contains(term));
     if (tagIds != null && tagIds.isNotEmpty) {
       final links = await (select(
         journalEntryTagRecords,
@@ -2166,23 +2172,30 @@ class AppDatabase extends _$AppDatabase {
     final row = await (select(journalEntryRecords)..where((row) => row.id.equals(id))).getSingleOrNull();
     if (row == null) return null;
     final links = await (select(journalEntryTagRecords)..where((item) => item.entryId.equals(id))).get();
-    return _journalEntryFromRow(row, tagIds: {for (final link in links) link.tagId});
+    final images = await readJournalImagePaths(id);
+    return _journalEntryFromRow(row, tagIds: {for (final link in links) link.tagId}, imagePaths: images);
   }
 
-  /// Saves a memory and its tag links in one transaction. A null
+  /// Photo paths for one memory, in display order.
+  Future<List<String>> readJournalImagePaths(String entryId) async {
+    final rows =
+        await (select(journalImageRecords)
+              ..where((row) => row.entryId.equals(entryId))
+              ..orderBy([(row) => OrderingTerm.asc(row.position)]))
+            .get();
+    return [for (final row in rows) row.path];
+  }
+
+  /// Saves a memory, its photos and its tag links in one transaction. A null
   /// [removedTagIds] keeps tags another device added to the same row.
   Future<void> saveJournalEntry(JournalEntry entry, {Set<String>? removedTagIds}) async {
-    final title = entry.title.trim();
-    if (title.isEmpty) throw ArgumentError.value(entry.title, 'title', 'must not be empty');
-    final amount = entry.amount;
-    if (amount != null && (!amount.isFinite || amount < 0)) {
-      throw ArgumentError.value(amount, 'amount', 'must be a non-negative finite number');
-    }
-    if (entry.spaceId != null) {
-      final space = await (select(
-        spaceRecords,
-      )..where((row) => row.id.equals(entry.spaceId!) & row.deletedAt.isNull())).getSingleOrNull();
-      if (space == null) throw ArgumentError.value(entry.spaceId, 'spaceId', 'unknown space');
+    final text = entry.text.trim();
+    if (text.isEmpty) throw ArgumentError.value(entry.text, 'text', 'must not be empty');
+    final uniqueImages = <String>[];
+    for (final path in entry.imagePaths) {
+      final trimmed = path.trim();
+      if (trimmed.isEmpty || uniqueImages.contains(trimmed)) continue;
+      uniqueImages.add(trimmed);
     }
     if (entry.tagIds.isNotEmpty) {
       final tags = await (select(
@@ -2203,21 +2216,43 @@ class AppDatabase extends _$AppDatabase {
       await into(journalEntryRecords).insertOnConflictUpdate(
         JournalEntryRecordsCompanion(
           id: Value(entry.id),
-          spaceId: Value(entry.spaceId),
           dateKey: Value(entry.date.key),
-          title: Value(title),
-          body: Value(entry.body),
-          place: Value(entry.place.trim()),
-          amount: Value(amount),
-          currency: Value(entry.currency.trim()),
+          memoryText: Value(text),
           createdAt: Value(existing?.createdAt ?? now),
           updatedAt: Value(now),
         ),
       );
       final after = await readSyncRow(spec, entry.id);
       if (after != null) await recordSyncUpsert(spec, entry.id, before: before, after: after);
+      await _saveJournalImages(entry.id, uniqueImages);
       await _saveJournalEntryTags(entry.id, entry.tagIds, removedIds: removedTagIds);
     });
+  }
+
+  /// Replaces the photo set for [entryId]. Removed rows stop pointing at their
+  /// files; the sheet deletes the files it dropped, and a plan-wide clear
+  /// removes any leftovers.
+  Future<void> _saveJournalImages(String entryId, List<String> paths) async {
+    final existing = await (select(journalImageRecords)..where((row) => row.entryId.equals(entryId))).get();
+    final existingPaths = {for (final row in existing) row.path};
+    for (final row in existing) {
+      if (paths.contains(row.path)) continue;
+      await (delete(
+        journalImageRecords,
+      )..where((item) => item.entryId.equals(entryId) & item.path.equals(row.path))).go();
+    }
+    for (var index = 0; index < paths.length; index++) {
+      final path = paths[index];
+      final position = Value(index);
+      if (existingPaths.contains(path)) {
+        await (update(journalImageRecords)
+              ..where((item) => item.entryId.equals(entryId) & item.path.equals(path)))
+            .write(JournalImageRecordsCompanion(position: position));
+      } else {
+        await into(journalImageRecords)
+            .insert(JournalImageRecordsCompanion.insert(entryId: entryId, path: path, position: position));
+      }
+    }
   }
 
   Future<void> softDeleteJournalEntry(String id) {
@@ -2291,12 +2326,14 @@ class AppDatabase extends _$AppDatabase {
     if (rows.isEmpty) return null;
     final row = rows[math.Random().nextInt(rows.length)];
     final links = await (select(journalEntryTagRecords)..where((item) => item.entryId.equals(row.id))).get();
-    return _journalEntryFromRow(row, tagIds: {for (final link in links) link.tagId});
+    final images = await readJournalImagePaths(row.id);
+    return _journalEntryFromRow(row, tagIds: {for (final link in links) link.tagId}, imagePaths: images);
   }
 
   Future<List<JournalEntry>> _journalEntriesFromRows(List<JournalEntryRow> rows) async {
     if (rows.isEmpty) return const <JournalEntry>[];
     final tagIds = <String, Set<String>>{};
+    final imagePaths = <String, List<String>>{};
     final ids = [for (final row in rows) row.id];
     // Stay under SQLite's bind-variable limit when a long year is loaded.
     for (var start = 0; start < ids.length; start += 400) {
@@ -2305,25 +2342,39 @@ class AppDatabase extends _$AppDatabase {
       for (final link in links) {
         (tagIds[link.entryId] ??= <String>{}).add(link.tagId);
       }
+      final images =
+          await (select(journalImageRecords)
+                ..where((row) => row.entryId.isIn(chunk))
+                ..orderBy([(row) => OrderingTerm.asc(row.position)]))
+              .get();
+      for (final image in images) {
+        (imagePaths[image.entryId] ??= <String>[]).add(image.path);
+      }
     }
-    return [for (final row in rows) _journalEntryFromRow(row, tagIds: tagIds[row.id] ?? const <String>{})];
+    return [
+      for (final row in rows)
+        _journalEntryFromRow(
+          row,
+          tagIds: tagIds[row.id] ?? const <String>{},
+          imagePaths: imagePaths[row.id] ?? const <String>[],
+        ),
+    ];
   }
 
-  JournalEntry _journalEntryFromRow(JournalEntryRow row, {Set<String> tagIds = const <String>{}}) =>
-      JournalEntry(
-        id: row.id,
-        spaceId: row.spaceId,
-        date: LocalDate.fromKey(row.dateKey),
-        title: row.title,
-        body: row.body,
-        place: row.place,
-        amount: row.amount,
-        currency: row.currency,
-        tagIds: tagIds,
-        createdAt: row.createdAt,
-        updatedAt: row.updatedAt,
-        deletedAt: row.deletedAt,
-      );
+  JournalEntry _journalEntryFromRow(
+    JournalEntryRow row, {
+    Set<String> tagIds = const <String>{},
+    List<String> imagePaths = const <String>[],
+  }) => JournalEntry(
+    id: row.id,
+    date: LocalDate.fromKey(row.dateKey),
+    text: row.memoryText,
+    tagIds: tagIds,
+    imagePaths: imagePaths,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+    deletedAt: row.deletedAt,
+  );
 
   Stream<List<HomeCategory>> watchHomeCategories() {
     final query = select(homeCategoryRecords)..where((row) => row.deletedAt.isNull());
@@ -3519,15 +3570,9 @@ class AppDatabase extends _$AppDatabase {
     )..where((row) => row.deletedAt.isNull() & row.name.lower().contains(term))).get();
 
     final entryIds = <String>{for (final row in matchingEntries) row.id};
-    final matchingJournal =
-        await (select(journalEntryRecords)..where(
-              (row) =>
-                  row.deletedAt.isNull() &
-                  (row.title.lower().contains(term) |
-                      row.body.lower().contains(term) |
-                      row.place.lower().contains(term)),
-            ))
-            .get();
+    final matchingJournal = await (select(
+      journalEntryRecords,
+    )..where((row) => row.deletedAt.isNull() & row.memoryText.lower().contains(term))).get();
     final journalIds = <String>{for (final row in matchingJournal) row.id};
     if (matchingTags.isNotEmpty) {
       final tagIds = matchingTags.map((tag) => tag.id).toList();
@@ -3796,6 +3841,9 @@ class AppDatabase extends _$AppDatabase {
         final path = row.imagePath;
         if (path != null && path.isNotEmpty) imagePaths.add(path);
       }
+      for (final row in await select(journalImageRecords).get()) {
+        if (row.path.isNotEmpty) imagePaths.add(row.path);
+      }
       // Draft-v9 builds kept gadgets in a side table. Remove any leftover so
       // delete-all never leaves household history behind.
       await customStatement('DROP TABLE IF EXISTS gadget_records');
@@ -3805,6 +3853,7 @@ class AppDatabase extends _$AppDatabase {
       await delete(reminderRecords).go();
       await delete(entryTagRecords).go();
       await delete(journalEntryTagRecords).go();
+      await delete(journalImageRecords).go();
       await delete(journalEntryRecords).go();
       await delete(maintenanceLogRecords).go();
       await delete(entryRecords).go();
@@ -5018,6 +5067,48 @@ class AppDatabase extends _$AppDatabase {
     ).get()).map((row) => row.read<String>('name')).toSet();
     if (!tables.contains('journal_entry_records')) await m.createTable(journalEntryRecords);
     if (!tables.contains('journal_entry_tag_records')) await m.createTable(journalEntryTagRecords);
+    await _ensureQueryIndexes();
+  }
+
+  /// v21 collapses a memory into one free-form text plus its photos. The old
+  /// columns are folded, not dropped, so no note, place or amount disappears:
+  /// body and place become paragraphs and a recorded amount its own line. The
+  /// rebuild goes through [Migrator.alterTable], which recreates the table and
+  /// presses the SQLite-altered-table procedure around the child tag table.
+  Future<void> _migrateToV21(Migrator m) async {
+    final tables = (await customSelect(
+      "SELECT name FROM sqlite_master WHERE type = 'table'",
+    ).get()).map((row) => row.read<String>('name')).toSet();
+    if (!tables.contains('journal_entry_records')) {
+      await m.createTable(journalEntryRecords);
+    } else {
+      final columns = (await customSelect(
+        'PRAGMA table_info(journal_entry_records)',
+      ).get()).map((row) => row.read<String>('name')).toSet();
+      if (!columns.contains('text')) {
+        // Drift marks TableMigration experimental until its rebuild path is
+        // promoted; the SQLite procedure it implements is exactly what a column
+        // drop needs, and Drift turns foreign keys off around it.
+        await m.alterTable(
+          // ignore: experimental_member_use
+          TableMigration(
+            journalEntryRecords,
+            newColumns: [journalEntryRecords.memoryText],
+            columnTransformer: {
+              journalEntryRecords.memoryText: CustomExpression<String>(
+                "TRIM(COALESCE(title, ''))"
+                " || CASE WHEN TRIM(body) <> '' THEN char(10) || char(10) || TRIM(body) ELSE '' END"
+                " || CASE WHEN TRIM(place) <> '' THEN char(10) || char(10) || TRIM(place) ELSE '' END"
+                ' || CASE WHEN amount IS NOT NULL'
+                " THEN char(10) || char(10) || COALESCE(currency, '') || printf('%.2f', amount)"
+                " ELSE '' END",
+              ),
+            },
+          ),
+        );
+      }
+    }
+    if (!tables.contains('journal_image_records')) await m.createTable(journalImageRecords);
     await _ensureQueryIndexes();
   }
 

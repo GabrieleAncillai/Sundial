@@ -552,7 +552,11 @@ class SyncStore {
         }
       }
       if (group == null) {
-        throw SyncProtocolException('Unknown merge field "${entry.key}" on ${spec.name}');
+        // A peer on another build can carry a merge group this build no longer
+        // has (the journal folded its title/body/amount groups into `content`
+        // in schema v21). Ignoring that group keeps the rest of the row usable
+        // instead of failing the whole page for every device pair.
+        continue;
       }
       final incoming = SyncHlc.parse(entry.value);
       final local = localVersions[group.name];

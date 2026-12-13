@@ -37,7 +37,7 @@ class BackupService {
   BackupService(this._database, {this._mediaDirectory});
 
   static const appTag = 'sundial';
-  static const currentSchemaVersion = 20;
+  static const currentSchemaVersion = 21;
 
   /// The oldest payload this build still upgrades. v1 and v2 are excluded on
   /// purpose: they predate timezone-aware entries and cannot be mapped safely.
@@ -155,6 +155,7 @@ class BackupService {
 
     final media = <String, String>{};
     Directory? mediaDirectory;
+    final journalImages = await _database.select(_database.journalImageRecords).get();
     final mediaIds = <String>{};
     final mediaIdByPath = <String, String>{};
     final coveredIds = <String>{};
@@ -175,6 +176,7 @@ class BackupService {
     for (final path in [
       for (final row in contexts) row.imagePath,
       for (final row in projects) row.imagePath,
+      for (final row in journalImages) row.path,
     ]) {
       if (path == null || path.isEmpty || media.containsKey(path)) continue;
       final file = File(path);
@@ -353,17 +355,15 @@ class BackupService {
         for (final row in journalEntries)
           {
             'id': row.id,
-            'spaceId': row.spaceId,
             'date': LocalDate.fromKey(row.dateKey).iso,
-            'title': row.title,
-            'body': row.body,
-            'place': row.place,
-            'amount': row.amount,
-            'currency': row.currency,
+            'text': row.memoryText,
             'createdAt': _date(row.createdAt),
             'updatedAt': _date(row.updatedAt),
             'deletedAt': _nullableDate(row.deletedAt),
           },
+      ],
+      'journalImages': [
+        for (final row in journalImages) {'entryId': row.entryId, 'path': row.path, 'position': row.position},
       ],
       'journalEntryTags': [
         for (final row in journalEntryTags) {'entryId': row.entryId, 'tagId': row.tagId},
@@ -600,6 +600,7 @@ class BackupService {
     final entries = _requiredMaps(payload, 'entries');
     final entryTags = _maps(payload, 'entryTags');
     final journalEntries = _maps(payload, 'journalEntries');
+    final journalImages = _maps(payload, 'journalImages');
     final journalEntryTags = _maps(payload, 'journalEntryTags');
     final completions = _maps(payload, 'completions');
     final reminders = _maps(payload, 'reminders');
@@ -625,6 +626,7 @@ class BackupService {
     // must be rejected here instead of corrupting a readable database.
     _validateEntries(entries);
     _validateJournalEntries(journalEntries);
+    _validateJournalImages(journalImages, journalEntries);
     Directory? mediaDirectory;
     MediaStore? mediaStore;
     final mediaTargets = <String, String>{};
@@ -695,6 +697,7 @@ class BackupService {
       await _database.delete(_database.homeUnitRecords).go();
       await _database.delete(_database.entryTagRecords).go();
       await _database.delete(_database.journalEntryTagRecords).go();
+      await _database.delete(_database.journalImageRecords).go();
       await _database.delete(_database.journalEntryRecords).go();
       await _database.delete(_database.completionRecords).go();
       await _database.delete(_database.reminderRecords).go();
@@ -1040,17 +1043,27 @@ class BackupService {
             .insert(
               JournalEntryRecordsCompanion(
                 id: Value(_string(row, 'id')),
-                spaceId: Value(_optionalString(row, 'spaceId')),
                 dateKey: Value(_dateKey(row, 'date')),
-                title: Value(_string(row, 'title')),
-                body: Value(_optionalString(row, 'body') ?? ''),
-                place: Value(_optionalString(row, 'place') ?? ''),
-                amount: Value(_optionalNumber(row, 'amount')),
-                currency: Value(_optionalString(row, 'currency') ?? ''),
+                memoryText: Value(_journalText(row)),
                 createdAt: Value(_dateTime(row, 'createdAt')),
                 updatedAt: Value(_dateTime(row, 'updatedAt')),
                 deletedAt: Value(_optionalDateTime(row, 'deletedAt')),
               ),
+            );
+      }
+
+      for (final row in journalImages) {
+        final path = _backupMediaPath(_optionalString(row, 'path'), mediaTargets);
+        if (path == null) continue;
+        await _database
+            .into(_database.journalImageRecords)
+            .insert(
+              JournalImageRecordsCompanion.insert(
+                entryId: _string(row, 'entryId'),
+                path: path,
+                position: Value(_optionalInteger(row, 'position') ?? 0),
+              ),
+              mode: InsertMode.insertOrIgnore,
             );
       }
 
@@ -1263,6 +1276,9 @@ class BackupService {
       final path = row.imagePath;
       if (path != null && path.isNotEmpty) paths.add(path);
     }
+    for (final row in await _database.select(_database.journalImageRecords).get()) {
+      if (row.path.isNotEmpty) paths.add(row.path);
+    }
     return paths;
   }
 
@@ -1362,14 +1378,17 @@ class BackupService {
   }
 
   /// Journal rows are written directly, so rebuild the same invariants the
-  /// repository enforces before the old plan is cleared.
+  /// repository enforces before the old plan is cleared. Backups written before
+  /// v21 carry title/body/place/amount instead of text; [_journalText] folds
+  /// them, so an old backup still imports without losing a note.
   static void _validateJournalEntries(List<Map<String, Object?>> entries) {
     for (final row in entries) {
-      for (final field in const ['id', 'title']) {
-        final value = _optionalString(row, field);
-        if (value == null || value.isEmpty) {
-          throw BackupFormatException('journal entry is missing $field');
-        }
+      final id = _optionalString(row, 'id');
+      if (id == null || id.isEmpty) {
+        throw BackupFormatException('journal entry is missing id');
+      }
+      if (_journalText(row).isEmpty) {
+        throw BackupFormatException('journal entry is missing text');
       }
       final date = _optionalString(row, 'date');
       if (date == null || date.isEmpty) {
@@ -1379,14 +1398,6 @@ class BackupService {
         LocalDate.parse(date);
       } on FormatException {
         throw BackupFormatException('journal entry has an invalid date');
-      }
-      final amount = row['amount'];
-      if (amount != null && (amount is! num || !amount.toDouble().isFinite || amount.toDouble() < 0)) {
-        throw BackupFormatException('journal entry has an invalid amount');
-      }
-      final currency = row['currency'];
-      if (currency != null && currency is! String) {
-        throw BackupFormatException('journal entry has an invalid currency');
       }
       for (final field in const ['createdAt', 'updatedAt']) {
         final value = _optionalString(row, field);
@@ -1399,6 +1410,46 @@ class BackupService {
         throw BackupFormatException('journal entry has an invalid deletedAt');
       }
     }
+  }
+
+  static void _validateJournalImages(List<Map<String, Object?>> images, List<Map<String, Object?>> entries) {
+    final entryIds = {for (final row in entries) _optionalString(row, 'id')};
+    for (final row in images) {
+      final entryId = _optionalString(row, 'entryId');
+      if (entryId == null || entryId.isEmpty) {
+        throw BackupFormatException('journal image is missing entryId');
+      }
+      if (!entryIds.contains(entryId)) {
+        throw BackupFormatException('journal image points at an unknown memory');
+      }
+      final path = _optionalString(row, 'path');
+      if (path == null || path.isEmpty) {
+        throw BackupFormatException('journal image is missing path');
+      }
+      final position = row['position'];
+      if (position != null && position is! int) {
+        throw BackupFormatException('journal image has an invalid position');
+      }
+    }
+  }
+
+  /// The memory text, from the v21 field or from the fields older backups
+  /// carried. Keeping the fold in one place means import and validation always
+  /// agree on what a memory contains.
+  static String _journalText(Map<String, Object?> row) {
+    final text = _optionalString(row, 'text')?.trim() ?? '';
+    if (text.isNotEmpty) return text;
+    final parts = <String>[];
+    for (final field in const ['title', 'body', 'place']) {
+      final part = _optionalString(row, field)?.trim() ?? '';
+      if (part.isNotEmpty) parts.add(part);
+    }
+    final amount = _optionalNumber(row, 'amount');
+    if (amount != null) {
+      final currency = _optionalString(row, 'currency')?.trim() ?? '';
+      parts.add('$currency${amount.toStringAsFixed(2)}');
+    }
+    return parts.join('\n\n');
   }
 
   /// Validates a compact date key instead of constructing an impossible date

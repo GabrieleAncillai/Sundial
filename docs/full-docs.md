@@ -726,9 +726,13 @@ navigating months does not accumulate subscriptions or expanded lists.
   habit and day. `check_in_count` lets a monthly quota record several payments
   on the same day; weekly habits stay at zero or one.
 - **entry_tags**: entry id, tag id.
-- **journal_entries**: id, optional space id, `date_key`, title, body, optional
-  place, optional amount with a currency symbol/code, timestamps, soft delete.
-  A memory is a day-level fact, so it never stores an instant or a timezone.
+- **journal_entries**: id, `date_key`, one free-form `text` column, timestamps,
+  soft delete. A memory is a day-level fact, so it never stores an instant or a
+  timezone. Schema v21 folded the former title/body/place/amount columns into
+  `text`; the migration keeps every note, place and amount as its own paragraph.
+- **journal_images**: memory id, device-local `path`, display position. Photos
+  are ordinary files under `media/journal/`, carried by backups and kept out of
+  the live sync feed because the media endpoint only moves small PNG stickers.
 - **journal_entry_tags**: journal entry id plus tag id. Journal tags reuse the
   planner tag rows, so `/statistics` can count “shaved”, “groceries” or any
   other topic without a second taxonomy.
@@ -1332,25 +1336,31 @@ in the MCP page and this file. Streak's notification actions informed the
 snooze/complete shape, but Sundial keeps the action handler in the app so the same
 repository rules apply as the UI.
 
-### Journal (2026-12-08)
+### Journal (2026-12-08, reworked 2026-12-13)
 
 A dated memory log that answers three questions: what did I do that I could
 bring up in conversation, where did I leave something, and what patterns does my
-own data show? A memory is a title, a `LocalDate`, and optional body, place,
-space, tags, amount and currency. The timeline has an inline quick capture
-(Enter or the arrow saves today's memory immediately), a full editor for details,
-month navigation, space/tag filters, “on this day” from earlier years and a
-random-memory prompt. Insights compute entry and active-day counts, the most
-logged tags, amount totals and averages by currency, and weekday/month
-histograms. Global search includes memory titles, bodies, places and tag names.
+own data show? A memory is one free-form text, a `LocalDate`, optional tags and
+photos.
+The journal editor is one auto-growing multi-line field plus a date, tag chips
+and photos: a memory is written, not filed. The timeline has an inline quick
+capture (Enter or the arrow saves today's memory immediately), month navigation,
+text and tag filters, “on this day” from earlier years and a random-memory
+prompt. Insights compute entry, active-day and photo counts, the most logged
+tags, and weekday/month histograms. Global search includes memory text and tag
+names.
 
-Schema v18 adds `journal_entry_records` and `journal_entry_tag_records`. The
-`journalEntry` and `journalEntryTag` entities participate in the field-level
-replica, so tags follow the same HLC/tombstone rules as the rest of the plan;
-backup schema 19 carries both tables. MCP adds `journal.list`, `journal.get`,
-`journal.on_this_day`, `journal.random`, `journal.stats`, `journal.create`,
-`journal.update` and `journal.delete`; writes use the same repository and the
-same write switch as the planner tools.
+Schema v18 added `journal_entry_records` and `journal_entry_tag_records`;
+schema v21 collapsed the memory into `text`, dropped the space/amount fields
+and added `journal_image_records`. The `journalEntry` and `journalEntryTag`
+entities participate in the field-level replica, so tags follow the same
+HLC/tombstone rules as the rest of the plan; v21 renamed no merge group, and
+the sync store now ignores a merge group a peer build no longer carries so a
+mixed-version mesh degrades instead of failing whole pages. Backup schema 21
+carries memories, photos and tag links; a pre-v21 backup still imports by
+folding title/body/place/amount into the text. MCP keeps the same eight
+`journal.*` tools with `text` in place of title/body/place/amount; writes use
+the same repository and the same write switch as the planner tools.
 
 **Deviation from the references:** GymMane and Streak do not have a journal or
 memory log. This is a genuinely new domain, so the data model follows Sundial's

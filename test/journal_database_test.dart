@@ -31,22 +31,16 @@ void main() {
   Future<JournalEntry> seed({
     String id = 'shave',
     LocalDate? date,
-    String title = 'Shaved my beard',
-    String body = '',
-    String place = '',
-    double? amount,
-    String currency = '',
+    String text = 'Shaved my beard',
     Set<String> tagIds = const {'shaved'},
+    List<String> imagePaths = const <String>[],
   }) async {
     final entry = JournalEntry(
       id: id,
       date: date ?? LocalDate.parse('2026-11-09'),
-      title: title,
-      body: body,
-      place: place,
-      amount: amount,
-      currency: currency,
+      text: text,
       tagIds: tagIds,
+      imagePaths: imagePaths,
       createdAt: now,
       updatedAt: now,
     );
@@ -54,48 +48,38 @@ void main() {
     return entry;
   }
 
-  test('saves a dated memory with tags, place and amount', () async {
+  test('saves a dated memory with its text and tags', () async {
     await seed(
       id: 'groceries',
-      title: 'Went to do groceries',
-      body: 'Bought rice and coffee',
-      place: 'Corner shop',
-      amount: 42.50,
-      currency: '€',
+      text: 'Went to do groceries\n\nBought rice and coffee\n\nCorner shop',
       tagIds: const {'money'},
     );
 
     final saved = (await database.readJournalEntries()).single;
     expect(saved.id, 'groceries');
     expect(saved.date, LocalDate.parse('2026-11-09'));
-    expect(saved.title, 'Went to do groceries');
-    expect(saved.body, 'Bought rice and coffee');
-    expect(saved.place, 'Corner shop');
-    expect(saved.amount, 42.50);
-    expect(saved.currency, '€');
+    expect(saved.text, 'Went to do groceries\n\nBought rice and coffee\n\nCorner shop');
     expect(saved.tagIds, {'money'});
+    expect(saved.imagePaths, isEmpty);
   });
 
-  test('rejects an empty title and a negative amount', () async {
+  test('saves ordered photos and drops removed ones', () async {
+    await seed(id: 'trip', imagePaths: const ['/media/a.png', '/media/b.png', '/media/a.png']);
+    final saved = (await database.readJournalEntries()).single;
+    expect(saved.imagePaths, ['/media/a.png', '/media/b.png']);
+
+    await database.saveJournalEntry(saved.copyWith(imagePaths: const ['/media/b.png', '/media/c.png']));
+    final updated = await database.readJournalEntry('trip');
+    expect(updated!.imagePaths, ['/media/b.png', '/media/c.png']);
+  });
+
+  test('rejects an empty memory', () async {
     await expectLater(
       database.saveJournalEntry(
         JournalEntry(
           id: 'empty',
           date: LocalDate.parse('2026-11-09'),
-          title: '   ',
-          createdAt: now,
-          updatedAt: now,
-        ),
-      ),
-      throwsArgumentError,
-    );
-    await expectLater(
-      database.saveJournalEntry(
-        JournalEntry(
-          id: 'negative',
-          date: LocalDate.parse('2026-11-09'),
-          title: 'Refund?',
-          amount: -1,
+          text: '   ',
           createdAt: now,
           updatedAt: now,
         ),
@@ -105,12 +89,11 @@ void main() {
   });
 
   test('range filters, search and tag links reach a memory', () async {
-    await seed(id: 'shave', title: 'Shaved my beard');
+    await seed(id: 'shave', text: 'Shaved my beard');
     await seed(
       id: 'money',
       date: LocalDate.parse('2026-10-02'),
-      title: 'Left the money somewhere',
-      body: 'I think it is under the pillow',
+      text: 'Left the money somewhere\n\nI think it is under the pillow',
       tagIds: const {'money'},
     );
 
@@ -126,9 +109,6 @@ void main() {
     final byTag = await database.readJournalEntries(tagIds: const {'shaved'});
     expect(byTag.single.id, 'shave');
 
-    final bySpace = await database.readJournalEntries(spaceId: 'personal');
-    expect(bySpace, isEmpty);
-
     final global = await database.search('money');
     expect(global.journalEntries.map((entry) => entry.id), containsAll(['money']));
     final tagSearch = await database.search('shaved');
@@ -136,10 +116,10 @@ void main() {
   });
 
   test('on this day returns earlier years and excludes the current day', () async {
-    await seed(id: 'old', date: LocalDate.parse('2024-11-09'), title: 'Old memory');
-    await seed(id: 'newer', date: LocalDate.parse('2025-11-09'), title: 'Newer memory');
-    await seed(id: 'today', date: LocalDate.parse('2026-11-09'), title: 'Today memory');
-    await seed(id: 'other-day', date: LocalDate.parse('2025-11-10'), title: 'Other day');
+    await seed(id: 'old', date: LocalDate.parse('2024-11-09'), text: 'Old memory');
+    await seed(id: 'newer', date: LocalDate.parse('2025-11-09'), text: 'Newer memory');
+    await seed(id: 'today', date: LocalDate.parse('2026-11-09'), text: 'Today memory');
+    await seed(id: 'other-day', date: LocalDate.parse('2025-11-10'), text: 'Other day');
 
     final matches = await database.readJournalOnThisDay(LocalDate.parse('2026-11-09'));
     expect(matches.map((entry) => entry.id), ['newer', 'old']);
@@ -153,24 +133,21 @@ void main() {
     expect((await database.search('shaved')).journalEntries, isEmpty);
   });
 
-  test('stats count active days, weekdays, tags and currencies', () async {
+  test('stats count active days, weekdays, tags and photos', () async {
     final entries = [
       JournalEntry(
         id: 'a',
         date: LocalDate.parse('2026-11-09'),
-        title: 'Shaved',
-        amount: 10,
-        currency: '€',
+        text: 'Shaved',
         tagIds: const {'shaved'},
+        imagePaths: const ['/media/a.png', '/media/b.png'],
         createdAt: now,
         updatedAt: now,
       ),
       JournalEntry(
         id: 'b',
         date: LocalDate.parse('2026-11-09'),
-        title: 'Groceries',
-        amount: 40,
-        currency: '€',
+        text: 'Groceries',
         tagIds: const {'money'},
         createdAt: now,
         updatedAt: now,
@@ -178,8 +155,9 @@ void main() {
       JournalEntry(
         id: 'c',
         date: LocalDate.parse('2026-11-10'),
-        title: 'Shaved again',
+        text: 'Shaved again',
         tagIds: const {'shaved'},
+        imagePaths: const ['/media/c.png'],
         createdAt: now,
         updatedAt: now,
       ),
@@ -188,14 +166,12 @@ void main() {
     final stats = computeJournalStats(entries);
     expect(stats.entryCount, 3);
     expect(stats.activeDays, 2);
-    expect(stats.amountEntries, 2);
+    expect(stats.photoCount, 3);
     expect(stats.weekdayCounts[0], 2); // Monday
     expect(stats.weekdayCounts[1], 1); // Tuesday
     expect(stats.monthCounts[10], 3); // November
     expect(stats.tags.first.tagId, 'shaved');
     expect(stats.tags.first.count, 2);
-    expect(stats.currencies.single.currency, '€');
-    expect(stats.currencies.single.total, 50);
-    expect(stats.currencies.single.entries, 2);
+    expect(stats.tags.first.photoEntries, 2);
   });
 }

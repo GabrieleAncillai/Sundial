@@ -408,10 +408,8 @@ extension SyncDatabase on AppDatabase {
       rank: SyncRank.journalEntry,
       softDelete: true,
       fields: const [
-        SyncFieldGroup('content', ['title', 'body', 'place']),
-        SyncFieldGroup('classification', ['space_id']),
+        SyncFieldGroup('content', ['text']),
         SyncFieldGroup('date', ['date_key']),
-        SyncFieldGroup('amount', ['amount', 'currency']),
       ],
       immutableColumns: const {'created_at', 'updated_at', 'deleted_at'},
     ),

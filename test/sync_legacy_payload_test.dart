@@ -7,6 +7,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sundial/features/media/media_store.dart';
 import 'package:sundial/features/sync/sync_store.dart';
+import 'package:sundial/models/journal_entry.dart';
 import 'package:sundial/services/app_database.dart';
 import 'package:sundial_core/sundial_core.dart';
 import 'package:sqlite3/open.dart';
@@ -148,5 +149,62 @@ void main() {
     final stored = await target.select(target.entryRecords).get();
     expect(stored.map((row) => row.id), contains('healthy'));
     expect(stored.map((row) => row.id), isNot(contains('broken')));
+  });
+
+  test('a v20 journal change with retired merge groups does not fail the page', () async {
+    final day = LocalDate.parse('2026-12-14');
+    final now = DateTime.utc(2026, 12, 14, 9);
+    await source.saveEntry(
+      Entry(
+        id: 'healthy',
+        spaceId: 'personal',
+        title: 'Healthy',
+        notes: 'Complete row',
+        date: day,
+        allDay: true,
+        tagIds: const {},
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+    await source.saveJournalEntry(
+      JournalEntry(id: 'memory', date: day, text: 'From the old build', createdAt: now, updatedAt: now),
+    );
+
+    // Rewrite the memory change the way a v20 build recorded it: one title
+    // row plus the classification/amount merge groups the current build no
+    // longer has.
+    final row = await source
+        .customSelect(
+          'SELECT seq, row_json, versions_json FROM sync_change_records '
+          "WHERE entity = 'journalEntry' ORDER BY seq DESC LIMIT 1",
+        )
+        .getSingle();
+    final decoded = Map<String, Object?>.from(jsonDecode(row.read<String>('row_json')) as Map)
+      ..remove('text')
+      ..['title'] = 'Shaved my beard'
+      ..['body'] = 'Fresh start'
+      ..['place'] = 'Bathroom'
+      ..['space_id'] = 'personal'
+      ..['amount'] = 12.5
+      ..['currency'] = '€';
+    final versions = Map<String, Object?>.from(jsonDecode(row.read<String>('versions_json')) as Map);
+    final contentVersion = versions['content'];
+    versions['classification'] = contentVersion;
+    versions['amount'] = contentVersion;
+    await source.customStatement(
+      'UPDATE sync_change_records SET row_json = ?, versions_json = ? WHERE seq = ?',
+      [jsonEncode(decoded), jsonEncode(versions), row.read<int>('seq')],
+    );
+
+    final page = await SyncStore(source).changesPage(since: 0, limit: 200);
+    final result = await SyncStore(target).applyChangesPage(page, peerDeviceId: 'peer-1');
+
+    // The retired groups are ignored and the memory row is skipped for its
+    // missing non-null text, but the rest of the page still applies.
+    expect(result.applied, greaterThanOrEqualTo(1));
+    final stored = await target.select(target.entryRecords).get();
+    expect(stored.map((row) => row.id), contains('healthy'));
+    expect(await target.readJournalEntries(), isEmpty);
   });
 }

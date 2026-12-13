@@ -15,6 +15,7 @@ import '../../../theme/app_radii.dart';
 import '../../../theme/app_typography.dart';
 import '../../../theme/sundial_style.dart';
 import '../../tags/widgets/tag_avatar.dart';
+import '../../tags/widgets/tag_chip.dart';
 import '../journal_stats.dart';
 import '../widgets/journal_entry_sheet.dart';
 import '../widgets/journal_entry_tile.dart';
@@ -36,7 +37,6 @@ class _JournalPageState extends ConsumerState<JournalPage> {
   late LocalDate _month;
   _JournalView _view = _JournalView.timeline;
   _JournalStatsRange _statsRange = _JournalStatsRange.year;
-  String? _spaceFilter;
   final Set<String> _tagFilter = <String>{};
   String _query = '';
   bool _quickSaving = false;
@@ -61,7 +61,6 @@ class _JournalPageState extends ConsumerState<JournalPage> {
     final c = context.mc;
     final timeZone = ref.watch(deviceTimeZoneProvider);
     final today = localDateAt(ref.watch(nowProvider), timeZone);
-    final spaces = ref.watch(spacesProvider).value ?? fallbackSpaces;
     final tags = ref.watch(tagsProvider).value ?? const <Tag>[];
     final monthStart = LocalDate(_month.year, _month.month, 1);
     final monthEnd = monthStart.addMonths(1).addDays(-1);
@@ -132,7 +131,7 @@ class _JournalPageState extends ConsumerState<JournalPage> {
             SundialNotice(text: l10n.journalCouldNotLoad('${entriesState.error}')),
           ],
           if (_view == _JournalView.timeline)
-            ..._timeline(context, today, spaces, tags, tagsById, entries, onThisDay)
+            ..._timeline(context, today, tags, tagsById, entries, onThisDay)
           else
             ..._insights(context, today, tagsById, entries),
         ],
@@ -143,7 +142,6 @@ class _JournalPageState extends ConsumerState<JournalPage> {
   List<Widget> _timeline(
     BuildContext context,
     LocalDate today,
-    List<Space> spaces,
     List<Tag> tags,
     Map<String, Tag> tagsById,
     List<JournalEntry> entries,
@@ -169,7 +167,7 @@ class _JournalPageState extends ConsumerState<JournalPage> {
         controller: _quick,
         saving: _quickSaving,
         onSave: _saveQuick,
-        onDetails: () => _openEditor(title: _quick.text.trim()),
+        onDetails: () => _openEditor(text: _quick.text.trim()),
       ),
       if (onThisDay.isNotEmpty) ...[
         const SizedBox(height: 18),
@@ -201,51 +199,19 @@ class _JournalPageState extends ConsumerState<JournalPage> {
         onChanged: (value) => setState(() => _query = value),
       ),
       const SizedBox(height: 10),
-      SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: [
-            FilterChip(
-              label: Text(l10n.journalAllSpaces),
-              selected: _spaceFilter == null,
-              showCheckmark: false,
-              onSelected: (_) => setState(() => _spaceFilter = null),
-            ),
-            for (final space in spaces) ...[
-              const SizedBox(width: 7),
-              FilterChip(
-                label: Text(space.name),
-                selected: _spaceFilter == space.id,
-                showCheckmark: false,
-                avatar: Container(
-                  width: 8,
-                  height: 8,
-                  decoration: BoxDecoration(color: Color(space.colorValue), shape: BoxShape.circle),
-                ),
-                onSelected: (selected) => setState(() => _spaceFilter = selected ? space.id : null),
-              ),
-            ],
-          ],
-        ),
-      ),
       if (filterTags.isNotEmpty) ...[
-        const SizedBox(height: 7),
+        SectionLabel(l10n.journalFilterTags),
+        const SizedBox(height: 6),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(
             children: [
               for (final tag in filterTags.take(12)) ...[
-                FilterChip(
-                  label: Text(tag.name),
+                TagChip(
+                  tag: tag,
                   selected: _tagFilter.contains(tag.id),
-                  showCheckmark: false,
-                  avatar: TagAvatar(icon: tag.icon, colorValue: tag.colorValue, size: 18),
-                  onSelected: (selected) => setState(() {
-                    if (selected) {
-                      _tagFilter.add(tag.id);
-                    } else {
-                      _tagFilter.remove(tag.id);
-                    }
+                  onTap: () => setState(() {
+                    if (!_tagFilter.remove(tag.id)) _tagFilter.add(tag.id);
                   }),
                 ),
                 const SizedBox(width: 7),
@@ -253,6 +219,7 @@ class _JournalPageState extends ConsumerState<JournalPage> {
             ],
           ),
         ),
+        const SizedBox(height: 4),
       ],
       const SizedBox(height: 14),
       Row(
@@ -328,16 +295,6 @@ class _JournalPageState extends ConsumerState<JournalPage> {
     final maxTagCount = stats.tags.isEmpty ? 1 : stats.tags.first.count;
     final maxWeekday = stats.weekdayCounts.fold<int>(1, (value, count) => count > value ? count : value);
     final maxMonth = stats.monthCounts.fold<int>(1, (value, count) => count > value ? count : value);
-    final recorded = stats.currencies.isEmpty
-        ? null
-        : formatJournalAmount(context, stats.currencies.first.total, stats.currencies.first.currency);
-    final average = stats.currencies.isEmpty
-        ? null
-        : formatJournalAmount(
-            context,
-            stats.currencies.first.total / stats.currencies.first.entries,
-            stats.currencies.first.currency,
-          );
     final locale = Localizations.localeOf(context).toLanguageTag();
 
     return [
@@ -381,24 +338,6 @@ class _JournalPageState extends ConsumerState<JournalPage> {
                     accent: c.success,
                   ),
                 ),
-                SizedBox(
-                  width: width,
-                  child: _StatCard(
-                    icon: Icons.payments_outlined,
-                    label: l10n.journalStatsRecorded,
-                    value: recorded ?? '—',
-                    accent: c.warning,
-                  ),
-                ),
-                SizedBox(
-                  width: width,
-                  child: _StatCard(
-                    icon: Icons.calculate_outlined,
-                    label: l10n.journalStatsAverage,
-                    value: average ?? '—',
-                    accent: c.accent,
-                  ),
-                ),
               ],
             );
           },
@@ -426,67 +365,6 @@ class _JournalPageState extends ConsumerState<JournalPage> {
               ],
             ),
           ),
-        const SizedBox(height: 20),
-        SectionLabel(l10n.journalStatsSpending),
-        const SizedBox(height: 6),
-        SoftCard(
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (stats.currencies.isEmpty)
-                Text(l10n.journalStatsNoAmount, style: SundialType.body(12, color: c.textSecondary))
-              else
-                for (final currency in stats.currencies) ...[
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          currency.currency.trim().isEmpty ? l10n.journalStatsRecorded : currency.currency,
-                          style: SundialType.body(12.5, weight: FontWeight.w700, color: c.text),
-                        ),
-                      ),
-                      Text(
-                        formatJournalAmount(context, currency.total, currency.currency),
-                        style: SundialType.body(13, weight: FontWeight.w700, color: c.success),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    l10n.journalMemoriesCount(currency.entries),
-                    style: SundialType.body(10.5, color: c.textTertiary),
-                  ),
-                  if (currency != stats.currencies.last) const Divider(height: 16),
-                ],
-              if (stats.tags.any((stat) => stat.amountByCurrency.isNotEmpty)) ...[
-                const Divider(height: 18),
-                for (final stat in stats.tags.where((item) => item.amountByCurrency.isNotEmpty).take(6)) ...[
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          tagsById[stat.tagId]?.name ?? stat.tagId,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: SundialType.body(12, color: c.text),
-                        ),
-                      ),
-                      Text(
-                        [
-                          for (final amount in stat.amountByCurrency.entries)
-                            formatJournalAmount(context, amount.value, amount.key),
-                        ].join(' · '),
-                        style: SundialType.body(11.5, weight: FontWeight.w700, color: c.textSecondary),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 7),
-                ],
-              ],
-            ],
-          ),
-        ),
         const SizedBox(height: 20),
         SectionLabel(l10n.journalStatsWeekdays),
         const SizedBox(height: 6),
@@ -540,20 +418,16 @@ class _JournalPageState extends ConsumerState<JournalPage> {
     final query = _query.trim().toLowerCase();
     return [
       for (final entry in entries)
-        if ((_spaceFilter == null || entry.spaceId == _spaceFilter) &&
-            (_tagFilter.isEmpty || entry.tagIds.any(_tagFilter.contains)) &&
-            (query.isEmpty ||
-                entry.title.toLowerCase().contains(query) ||
-                entry.body.toLowerCase().contains(query) ||
-                entry.place.toLowerCase().contains(query)))
+        if ((_tagFilter.isEmpty || entry.tagIds.any(_tagFilter.contains)) &&
+            (query.isEmpty || entry.text.toLowerCase().contains(query)))
           entry,
     ];
   }
 
   Future<void> _saveQuick() async {
     if (_quickSaving) return;
-    final title = _quick.text.trim();
-    if (title.isEmpty) return;
+    final text = _quick.text.trim();
+    if (text.isEmpty) return;
     final now = DateTime.now().toUtc();
     final today = localDateAt(ref.read(nowProvider), ref.read(deviceTimeZoneProvider));
     setState(() => _quickSaving = true);
@@ -561,7 +435,7 @@ class _JournalPageState extends ConsumerState<JournalPage> {
       await ref
           .read(repositoryProvider)
           .saveJournalEntry(
-            JournalEntry(id: const Uuid().v4(), date: today, title: title, createdAt: now, updatedAt: now),
+            JournalEntry(id: const Uuid().v4(), date: today, text: text, createdAt: now, updatedAt: now),
           );
       if (!mounted) return;
       _quick.clear();
@@ -577,10 +451,10 @@ class _JournalPageState extends ConsumerState<JournalPage> {
     }
   }
 
-  Future<void> _openEditor({JournalEntry? entry, String title = ''}) async {
-    final result = await showJournalEntrySheet(context, entry: entry, initialTitle: title);
+  Future<void> _openEditor({JournalEntry? entry, String text = ''}) async {
+    final result = await showJournalEntrySheet(context, entry: entry, initialText: text);
     if (result == null || !mounted) return;
-    if (result == JournalSheetResult.saved && entry == null && title.isNotEmpty) _quick.clear();
+    if (result == JournalSheetResult.saved && entry == null && text.isNotEmpty) _quick.clear();
     final message = result == JournalSheetResult.deleted
         ? context.l10n.journalMemoryDeleted
         : context.l10n.journalMemorySaved;

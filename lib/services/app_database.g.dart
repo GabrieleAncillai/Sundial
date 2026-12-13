@@ -6039,20 +6039,6 @@ class $JournalEntryRecordsTable extends JournalEntryRecords
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _spaceIdMeta = const VerificationMeta(
-    'spaceId',
-  );
-  @override
-  late final GeneratedColumn<String> spaceId = GeneratedColumn<String>(
-    'space_id',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES space_records (id)',
-    ),
-  );
   static const VerificationMeta _dateKeyMeta = const VerificationMeta(
     'dateKey',
   );
@@ -6064,55 +6050,16 @@ class $JournalEntryRecordsTable extends JournalEntryRecords
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  static const VerificationMeta _memoryTextMeta = const VerificationMeta(
+    'memoryText',
+  );
   @override
-  late final GeneratedColumn<String> title = GeneratedColumn<String>(
-    'title',
+  late final GeneratedColumn<String> memoryText = GeneratedColumn<String>(
+    'text',
     aliasedName,
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: true,
-  );
-  static const VerificationMeta _bodyMeta = const VerificationMeta('body');
-  @override
-  late final GeneratedColumn<String> body = GeneratedColumn<String>(
-    'body',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    defaultValue: const Constant(''),
-  );
-  static const VerificationMeta _placeMeta = const VerificationMeta('place');
-  @override
-  late final GeneratedColumn<String> place = GeneratedColumn<String>(
-    'place',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    defaultValue: const Constant(''),
-  );
-  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
-  @override
-  late final GeneratedColumn<double> amount = GeneratedColumn<double>(
-    'amount',
-    aliasedName,
-    true,
-    type: DriftSqlType.double,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _currencyMeta = const VerificationMeta(
-    'currency',
-  );
-  @override
-  late final GeneratedColumn<String> currency = GeneratedColumn<String>(
-    'currency',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    defaultValue: const Constant(''),
   );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
@@ -6150,13 +6097,8 @@ class $JournalEntryRecordsTable extends JournalEntryRecords
   @override
   List<GeneratedColumn> get $columns => [
     id,
-    spaceId,
     dateKey,
-    title,
-    body,
-    place,
-    amount,
-    currency,
+    memoryText,
     createdAt,
     updatedAt,
     deletedAt,
@@ -6178,12 +6120,6 @@ class $JournalEntryRecordsTable extends JournalEntryRecords
     } else if (isInserting) {
       context.missing(_idMeta);
     }
-    if (data.containsKey('space_id')) {
-      context.handle(
-        _spaceIdMeta,
-        spaceId.isAcceptableOrUnknown(data['space_id']!, _spaceIdMeta),
-      );
-    }
     if (data.containsKey('date_key')) {
       context.handle(
         _dateKeyMeta,
@@ -6192,37 +6128,13 @@ class $JournalEntryRecordsTable extends JournalEntryRecords
     } else if (isInserting) {
       context.missing(_dateKeyMeta);
     }
-    if (data.containsKey('title')) {
+    if (data.containsKey('text')) {
       context.handle(
-        _titleMeta,
-        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+        _memoryTextMeta,
+        memoryText.isAcceptableOrUnknown(data['text']!, _memoryTextMeta),
       );
     } else if (isInserting) {
-      context.missing(_titleMeta);
-    }
-    if (data.containsKey('body')) {
-      context.handle(
-        _bodyMeta,
-        body.isAcceptableOrUnknown(data['body']!, _bodyMeta),
-      );
-    }
-    if (data.containsKey('place')) {
-      context.handle(
-        _placeMeta,
-        place.isAcceptableOrUnknown(data['place']!, _placeMeta),
-      );
-    }
-    if (data.containsKey('amount')) {
-      context.handle(
-        _amountMeta,
-        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
-      );
-    }
-    if (data.containsKey('currency')) {
-      context.handle(
-        _currencyMeta,
-        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
-      );
+      context.missing(_memoryTextMeta);
     }
     if (data.containsKey('created_at')) {
       context.handle(
@@ -6259,33 +6171,13 @@ class $JournalEntryRecordsTable extends JournalEntryRecords
         DriftSqlType.string,
         data['${effectivePrefix}id'],
       )!,
-      spaceId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}space_id'],
-      ),
       dateKey: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}date_key'],
       )!,
-      title: attachedDatabase.typeMapping.read(
+      memoryText: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
-        data['${effectivePrefix}title'],
-      )!,
-      body: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}body'],
-      )!,
-      place: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}place'],
-      )!,
-      amount: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}amount'],
-      ),
-      currency: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}currency'],
+        data['${effectivePrefix}text'],
       )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
@@ -6310,27 +6202,21 @@ class $JournalEntryRecordsTable extends JournalEntryRecords
 
 class JournalEntryRow extends DataClass implements Insertable<JournalEntryRow> {
   final String id;
-  final String? spaceId;
 
   /// Day-level fact. A memory is not an instant, so this stays a date key.
   final int dateKey;
-  final String title;
-  final String body;
-  final String place;
-  final double? amount;
-  final String currency;
+
+  /// The memory itself, free-form and multi-line. The Dart getter cannot be
+  /// named `text` because [Table] already exposes that member, so the SQL
+  /// column keeps the name and the getter carries the explicit one.
+  final String memoryText;
   final DateTime createdAt;
   final DateTime updatedAt;
   final DateTime? deletedAt;
   const JournalEntryRow({
     required this.id,
-    this.spaceId,
     required this.dateKey,
-    required this.title,
-    required this.body,
-    required this.place,
-    this.amount,
-    required this.currency,
+    required this.memoryText,
     required this.createdAt,
     required this.updatedAt,
     this.deletedAt,
@@ -6339,17 +6225,8 @@ class JournalEntryRow extends DataClass implements Insertable<JournalEntryRow> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
-    if (!nullToAbsent || spaceId != null) {
-      map['space_id'] = Variable<String>(spaceId);
-    }
     map['date_key'] = Variable<int>(dateKey);
-    map['title'] = Variable<String>(title);
-    map['body'] = Variable<String>(body);
-    map['place'] = Variable<String>(place);
-    if (!nullToAbsent || amount != null) {
-      map['amount'] = Variable<double>(amount);
-    }
-    map['currency'] = Variable<String>(currency);
+    map['text'] = Variable<String>(memoryText);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     if (!nullToAbsent || deletedAt != null) {
@@ -6361,17 +6238,8 @@ class JournalEntryRow extends DataClass implements Insertable<JournalEntryRow> {
   JournalEntryRecordsCompanion toCompanion(bool nullToAbsent) {
     return JournalEntryRecordsCompanion(
       id: Value(id),
-      spaceId: spaceId == null && nullToAbsent
-          ? const Value.absent()
-          : Value(spaceId),
       dateKey: Value(dateKey),
-      title: Value(title),
-      body: Value(body),
-      place: Value(place),
-      amount: amount == null && nullToAbsent
-          ? const Value.absent()
-          : Value(amount),
-      currency: Value(currency),
+      memoryText: Value(memoryText),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
       deletedAt: deletedAt == null && nullToAbsent
@@ -6387,13 +6255,8 @@ class JournalEntryRow extends DataClass implements Insertable<JournalEntryRow> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return JournalEntryRow(
       id: serializer.fromJson<String>(json['id']),
-      spaceId: serializer.fromJson<String?>(json['spaceId']),
       dateKey: serializer.fromJson<int>(json['dateKey']),
-      title: serializer.fromJson<String>(json['title']),
-      body: serializer.fromJson<String>(json['body']),
-      place: serializer.fromJson<String>(json['place']),
-      amount: serializer.fromJson<double?>(json['amount']),
-      currency: serializer.fromJson<String>(json['currency']),
+      memoryText: serializer.fromJson<String>(json['memoryText']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
@@ -6404,13 +6267,8 @@ class JournalEntryRow extends DataClass implements Insertable<JournalEntryRow> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
-      'spaceId': serializer.toJson<String?>(spaceId),
       'dateKey': serializer.toJson<int>(dateKey),
-      'title': serializer.toJson<String>(title),
-      'body': serializer.toJson<String>(body),
-      'place': serializer.toJson<String>(place),
-      'amount': serializer.toJson<double?>(amount),
-      'currency': serializer.toJson<String>(currency),
+      'memoryText': serializer.toJson<String>(memoryText),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'deletedAt': serializer.toJson<DateTime?>(deletedAt),
@@ -6419,25 +6277,15 @@ class JournalEntryRow extends DataClass implements Insertable<JournalEntryRow> {
 
   JournalEntryRow copyWith({
     String? id,
-    Value<String?> spaceId = const Value.absent(),
     int? dateKey,
-    String? title,
-    String? body,
-    String? place,
-    Value<double?> amount = const Value.absent(),
-    String? currency,
+    String? memoryText,
     DateTime? createdAt,
     DateTime? updatedAt,
     Value<DateTime?> deletedAt = const Value.absent(),
   }) => JournalEntryRow(
     id: id ?? this.id,
-    spaceId: spaceId.present ? spaceId.value : this.spaceId,
     dateKey: dateKey ?? this.dateKey,
-    title: title ?? this.title,
-    body: body ?? this.body,
-    place: place ?? this.place,
-    amount: amount.present ? amount.value : this.amount,
-    currency: currency ?? this.currency,
+    memoryText: memoryText ?? this.memoryText,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
@@ -6445,13 +6293,10 @@ class JournalEntryRow extends DataClass implements Insertable<JournalEntryRow> {
   JournalEntryRow copyWithCompanion(JournalEntryRecordsCompanion data) {
     return JournalEntryRow(
       id: data.id.present ? data.id.value : this.id,
-      spaceId: data.spaceId.present ? data.spaceId.value : this.spaceId,
       dateKey: data.dateKey.present ? data.dateKey.value : this.dateKey,
-      title: data.title.present ? data.title.value : this.title,
-      body: data.body.present ? data.body.value : this.body,
-      place: data.place.present ? data.place.value : this.place,
-      amount: data.amount.present ? data.amount.value : this.amount,
-      currency: data.currency.present ? data.currency.value : this.currency,
+      memoryText: data.memoryText.present
+          ? data.memoryText.value
+          : this.memoryText,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
@@ -6462,13 +6307,8 @@ class JournalEntryRow extends DataClass implements Insertable<JournalEntryRow> {
   String toString() {
     return (StringBuffer('JournalEntryRow(')
           ..write('id: $id, ')
-          ..write('spaceId: $spaceId, ')
           ..write('dateKey: $dateKey, ')
-          ..write('title: $title, ')
-          ..write('body: $body, ')
-          ..write('place: $place, ')
-          ..write('amount: $amount, ')
-          ..write('currency: $currency, ')
+          ..write('memoryText: $memoryText, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt')
@@ -6477,31 +6317,15 @@ class JournalEntryRow extends DataClass implements Insertable<JournalEntryRow> {
   }
 
   @override
-  int get hashCode => Object.hash(
-    id,
-    spaceId,
-    dateKey,
-    title,
-    body,
-    place,
-    amount,
-    currency,
-    createdAt,
-    updatedAt,
-    deletedAt,
-  );
+  int get hashCode =>
+      Object.hash(id, dateKey, memoryText, createdAt, updatedAt, deletedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is JournalEntryRow &&
           other.id == this.id &&
-          other.spaceId == this.spaceId &&
           other.dateKey == this.dateKey &&
-          other.title == this.title &&
-          other.body == this.body &&
-          other.place == this.place &&
-          other.amount == this.amount &&
-          other.currency == this.currency &&
+          other.memoryText == this.memoryText &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
           other.deletedAt == this.deletedAt);
@@ -6509,26 +6333,16 @@ class JournalEntryRow extends DataClass implements Insertable<JournalEntryRow> {
 
 class JournalEntryRecordsCompanion extends UpdateCompanion<JournalEntryRow> {
   final Value<String> id;
-  final Value<String?> spaceId;
   final Value<int> dateKey;
-  final Value<String> title;
-  final Value<String> body;
-  final Value<String> place;
-  final Value<double?> amount;
-  final Value<String> currency;
+  final Value<String> memoryText;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<DateTime?> deletedAt;
   final Value<int> rowid;
   const JournalEntryRecordsCompanion({
     this.id = const Value.absent(),
-    this.spaceId = const Value.absent(),
     this.dateKey = const Value.absent(),
-    this.title = const Value.absent(),
-    this.body = const Value.absent(),
-    this.place = const Value.absent(),
-    this.amount = const Value.absent(),
-    this.currency = const Value.absent(),
+    this.memoryText = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
@@ -6536,31 +6350,21 @@ class JournalEntryRecordsCompanion extends UpdateCompanion<JournalEntryRow> {
   });
   JournalEntryRecordsCompanion.insert({
     required String id,
-    this.spaceId = const Value.absent(),
     required int dateKey,
-    required String title,
-    this.body = const Value.absent(),
-    this.place = const Value.absent(),
-    this.amount = const Value.absent(),
-    this.currency = const Value.absent(),
+    required String memoryText,
     required DateTime createdAt,
     required DateTime updatedAt,
     this.deletedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        dateKey = Value(dateKey),
-       title = Value(title),
+       memoryText = Value(memoryText),
        createdAt = Value(createdAt),
        updatedAt = Value(updatedAt);
   static Insertable<JournalEntryRow> custom({
     Expression<String>? id,
-    Expression<String>? spaceId,
     Expression<int>? dateKey,
-    Expression<String>? title,
-    Expression<String>? body,
-    Expression<String>? place,
-    Expression<double>? amount,
-    Expression<String>? currency,
+    Expression<String>? memoryText,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<DateTime>? deletedAt,
@@ -6568,13 +6372,8 @@ class JournalEntryRecordsCompanion extends UpdateCompanion<JournalEntryRow> {
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
-      if (spaceId != null) 'space_id': spaceId,
       if (dateKey != null) 'date_key': dateKey,
-      if (title != null) 'title': title,
-      if (body != null) 'body': body,
-      if (place != null) 'place': place,
-      if (amount != null) 'amount': amount,
-      if (currency != null) 'currency': currency,
+      if (memoryText != null) 'text': memoryText,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (deletedAt != null) 'deleted_at': deletedAt,
@@ -6584,13 +6383,8 @@ class JournalEntryRecordsCompanion extends UpdateCompanion<JournalEntryRow> {
 
   JournalEntryRecordsCompanion copyWith({
     Value<String>? id,
-    Value<String?>? spaceId,
     Value<int>? dateKey,
-    Value<String>? title,
-    Value<String>? body,
-    Value<String>? place,
-    Value<double?>? amount,
-    Value<String>? currency,
+    Value<String>? memoryText,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<DateTime?>? deletedAt,
@@ -6598,13 +6392,8 @@ class JournalEntryRecordsCompanion extends UpdateCompanion<JournalEntryRow> {
   }) {
     return JournalEntryRecordsCompanion(
       id: id ?? this.id,
-      spaceId: spaceId ?? this.spaceId,
       dateKey: dateKey ?? this.dateKey,
-      title: title ?? this.title,
-      body: body ?? this.body,
-      place: place ?? this.place,
-      amount: amount ?? this.amount,
-      currency: currency ?? this.currency,
+      memoryText: memoryText ?? this.memoryText,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       deletedAt: deletedAt ?? this.deletedAt,
@@ -6618,26 +6407,11 @@ class JournalEntryRecordsCompanion extends UpdateCompanion<JournalEntryRow> {
     if (id.present) {
       map['id'] = Variable<String>(id.value);
     }
-    if (spaceId.present) {
-      map['space_id'] = Variable<String>(spaceId.value);
-    }
     if (dateKey.present) {
       map['date_key'] = Variable<int>(dateKey.value);
     }
-    if (title.present) {
-      map['title'] = Variable<String>(title.value);
-    }
-    if (body.present) {
-      map['body'] = Variable<String>(body.value);
-    }
-    if (place.present) {
-      map['place'] = Variable<String>(place.value);
-    }
-    if (amount.present) {
-      map['amount'] = Variable<double>(amount.value);
-    }
-    if (currency.present) {
-      map['currency'] = Variable<String>(currency.value);
+    if (memoryText.present) {
+      map['text'] = Variable<String>(memoryText.value);
     }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
@@ -6658,13 +6432,8 @@ class JournalEntryRecordsCompanion extends UpdateCompanion<JournalEntryRow> {
   String toString() {
     return (StringBuffer('JournalEntryRecordsCompanion(')
           ..write('id: $id, ')
-          ..write('spaceId: $spaceId, ')
           ..write('dateKey: $dateKey, ')
-          ..write('title: $title, ')
-          ..write('body: $body, ')
-          ..write('place: $place, ')
-          ..write('amount: $amount, ')
-          ..write('currency: $currency, ')
+          ..write('memoryText: $memoryText, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
@@ -6892,6 +6661,271 @@ class JournalEntryTagRecordsCompanion
     return (StringBuffer('JournalEntryTagRecordsCompanion(')
           ..write('entryId: $entryId, ')
           ..write('tagId: $tagId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $JournalImageRecordsTable extends JournalImageRecords
+    with TableInfo<$JournalImageRecordsTable, JournalImageRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $JournalImageRecordsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _entryIdMeta = const VerificationMeta(
+    'entryId',
+  );
+  @override
+  late final GeneratedColumn<String> entryId = GeneratedColumn<String>(
+    'entry_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES journal_entry_records (id)',
+    ),
+  );
+  static const VerificationMeta _pathMeta = const VerificationMeta('path');
+  @override
+  late final GeneratedColumn<String> path = GeneratedColumn<String>(
+    'path',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<int> position = GeneratedColumn<int>(
+    'position',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [entryId, path, position];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'journal_image_records';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<JournalImageRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('entry_id')) {
+      context.handle(
+        _entryIdMeta,
+        entryId.isAcceptableOrUnknown(data['entry_id']!, _entryIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_entryIdMeta);
+    }
+    if (data.containsKey('path')) {
+      context.handle(
+        _pathMeta,
+        path.isAcceptableOrUnknown(data['path']!, _pathMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pathMeta);
+    }
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {entryId, path};
+  @override
+  JournalImageRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return JournalImageRow(
+      entryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}entry_id'],
+      )!,
+      path: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}path'],
+      )!,
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position'],
+      )!,
+    );
+  }
+
+  @override
+  $JournalImageRecordsTable createAlias(String alias) {
+    return $JournalImageRecordsTable(attachedDatabase, alias);
+  }
+}
+
+class JournalImageRow extends DataClass implements Insertable<JournalImageRow> {
+  final String entryId;
+  final String path;
+  final int position;
+  const JournalImageRow({
+    required this.entryId,
+    required this.path,
+    required this.position,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['entry_id'] = Variable<String>(entryId);
+    map['path'] = Variable<String>(path);
+    map['position'] = Variable<int>(position);
+    return map;
+  }
+
+  JournalImageRecordsCompanion toCompanion(bool nullToAbsent) {
+    return JournalImageRecordsCompanion(
+      entryId: Value(entryId),
+      path: Value(path),
+      position: Value(position),
+    );
+  }
+
+  factory JournalImageRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return JournalImageRow(
+      entryId: serializer.fromJson<String>(json['entryId']),
+      path: serializer.fromJson<String>(json['path']),
+      position: serializer.fromJson<int>(json['position']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'entryId': serializer.toJson<String>(entryId),
+      'path': serializer.toJson<String>(path),
+      'position': serializer.toJson<int>(position),
+    };
+  }
+
+  JournalImageRow copyWith({String? entryId, String? path, int? position}) =>
+      JournalImageRow(
+        entryId: entryId ?? this.entryId,
+        path: path ?? this.path,
+        position: position ?? this.position,
+      );
+  JournalImageRow copyWithCompanion(JournalImageRecordsCompanion data) {
+    return JournalImageRow(
+      entryId: data.entryId.present ? data.entryId.value : this.entryId,
+      path: data.path.present ? data.path.value : this.path,
+      position: data.position.present ? data.position.value : this.position,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('JournalImageRow(')
+          ..write('entryId: $entryId, ')
+          ..write('path: $path, ')
+          ..write('position: $position')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(entryId, path, position);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is JournalImageRow &&
+          other.entryId == this.entryId &&
+          other.path == this.path &&
+          other.position == this.position);
+}
+
+class JournalImageRecordsCompanion extends UpdateCompanion<JournalImageRow> {
+  final Value<String> entryId;
+  final Value<String> path;
+  final Value<int> position;
+  final Value<int> rowid;
+  const JournalImageRecordsCompanion({
+    this.entryId = const Value.absent(),
+    this.path = const Value.absent(),
+    this.position = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  JournalImageRecordsCompanion.insert({
+    required String entryId,
+    required String path,
+    this.position = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : entryId = Value(entryId),
+       path = Value(path);
+  static Insertable<JournalImageRow> custom({
+    Expression<String>? entryId,
+    Expression<String>? path,
+    Expression<int>? position,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (entryId != null) 'entry_id': entryId,
+      if (path != null) 'path': path,
+      if (position != null) 'position': position,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  JournalImageRecordsCompanion copyWith({
+    Value<String>? entryId,
+    Value<String>? path,
+    Value<int>? position,
+    Value<int>? rowid,
+  }) {
+    return JournalImageRecordsCompanion(
+      entryId: entryId ?? this.entryId,
+      path: path ?? this.path,
+      position: position ?? this.position,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (entryId.present) {
+      map['entry_id'] = Variable<String>(entryId.value);
+    }
+    if (path.present) {
+      map['path'] = Variable<String>(path.value);
+    }
+    if (position.present) {
+      map['position'] = Variable<int>(position.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('JournalImageRecordsCompanion(')
+          ..write('entryId: $entryId, ')
+          ..write('path: $path, ')
+          ..write('position: $position, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -19712,6 +19746,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $JournalEntryRecordsTable(this);
   late final $JournalEntryTagRecordsTable journalEntryTagRecords =
       $JournalEntryTagRecordsTable(this);
+  late final $JournalImageRecordsTable journalImageRecords =
+      $JournalImageRecordsTable(this);
   late final $CompletionRecordsTable completionRecords =
       $CompletionRecordsTable(this);
   late final $ReminderRecordsTable reminderRecords = $ReminderRecordsTable(
@@ -19784,6 +19820,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     entryTagRecords,
     journalEntryRecords,
     journalEntryTagRecords,
+    journalImageRecords,
     completionRecords,
     reminderRecords,
     shiftPatternRecords,
@@ -19937,30 +19974,6 @@ final class $$SpaceRecordsTableReferences
     ).filter((f) => f.spaceId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_tagRecordsRefsTable($_db));
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: cache),
-    );
-  }
-
-  static MultiTypedResultKey<$JournalEntryRecordsTable, List<JournalEntryRow>>
-  _journalEntryRecordsRefsTable(_$AppDatabase db) =>
-      MultiTypedResultKey.fromTable(
-        db.journalEntryRecords,
-        aliasName: $_aliasNameGenerator(
-          db.spaceRecords.id,
-          db.journalEntryRecords.spaceId,
-        ),
-      );
-
-  $$JournalEntryRecordsTableProcessedTableManager get journalEntryRecordsRefs {
-    final manager = $$JournalEntryRecordsTableTableManager(
-      $_db,
-      $_db.journalEntryRecords,
-    ).filter((f) => f.spaceId.id.sqlEquals($_itemColumn<String>('id')!));
-
-    final cache = $_typedResult.readTableOrNull(
-      _journalEntryRecordsRefsTable($_db),
-    );
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -20151,31 +20164,6 @@ class $$SpaceRecordsTableFilterComposer
           }) => $$TagRecordsTableFilterComposer(
             $db: $db,
             $table: $db.tagRecords,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-
-  Expression<bool> journalEntryRecordsRefs(
-    Expression<bool> Function($$JournalEntryRecordsTableFilterComposer f) f,
-  ) {
-    final $$JournalEntryRecordsTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.journalEntryRecords,
-      getReferencedColumn: (t) => t.spaceId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$JournalEntryRecordsTableFilterComposer(
-            $db: $db,
-            $table: $db.journalEntryRecords,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -20411,32 +20399,6 @@ class $$SpaceRecordsTableAnnotationComposer
     return f(composer);
   }
 
-  Expression<T> journalEntryRecordsRefs<T extends Object>(
-    Expression<T> Function($$JournalEntryRecordsTableAnnotationComposer a) f,
-  ) {
-    final $$JournalEntryRecordsTableAnnotationComposer composer =
-        $composerBuilder(
-          composer: this,
-          getCurrentColumn: (t) => t.id,
-          referencedTable: $db.journalEntryRecords,
-          getReferencedColumn: (t) => t.spaceId,
-          builder:
-              (
-                joinBuilder, {
-                $addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer,
-              }) => $$JournalEntryRecordsTableAnnotationComposer(
-                $db: $db,
-                $table: $db.journalEntryRecords,
-                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-                joinBuilder: joinBuilder,
-                $removeJoinBuilderFromRootComposer:
-                    $removeJoinBuilderFromRootComposer,
-              ),
-        );
-    return f(composer);
-  }
-
   Expression<T> shiftPatternRecordsRefs<T extends Object>(
     Expression<T> Function($$ShiftPatternRecordsTableAnnotationComposer a) f,
   ) {
@@ -20483,7 +20445,6 @@ class $$SpaceRecordsTableTableManager
             bool habitRecordsRefs,
             bool entryRecordsRefs,
             bool tagRecordsRefs,
-            bool journalEntryRecordsRefs,
             bool shiftPatternRecordsRefs,
           })
         > {
@@ -20553,7 +20514,6 @@ class $$SpaceRecordsTableTableManager
                 habitRecordsRefs = false,
                 entryRecordsRefs = false,
                 tagRecordsRefs = false,
-                journalEntryRecordsRefs = false,
                 shiftPatternRecordsRefs = false,
               }) {
                 return PrefetchHooks(
@@ -20564,7 +20524,6 @@ class $$SpaceRecordsTableTableManager
                     if (habitRecordsRefs) db.habitRecords,
                     if (entryRecordsRefs) db.entryRecords,
                     if (tagRecordsRefs) db.tagRecords,
-                    if (journalEntryRecordsRefs) db.journalEntryRecords,
                     if (shiftPatternRecordsRefs) db.shiftPatternRecords,
                   ],
                   addJoins: null,
@@ -20675,27 +20634,6 @@ class $$SpaceRecordsTableTableManager
                               ),
                           typedResults: items,
                         ),
-                      if (journalEntryRecordsRefs)
-                        await $_getPrefetchedData<
-                          SpaceRow,
-                          $SpaceRecordsTable,
-                          JournalEntryRow
-                        >(
-                          currentTable: table,
-                          referencedTable: $$SpaceRecordsTableReferences
-                              ._journalEntryRecordsRefsTable(db),
-                          managerFromTypedResult: (p0) =>
-                              $$SpaceRecordsTableReferences(
-                                db,
-                                table,
-                                p0,
-                              ).journalEntryRecordsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.spaceId == item.id,
-                              ),
-                          typedResults: items,
-                        ),
                       if (shiftPatternRecordsRefs)
                         await $_getPrefetchedData<
                           SpaceRow,
@@ -20743,7 +20681,6 @@ typedef $$SpaceRecordsTableProcessedTableManager =
         bool habitRecordsRefs,
         bool entryRecordsRefs,
         bool tagRecordsRefs,
-        bool journalEntryRecordsRefs,
         bool shiftPatternRecordsRefs,
       })
     >;
@@ -26481,13 +26418,8 @@ typedef $$EntryTagRecordsTableProcessedTableManager =
 typedef $$JournalEntryRecordsTableCreateCompanionBuilder =
     JournalEntryRecordsCompanion Function({
       required String id,
-      Value<String?> spaceId,
       required int dateKey,
-      required String title,
-      Value<String> body,
-      Value<String> place,
-      Value<double?> amount,
-      Value<String> currency,
+      required String memoryText,
       required DateTime createdAt,
       required DateTime updatedAt,
       Value<DateTime?> deletedAt,
@@ -26496,13 +26428,8 @@ typedef $$JournalEntryRecordsTableCreateCompanionBuilder =
 typedef $$JournalEntryRecordsTableUpdateCompanionBuilder =
     JournalEntryRecordsCompanion Function({
       Value<String> id,
-      Value<String?> spaceId,
       Value<int> dateKey,
-      Value<String> title,
-      Value<String> body,
-      Value<String> place,
-      Value<double?> amount,
-      Value<String> currency,
+      Value<String> memoryText,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<DateTime?> deletedAt,
@@ -26521,28 +26448,6 @@ final class $$JournalEntryRecordsTableReferences
     super.$_table,
     super.$_typedResult,
   );
-
-  static $SpaceRecordsTable _spaceIdTable(_$AppDatabase db) =>
-      db.spaceRecords.createAlias(
-        $_aliasNameGenerator(
-          db.journalEntryRecords.spaceId,
-          db.spaceRecords.id,
-        ),
-      );
-
-  $$SpaceRecordsTableProcessedTableManager? get spaceId {
-    final $_column = $_itemColumn<String>('space_id');
-    if ($_column == null) return null;
-    final manager = $$SpaceRecordsTableTableManager(
-      $_db,
-      $_db.spaceRecords,
-    ).filter((f) => f.id.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_spaceIdTable($_db));
-    if (item == null) return manager;
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: [item]),
-    );
-  }
 
   static MultiTypedResultKey<
     $JournalEntryTagRecordsTable,
@@ -26571,6 +26476,30 @@ final class $$JournalEntryRecordsTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$JournalImageRecordsTable, List<JournalImageRow>>
+  _journalImageRecordsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.journalImageRecords,
+        aliasName: $_aliasNameGenerator(
+          db.journalEntryRecords.id,
+          db.journalImageRecords.entryId,
+        ),
+      );
+
+  $$JournalImageRecordsTableProcessedTableManager get journalImageRecordsRefs {
+    final manager = $$JournalImageRecordsTableTableManager(
+      $_db,
+      $_db.journalImageRecords,
+    ).filter((f) => f.entryId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _journalImageRecordsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$JournalEntryRecordsTableFilterComposer
@@ -26592,28 +26521,8 @@ class $$JournalEntryRecordsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<String> get title => $composableBuilder(
-    column: $table.title,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get body => $composableBuilder(
-    column: $table.body,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get place => $composableBuilder(
-    column: $table.place,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<double> get amount => $composableBuilder(
-    column: $table.amount,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get currency => $composableBuilder(
-    column: $table.currency,
+  ColumnFilters<String> get memoryText => $composableBuilder(
+    column: $table.memoryText,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -26631,29 +26540,6 @@ class $$JournalEntryRecordsTableFilterComposer
     column: $table.deletedAt,
     builder: (column) => ColumnFilters(column),
   );
-
-  $$SpaceRecordsTableFilterComposer get spaceId {
-    final $$SpaceRecordsTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.spaceId,
-      referencedTable: $db.spaceRecords,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$SpaceRecordsTableFilterComposer(
-            $db: $db,
-            $table: $db.spaceRecords,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
 
   Expression<bool> journalEntryTagRecordsRefs(
     Expression<bool> Function($$JournalEntryTagRecordsTableFilterComposer f) f,
@@ -26680,6 +26566,31 @@ class $$JournalEntryRecordsTableFilterComposer
         );
     return f(composer);
   }
+
+  Expression<bool> journalImageRecordsRefs(
+    Expression<bool> Function($$JournalImageRecordsTableFilterComposer f) f,
+  ) {
+    final $$JournalImageRecordsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.journalImageRecords,
+      getReferencedColumn: (t) => t.entryId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$JournalImageRecordsTableFilterComposer(
+            $db: $db,
+            $table: $db.journalImageRecords,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$JournalEntryRecordsTableOrderingComposer
@@ -26701,28 +26612,8 @@ class $$JournalEntryRecordsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get title => $composableBuilder(
-    column: $table.title,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get body => $composableBuilder(
-    column: $table.body,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get place => $composableBuilder(
-    column: $table.place,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<double> get amount => $composableBuilder(
-    column: $table.amount,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get currency => $composableBuilder(
-    column: $table.currency,
+  ColumnOrderings<String> get memoryText => $composableBuilder(
+    column: $table.memoryText,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -26740,29 +26631,6 @@ class $$JournalEntryRecordsTableOrderingComposer
     column: $table.deletedAt,
     builder: (column) => ColumnOrderings(column),
   );
-
-  $$SpaceRecordsTableOrderingComposer get spaceId {
-    final $$SpaceRecordsTableOrderingComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.spaceId,
-      referencedTable: $db.spaceRecords,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$SpaceRecordsTableOrderingComposer(
-            $db: $db,
-            $table: $db.spaceRecords,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
 }
 
 class $$JournalEntryRecordsTableAnnotationComposer
@@ -26780,20 +26648,10 @@ class $$JournalEntryRecordsTableAnnotationComposer
   GeneratedColumn<int> get dateKey =>
       $composableBuilder(column: $table.dateKey, builder: (column) => column);
 
-  GeneratedColumn<String> get title =>
-      $composableBuilder(column: $table.title, builder: (column) => column);
-
-  GeneratedColumn<String> get body =>
-      $composableBuilder(column: $table.body, builder: (column) => column);
-
-  GeneratedColumn<String> get place =>
-      $composableBuilder(column: $table.place, builder: (column) => column);
-
-  GeneratedColumn<double> get amount =>
-      $composableBuilder(column: $table.amount, builder: (column) => column);
-
-  GeneratedColumn<String> get currency =>
-      $composableBuilder(column: $table.currency, builder: (column) => column);
+  GeneratedColumn<String> get memoryText => $composableBuilder(
+    column: $table.memoryText,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -26803,29 +26661,6 @@ class $$JournalEntryRecordsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get deletedAt =>
       $composableBuilder(column: $table.deletedAt, builder: (column) => column);
-
-  $$SpaceRecordsTableAnnotationComposer get spaceId {
-    final $$SpaceRecordsTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.spaceId,
-      referencedTable: $db.spaceRecords,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$SpaceRecordsTableAnnotationComposer(
-            $db: $db,
-            $table: $db.spaceRecords,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
 
   Expression<T> journalEntryTagRecordsRefs<T extends Object>(
     Expression<T> Function($$JournalEntryTagRecordsTableAnnotationComposer a) f,
@@ -26852,6 +26687,32 @@ class $$JournalEntryRecordsTableAnnotationComposer
         );
     return f(composer);
   }
+
+  Expression<T> journalImageRecordsRefs<T extends Object>(
+    Expression<T> Function($$JournalImageRecordsTableAnnotationComposer a) f,
+  ) {
+    final $$JournalImageRecordsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.journalImageRecords,
+          getReferencedColumn: (t) => t.entryId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$JournalImageRecordsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.journalImageRecords,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$JournalEntryRecordsTableTableManager
@@ -26868,8 +26729,8 @@ class $$JournalEntryRecordsTableTableManager
           (JournalEntryRow, $$JournalEntryRecordsTableReferences),
           JournalEntryRow,
           PrefetchHooks Function({
-            bool spaceId,
             bool journalEntryTagRecordsRefs,
+            bool journalImageRecordsRefs,
           })
         > {
   $$JournalEntryRecordsTableTableManager(
@@ -26894,26 +26755,16 @@ class $$JournalEntryRecordsTableTableManager
           updateCompanionCallback:
               ({
                 Value<String> id = const Value.absent(),
-                Value<String?> spaceId = const Value.absent(),
                 Value<int> dateKey = const Value.absent(),
-                Value<String> title = const Value.absent(),
-                Value<String> body = const Value.absent(),
-                Value<String> place = const Value.absent(),
-                Value<double?> amount = const Value.absent(),
-                Value<String> currency = const Value.absent(),
+                Value<String> memoryText = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => JournalEntryRecordsCompanion(
                 id: id,
-                spaceId: spaceId,
                 dateKey: dateKey,
-                title: title,
-                body: body,
-                place: place,
-                amount: amount,
-                currency: currency,
+                memoryText: memoryText,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
@@ -26922,26 +26773,16 @@ class $$JournalEntryRecordsTableTableManager
           createCompanionCallback:
               ({
                 required String id,
-                Value<String?> spaceId = const Value.absent(),
                 required int dateKey,
-                required String title,
-                Value<String> body = const Value.absent(),
-                Value<String> place = const Value.absent(),
-                Value<double?> amount = const Value.absent(),
-                Value<String> currency = const Value.absent(),
+                required String memoryText,
                 required DateTime createdAt,
                 required DateTime updatedAt,
                 Value<DateTime?> deletedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => JournalEntryRecordsCompanion.insert(
                 id: id,
-                spaceId: spaceId,
                 dateKey: dateKey,
-                title: title,
-                body: body,
-                place: place,
-                amount: amount,
-                currency: currency,
+                memoryText: memoryText,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
@@ -26956,46 +26797,17 @@ class $$JournalEntryRecordsTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({spaceId = false, journalEntryTagRecordsRefs = false}) {
+              ({
+                journalEntryTagRecordsRefs = false,
+                journalImageRecordsRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (journalEntryTagRecordsRefs) db.journalEntryTagRecords,
+                    if (journalImageRecordsRefs) db.journalImageRecords,
                   ],
-                  addJoins:
-                      <
-                        T extends TableManagerState<
-                          dynamic,
-                          dynamic,
-                          dynamic,
-                          dynamic,
-                          dynamic,
-                          dynamic,
-                          dynamic,
-                          dynamic,
-                          dynamic,
-                          dynamic,
-                          dynamic
-                        >
-                      >(state) {
-                        if (spaceId) {
-                          state =
-                              state.withJoin(
-                                    currentTable: table,
-                                    currentColumn: table.spaceId,
-                                    referencedTable:
-                                        $$JournalEntryRecordsTableReferences
-                                            ._spaceIdTable(db),
-                                    referencedColumn:
-                                        $$JournalEntryRecordsTableReferences
-                                            ._spaceIdTable(db)
-                                            .id,
-                                  )
-                                  as T;
-                        }
-
-                        return state;
-                      },
+                  addJoins: null,
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (journalEntryTagRecordsRefs)
@@ -27013,6 +26825,27 @@ class $$JournalEntryRecordsTableTableManager
                                 table,
                                 p0,
                               ).journalEntryTagRecordsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.entryId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (journalImageRecordsRefs)
+                        await $_getPrefetchedData<
+                          JournalEntryRow,
+                          $JournalEntryRecordsTable,
+                          JournalImageRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$JournalEntryRecordsTableReferences
+                              ._journalImageRecordsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$JournalEntryRecordsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).journalImageRecordsRefs,
                           referencedItemsForCurrentItem:
                               (item, referencedItems) => referencedItems.where(
                                 (e) => e.entryId == item.id,
@@ -27039,7 +26872,10 @@ typedef $$JournalEntryRecordsTableProcessedTableManager =
       $$JournalEntryRecordsTableUpdateCompanionBuilder,
       (JournalEntryRow, $$JournalEntryRecordsTableReferences),
       JournalEntryRow,
-      PrefetchHooks Function({bool spaceId, bool journalEntryTagRecordsRefs})
+      PrefetchHooks Function({
+        bool journalEntryTagRecordsRefs,
+        bool journalImageRecordsRefs,
+      })
     >;
 typedef $$JournalEntryTagRecordsTableCreateCompanionBuilder =
     JournalEntryTagRecordsCompanion Function({
@@ -27419,6 +27255,311 @@ typedef $$JournalEntryTagRecordsTableProcessedTableManager =
       (JournalEntryTagRow, $$JournalEntryTagRecordsTableReferences),
       JournalEntryTagRow,
       PrefetchHooks Function({bool entryId, bool tagId})
+    >;
+typedef $$JournalImageRecordsTableCreateCompanionBuilder =
+    JournalImageRecordsCompanion Function({
+      required String entryId,
+      required String path,
+      Value<int> position,
+      Value<int> rowid,
+    });
+typedef $$JournalImageRecordsTableUpdateCompanionBuilder =
+    JournalImageRecordsCompanion Function({
+      Value<String> entryId,
+      Value<String> path,
+      Value<int> position,
+      Value<int> rowid,
+    });
+
+final class $$JournalImageRecordsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $JournalImageRecordsTable,
+          JournalImageRow
+        > {
+  $$JournalImageRecordsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $JournalEntryRecordsTable _entryIdTable(_$AppDatabase db) =>
+      db.journalEntryRecords.createAlias(
+        $_aliasNameGenerator(
+          db.journalImageRecords.entryId,
+          db.journalEntryRecords.id,
+        ),
+      );
+
+  $$JournalEntryRecordsTableProcessedTableManager get entryId {
+    final $_column = $_itemColumn<String>('entry_id')!;
+
+    final manager = $$JournalEntryRecordsTableTableManager(
+      $_db,
+      $_db.journalEntryRecords,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_entryIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$JournalImageRecordsTableFilterComposer
+    extends Composer<_$AppDatabase, $JournalImageRecordsTable> {
+  $$JournalImageRecordsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get path => $composableBuilder(
+    column: $table.path,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$JournalEntryRecordsTableFilterComposer get entryId {
+    final $$JournalEntryRecordsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.entryId,
+      referencedTable: $db.journalEntryRecords,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$JournalEntryRecordsTableFilterComposer(
+            $db: $db,
+            $table: $db.journalEntryRecords,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$JournalImageRecordsTableOrderingComposer
+    extends Composer<_$AppDatabase, $JournalImageRecordsTable> {
+  $$JournalImageRecordsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get path => $composableBuilder(
+    column: $table.path,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$JournalEntryRecordsTableOrderingComposer get entryId {
+    final $$JournalEntryRecordsTableOrderingComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.entryId,
+          referencedTable: $db.journalEntryRecords,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$JournalEntryRecordsTableOrderingComposer(
+                $db: $db,
+                $table: $db.journalEntryRecords,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$JournalImageRecordsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $JournalImageRecordsTable> {
+  $$JournalImageRecordsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get path =>
+      $composableBuilder(column: $table.path, builder: (column) => column);
+
+  GeneratedColumn<int> get position =>
+      $composableBuilder(column: $table.position, builder: (column) => column);
+
+  $$JournalEntryRecordsTableAnnotationComposer get entryId {
+    final $$JournalEntryRecordsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.entryId,
+          referencedTable: $db.journalEntryRecords,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$JournalEntryRecordsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.journalEntryRecords,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$JournalImageRecordsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $JournalImageRecordsTable,
+          JournalImageRow,
+          $$JournalImageRecordsTableFilterComposer,
+          $$JournalImageRecordsTableOrderingComposer,
+          $$JournalImageRecordsTableAnnotationComposer,
+          $$JournalImageRecordsTableCreateCompanionBuilder,
+          $$JournalImageRecordsTableUpdateCompanionBuilder,
+          (JournalImageRow, $$JournalImageRecordsTableReferences),
+          JournalImageRow,
+          PrefetchHooks Function({bool entryId})
+        > {
+  $$JournalImageRecordsTableTableManager(
+    _$AppDatabase db,
+    $JournalImageRecordsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$JournalImageRecordsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$JournalImageRecordsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$JournalImageRecordsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> entryId = const Value.absent(),
+                Value<String> path = const Value.absent(),
+                Value<int> position = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => JournalImageRecordsCompanion(
+                entryId: entryId,
+                path: path,
+                position: position,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String entryId,
+                required String path,
+                Value<int> position = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => JournalImageRecordsCompanion.insert(
+                entryId: entryId,
+                path: path,
+                position: position,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$JournalImageRecordsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({entryId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (entryId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.entryId,
+                                referencedTable:
+                                    $$JournalImageRecordsTableReferences
+                                        ._entryIdTable(db),
+                                referencedColumn:
+                                    $$JournalImageRecordsTableReferences
+                                        ._entryIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$JournalImageRecordsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $JournalImageRecordsTable,
+      JournalImageRow,
+      $$JournalImageRecordsTableFilterComposer,
+      $$JournalImageRecordsTableOrderingComposer,
+      $$JournalImageRecordsTableAnnotationComposer,
+      $$JournalImageRecordsTableCreateCompanionBuilder,
+      $$JournalImageRecordsTableUpdateCompanionBuilder,
+      (JournalImageRow, $$JournalImageRecordsTableReferences),
+      JournalImageRow,
+      PrefetchHooks Function({bool entryId})
     >;
 typedef $$CompletionRecordsTableCreateCompanionBuilder =
     CompletionRecordsCompanion Function({
@@ -38087,6 +38228,8 @@ class $AppDatabaseManager {
         _db,
         _db.journalEntryTagRecords,
       );
+  $$JournalImageRecordsTableTableManager get journalImageRecords =>
+      $$JournalImageRecordsTableTableManager(_db, _db.journalImageRecords);
   $$CompletionRecordsTableTableManager get completionRecords =>
       $$CompletionRecordsTableTableManager(_db, _db.completionRecords);
   $$ReminderRecordsTableTableManager get reminderRecords =>

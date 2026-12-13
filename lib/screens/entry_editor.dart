@@ -15,7 +15,7 @@ import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
 import '../features/entries/widgets/repeat_editor_sheet.dart';
 import '../features/reminders/widgets/reminder_offset_sheet.dart';
-import '../features/tags/widgets/tag_avatar.dart';
+import '../features/tags/widgets/tag_chip.dart';
 import '../models/reminder.dart';
 import '../state/providers.dart';
 import '../state/settings_controller.dart';
@@ -471,23 +471,17 @@ class _EntryEditorSheetState extends ConsumerState<EntryEditorSheet> {
                     const SizedBox(height: 12),
                     if (availableTags.isNotEmpty) ...[
                       Text(l10n.tagsManager, style: SundialType.label(12.5, color: c.textSecondary)),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 7),
                       Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
+                        spacing: 7,
+                        runSpacing: 7,
                         children: [
                           for (final tag in availableTags)
-                            FilterChip(
-                              label: Text(tag.name),
+                            TagChip(
+                              tag: tag,
                               selected: _tagIds.contains(tag.id),
-                              showCheckmark: false,
-                              avatar: TagAvatar(icon: tag.icon, colorValue: tag.colorValue),
-                              onSelected: (selected) => setState(() {
-                                if (selected) {
-                                  _tagIds.add(tag.id);
-                                } else {
-                                  _tagIds.remove(tag.id);
-                                }
+                              onTap: () => setState(() {
+                                if (!_tagIds.remove(tag.id)) _tagIds.add(tag.id);
                               }),
                             ),
                         ],

@@ -101,15 +101,16 @@ reproduce:
 
 | Requirement | Status | Evidence |
 |---|---|---|
-| Dated memory with title, body, place, optional space, tags, amount and currency | Met | `journal_entry.dart`, schema v18 migration, `journal_database_test.dart` |
+| Dated memory with one free-form text field, tags and photos | Met | `journal_entry.dart`, schema v21 migration, `journal_database_test.dart` |
 | One-line quick capture defaults to today and saves on Enter/arrow | Met | `journal_page.dart` quick-capture card, `journal_page_test.dart` |
-| Editor supports date, space, tags, place, amount/currency and delete | Met | `journal_entry_sheet.dart` |
-| Timeline month navigation, text/space/tag filters | Met | `journal_page.dart`; tags reuse the planner taxonomy |
+| Editor: auto-growing multi-line field, date, tag chips, photo picker and delete | Met | `journal_entry_sheet.dart`, `test/tag_chip_test.dart` |
+| Tag chips carry an obvious selected state across picker, filter row and list | Met | `tag_chip.dart`, `journal_page_test.dart`, `test/tag_chip_test.dart` |
+| Timeline month navigation and text/tag filters | Met | `journal_page.dart`; tags reuse the planner taxonomy |
 | “On this day” and random recall | Met | `readJournalOnThisDay`, `readRandomJournalEntry`, `journal_page_test.dart` |
-| Insights: entry/active-day counts, top tags, amount totals/averages, weekday/month histograms | Met | `journal_stats.dart`, `journal_page_test.dart`, `journal_database_test.dart` |
-| Global search includes journal titles, bodies, places and tags | Met | `AppDatabase.search`, `search_page.dart`, `journal_database_test.dart` |
-| Journal entries and tag links sync with field-level LWW and tombstones | Met | schema v18 sync specs, `journal_sync_test.dart` |
-| Backup schema 20 round-trips both journal tables | Met | `backup_test.dart` |
+| Insights: entry/active-day/photo counts, top tags, weekday/month histograms | Met | `journal_stats.dart`, `journal_page_test.dart`, `journal_database_test.dart` |
+| Global search includes memory text and tag names | Met | `AppDatabase.search`, `search_page.dart`, `journal_database_test.dart` |
+| Journal entries and tag links sync with field-level LWW and tombstones | Met | schema v21 sync spec, `journal_sync_test.dart` |
+| Backup schema 21 round-trips memories, photos and tag links | Met | `backup_test.dart` |
 | Eight `journal.*` MCP tools; writes behind the shared switch | Met | `mcp_journal_tools.dart`, `mcp_journal_tools_test.dart` |
 
 ## Plan

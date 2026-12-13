@@ -84,19 +84,17 @@ void main() {
 
   test('creates, lists, updates and deletes a memory', () async {
     final created = await call('journal.create', {
-      'title': '  Shaved my beard  ',
-      'body': 'Fresh start',
-      'place': 'Bathroom',
+      'text': '  Shaved my beard\n\nFresh start  ',
       'tagIds': ['shaved'],
-      'amount': 0,
-      'currency': '€',
     });
     final entry = created['entry']! as Map<String, Object?>;
     final id = entry['id']! as String;
     expect(entry['date'], '2026-11-09');
-    expect(entry['title'], 'Shaved my beard');
-    expect(entry['place'], 'Bathroom');
+    expect(entry['text'], 'Shaved my beard\n\nFresh start');
     expect(entry['tagIds'], ['shaved']);
+    expect(entry['photoCount'], 0);
+    expect(entry.containsKey('place'), isFalse);
+    expect(entry.containsKey('amount'), isFalse);
 
     final listed = await call('journal.list', {'start': '2026-11-09', 'end': '2026-11-09'});
     expect((listed['entries']! as List), hasLength(1));
@@ -107,15 +105,11 @@ void main() {
 
     final updated = await call('journal.update', {
       'entryId': id,
-      'title': 'Shaved my head',
-      'amount': null,
-      'place': null,
+      'text': 'Shaved my head',
       'tagIds': <String>[],
     });
     final patched = updated['entry']! as Map<String, Object?>;
-    expect(patched['title'], 'Shaved my head');
-    expect(patched['amount'], isNull);
-    expect(patched['place'], '');
+    expect(patched['text'], 'Shaved my head');
     expect(patched['tagIds'], isEmpty);
 
     final deleted = await call('journal.delete', {'entryId': id});
@@ -126,20 +120,18 @@ void main() {
   test('on this day and stats use dated memories', () async {
     await call('journal.create', {
       'date': '2025-11-09',
-      'title': 'Watched a car crash',
+      'text': 'Watched a car crash',
       'tagIds': ['shaved'],
     });
     await call('journal.create', {
-      'title': 'Bought groceries',
+      'text': 'Bought groceries',
       'tagIds': ['shaved'],
-      'amount': 35.5,
-      'currency': '€',
     });
 
     final remembered = await call('journal.on_this_day', {'date': '2026-11-09'});
     final entries = remembered['entries']! as List;
     expect(entries, hasLength(1));
-    expect((entries.single as Map)['title'], 'Watched a car crash');
+    expect((entries.single as Map)['text'], 'Watched a car crash');
 
     final random = await call('journal.random');
     expect(random['entry'], isNotNull);
@@ -147,23 +139,22 @@ void main() {
     final stats = await call('journal.stats', {'start': '2026-01-01', 'end': '2026-12-31'});
     expect(stats['entries'], 1);
     expect(stats['activeDays'], 1);
-    expect(stats['amountEntries'], 1);
+    expect(stats['photos'], 0);
+    expect(stats.containsKey('currencies'), isFalse);
     final tags = stats['tags']! as List;
     expect((tags.single as Map)['count'], 1);
-    final currencies = stats['currencies']! as List;
-    expect((currencies.single as Map)['total'], 35.5);
   });
 
   test('rejects writes when the setting is off', () async {
     writesEnabled = false;
     await expectLater(
-      call('journal.create', {'title': 'Nope'}),
+      call('journal.create', {'text': 'Nope'}),
       invalidParams('Write tools are disabled in Sundial settings'),
     );
   });
 
   test('validates required fields and ranges', () async {
-    await expectLater(call('journal.create', {'title': '   '}), invalidParams('title is required'));
+    await expectLater(call('journal.create', {'text': '   '}), invalidParams('text is required'));
     await expectLater(
       call('journal.list', {'start': '2026-11-10', 'end': '2026-11-09'}),
       invalidParams('Invalid start/end range'),

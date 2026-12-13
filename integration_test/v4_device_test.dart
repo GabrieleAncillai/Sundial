@@ -19,6 +19,7 @@ import 'package:sundial/features/calendar/widgets/day_timeline.dart';
 import 'package:sundial/features/entries/widgets/task_card.dart';
 import 'package:sundial/features/journal/pages/journal_page.dart';
 import 'package:sundial/features/plan/pages/plan_page.dart';
+import 'package:sundial/features/tags/widgets/tag_chip.dart';
 import 'package:sundial/models/app_settings.dart';
 import 'package:sundial/models/journal_entry.dart';
 import 'package:sundial/screens/today_screen.dart';
@@ -114,7 +115,7 @@ void main() {
       JournalEntry(
         id: 'old',
         date: LocalDate(2025, 12, 9),
-        title: 'Watched a car crash',
+        text: 'Watched a car crash',
         createdAt: now,
         updatedAt: now,
       ),
@@ -123,7 +124,7 @@ void main() {
       JournalEntry(
         id: 'dec-other',
         date: LocalDate(2026, 12, 5),
-        title: 'December admin',
+        text: 'December admin',
         createdAt: now,
         updatedAt: now,
       ),
@@ -132,12 +133,7 @@ void main() {
       JournalEntry(
         id: 'today',
         date: today,
-        spaceId: 'personal',
-        title: 'Shaved my beard',
-        body: 'Used the new razor',
-        place: 'Bathroom',
-        amount: 12.5,
-        currency: '€',
+        text: 'Shaved my beard\n\nUsed the new razor\n\nBathroom\n\n€12.50',
         tagIds: const {'health'},
         createdAt: now,
         updatedAt: now,
@@ -147,7 +143,7 @@ void main() {
       JournalEntry(
         id: 'nov',
         date: LocalDate(2026, 11, 20),
-        title: 'November memory',
+        text: 'November memory',
         createdAt: now,
         updatedAt: now,
       ),
@@ -159,7 +155,7 @@ void main() {
     expect(find.text('Memories'), findsOneWidget);
     expect(find.text('ON THIS DAY'), findsOneWidget);
     expect(find.text('Watched a car crash'), findsOneWidget);
-    expect(find.text('Shaved my beard'), findsOneWidget);
+    expect(find.text('Shaved my beard\n\nUsed the new razor\n\nBathroom\n\n€12.50'), findsOneWidget);
 
     final quick = textField(hint: 'What happened today?');
     expect(quick, findsOneWidget);
@@ -169,22 +165,15 @@ void main() {
 
     expect(find.text('Got promoted'), findsOneWidget);
     final rows = await tester.runAsync(() => database.readJournalEntries());
-    expect(rows!.any((entry) => entry.title == 'Got promoted'), isTrue);
+    expect(rows!.any((entry) => entry.text == 'Got promoted'), isTrue);
 
-    // Space and tag filters narrow the month.
-    await tester.tap(find.widgetWithText(FilterChip, 'Personal'));
+    // The tag filter narrows the month without hiding the match.
+    await tester.tap(find.widgetWithText(TagChip, 'Health'));
     await tester.pumpAndSettle();
-    expect(find.text('Shaved my beard'), findsOneWidget);
-    expect(find.text('December admin'), findsNothing);
-
-    await tester.tap(find.widgetWithText(FilterChip, 'Health'));
-    await tester.pumpAndSettle();
-    expect(find.text('Shaved my beard'), findsOneWidget);
+    expect(find.text('Shaved my beard\n\nUsed the new razor\n\nBathroom\n\n€12.50'), findsOneWidget);
     expect(find.text('Got promoted'), findsNothing);
 
-    await tester.tap(find.widgetWithText(FilterChip, 'Health'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('All'));
+    await tester.tap(find.widgetWithText(TagChip, 'Health'));
     await tester.pumpAndSettle();
 
     // One month back shows November; one more shows October and the jump back.
@@ -201,15 +190,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('December 2026'), findsOneWidget);
 
-    // Insights aggregate the year, including the 12.50 EUR memory.
+    // Insights aggregate the year without the removed amount cards.
     await tester.tap(find.text('Insights'));
     await tester.pumpAndSettle();
     expect(find.text('Active days'), findsOneWidget);
     expect(find.text('Memories'), findsWidgets);
-    if (find.text('Recorded').evaluate().isEmpty) {
-      await tester.scrollUntilVisible(find.text('Recorded'), 200);
-    }
-    expect(find.textContaining('12.50'), findsWidgets);
+    expect(find.text('Recorded'), findsNothing);
 
     // Surprise me opens one memory in the editor.
     await tester.tap(find.text('Timeline'));
@@ -224,7 +210,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
-  testWidgets('journal editor stores date, place, amount, space and tags', (tester) async {
+  testWidgets('journal editor stores one free-form memory with tags', (tester) async {
     await tallSurface(tester);
     await database.saveTag(const Tag(id: 'health', name: 'Health', colorValue: 0xFF4A6FA5));
 
@@ -233,25 +219,14 @@ void main() {
     await tester.tap(find.byTooltip('Add a memory'));
     await tester.pumpAndSettle();
 
-    final title = textField(hint: 'What happened?');
-    expect(title, findsOneWidget);
-    await tester.enterText(title, 'Bought a lamp');
+    final text = textField(hint: 'What happened?');
+    expect(text, findsOneWidget);
+    await tester.enterText(text, 'Bought a lamp\n\nTwo warm bulbs');
     await tester.tap(find.text('Yesterday'));
     await tester.pumpAndSettle();
 
-    await tester.ensureVisible(find.text('No space'));
-    await tester.tap(find.text('No space'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Personal').last);
-    await tester.pumpAndSettle();
-
-    await tester.ensureVisible(textField(label: 'Amount (optional)'));
-    await tester.enterText(textField(label: 'Amount (optional)'), '12.50');
-    await tester.enterText(textField(label: 'Currency'), '€');
-    await tester.enterText(textField(hint: 'Under the pillow'), 'Market');
-    await tester.enterText(textField(label: 'More details (optional)'), 'Two warm bulbs');
-    await tester.ensureVisible(find.widgetWithText(FilterChip, 'Health').last);
-    await tester.tap(find.widgetWithText(FilterChip, 'Health').last);
+    await tester.ensureVisible(find.widgetWithText(TagChip, 'Health').last);
+    await tester.tap(find.widgetWithText(TagChip, 'Health').last);
     await tester.pumpAndSettle();
 
     await tester.ensureVisible(find.text('Save memory'));
@@ -259,17 +234,13 @@ void main() {
     await tester.pumpAndSettle();
 
     final saved = (await tester.runAsync(() => database.readJournalEntries()))!
-        .firstWhere((entry) => entry.title == 'Bought a lamp');
+        .firstWhere((entry) => entry.text.startsWith('Bought a lamp'));
     expect(saved.date, today.addDays(-1));
-    expect(saved.place, 'Market');
-    expect(saved.body, 'Two warm bulbs');
-    expect(saved.amount, 12.5);
-    expect(saved.currency, '€');
-    expect(saved.spaceId, 'personal');
+    expect(saved.text, 'Bought a lamp\n\nTwo warm bulbs');
     expect(saved.tagIds, contains('health'));
     expect(saved.tagIds, hasLength(1));
 
-    await tester.tap(find.text('Bought a lamp'));
+    await tester.tap(find.text('Bought a lamp\n\nTwo warm bulbs'));
     await tester.pumpAndSettle();
     expect(find.text('Edit memory'), findsOneWidget);
     await tester.ensureVisible(find.text('Delete'));
@@ -279,7 +250,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final remaining = await tester.runAsync(() => database.readJournalEntries());
-    expect(remaining!.any((entry) => entry.title == 'Bought a lamp'), isFalse);
+    expect(remaining!.any((entry) => entry.text.startsWith('Bought a lamp')), isFalse);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 1));
@@ -685,12 +656,7 @@ void main() {
       JournalEntry(
         id: 'backup-memory',
         date: today,
-        spaceId: 'personal',
-        title: 'Backed up memory',
-        body: 'Details',
-        place: 'Home',
-        amount: 7.5,
-        currency: '€',
+        text: 'Backed up memory\n\nDetails\n\nHome\n\n€7.50',
         tagIds: const {'health'},
         createdAt: now,
         updatedAt: now,
@@ -725,9 +691,7 @@ void main() {
     try {
       await BackupService(target).importJson(json);
       final memories = await target.readJournalEntries();
-      expect(memories.single.title, 'Backed up memory');
-      expect(memories.single.place, 'Home');
-      expect(memories.single.amount, 7.5);
+      expect(memories.single.text, 'Backed up memory\n\nDetails\n\nHome\n\n€7.50');
       expect(memories.single.tagIds, contains('health'));
       expect(memories.single.tagIds, hasLength(1));
       final due = await target.readEntry('backup-due');

@@ -73,18 +73,10 @@ class PlannerRepository {
   Future<List<JournalEntry>> readJournalEntries({
     LocalDate? start,
     LocalDate? end,
-    String? spaceId,
     Set<String>? tagIds,
     String? query,
     int? limit,
-  }) => _database.readJournalEntries(
-    start: start,
-    end: end,
-    spaceId: spaceId,
-    tagIds: tagIds,
-    query: query,
-    limit: limit,
-  );
+  }) => _database.readJournalEntries(start: start, end: end, tagIds: tagIds, query: query, limit: limit);
 
   Future<JournalEntry?> readJournalEntry(String id) => _database.readJournalEntry(id);
 

@@ -18,6 +18,7 @@ import 'package:sundial/features/home_inventory/pages/household_catalog_page.dar
 import 'package:sundial/features/home_inventory/pages/maintenance_page.dart';
 import 'package:sundial/features/home_inventory/pages/shopping_list_page.dart';
 import 'package:sundial/features/sync/pages/sync_debug_page.dart';
+import 'package:sundial/features/tags/widgets/tag_chip.dart';
 import 'package:sundial/models/app_settings.dart';
 import 'package:sundial/models/home_item.dart';
 import 'package:sundial/models/journal_entry.dart';
@@ -75,7 +76,7 @@ void main() {
       act: (tester) async {
         await tester.tap(find.text('Call the dentist').first);
         await tester.pumpAndSettle();
-        await tester.ensureVisible(find.text('Health'));
+        await tester.ensureVisible(find.widgetWithText(TagChip, 'Health').last);
         await tester.pumpAndSettle();
       },
     );
@@ -578,20 +579,14 @@ Future<void> _seed(AppDatabase database) async {
     JournalEntry(
       id: 'memory-crash',
       date: LocalDate(2025, 11, 9),
-      title: 'Watched a car crash',
-      body: 'From the bus window, nobody hurt.',
-      place: 'Av. Libertador',
+      text: 'Watched a car crash\n\nFrom the bus window, nobody hurt.\n\nAv. Libertador',
       createdAt: created,
       updatedAt: created,
     ),
     JournalEntry(
       id: 'memory-lunch',
       date: _today,
-      title: 'Lunch with Marta',
-      body: 'Paella and too much coffee.',
-      place: 'La Latina',
-      amount: 18.5,
-      currency: 'EUR',
+      text: 'Lunch with Marta\n\nPaella and too much coffee.\n\nLa Latina',
       tagIds: const {'social'},
       createdAt: created,
       updatedAt: created,
@@ -599,10 +594,7 @@ Future<void> _seed(AppDatabase database) async {
     JournalEntry(
       id: 'memory-lamp',
       date: _today.addDays(-4),
-      title: 'Bought the desk lamp',
-      place: 'Market',
-      amount: 42,
-      currency: 'EUR',
+      text: 'Bought the desk lamp\n\nMarket',
       tagIds: const {'money'},
       createdAt: created,
       updatedAt: created,
@@ -610,8 +602,7 @@ Future<void> _seed(AppDatabase database) async {
     JournalEntry(
       id: 'memory-run',
       date: _today.addDays(-2),
-      title: 'First 5k in months',
-      body: 'Slow, but the knee held.',
+      text: 'First 5k in months\n\nSlow, but the knee held.',
       tagIds: const {'health'},
       createdAt: created,
       updatedAt: created,
@@ -619,10 +610,7 @@ Future<void> _seed(AppDatabase database) async {
     JournalEntry(
       id: 'memory-monitor',
       date: LocalDate(2026, 10, 18),
-      title: 'Sold the old monitor',
-      place: 'Wallapop',
-      amount: 120,
-      currency: 'EUR',
+      text: 'Sold the old monitor\n\nWallapop',
       tagIds: const {'money'},
       createdAt: created,
       updatedAt: created,
@@ -630,10 +618,7 @@ Future<void> _seed(AppDatabase database) async {
     JournalEntry(
       id: 'memory-dinner',
       date: LocalDate(2026, 10, 3),
-      title: 'Dinner with Ana',
-      place: 'El Rincón',
-      amount: 34,
-      currency: 'EUR',
+      text: 'Dinner with Ana\n\nEl Rincón',
       tagIds: const {'social'},
       createdAt: created,
       updatedAt: created,
@@ -641,8 +626,7 @@ Future<void> _seed(AppDatabase database) async {
     JournalEntry(
       id: 'memory-10k',
       date: LocalDate(2026, 8, 21),
-      title: 'Ran 10k without stopping',
-      body: 'Hot morning, cold shower after.',
+      text: 'Ran 10k without stopping\n\nHot morning, cold shower after.',
       tagIds: const {'health'},
       createdAt: created,
       updatedAt: created,
@@ -650,10 +634,7 @@ Future<void> _seed(AppDatabase database) async {
     JournalEntry(
       id: 'memory-beach',
       date: LocalDate(2026, 6, 14),
-      title: 'Beach weekend',
-      place: 'Choroní',
-      amount: 60,
-      currency: 'USD',
+      text: 'Beach weekend\n\nChoroní',
       tagIds: const {'social'},
       createdAt: created,
       updatedAt: created,

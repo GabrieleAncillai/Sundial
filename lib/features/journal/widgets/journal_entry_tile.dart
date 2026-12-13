@@ -1,5 +1,6 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 import 'package:sundial_core/sundial_core.dart';
 
 import '../../../core/i18n/date_labels.dart';
@@ -37,6 +38,7 @@ class JournalEntryTile extends StatelessWidget {
       for (final tag in tags)
         if (entry.tagIds.contains(tag.id)) tag,
     ];
+    final hasMeta = selectedTags.isNotEmpty || showDate;
     final content = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -55,24 +57,16 @@ class JournalEntryTile extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                entry.title,
-                maxLines: 2,
+                entry.text.trim(),
+                maxLines: 4,
                 overflow: TextOverflow.ellipsis,
-                style: SundialType.body(14.5, weight: FontWeight.w700, color: c.text),
+                style: SundialType.body(14, color: c.text),
               ),
-              if (entry.body.trim().isNotEmpty) ...[
-                const SizedBox(height: 3),
-                Text(
-                  entry.body.trim(),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: SundialType.body(12.5, color: c.textSecondary),
-                ),
+              if (entry.imagePaths.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                _PhotoStrip(paths: entry.imagePaths),
               ],
-              if (entry.place.trim().isNotEmpty ||
-                  entry.amount != null ||
-                  selectedTags.isNotEmpty ||
-                  showDate) ...[
+              if (hasMeta) ...[
                 const SizedBox(height: 7),
                 Wrap(
                   spacing: 7,
@@ -85,30 +79,7 @@ class JournalEntryTile extends StatelessWidget {
                         text: formatFullDate(context, entry.date.toDateTime()),
                         color: c.textTertiary,
                       ),
-                    if (entry.place.trim().isNotEmpty)
-                      _Meta(icon: Icons.place_outlined, text: entry.place.trim(), color: c.textSecondary),
-                    if (entry.amount case final amount?)
-                      _Meta(
-                        icon: Icons.payments_outlined,
-                        text: formatJournalAmount(context, amount, entry.currency),
-                        color: c.success,
-                      ),
-                    for (final tag in selectedTags.take(4))
-                      Container(
-                        padding: const EdgeInsets.fromLTRB(3, 2, 7, 2),
-                        decoration: BoxDecoration(
-                          color: Color(tag.colorValue).withValues(alpha: 0.13),
-                          borderRadius: BorderRadius.circular(SundialRadii.xs),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            TagAvatar(icon: tag.icon, colorValue: tag.colorValue, size: 15),
-                            const SizedBox(width: 4),
-                            Text(tag.name, style: SundialType.label(10, color: Color(tag.colorValue))),
-                          ],
-                        ),
-                      ),
+                    for (final tag in selectedTags.take(4)) _TagPill(tag: tag),
                     if (selectedTags.length > 4)
                       Text(
                         '+${selectedTags.length - 4}',
@@ -159,6 +130,83 @@ class JournalEntryTile extends StatelessWidget {
   }
 }
 
+/// The tag footprint used by the list, the picker and the filter row: one
+/// 16 px plate and one label size everywhere, so the same tag never changes
+/// size between screens.
+class _TagPill extends StatelessWidget {
+  const _TagPill({required this.tag});
+
+  final Tag tag;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Color(tag.colorValue);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(3, 2, 7, 2),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.13),
+        borderRadius: BorderRadius.circular(SundialRadii.xs),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TagAvatar(icon: tag.icon, colorValue: tag.colorValue, size: 16),
+          const SizedBox(width: 4),
+          Text(tag.name, style: SundialType.label(10, color: color)),
+        ],
+      ),
+    );
+  }
+}
+
+class _PhotoStrip extends StatelessWidget {
+  const _PhotoStrip({required this.paths});
+
+  final List<String> paths;
+
+  static const _maxVisible = 3;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.mc;
+    final visible = paths.take(_maxVisible).toList();
+    final extra = paths.length - visible.length;
+    return Row(
+      children: [
+        for (final path in visible) ...[
+          ClipRRect(
+            borderRadius: BorderRadius.circular(SundialRadii.xs),
+            child: SizedBox(
+              width: 58,
+              height: 58,
+              child: Image.file(
+                File(path),
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) => Container(
+                  color: c.surfaceAlt,
+                  child: Icon(Icons.image_not_supported_outlined, size: 18, color: c.textTertiary),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 6),
+        ],
+        if (extra > 0)
+          Container(
+            width: 58,
+            height: 58,
+            decoration: BoxDecoration(
+              color: c.surfaceAlt,
+              borderRadius: BorderRadius.circular(SundialRadii.xs),
+            ),
+            alignment: Alignment.center,
+            child: Text('+$extra', style: SundialType.label(11, color: c.textSecondary)),
+          ),
+      ],
+    );
+  }
+}
+
 class _Meta extends StatelessWidget {
   const _Meta({required this.icon, required this.text, required this.color});
 
@@ -177,13 +225,4 @@ class _Meta extends StatelessWidget {
       ],
     );
   }
-}
-
-/// Formats an amount with its stored symbol. An empty symbol keeps the number
-/// plain instead of inventing a currency.
-String formatJournalAmount(BuildContext context, double amount, String currency) {
-  final locale = Localizations.localeOf(context).toLanguageTag();
-  final symbol = currency.trim();
-  if (symbol.isEmpty) return NumberFormat.decimalPattern(locale).format(amount);
-  return NumberFormat.currency(locale: locale, symbol: symbol).format(amount);
 }

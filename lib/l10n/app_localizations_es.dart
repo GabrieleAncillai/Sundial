@@ -3618,12 +3618,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get journalSearchHint => 'Buscar recuerdos';
 
   @override
-  String get journalAllSpaces => 'Todos';
-
-  @override
-  String get journalMonthEmpty => 'No hay recuerdos este mes.';
-
-  @override
   String get journalDate => 'Fecha';
 
   @override
@@ -3639,25 +3633,19 @@ class AppLocalizationsEs extends AppLocalizations {
   String get journalTitleRequired => 'Escribe primero qué ha pasado.';
 
   @override
-  String get journalDetails => 'Detalles';
-
-  @override
-  String get journalPlace => 'Lugar (opcional)';
-
-  @override
-  String get journalPlaceHint => 'Debajo de la almohada';
-
-  @override
-  String get journalAmount => 'Importe (opcional)';
-
-  @override
-  String get journalCurrency => 'Moneda';
-
-  @override
-  String get journalNotes => 'Más detalles (opcional)';
-
-  @override
   String get journalTags => 'Etiquetas';
+
+  @override
+  String get journalPhotos => 'Fotos';
+
+  @override
+  String get journalAddPhoto => 'Añadir foto';
+
+  @override
+  String get journalRemovePhoto => 'Quitar foto';
+
+  @override
+  String get journalPhotoError => 'No se pudo adjuntar esa imagen.';
 
   @override
   String get journalDeleteQuestion => '¿Eliminar este recuerdo?';
@@ -3704,13 +3692,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get journalStatsActiveDays => 'Días activos';
 
   @override
-  String get journalStatsRecorded => 'Registrado';
-
-  @override
   String get journalStatsTopTags => 'Más registrados';
-
-  @override
-  String get journalStatsSpending => 'Gasto por etiqueta';
 
   @override
   String get journalStatsWeekdays => 'Por día de la semana';
@@ -3731,50 +3713,16 @@ class AppLocalizationsEs extends AppLocalizations {
   String get journalStatsAllTime => 'Todo';
 
   @override
-  String get journalStatsNoAmount => 'Aún no hay importes registrados.';
-
-  @override
   String get journalStatsNoTags => 'Etiqueta recuerdos para ver temas aquí.';
-
-  @override
-  String journalStatsTagCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count recuerdos',
-      one: '1 recuerdo',
-    );
-    return '$_temp0';
-  }
 
   @override
   String get journalSearchResults => 'Recuerdos';
 
   @override
-  String get journalNoSpace => 'Sin espacio';
-
-  @override
-  String journalYearsAgo(int years) {
-    String _temp0 = intl.Intl.pluralLogic(
-      years,
-      locale: localeName,
-      other: 'hace $years años',
-      one: 'hace 1 año',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get journalFilterTags => 'Filtrar por etiqueta del diario';
 
   @override
-  String get journalStatsAverage => 'Media';
-
-  @override
-  String get journalAmountInvalid => 'Usa un importe positivo.';
-
-  @override
-  String get journalMoreOptions => 'Añadir detalles';
+  String get journalMoreOptions => 'Escribir más';
 
   @override
   String get journalNoMatches => 'Ningún recuerdo coincide con estos filtros.';

@@ -24,33 +24,11 @@ class McpJournalTools implements McpToolModule {
     'type': 'string',
     'description': 'YYYY-MM-DD, defaults to today in the device timezone.',
   };
-  static const _titleProperty = <String, Object?>{
+  static const _textProperty = <String, Object?>{
     'type': 'string',
     'minLength': 1,
-    'maxLength': 500,
-    'description': 'The memory itself, for example “Shaved my beard”.',
-  };
-  static const _bodyProperty = <String, Object?>{
-    'type': ['string', 'null'],
-    'maxLength': 10000,
-  };
-  static const _placeProperty = <String, Object?>{
-    'type': ['string', 'null'],
-    'maxLength': 200,
-  };
-  static const _amountProperty = <String, Object?>{
-    'type': ['number', 'null'],
-    'minimum': 0,
-    'description': 'Optional money amount; null clears it on update.',
-  };
-  static const _currencyProperty = <String, Object?>{
-    'type': ['string', 'null'],
-    'maxLength': 12,
-    'description': 'Symbol or code stored beside amount, for example € or USD.',
-  };
-  static const _spaceProperty = <String, Object?>{
-    'type': ['string', 'null'],
-    'description': 'Optional space id; null keeps the memory outside the three spaces.',
+    'maxLength': 20000,
+    'description': 'The memory itself. One free-form field; newlines are kept.',
   };
   static const _tagsProperty = <String, Object?>{
     'type': 'array',
@@ -64,11 +42,10 @@ class McpJournalTools implements McpToolModule {
     mcpToolDefinition(
       'journal.list',
       'Dated memories in an inclusive range, newest first. Defaults to the last 30 days. '
-          'Supports a text query, one space and one tag.',
+          'Supports a text query and one tag.',
       {
         'start': {'type': 'string', 'description': 'First day, YYYY-MM-DD.'},
         'end': {'type': 'string', 'description': 'Last day, YYYY-MM-DD.'},
-        'spaceId': _spaceProperty,
         'tagId': {'type': 'string', 'maxLength': 128},
         'query': {'type': 'string', 'maxLength': 500},
         ...mcpPaginationProperties,
@@ -99,7 +76,7 @@ class McpJournalTools implements McpToolModule {
     ),
     mcpToolDefinition(
       'journal.stats',
-      'Memory counts, active days, topic frequencies and amount totals for an inclusive range. '
+      'Memory counts, active days, photo counts and topic frequencies for an inclusive range. '
           'Defaults to the current year. Weekdays are Monday-first; months are January-first.',
       {
         'start': {'type': 'string', 'description': 'First day, YYYY-MM-DD. Defaults to January 1.'},
@@ -110,33 +87,18 @@ class McpJournalTools implements McpToolModule {
     mcpToolDefinition(
       'journal.create',
       'Create a dated memory. The date is a calendar day, not a timestamp.',
-      {
-        'date': _dateProperty,
-        'title': _titleProperty,
-        'body': _bodyProperty,
-        'place': _placeProperty,
-        'spaceId': _spaceProperty,
-        'tagIds': _tagsProperty,
-        'amount': _amountProperty,
-        'currency': _currencyProperty,
-      },
-      required: ['title'],
+      {'date': _dateProperty, 'text': _textProperty, 'tagIds': _tagsProperty},
+      required: ['text'],
       write: true,
     ),
     mcpToolDefinition(
       'journal.update',
-      'Patch a memory. Send null to clear spaceId, body, place, amount or currency; '
-          'tagIds replaces the tag set when present.',
+      'Patch a memory. tagIds replaces the tag set when present.',
       {
         'entryId': _idProperty,
         'date': {'type': 'string', 'description': 'YYYY-MM-DD.'},
-        'title': _titleProperty,
-        'body': _bodyProperty,
-        'place': _placeProperty,
-        'spaceId': _spaceProperty,
+        'text': _textProperty,
         'tagIds': _tagsProperty,
-        'amount': _amountProperty,
-        'currency': _currencyProperty,
       },
       required: ['entryId'],
       write: true,
@@ -172,9 +134,6 @@ class McpJournalTools implements McpToolModule {
               : today.addDays(-30));
     final end = arguments.containsKey('end') ? McpArguments.date(arguments, 'end') : today;
     if (end.isBefore(start)) throw const McpException.invalidParams('Invalid start/end range');
-    final spaceId = arguments.containsKey('spaceId')
-        ? McpArguments.nullableString(arguments, 'spaceId', maxLength: 128)
-        : null;
     final tagId = arguments.containsKey('tagId')
         ? McpArguments.string(arguments, 'tagId', maxLength: 128)
         : null;
@@ -184,7 +143,6 @@ class McpJournalTools implements McpToolModule {
     final entries = await context.repository.readJournalEntries(
       start: start,
       end: end,
-      spaceId: spaceId,
       tagIds: tagId == null ? null : {tagId},
       query: query,
     );
@@ -239,21 +197,16 @@ class McpJournalTools implements McpToolModule {
       'end': end.iso,
       'entries': stats.entryCount,
       'activeDays': stats.activeDays,
-      'amountEntries': stats.amountEntries,
+      'photos': stats.photoCount,
       'firstDate': stats.firstDate?.iso,
       'lastDate': stats.lastDate?.iso,
-      'currencies': [
-        for (final currency in stats.currencies)
-          {'currency': currency.currency, 'total': currency.total, 'entries': currency.entries},
-      ],
       'tags': [
         for (final tag in stats.tags)
           {
             'id': tag.tagId,
             'name': tagsById[tag.tagId]?.name ?? tag.tagId,
             'count': tag.count,
-            'amountEntries': tag.amountEntries,
-            'amounts': tag.amountByCurrency,
+            'withPhotos': tag.photoEntries,
           },
       ],
       'byWeekday': [
@@ -267,16 +220,10 @@ class McpJournalTools implements McpToolModule {
 
   Future<Map<String, Object?>> _create(McpToolContext context, Map<String, Object?> arguments) async {
     final now = context.clock().toUtc();
-    final title = McpArguments.string(arguments, 'title', maxLength: 500);
     final entry = JournalEntry(
       id: const Uuid().v4(),
-      spaceId: _optionalSpace(arguments),
       date: arguments.containsKey('date') ? McpArguments.date(arguments, 'date') : context.today,
-      title: title,
-      body: _optionalString(arguments, 'body', maxLength: 10000) ?? '',
-      place: _optionalString(arguments, 'place', maxLength: 200) ?? '',
-      amount: _optionalAmount(arguments),
-      currency: _optionalString(arguments, 'currency', maxLength: 12) ?? '',
+      text: McpArguments.string(arguments, 'text', maxLength: 20000),
       tagIds: McpArguments.stringSet(arguments, 'tagIds', optional: true),
       createdAt: now,
       updatedAt: now,
@@ -290,26 +237,15 @@ class McpJournalTools implements McpToolModule {
   Future<Map<String, Object?>> _update(McpToolContext context, Map<String, Object?> arguments) async {
     final id = McpArguments.string(arguments, 'entryId', maxLength: 128);
     final existing = await _requireEntry(context, id);
-    final title = arguments.containsKey('title')
-        ? McpArguments.string(arguments, 'title', maxLength: 500)
-        : existing.title;
+    final text = arguments.containsKey('text')
+        ? McpArguments.string(arguments, 'text', maxLength: 20000)
+        : existing.text;
     final tagIds = arguments.containsKey('tagIds')
         ? McpArguments.stringSet(arguments, 'tagIds')
         : existing.tagIds;
     final entry = existing.copyWith(
-      spaceId: arguments.containsKey('spaceId') ? _optionalSpace(arguments) : existing.spaceId,
       date: arguments.containsKey('date') ? McpArguments.date(arguments, 'date') : existing.date,
-      title: title,
-      body: arguments.containsKey('body')
-          ? (_optionalString(arguments, 'body', maxLength: 10000) ?? '')
-          : existing.body,
-      place: arguments.containsKey('place')
-          ? (_optionalString(arguments, 'place', maxLength: 200) ?? '')
-          : existing.place,
-      amount: arguments.containsKey('amount') ? _optionalAmount(arguments) : existing.amount,
-      currency: arguments.containsKey('currency')
-          ? (_optionalString(arguments, 'currency', maxLength: 12) ?? '')
-          : existing.currency,
+      text: text,
       tagIds: tagIds,
       updatedAt: context.clock().toUtc(),
     );
@@ -348,31 +284,12 @@ class McpJournalTools implements McpToolModule {
     return entry;
   }
 
-  String? _optionalSpace(Map<String, Object?> arguments) {
-    if (!arguments.containsKey('spaceId')) return null;
-    return McpArguments.nullableString(arguments, 'spaceId', maxLength: 128);
-  }
-
-  String? _optionalString(Map<String, Object?> arguments, String name, {int? maxLength}) {
-    if (!arguments.containsKey(name)) return null;
-    return McpArguments.nullableString(arguments, name, maxLength: maxLength);
-  }
-
-  double? _optionalAmount(Map<String, Object?> arguments) {
-    if (!arguments.containsKey('amount') || arguments['amount'] == null) return null;
-    return McpArguments.number(arguments, 'amount', min: 0);
-  }
-
   Map<String, Object?> _entryJson(JournalEntry entry) => {
     'id': entry.id,
-    'spaceId': entry.spaceId,
     'date': entry.date.iso,
-    'title': entry.title,
-    'body': entry.body,
-    'place': entry.place,
-    'amount': entry.amount,
-    'currency': entry.currency,
+    'text': entry.text,
     'tagIds': entry.tagIds.toList()..sort(),
+    'photoCount': entry.imagePaths.length,
     'createdAt': entry.createdAt.toUtc().toIso8601String(),
     'updatedAt': entry.updatedAt.toUtc().toIso8601String(),
   };

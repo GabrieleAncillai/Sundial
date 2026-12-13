@@ -291,7 +291,9 @@ class SundialTheme {
       ),
       chipTheme: ChipThemeData(
         backgroundColor: c.surfaceAlt,
-        selectedColor: c.accentSoft,
+        // A tint of the accent over the surface stays opaque, so the selected
+        // state reads the same over a gradient sheet as over a flat one.
+        selectedColor: Color.alphaBlend(c.accent.withValues(alpha: aero ? 0.26 : 0.18), c.surface),
         disabledColor: c.surfaceAlt,
         side: BorderSide(color: aero ? style.rim : c.border),
         shape: aero
