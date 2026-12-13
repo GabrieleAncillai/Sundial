@@ -898,11 +898,14 @@ extension SyncDatabase on AppDatabase {
   /// Seeds a base version for every existing row and every merge field. Runs
   /// after the v14 migration, after a fresh default seed, and after a backup
   /// import. Missing versions are not overwritten.
+  ///
+  /// A row that is already deleted is seeded at the moment it was deleted, not
+  /// at the current clock: stamping it with "now" would make an old delete look
+  /// newer than a later edit on another device, so that edit would be rejected
+  /// and the two replicas would never converge. An existing tombstone is never
+  /// replaced, for the same reason.
   Future<void> seedSyncFieldVersionsForAll({bool seedTombstones = true}) async {
     final state = await syncDeviceState();
-    final base = SyncHlc(millis: state.hlcMillis, counter: 0, nodeId: state.nodeId).encode();
-    final tombstoneVersion = SyncHlc(millis: state.hlcMillis, counter: 1, nodeId: state.nodeId).encode();
-    final updatedAt = DateTime.fromMillisecondsSinceEpoch(state.hlcMillis, isUtc: true);
 
     for (final spec in syncEntities) {
       final rows = await readSyncRows(spec);
@@ -910,6 +913,13 @@ extension SyncDatabase on AppDatabase {
       await batch((batch) {
         for (final row in rows) {
           final key = spec.rowKey(row);
+          final deletedAt = row['deleted_at'];
+          final deletedMillis = seedTombstones && spec.softDelete && deletedAt is num
+              ? deletedAt.toInt()
+              : null;
+          final baseMillis = deletedMillis ?? state.hlcMillis;
+          final base = SyncHlc(millis: baseMillis, counter: 0, nodeId: state.nodeId).encode();
+          final updatedAt = DateTime.fromMillisecondsSinceEpoch(baseMillis, isUtc: true);
           for (final field in spec.fields) {
             batch.insert(
               syncFieldVersionRecords,
@@ -923,17 +933,17 @@ extension SyncDatabase on AppDatabase {
               mode: InsertMode.insertOrIgnore,
             );
           }
-          if (seedTombstones && spec.softDelete && row['deleted_at'] != null) {
+          if (deletedMillis != null) {
             batch.insert(
               syncTombstoneRecords,
               SyncTombstoneRecordsCompanion.insert(
                 entity: spec.name,
                 rowKey: key,
-                version: tombstoneVersion,
+                version: SyncHlc(millis: deletedMillis, counter: 1, nodeId: state.nodeId).encode(),
                 rowJson: jsonEncode(row),
                 updatedAt: updatedAt,
               ),
-              mode: InsertMode.insertOrReplace,
+              mode: InsertMode.insertOrIgnore,
             );
           }
         }
