@@ -31,6 +31,12 @@
     <category>Office</category>
     <category>ProjectManagement</category>
   </categories>
+  <supports>
+    <control>keyboard</control>
+    <control>pointing</control>
+    <control>touch</control>
+    <display_length compare="ge" side="shortest">360</display_length>
+  </supports>
   <screenshots>
     <screenshot type="default">
       <caption>Today: due dates, overdue work and a running timer</caption>
