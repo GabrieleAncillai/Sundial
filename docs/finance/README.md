@@ -1,8 +1,8 @@
 # Finance module — draft spec
 
-> **Status: draft, wireframe gate.** No Flutter code starts until the wireframes in
-> [`wireframes/index.html`](wireframes/index.html) are reviewed and this document is
-> approved. Every screen below maps to an `F-xx` frame.
+> **Status: approved 2026-12-13; P1 in progress.** The wireframes are signed off;
+> decisions D1 (8th tab), D2 (ML Kit with telemetry stripped), D3 (post late once)
+> and the P1 → P2 → P3 order are confirmed. Every screen below maps to an `F-xx` frame.
 
 Sundial has no finance tracker today; `AGENTS.md` §3 lists one as a non-goal. This
 module supersedes that line for the accounts/ledger/recurring scope and keeps the

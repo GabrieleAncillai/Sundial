@@ -103,8 +103,10 @@ The core app must work with no internet connection. LAN sync between the user's
 own devices and a local MCP endpoint for a desktop agent are optional, opt-in,
 and never required for the planner to work.
 
-Non-goals: cloud service, shared/social planner, finance tracker, full calendar
-replacement, chatbot inside the app.
+Non-goals: cloud service, shared/social planner, full calendar replacement, chatbot
+inside the app. A personal finance module is **no longer a non-goal**: it is approved
+and specified in `docs/finance/` (accounts, ledger, recurring obligations, receipts and
+optional FX), with its own wireframes and phasing.
 
 ## 4. Current state
 
