@@ -699,6 +699,162 @@ class SyncPeerStateRecords extends Table {
   Set<Column<Object>> get primaryKey => {peerDeviceId};
 }
 
+/// A money account: bank, cash, savings or a card.
+///
+/// The balance is never stored. It is the opening balance plus the account's
+/// transactions, so an undo, a sync apply or a failed import cannot leave a
+/// cached figure disagreeing with the rows behind it.
+@DataClassName('FinanceAccountRow')
+class FinanceAccountRecords extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  TextColumn get kind => text().withDefault(const Constant('bank'))();
+  TextColumn get currency => text()();
+  IntColumn get openingBalanceMinor => integer().withDefault(const Constant(0))();
+  IntColumn get openingDateKey => integer()();
+  TextColumn get institution => text().withDefault(const Constant(''))();
+  TextColumn get icon => text().withDefault(const Constant('bank'))();
+  IntColumn get color => integer().nullable()();
+  IntColumn get position => integer().withDefault(const Constant(0))();
+  TextColumn get notes => text().withDefault(const Constant(''))();
+  DateTimeColumn get archivedAt => dateTime().nullable()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// A spending or income category. Deliberately not a budget.
+@DataClassName('FinanceCategoryRow')
+class FinanceCategoryRecords extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  TextColumn get direction => text().withDefault(const Constant('out'))();
+  TextColumn get icon => text().withDefault(const Constant('category'))();
+  IntColumn get color => integer().nullable()();
+  IntColumn get position => integer().withDefault(const Constant(0))();
+  DateTimeColumn get archivedAt => dateTime().nullable()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// A recurring payment or income template.
+///
+/// The cadence is a [RecurrenceRule] serialised into [recurrenceJson]; the
+/// window is what the planner entries never had (due day 1, pay by day 11) and
+/// is stored as explicit fields so SQL can answer "what is due this week".
+@DataClassName('FinanceRecurringRow')
+class FinanceRecurringRecords extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  TextColumn get direction => text()();
+  TextColumn get accountId => text().references(FinanceAccountRecords, #id)();
+  TextColumn get currency => text()();
+  TextColumn get amountMode => text()();
+  IntColumn get fixedAmountMinor => integer().nullable()();
+  TextColumn get categoryId => text().nullable().references(FinanceCategoryRecords, #id)();
+  TextColumn get payee => text().withDefault(const Constant(''))();
+  TextColumn get recurrenceJson => text()();
+  TextColumn get windowMode => text().withDefault(const Constant('none'))();
+  IntColumn get payByDay => integer().nullable()();
+  IntColumn get windowDays => integer().nullable()();
+  TextColumn get posting => text().withDefault(const Constant('manual'))();
+  TextColumn get reminderOffsetsJson => text().withDefault(const Constant('[]'))();
+  IntColumn get startDateKey => integer()();
+  BoolColumn get active => boolean().withDefault(const Constant(true))();
+  TextColumn get notes => text().withDefault(const Constant(''))();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// One dated occurrence of a recurring template.
+///
+/// Materialised for a rolling horizon like reminders, so nothing depends on a
+/// background service. Uniqueness on (recurring, date) is an index, not a
+/// column pair, because two devices must converge on the same row.
+@DataClassName('FinanceOccurrenceRow')
+class FinanceOccurrenceRecords extends Table {
+  TextColumn get id => text()();
+  TextColumn get recurringId => text().references(FinanceRecurringRecords, #id)();
+  IntColumn get occurrenceDateKey => integer()();
+  IntColumn get dueDateKey => integer()();
+  IntColumn get windowEndKey => integer()();
+  TextColumn get status => text().withDefault(const Constant('upcoming'))();
+  IntColumn get amountMinor => integer().nullable()();
+  DateTimeColumn get paidAt => dateTime().nullable()();
+
+  /// The transaction that settled this occurrence. Not a foreign key: the
+  /// transaction row also points back, and a cycle between the two would make
+  /// table creation order matter.
+  TextColumn get transactionId => text().nullable()();
+  TextColumn get note => text().withDefault(const Constant(''))();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// A posted movement of money on one account.
+///
+/// A transfer is two rows sharing [transferGroupId]. The [fx] fields are an
+/// immutable snapshot taken when the row is written: revising a provider's
+/// series later must not rewrite history.
+@DataClassName('FinanceTransactionRow')
+class FinanceTransactionRecords extends Table {
+  TextColumn get id => text()();
+  TextColumn get accountId => text().references(FinanceAccountRecords, #id)();
+  IntColumn get dateKey => integer()();
+  TextColumn get direction => text()();
+  IntColumn get amountMinor => integer()();
+  TextColumn get currency => text()();
+  TextColumn get categoryId => text().nullable().references(FinanceCategoryRecords, #id)();
+  TextColumn get payee => text().withDefault(const Constant(''))();
+  TextColumn get notes => text().withDefault(const Constant(''))();
+  TextColumn get recurringId => text().nullable()();
+  IntColumn get occurrenceDateKey => integer().nullable()();
+  TextColumn get transferGroupId => text().nullable()();
+  TextColumn get attachmentMediaId => text().nullable()();
+  TextColumn get fxRate => text().nullable()();
+  IntColumn get fxRateDateKey => integer().nullable()();
+  TextColumn get fxSource => text().nullable()();
+  IntColumn get fxConvertedMinor => integer().nullable()();
+  TextColumn get fxDisplayCurrency => text().nullable()();
+  BoolColumn get postedLate => boolean().withDefault(const Constant(false))();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// Device-local cache of published rates. Excluded from backup and sync: it is
+/// reproducible, and each transaction keeps the snapshot that matters.
+@DataClassName('FxRateRow')
+class FxRateRecords extends Table {
+  TextColumn get base => text()();
+  TextColumn get quote => text()();
+  IntColumn get rateDateKey => integer()();
+  TextColumn get rateText => text()();
+  TextColumn get source => text().withDefault(const Constant('frankfurter'))();
+  TextColumn get provider => text().withDefault(const Constant(''))();
+  DateTimeColumn get fetchedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {base, quote, rateDateKey};
+}
+
 @DriftDatabase(
   tables: [
     SpaceRecords,
@@ -739,6 +895,12 @@ class SyncPeerStateRecords extends Table {
     SyncFieldVersionRecords,
     SyncTombstoneRecords,
     SyncPeerStateRecords,
+    FinanceAccountRecords,
+    FinanceCategoryRecords,
+    FinanceRecurringRecords,
+    FinanceOccurrenceRecords,
+    FinanceTransactionRecords,
+    FxRateRecords,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -777,7 +939,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 21;
+  int get schemaVersion => 22;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -785,6 +947,7 @@ class AppDatabase extends _$AppDatabase {
       await m.createAll();
       await _ensureShiftSyncIndexes();
       await _ensureQueryIndexes();
+      await _ensureFinanceIndexes();
     },
     onUpgrade: (m, from, to) async {
       // Row mappers used by older migrations expect every current time-entry
@@ -840,6 +1003,9 @@ class AppDatabase extends _$AppDatabase {
       // v21 folds the memory's title/body/place/amount into one free-form text
       // column and adds the device-local photo table.
       if (from < 21) await _migrateToV21(m);
+      // v22 adds the finance module: accounts, categories, recurring
+      // templates, materialised occurrences, the ledger and the rate cache.
+      if (from < 22) await _migrateToV22(m);
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -5068,6 +5234,46 @@ class AppDatabase extends _$AppDatabase {
     if (!tables.contains('journal_entry_records')) await m.createTable(journalEntryRecords);
     if (!tables.contains('journal_entry_tag_records')) await m.createTable(journalEntryTagRecords);
     await _ensureQueryIndexes();
+  }
+
+  /// v22 adds the finance module: accounts, categories, recurring templates,
+  /// materialised occurrences, the ledger and the rate cache.
+  ///
+  /// Each table is created only when missing, so a database that ran an
+  /// intermediate build with some of them still upgrades cleanly. The partial
+  /// unique index on transactions is what makes auto-posting idempotent: a
+  /// second run cannot insert a sibling for the same occurrence.
+  Future<void> _migrateToV22(Migrator m) async {
+    final tables = (await customSelect(
+      "SELECT name FROM sqlite_master WHERE type = 'table'",
+    ).get()).map((row) => row.read<String>('name')).toSet();
+    if (!tables.contains('finance_account_records')) await m.createTable(financeAccountRecords);
+    if (!tables.contains('finance_category_records')) await m.createTable(financeCategoryRecords);
+    if (!tables.contains('finance_recurring_records')) await m.createTable(financeRecurringRecords);
+    if (!tables.contains('finance_occurrence_records')) await m.createTable(financeOccurrenceRecords);
+    if (!tables.contains('finance_transaction_records')) await m.createTable(financeTransactionRecords);
+    if (!tables.contains('fx_rate_records')) await m.createTable(fxRateRecords);
+    await _ensureFinanceIndexes();
+  }
+
+  Future<void> _ensureFinanceIndexes() async {
+    await customStatement(
+      'CREATE UNIQUE INDEX IF NOT EXISTS finance_occurrence_unique '
+      'ON finance_occurrence_records (recurring_id, occurrence_date_key)',
+    );
+    await customStatement(
+      'CREATE UNIQUE INDEX IF NOT EXISTS finance_transaction_occurrence_unique '
+      'ON finance_transaction_records (recurring_id, occurrence_date_key) '
+      'WHERE recurring_id IS NOT NULL',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS finance_transaction_account_date '
+      'ON finance_transaction_records (account_id, date_key)',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS finance_recurring_account '
+      'ON finance_recurring_records (account_id)',
+    );
   }
 
   /// v21 collapses a memory into one free-form text plus its photos. The old

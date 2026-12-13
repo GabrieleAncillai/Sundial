@@ -19725,6 +19725,5088 @@ class SyncPeerStateRecordsCompanion extends UpdateCompanion<SyncPeerStateRow> {
   }
 }
 
+class $FinanceAccountRecordsTable extends FinanceAccountRecords
+    with TableInfo<$FinanceAccountRecordsTable, FinanceAccountRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FinanceAccountRecordsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('bank'),
+  );
+  static const VerificationMeta _currencyMeta = const VerificationMeta(
+    'currency',
+  );
+  @override
+  late final GeneratedColumn<String> currency = GeneratedColumn<String>(
+    'currency',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _openingBalanceMinorMeta =
+      const VerificationMeta('openingBalanceMinor');
+  @override
+  late final GeneratedColumn<int> openingBalanceMinor = GeneratedColumn<int>(
+    'opening_balance_minor',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _openingDateKeyMeta = const VerificationMeta(
+    'openingDateKey',
+  );
+  @override
+  late final GeneratedColumn<int> openingDateKey = GeneratedColumn<int>(
+    'opening_date_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _institutionMeta = const VerificationMeta(
+    'institution',
+  );
+  @override
+  late final GeneratedColumn<String> institution = GeneratedColumn<String>(
+    'institution',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _iconMeta = const VerificationMeta('icon');
+  @override
+  late final GeneratedColumn<String> icon = GeneratedColumn<String>(
+    'icon',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('bank'),
+  );
+  static const VerificationMeta _colorMeta = const VerificationMeta('color');
+  @override
+  late final GeneratedColumn<int> color = GeneratedColumn<int>(
+    'color',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<int> position = GeneratedColumn<int>(
+    'position',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _archivedAtMeta = const VerificationMeta(
+    'archivedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> archivedAt = GeneratedColumn<DateTime>(
+    'archived_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    kind,
+    currency,
+    openingBalanceMinor,
+    openingDateKey,
+    institution,
+    icon,
+    color,
+    position,
+    notes,
+    archivedAt,
+    createdAt,
+    updatedAt,
+    deletedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'finance_account_records';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FinanceAccountRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    }
+    if (data.containsKey('currency')) {
+      context.handle(
+        _currencyMeta,
+        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_currencyMeta);
+    }
+    if (data.containsKey('opening_balance_minor')) {
+      context.handle(
+        _openingBalanceMinorMeta,
+        openingBalanceMinor.isAcceptableOrUnknown(
+          data['opening_balance_minor']!,
+          _openingBalanceMinorMeta,
+        ),
+      );
+    }
+    if (data.containsKey('opening_date_key')) {
+      context.handle(
+        _openingDateKeyMeta,
+        openingDateKey.isAcceptableOrUnknown(
+          data['opening_date_key']!,
+          _openingDateKeyMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_openingDateKeyMeta);
+    }
+    if (data.containsKey('institution')) {
+      context.handle(
+        _institutionMeta,
+        institution.isAcceptableOrUnknown(
+          data['institution']!,
+          _institutionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('icon')) {
+      context.handle(
+        _iconMeta,
+        icon.isAcceptableOrUnknown(data['icon']!, _iconMeta),
+      );
+    }
+    if (data.containsKey('color')) {
+      context.handle(
+        _colorMeta,
+        color.isAcceptableOrUnknown(data['color']!, _colorMeta),
+      );
+    }
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    if (data.containsKey('archived_at')) {
+      context.handle(
+        _archivedAtMeta,
+        archivedAt.isAcceptableOrUnknown(data['archived_at']!, _archivedAtMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  FinanceAccountRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FinanceAccountRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      currency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}currency'],
+      )!,
+      openingBalanceMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}opening_balance_minor'],
+      )!,
+      openingDateKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}opening_date_key'],
+      )!,
+      institution: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}institution'],
+      )!,
+      icon: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}icon'],
+      )!,
+      color: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}color'],
+      ),
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position'],
+      )!,
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      )!,
+      archivedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}archived_at'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+    );
+  }
+
+  @override
+  $FinanceAccountRecordsTable createAlias(String alias) {
+    return $FinanceAccountRecordsTable(attachedDatabase, alias);
+  }
+}
+
+class FinanceAccountRow extends DataClass
+    implements Insertable<FinanceAccountRow> {
+  final String id;
+  final String name;
+  final String kind;
+  final String currency;
+  final int openingBalanceMinor;
+  final int openingDateKey;
+  final String institution;
+  final String icon;
+  final int? color;
+  final int position;
+  final String notes;
+  final DateTime? archivedAt;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  const FinanceAccountRow({
+    required this.id,
+    required this.name,
+    required this.kind,
+    required this.currency,
+    required this.openingBalanceMinor,
+    required this.openingDateKey,
+    required this.institution,
+    required this.icon,
+    this.color,
+    required this.position,
+    required this.notes,
+    this.archivedAt,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    map['kind'] = Variable<String>(kind);
+    map['currency'] = Variable<String>(currency);
+    map['opening_balance_minor'] = Variable<int>(openingBalanceMinor);
+    map['opening_date_key'] = Variable<int>(openingDateKey);
+    map['institution'] = Variable<String>(institution);
+    map['icon'] = Variable<String>(icon);
+    if (!nullToAbsent || color != null) {
+      map['color'] = Variable<int>(color);
+    }
+    map['position'] = Variable<int>(position);
+    map['notes'] = Variable<String>(notes);
+    if (!nullToAbsent || archivedAt != null) {
+      map['archived_at'] = Variable<DateTime>(archivedAt);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    return map;
+  }
+
+  FinanceAccountRecordsCompanion toCompanion(bool nullToAbsent) {
+    return FinanceAccountRecordsCompanion(
+      id: Value(id),
+      name: Value(name),
+      kind: Value(kind),
+      currency: Value(currency),
+      openingBalanceMinor: Value(openingBalanceMinor),
+      openingDateKey: Value(openingDateKey),
+      institution: Value(institution),
+      icon: Value(icon),
+      color: color == null && nullToAbsent
+          ? const Value.absent()
+          : Value(color),
+      position: Value(position),
+      notes: Value(notes),
+      archivedAt: archivedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(archivedAt),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+    );
+  }
+
+  factory FinanceAccountRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FinanceAccountRow(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      kind: serializer.fromJson<String>(json['kind']),
+      currency: serializer.fromJson<String>(json['currency']),
+      openingBalanceMinor: serializer.fromJson<int>(
+        json['openingBalanceMinor'],
+      ),
+      openingDateKey: serializer.fromJson<int>(json['openingDateKey']),
+      institution: serializer.fromJson<String>(json['institution']),
+      icon: serializer.fromJson<String>(json['icon']),
+      color: serializer.fromJson<int?>(json['color']),
+      position: serializer.fromJson<int>(json['position']),
+      notes: serializer.fromJson<String>(json['notes']),
+      archivedAt: serializer.fromJson<DateTime?>(json['archivedAt']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'kind': serializer.toJson<String>(kind),
+      'currency': serializer.toJson<String>(currency),
+      'openingBalanceMinor': serializer.toJson<int>(openingBalanceMinor),
+      'openingDateKey': serializer.toJson<int>(openingDateKey),
+      'institution': serializer.toJson<String>(institution),
+      'icon': serializer.toJson<String>(icon),
+      'color': serializer.toJson<int?>(color),
+      'position': serializer.toJson<int>(position),
+      'notes': serializer.toJson<String>(notes),
+      'archivedAt': serializer.toJson<DateTime?>(archivedAt),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+    };
+  }
+
+  FinanceAccountRow copyWith({
+    String? id,
+    String? name,
+    String? kind,
+    String? currency,
+    int? openingBalanceMinor,
+    int? openingDateKey,
+    String? institution,
+    String? icon,
+    Value<int?> color = const Value.absent(),
+    int? position,
+    String? notes,
+    Value<DateTime?> archivedAt = const Value.absent(),
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+  }) => FinanceAccountRow(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    kind: kind ?? this.kind,
+    currency: currency ?? this.currency,
+    openingBalanceMinor: openingBalanceMinor ?? this.openingBalanceMinor,
+    openingDateKey: openingDateKey ?? this.openingDateKey,
+    institution: institution ?? this.institution,
+    icon: icon ?? this.icon,
+    color: color.present ? color.value : this.color,
+    position: position ?? this.position,
+    notes: notes ?? this.notes,
+    archivedAt: archivedAt.present ? archivedAt.value : this.archivedAt,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+  );
+  FinanceAccountRow copyWithCompanion(FinanceAccountRecordsCompanion data) {
+    return FinanceAccountRow(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      currency: data.currency.present ? data.currency.value : this.currency,
+      openingBalanceMinor: data.openingBalanceMinor.present
+          ? data.openingBalanceMinor.value
+          : this.openingBalanceMinor,
+      openingDateKey: data.openingDateKey.present
+          ? data.openingDateKey.value
+          : this.openingDateKey,
+      institution: data.institution.present
+          ? data.institution.value
+          : this.institution,
+      icon: data.icon.present ? data.icon.value : this.icon,
+      color: data.color.present ? data.color.value : this.color,
+      position: data.position.present ? data.position.value : this.position,
+      notes: data.notes.present ? data.notes.value : this.notes,
+      archivedAt: data.archivedAt.present
+          ? data.archivedAt.value
+          : this.archivedAt,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FinanceAccountRow(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('kind: $kind, ')
+          ..write('currency: $currency, ')
+          ..write('openingBalanceMinor: $openingBalanceMinor, ')
+          ..write('openingDateKey: $openingDateKey, ')
+          ..write('institution: $institution, ')
+          ..write('icon: $icon, ')
+          ..write('color: $color, ')
+          ..write('position: $position, ')
+          ..write('notes: $notes, ')
+          ..write('archivedAt: $archivedAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    name,
+    kind,
+    currency,
+    openingBalanceMinor,
+    openingDateKey,
+    institution,
+    icon,
+    color,
+    position,
+    notes,
+    archivedAt,
+    createdAt,
+    updatedAt,
+    deletedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FinanceAccountRow &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.kind == this.kind &&
+          other.currency == this.currency &&
+          other.openingBalanceMinor == this.openingBalanceMinor &&
+          other.openingDateKey == this.openingDateKey &&
+          other.institution == this.institution &&
+          other.icon == this.icon &&
+          other.color == this.color &&
+          other.position == this.position &&
+          other.notes == this.notes &&
+          other.archivedAt == this.archivedAt &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt);
+}
+
+class FinanceAccountRecordsCompanion
+    extends UpdateCompanion<FinanceAccountRow> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<String> kind;
+  final Value<String> currency;
+  final Value<int> openingBalanceMinor;
+  final Value<int> openingDateKey;
+  final Value<String> institution;
+  final Value<String> icon;
+  final Value<int?> color;
+  final Value<int> position;
+  final Value<String> notes;
+  final Value<DateTime?> archivedAt;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<int> rowid;
+  const FinanceAccountRecordsCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.currency = const Value.absent(),
+    this.openingBalanceMinor = const Value.absent(),
+    this.openingDateKey = const Value.absent(),
+    this.institution = const Value.absent(),
+    this.icon = const Value.absent(),
+    this.color = const Value.absent(),
+    this.position = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.archivedAt = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  FinanceAccountRecordsCompanion.insert({
+    required String id,
+    required String name,
+    this.kind = const Value.absent(),
+    required String currency,
+    this.openingBalanceMinor = const Value.absent(),
+    required int openingDateKey,
+    this.institution = const Value.absent(),
+    this.icon = const Value.absent(),
+    this.color = const Value.absent(),
+    this.position = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.archivedAt = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name),
+       currency = Value(currency),
+       openingDateKey = Value(openingDateKey),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<FinanceAccountRow> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<String>? kind,
+    Expression<String>? currency,
+    Expression<int>? openingBalanceMinor,
+    Expression<int>? openingDateKey,
+    Expression<String>? institution,
+    Expression<String>? icon,
+    Expression<int>? color,
+    Expression<int>? position,
+    Expression<String>? notes,
+    Expression<DateTime>? archivedAt,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (kind != null) 'kind': kind,
+      if (currency != null) 'currency': currency,
+      if (openingBalanceMinor != null)
+        'opening_balance_minor': openingBalanceMinor,
+      if (openingDateKey != null) 'opening_date_key': openingDateKey,
+      if (institution != null) 'institution': institution,
+      if (icon != null) 'icon': icon,
+      if (color != null) 'color': color,
+      if (position != null) 'position': position,
+      if (notes != null) 'notes': notes,
+      if (archivedAt != null) 'archived_at': archivedAt,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  FinanceAccountRecordsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? name,
+    Value<String>? kind,
+    Value<String>? currency,
+    Value<int>? openingBalanceMinor,
+    Value<int>? openingDateKey,
+    Value<String>? institution,
+    Value<String>? icon,
+    Value<int?>? color,
+    Value<int>? position,
+    Value<String>? notes,
+    Value<DateTime?>? archivedAt,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<int>? rowid,
+  }) {
+    return FinanceAccountRecordsCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      kind: kind ?? this.kind,
+      currency: currency ?? this.currency,
+      openingBalanceMinor: openingBalanceMinor ?? this.openingBalanceMinor,
+      openingDateKey: openingDateKey ?? this.openingDateKey,
+      institution: institution ?? this.institution,
+      icon: icon ?? this.icon,
+      color: color ?? this.color,
+      position: position ?? this.position,
+      notes: notes ?? this.notes,
+      archivedAt: archivedAt ?? this.archivedAt,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (currency.present) {
+      map['currency'] = Variable<String>(currency.value);
+    }
+    if (openingBalanceMinor.present) {
+      map['opening_balance_minor'] = Variable<int>(openingBalanceMinor.value);
+    }
+    if (openingDateKey.present) {
+      map['opening_date_key'] = Variable<int>(openingDateKey.value);
+    }
+    if (institution.present) {
+      map['institution'] = Variable<String>(institution.value);
+    }
+    if (icon.present) {
+      map['icon'] = Variable<String>(icon.value);
+    }
+    if (color.present) {
+      map['color'] = Variable<int>(color.value);
+    }
+    if (position.present) {
+      map['position'] = Variable<int>(position.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (archivedAt.present) {
+      map['archived_at'] = Variable<DateTime>(archivedAt.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FinanceAccountRecordsCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('kind: $kind, ')
+          ..write('currency: $currency, ')
+          ..write('openingBalanceMinor: $openingBalanceMinor, ')
+          ..write('openingDateKey: $openingDateKey, ')
+          ..write('institution: $institution, ')
+          ..write('icon: $icon, ')
+          ..write('color: $color, ')
+          ..write('position: $position, ')
+          ..write('notes: $notes, ')
+          ..write('archivedAt: $archivedAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $FinanceCategoryRecordsTable extends FinanceCategoryRecords
+    with TableInfo<$FinanceCategoryRecordsTable, FinanceCategoryRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FinanceCategoryRecordsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _directionMeta = const VerificationMeta(
+    'direction',
+  );
+  @override
+  late final GeneratedColumn<String> direction = GeneratedColumn<String>(
+    'direction',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('out'),
+  );
+  static const VerificationMeta _iconMeta = const VerificationMeta('icon');
+  @override
+  late final GeneratedColumn<String> icon = GeneratedColumn<String>(
+    'icon',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('category'),
+  );
+  static const VerificationMeta _colorMeta = const VerificationMeta('color');
+  @override
+  late final GeneratedColumn<int> color = GeneratedColumn<int>(
+    'color',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<int> position = GeneratedColumn<int>(
+    'position',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _archivedAtMeta = const VerificationMeta(
+    'archivedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> archivedAt = GeneratedColumn<DateTime>(
+    'archived_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    direction,
+    icon,
+    color,
+    position,
+    archivedAt,
+    createdAt,
+    updatedAt,
+    deletedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'finance_category_records';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FinanceCategoryRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('direction')) {
+      context.handle(
+        _directionMeta,
+        direction.isAcceptableOrUnknown(data['direction']!, _directionMeta),
+      );
+    }
+    if (data.containsKey('icon')) {
+      context.handle(
+        _iconMeta,
+        icon.isAcceptableOrUnknown(data['icon']!, _iconMeta),
+      );
+    }
+    if (data.containsKey('color')) {
+      context.handle(
+        _colorMeta,
+        color.isAcceptableOrUnknown(data['color']!, _colorMeta),
+      );
+    }
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
+    }
+    if (data.containsKey('archived_at')) {
+      context.handle(
+        _archivedAtMeta,
+        archivedAt.isAcceptableOrUnknown(data['archived_at']!, _archivedAtMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  FinanceCategoryRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FinanceCategoryRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      direction: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}direction'],
+      )!,
+      icon: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}icon'],
+      )!,
+      color: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}color'],
+      ),
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position'],
+      )!,
+      archivedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}archived_at'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+    );
+  }
+
+  @override
+  $FinanceCategoryRecordsTable createAlias(String alias) {
+    return $FinanceCategoryRecordsTable(attachedDatabase, alias);
+  }
+}
+
+class FinanceCategoryRow extends DataClass
+    implements Insertable<FinanceCategoryRow> {
+  final String id;
+  final String name;
+  final String direction;
+  final String icon;
+  final int? color;
+  final int position;
+  final DateTime? archivedAt;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  const FinanceCategoryRow({
+    required this.id,
+    required this.name,
+    required this.direction,
+    required this.icon,
+    this.color,
+    required this.position,
+    this.archivedAt,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    map['direction'] = Variable<String>(direction);
+    map['icon'] = Variable<String>(icon);
+    if (!nullToAbsent || color != null) {
+      map['color'] = Variable<int>(color);
+    }
+    map['position'] = Variable<int>(position);
+    if (!nullToAbsent || archivedAt != null) {
+      map['archived_at'] = Variable<DateTime>(archivedAt);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    return map;
+  }
+
+  FinanceCategoryRecordsCompanion toCompanion(bool nullToAbsent) {
+    return FinanceCategoryRecordsCompanion(
+      id: Value(id),
+      name: Value(name),
+      direction: Value(direction),
+      icon: Value(icon),
+      color: color == null && nullToAbsent
+          ? const Value.absent()
+          : Value(color),
+      position: Value(position),
+      archivedAt: archivedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(archivedAt),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+    );
+  }
+
+  factory FinanceCategoryRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FinanceCategoryRow(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      direction: serializer.fromJson<String>(json['direction']),
+      icon: serializer.fromJson<String>(json['icon']),
+      color: serializer.fromJson<int?>(json['color']),
+      position: serializer.fromJson<int>(json['position']),
+      archivedAt: serializer.fromJson<DateTime?>(json['archivedAt']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'direction': serializer.toJson<String>(direction),
+      'icon': serializer.toJson<String>(icon),
+      'color': serializer.toJson<int?>(color),
+      'position': serializer.toJson<int>(position),
+      'archivedAt': serializer.toJson<DateTime?>(archivedAt),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+    };
+  }
+
+  FinanceCategoryRow copyWith({
+    String? id,
+    String? name,
+    String? direction,
+    String? icon,
+    Value<int?> color = const Value.absent(),
+    int? position,
+    Value<DateTime?> archivedAt = const Value.absent(),
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+  }) => FinanceCategoryRow(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    direction: direction ?? this.direction,
+    icon: icon ?? this.icon,
+    color: color.present ? color.value : this.color,
+    position: position ?? this.position,
+    archivedAt: archivedAt.present ? archivedAt.value : this.archivedAt,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+  );
+  FinanceCategoryRow copyWithCompanion(FinanceCategoryRecordsCompanion data) {
+    return FinanceCategoryRow(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      direction: data.direction.present ? data.direction.value : this.direction,
+      icon: data.icon.present ? data.icon.value : this.icon,
+      color: data.color.present ? data.color.value : this.color,
+      position: data.position.present ? data.position.value : this.position,
+      archivedAt: data.archivedAt.present
+          ? data.archivedAt.value
+          : this.archivedAt,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FinanceCategoryRow(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('direction: $direction, ')
+          ..write('icon: $icon, ')
+          ..write('color: $color, ')
+          ..write('position: $position, ')
+          ..write('archivedAt: $archivedAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    name,
+    direction,
+    icon,
+    color,
+    position,
+    archivedAt,
+    createdAt,
+    updatedAt,
+    deletedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FinanceCategoryRow &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.direction == this.direction &&
+          other.icon == this.icon &&
+          other.color == this.color &&
+          other.position == this.position &&
+          other.archivedAt == this.archivedAt &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt);
+}
+
+class FinanceCategoryRecordsCompanion
+    extends UpdateCompanion<FinanceCategoryRow> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<String> direction;
+  final Value<String> icon;
+  final Value<int?> color;
+  final Value<int> position;
+  final Value<DateTime?> archivedAt;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<int> rowid;
+  const FinanceCategoryRecordsCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.direction = const Value.absent(),
+    this.icon = const Value.absent(),
+    this.color = const Value.absent(),
+    this.position = const Value.absent(),
+    this.archivedAt = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  FinanceCategoryRecordsCompanion.insert({
+    required String id,
+    required String name,
+    this.direction = const Value.absent(),
+    this.icon = const Value.absent(),
+    this.color = const Value.absent(),
+    this.position = const Value.absent(),
+    this.archivedAt = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<FinanceCategoryRow> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<String>? direction,
+    Expression<String>? icon,
+    Expression<int>? color,
+    Expression<int>? position,
+    Expression<DateTime>? archivedAt,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (direction != null) 'direction': direction,
+      if (icon != null) 'icon': icon,
+      if (color != null) 'color': color,
+      if (position != null) 'position': position,
+      if (archivedAt != null) 'archived_at': archivedAt,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  FinanceCategoryRecordsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? name,
+    Value<String>? direction,
+    Value<String>? icon,
+    Value<int?>? color,
+    Value<int>? position,
+    Value<DateTime?>? archivedAt,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<int>? rowid,
+  }) {
+    return FinanceCategoryRecordsCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      direction: direction ?? this.direction,
+      icon: icon ?? this.icon,
+      color: color ?? this.color,
+      position: position ?? this.position,
+      archivedAt: archivedAt ?? this.archivedAt,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (direction.present) {
+      map['direction'] = Variable<String>(direction.value);
+    }
+    if (icon.present) {
+      map['icon'] = Variable<String>(icon.value);
+    }
+    if (color.present) {
+      map['color'] = Variable<int>(color.value);
+    }
+    if (position.present) {
+      map['position'] = Variable<int>(position.value);
+    }
+    if (archivedAt.present) {
+      map['archived_at'] = Variable<DateTime>(archivedAt.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FinanceCategoryRecordsCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('direction: $direction, ')
+          ..write('icon: $icon, ')
+          ..write('color: $color, ')
+          ..write('position: $position, ')
+          ..write('archivedAt: $archivedAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $FinanceRecurringRecordsTable extends FinanceRecurringRecords
+    with TableInfo<$FinanceRecurringRecordsTable, FinanceRecurringRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FinanceRecurringRecordsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _directionMeta = const VerificationMeta(
+    'direction',
+  );
+  @override
+  late final GeneratedColumn<String> direction = GeneratedColumn<String>(
+    'direction',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _accountIdMeta = const VerificationMeta(
+    'accountId',
+  );
+  @override
+  late final GeneratedColumn<String> accountId = GeneratedColumn<String>(
+    'account_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES finance_account_records (id)',
+    ),
+  );
+  static const VerificationMeta _currencyMeta = const VerificationMeta(
+    'currency',
+  );
+  @override
+  late final GeneratedColumn<String> currency = GeneratedColumn<String>(
+    'currency',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _amountModeMeta = const VerificationMeta(
+    'amountMode',
+  );
+  @override
+  late final GeneratedColumn<String> amountMode = GeneratedColumn<String>(
+    'amount_mode',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fixedAmountMinorMeta = const VerificationMeta(
+    'fixedAmountMinor',
+  );
+  @override
+  late final GeneratedColumn<int> fixedAmountMinor = GeneratedColumn<int>(
+    'fixed_amount_minor',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _categoryIdMeta = const VerificationMeta(
+    'categoryId',
+  );
+  @override
+  late final GeneratedColumn<String> categoryId = GeneratedColumn<String>(
+    'category_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES finance_category_records (id)',
+    ),
+  );
+  static const VerificationMeta _payeeMeta = const VerificationMeta('payee');
+  @override
+  late final GeneratedColumn<String> payee = GeneratedColumn<String>(
+    'payee',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _recurrenceJsonMeta = const VerificationMeta(
+    'recurrenceJson',
+  );
+  @override
+  late final GeneratedColumn<String> recurrenceJson = GeneratedColumn<String>(
+    'recurrence_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _windowModeMeta = const VerificationMeta(
+    'windowMode',
+  );
+  @override
+  late final GeneratedColumn<String> windowMode = GeneratedColumn<String>(
+    'window_mode',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('none'),
+  );
+  static const VerificationMeta _payByDayMeta = const VerificationMeta(
+    'payByDay',
+  );
+  @override
+  late final GeneratedColumn<int> payByDay = GeneratedColumn<int>(
+    'pay_by_day',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _windowDaysMeta = const VerificationMeta(
+    'windowDays',
+  );
+  @override
+  late final GeneratedColumn<int> windowDays = GeneratedColumn<int>(
+    'window_days',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _postingMeta = const VerificationMeta(
+    'posting',
+  );
+  @override
+  late final GeneratedColumn<String> posting = GeneratedColumn<String>(
+    'posting',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('manual'),
+  );
+  static const VerificationMeta _reminderOffsetsJsonMeta =
+      const VerificationMeta('reminderOffsetsJson');
+  @override
+  late final GeneratedColumn<String> reminderOffsetsJson =
+      GeneratedColumn<String>(
+        'reminder_offsets_json',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('[]'),
+      );
+  static const VerificationMeta _startDateKeyMeta = const VerificationMeta(
+    'startDateKey',
+  );
+  @override
+  late final GeneratedColumn<int> startDateKey = GeneratedColumn<int>(
+    'start_date_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _activeMeta = const VerificationMeta('active');
+  @override
+  late final GeneratedColumn<bool> active = GeneratedColumn<bool>(
+    'active',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("active" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    direction,
+    accountId,
+    currency,
+    amountMode,
+    fixedAmountMinor,
+    categoryId,
+    payee,
+    recurrenceJson,
+    windowMode,
+    payByDay,
+    windowDays,
+    posting,
+    reminderOffsetsJson,
+    startDateKey,
+    active,
+    notes,
+    createdAt,
+    updatedAt,
+    deletedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'finance_recurring_records';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FinanceRecurringRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('direction')) {
+      context.handle(
+        _directionMeta,
+        direction.isAcceptableOrUnknown(data['direction']!, _directionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_directionMeta);
+    }
+    if (data.containsKey('account_id')) {
+      context.handle(
+        _accountIdMeta,
+        accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_accountIdMeta);
+    }
+    if (data.containsKey('currency')) {
+      context.handle(
+        _currencyMeta,
+        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_currencyMeta);
+    }
+    if (data.containsKey('amount_mode')) {
+      context.handle(
+        _amountModeMeta,
+        amountMode.isAcceptableOrUnknown(data['amount_mode']!, _amountModeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_amountModeMeta);
+    }
+    if (data.containsKey('fixed_amount_minor')) {
+      context.handle(
+        _fixedAmountMinorMeta,
+        fixedAmountMinor.isAcceptableOrUnknown(
+          data['fixed_amount_minor']!,
+          _fixedAmountMinorMeta,
+        ),
+      );
+    }
+    if (data.containsKey('category_id')) {
+      context.handle(
+        _categoryIdMeta,
+        categoryId.isAcceptableOrUnknown(data['category_id']!, _categoryIdMeta),
+      );
+    }
+    if (data.containsKey('payee')) {
+      context.handle(
+        _payeeMeta,
+        payee.isAcceptableOrUnknown(data['payee']!, _payeeMeta),
+      );
+    }
+    if (data.containsKey('recurrence_json')) {
+      context.handle(
+        _recurrenceJsonMeta,
+        recurrenceJson.isAcceptableOrUnknown(
+          data['recurrence_json']!,
+          _recurrenceJsonMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_recurrenceJsonMeta);
+    }
+    if (data.containsKey('window_mode')) {
+      context.handle(
+        _windowModeMeta,
+        windowMode.isAcceptableOrUnknown(data['window_mode']!, _windowModeMeta),
+      );
+    }
+    if (data.containsKey('pay_by_day')) {
+      context.handle(
+        _payByDayMeta,
+        payByDay.isAcceptableOrUnknown(data['pay_by_day']!, _payByDayMeta),
+      );
+    }
+    if (data.containsKey('window_days')) {
+      context.handle(
+        _windowDaysMeta,
+        windowDays.isAcceptableOrUnknown(data['window_days']!, _windowDaysMeta),
+      );
+    }
+    if (data.containsKey('posting')) {
+      context.handle(
+        _postingMeta,
+        posting.isAcceptableOrUnknown(data['posting']!, _postingMeta),
+      );
+    }
+    if (data.containsKey('reminder_offsets_json')) {
+      context.handle(
+        _reminderOffsetsJsonMeta,
+        reminderOffsetsJson.isAcceptableOrUnknown(
+          data['reminder_offsets_json']!,
+          _reminderOffsetsJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('start_date_key')) {
+      context.handle(
+        _startDateKeyMeta,
+        startDateKey.isAcceptableOrUnknown(
+          data['start_date_key']!,
+          _startDateKeyMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_startDateKeyMeta);
+    }
+    if (data.containsKey('active')) {
+      context.handle(
+        _activeMeta,
+        active.isAcceptableOrUnknown(data['active']!, _activeMeta),
+      );
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  FinanceRecurringRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FinanceRecurringRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      direction: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}direction'],
+      )!,
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_id'],
+      )!,
+      currency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}currency'],
+      )!,
+      amountMode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}amount_mode'],
+      )!,
+      fixedAmountMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}fixed_amount_minor'],
+      ),
+      categoryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category_id'],
+      ),
+      payee: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payee'],
+      )!,
+      recurrenceJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}recurrence_json'],
+      )!,
+      windowMode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}window_mode'],
+      )!,
+      payByDay: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}pay_by_day'],
+      ),
+      windowDays: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}window_days'],
+      ),
+      posting: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}posting'],
+      )!,
+      reminderOffsetsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reminder_offsets_json'],
+      )!,
+      startDateKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}start_date_key'],
+      )!,
+      active: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}active'],
+      )!,
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+    );
+  }
+
+  @override
+  $FinanceRecurringRecordsTable createAlias(String alias) {
+    return $FinanceRecurringRecordsTable(attachedDatabase, alias);
+  }
+}
+
+class FinanceRecurringRow extends DataClass
+    implements Insertable<FinanceRecurringRow> {
+  final String id;
+  final String name;
+  final String direction;
+  final String accountId;
+  final String currency;
+  final String amountMode;
+  final int? fixedAmountMinor;
+  final String? categoryId;
+  final String payee;
+  final String recurrenceJson;
+  final String windowMode;
+  final int? payByDay;
+  final int? windowDays;
+  final String posting;
+  final String reminderOffsetsJson;
+  final int startDateKey;
+  final bool active;
+  final String notes;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  const FinanceRecurringRow({
+    required this.id,
+    required this.name,
+    required this.direction,
+    required this.accountId,
+    required this.currency,
+    required this.amountMode,
+    this.fixedAmountMinor,
+    this.categoryId,
+    required this.payee,
+    required this.recurrenceJson,
+    required this.windowMode,
+    this.payByDay,
+    this.windowDays,
+    required this.posting,
+    required this.reminderOffsetsJson,
+    required this.startDateKey,
+    required this.active,
+    required this.notes,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    map['direction'] = Variable<String>(direction);
+    map['account_id'] = Variable<String>(accountId);
+    map['currency'] = Variable<String>(currency);
+    map['amount_mode'] = Variable<String>(amountMode);
+    if (!nullToAbsent || fixedAmountMinor != null) {
+      map['fixed_amount_minor'] = Variable<int>(fixedAmountMinor);
+    }
+    if (!nullToAbsent || categoryId != null) {
+      map['category_id'] = Variable<String>(categoryId);
+    }
+    map['payee'] = Variable<String>(payee);
+    map['recurrence_json'] = Variable<String>(recurrenceJson);
+    map['window_mode'] = Variable<String>(windowMode);
+    if (!nullToAbsent || payByDay != null) {
+      map['pay_by_day'] = Variable<int>(payByDay);
+    }
+    if (!nullToAbsent || windowDays != null) {
+      map['window_days'] = Variable<int>(windowDays);
+    }
+    map['posting'] = Variable<String>(posting);
+    map['reminder_offsets_json'] = Variable<String>(reminderOffsetsJson);
+    map['start_date_key'] = Variable<int>(startDateKey);
+    map['active'] = Variable<bool>(active);
+    map['notes'] = Variable<String>(notes);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    return map;
+  }
+
+  FinanceRecurringRecordsCompanion toCompanion(bool nullToAbsent) {
+    return FinanceRecurringRecordsCompanion(
+      id: Value(id),
+      name: Value(name),
+      direction: Value(direction),
+      accountId: Value(accountId),
+      currency: Value(currency),
+      amountMode: Value(amountMode),
+      fixedAmountMinor: fixedAmountMinor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fixedAmountMinor),
+      categoryId: categoryId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(categoryId),
+      payee: Value(payee),
+      recurrenceJson: Value(recurrenceJson),
+      windowMode: Value(windowMode),
+      payByDay: payByDay == null && nullToAbsent
+          ? const Value.absent()
+          : Value(payByDay),
+      windowDays: windowDays == null && nullToAbsent
+          ? const Value.absent()
+          : Value(windowDays),
+      posting: Value(posting),
+      reminderOffsetsJson: Value(reminderOffsetsJson),
+      startDateKey: Value(startDateKey),
+      active: Value(active),
+      notes: Value(notes),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+    );
+  }
+
+  factory FinanceRecurringRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FinanceRecurringRow(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      direction: serializer.fromJson<String>(json['direction']),
+      accountId: serializer.fromJson<String>(json['accountId']),
+      currency: serializer.fromJson<String>(json['currency']),
+      amountMode: serializer.fromJson<String>(json['amountMode']),
+      fixedAmountMinor: serializer.fromJson<int?>(json['fixedAmountMinor']),
+      categoryId: serializer.fromJson<String?>(json['categoryId']),
+      payee: serializer.fromJson<String>(json['payee']),
+      recurrenceJson: serializer.fromJson<String>(json['recurrenceJson']),
+      windowMode: serializer.fromJson<String>(json['windowMode']),
+      payByDay: serializer.fromJson<int?>(json['payByDay']),
+      windowDays: serializer.fromJson<int?>(json['windowDays']),
+      posting: serializer.fromJson<String>(json['posting']),
+      reminderOffsetsJson: serializer.fromJson<String>(
+        json['reminderOffsetsJson'],
+      ),
+      startDateKey: serializer.fromJson<int>(json['startDateKey']),
+      active: serializer.fromJson<bool>(json['active']),
+      notes: serializer.fromJson<String>(json['notes']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'direction': serializer.toJson<String>(direction),
+      'accountId': serializer.toJson<String>(accountId),
+      'currency': serializer.toJson<String>(currency),
+      'amountMode': serializer.toJson<String>(amountMode),
+      'fixedAmountMinor': serializer.toJson<int?>(fixedAmountMinor),
+      'categoryId': serializer.toJson<String?>(categoryId),
+      'payee': serializer.toJson<String>(payee),
+      'recurrenceJson': serializer.toJson<String>(recurrenceJson),
+      'windowMode': serializer.toJson<String>(windowMode),
+      'payByDay': serializer.toJson<int?>(payByDay),
+      'windowDays': serializer.toJson<int?>(windowDays),
+      'posting': serializer.toJson<String>(posting),
+      'reminderOffsetsJson': serializer.toJson<String>(reminderOffsetsJson),
+      'startDateKey': serializer.toJson<int>(startDateKey),
+      'active': serializer.toJson<bool>(active),
+      'notes': serializer.toJson<String>(notes),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+    };
+  }
+
+  FinanceRecurringRow copyWith({
+    String? id,
+    String? name,
+    String? direction,
+    String? accountId,
+    String? currency,
+    String? amountMode,
+    Value<int?> fixedAmountMinor = const Value.absent(),
+    Value<String?> categoryId = const Value.absent(),
+    String? payee,
+    String? recurrenceJson,
+    String? windowMode,
+    Value<int?> payByDay = const Value.absent(),
+    Value<int?> windowDays = const Value.absent(),
+    String? posting,
+    String? reminderOffsetsJson,
+    int? startDateKey,
+    bool? active,
+    String? notes,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+  }) => FinanceRecurringRow(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    direction: direction ?? this.direction,
+    accountId: accountId ?? this.accountId,
+    currency: currency ?? this.currency,
+    amountMode: amountMode ?? this.amountMode,
+    fixedAmountMinor: fixedAmountMinor.present
+        ? fixedAmountMinor.value
+        : this.fixedAmountMinor,
+    categoryId: categoryId.present ? categoryId.value : this.categoryId,
+    payee: payee ?? this.payee,
+    recurrenceJson: recurrenceJson ?? this.recurrenceJson,
+    windowMode: windowMode ?? this.windowMode,
+    payByDay: payByDay.present ? payByDay.value : this.payByDay,
+    windowDays: windowDays.present ? windowDays.value : this.windowDays,
+    posting: posting ?? this.posting,
+    reminderOffsetsJson: reminderOffsetsJson ?? this.reminderOffsetsJson,
+    startDateKey: startDateKey ?? this.startDateKey,
+    active: active ?? this.active,
+    notes: notes ?? this.notes,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+  );
+  FinanceRecurringRow copyWithCompanion(FinanceRecurringRecordsCompanion data) {
+    return FinanceRecurringRow(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      direction: data.direction.present ? data.direction.value : this.direction,
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      currency: data.currency.present ? data.currency.value : this.currency,
+      amountMode: data.amountMode.present
+          ? data.amountMode.value
+          : this.amountMode,
+      fixedAmountMinor: data.fixedAmountMinor.present
+          ? data.fixedAmountMinor.value
+          : this.fixedAmountMinor,
+      categoryId: data.categoryId.present
+          ? data.categoryId.value
+          : this.categoryId,
+      payee: data.payee.present ? data.payee.value : this.payee,
+      recurrenceJson: data.recurrenceJson.present
+          ? data.recurrenceJson.value
+          : this.recurrenceJson,
+      windowMode: data.windowMode.present
+          ? data.windowMode.value
+          : this.windowMode,
+      payByDay: data.payByDay.present ? data.payByDay.value : this.payByDay,
+      windowDays: data.windowDays.present
+          ? data.windowDays.value
+          : this.windowDays,
+      posting: data.posting.present ? data.posting.value : this.posting,
+      reminderOffsetsJson: data.reminderOffsetsJson.present
+          ? data.reminderOffsetsJson.value
+          : this.reminderOffsetsJson,
+      startDateKey: data.startDateKey.present
+          ? data.startDateKey.value
+          : this.startDateKey,
+      active: data.active.present ? data.active.value : this.active,
+      notes: data.notes.present ? data.notes.value : this.notes,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FinanceRecurringRow(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('direction: $direction, ')
+          ..write('accountId: $accountId, ')
+          ..write('currency: $currency, ')
+          ..write('amountMode: $amountMode, ')
+          ..write('fixedAmountMinor: $fixedAmountMinor, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('payee: $payee, ')
+          ..write('recurrenceJson: $recurrenceJson, ')
+          ..write('windowMode: $windowMode, ')
+          ..write('payByDay: $payByDay, ')
+          ..write('windowDays: $windowDays, ')
+          ..write('posting: $posting, ')
+          ..write('reminderOffsetsJson: $reminderOffsetsJson, ')
+          ..write('startDateKey: $startDateKey, ')
+          ..write('active: $active, ')
+          ..write('notes: $notes, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hashAll([
+    id,
+    name,
+    direction,
+    accountId,
+    currency,
+    amountMode,
+    fixedAmountMinor,
+    categoryId,
+    payee,
+    recurrenceJson,
+    windowMode,
+    payByDay,
+    windowDays,
+    posting,
+    reminderOffsetsJson,
+    startDateKey,
+    active,
+    notes,
+    createdAt,
+    updatedAt,
+    deletedAt,
+  ]);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FinanceRecurringRow &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.direction == this.direction &&
+          other.accountId == this.accountId &&
+          other.currency == this.currency &&
+          other.amountMode == this.amountMode &&
+          other.fixedAmountMinor == this.fixedAmountMinor &&
+          other.categoryId == this.categoryId &&
+          other.payee == this.payee &&
+          other.recurrenceJson == this.recurrenceJson &&
+          other.windowMode == this.windowMode &&
+          other.payByDay == this.payByDay &&
+          other.windowDays == this.windowDays &&
+          other.posting == this.posting &&
+          other.reminderOffsetsJson == this.reminderOffsetsJson &&
+          other.startDateKey == this.startDateKey &&
+          other.active == this.active &&
+          other.notes == this.notes &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt);
+}
+
+class FinanceRecurringRecordsCompanion
+    extends UpdateCompanion<FinanceRecurringRow> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<String> direction;
+  final Value<String> accountId;
+  final Value<String> currency;
+  final Value<String> amountMode;
+  final Value<int?> fixedAmountMinor;
+  final Value<String?> categoryId;
+  final Value<String> payee;
+  final Value<String> recurrenceJson;
+  final Value<String> windowMode;
+  final Value<int?> payByDay;
+  final Value<int?> windowDays;
+  final Value<String> posting;
+  final Value<String> reminderOffsetsJson;
+  final Value<int> startDateKey;
+  final Value<bool> active;
+  final Value<String> notes;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<int> rowid;
+  const FinanceRecurringRecordsCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.direction = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.currency = const Value.absent(),
+    this.amountMode = const Value.absent(),
+    this.fixedAmountMinor = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    this.payee = const Value.absent(),
+    this.recurrenceJson = const Value.absent(),
+    this.windowMode = const Value.absent(),
+    this.payByDay = const Value.absent(),
+    this.windowDays = const Value.absent(),
+    this.posting = const Value.absent(),
+    this.reminderOffsetsJson = const Value.absent(),
+    this.startDateKey = const Value.absent(),
+    this.active = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  FinanceRecurringRecordsCompanion.insert({
+    required String id,
+    required String name,
+    required String direction,
+    required String accountId,
+    required String currency,
+    required String amountMode,
+    this.fixedAmountMinor = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    this.payee = const Value.absent(),
+    required String recurrenceJson,
+    this.windowMode = const Value.absent(),
+    this.payByDay = const Value.absent(),
+    this.windowDays = const Value.absent(),
+    this.posting = const Value.absent(),
+    this.reminderOffsetsJson = const Value.absent(),
+    required int startDateKey,
+    this.active = const Value.absent(),
+    this.notes = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name),
+       direction = Value(direction),
+       accountId = Value(accountId),
+       currency = Value(currency),
+       amountMode = Value(amountMode),
+       recurrenceJson = Value(recurrenceJson),
+       startDateKey = Value(startDateKey),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<FinanceRecurringRow> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<String>? direction,
+    Expression<String>? accountId,
+    Expression<String>? currency,
+    Expression<String>? amountMode,
+    Expression<int>? fixedAmountMinor,
+    Expression<String>? categoryId,
+    Expression<String>? payee,
+    Expression<String>? recurrenceJson,
+    Expression<String>? windowMode,
+    Expression<int>? payByDay,
+    Expression<int>? windowDays,
+    Expression<String>? posting,
+    Expression<String>? reminderOffsetsJson,
+    Expression<int>? startDateKey,
+    Expression<bool>? active,
+    Expression<String>? notes,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (direction != null) 'direction': direction,
+      if (accountId != null) 'account_id': accountId,
+      if (currency != null) 'currency': currency,
+      if (amountMode != null) 'amount_mode': amountMode,
+      if (fixedAmountMinor != null) 'fixed_amount_minor': fixedAmountMinor,
+      if (categoryId != null) 'category_id': categoryId,
+      if (payee != null) 'payee': payee,
+      if (recurrenceJson != null) 'recurrence_json': recurrenceJson,
+      if (windowMode != null) 'window_mode': windowMode,
+      if (payByDay != null) 'pay_by_day': payByDay,
+      if (windowDays != null) 'window_days': windowDays,
+      if (posting != null) 'posting': posting,
+      if (reminderOffsetsJson != null)
+        'reminder_offsets_json': reminderOffsetsJson,
+      if (startDateKey != null) 'start_date_key': startDateKey,
+      if (active != null) 'active': active,
+      if (notes != null) 'notes': notes,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  FinanceRecurringRecordsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? name,
+    Value<String>? direction,
+    Value<String>? accountId,
+    Value<String>? currency,
+    Value<String>? amountMode,
+    Value<int?>? fixedAmountMinor,
+    Value<String?>? categoryId,
+    Value<String>? payee,
+    Value<String>? recurrenceJson,
+    Value<String>? windowMode,
+    Value<int?>? payByDay,
+    Value<int?>? windowDays,
+    Value<String>? posting,
+    Value<String>? reminderOffsetsJson,
+    Value<int>? startDateKey,
+    Value<bool>? active,
+    Value<String>? notes,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<int>? rowid,
+  }) {
+    return FinanceRecurringRecordsCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      direction: direction ?? this.direction,
+      accountId: accountId ?? this.accountId,
+      currency: currency ?? this.currency,
+      amountMode: amountMode ?? this.amountMode,
+      fixedAmountMinor: fixedAmountMinor ?? this.fixedAmountMinor,
+      categoryId: categoryId ?? this.categoryId,
+      payee: payee ?? this.payee,
+      recurrenceJson: recurrenceJson ?? this.recurrenceJson,
+      windowMode: windowMode ?? this.windowMode,
+      payByDay: payByDay ?? this.payByDay,
+      windowDays: windowDays ?? this.windowDays,
+      posting: posting ?? this.posting,
+      reminderOffsetsJson: reminderOffsetsJson ?? this.reminderOffsetsJson,
+      startDateKey: startDateKey ?? this.startDateKey,
+      active: active ?? this.active,
+      notes: notes ?? this.notes,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (direction.present) {
+      map['direction'] = Variable<String>(direction.value);
+    }
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (currency.present) {
+      map['currency'] = Variable<String>(currency.value);
+    }
+    if (amountMode.present) {
+      map['amount_mode'] = Variable<String>(amountMode.value);
+    }
+    if (fixedAmountMinor.present) {
+      map['fixed_amount_minor'] = Variable<int>(fixedAmountMinor.value);
+    }
+    if (categoryId.present) {
+      map['category_id'] = Variable<String>(categoryId.value);
+    }
+    if (payee.present) {
+      map['payee'] = Variable<String>(payee.value);
+    }
+    if (recurrenceJson.present) {
+      map['recurrence_json'] = Variable<String>(recurrenceJson.value);
+    }
+    if (windowMode.present) {
+      map['window_mode'] = Variable<String>(windowMode.value);
+    }
+    if (payByDay.present) {
+      map['pay_by_day'] = Variable<int>(payByDay.value);
+    }
+    if (windowDays.present) {
+      map['window_days'] = Variable<int>(windowDays.value);
+    }
+    if (posting.present) {
+      map['posting'] = Variable<String>(posting.value);
+    }
+    if (reminderOffsetsJson.present) {
+      map['reminder_offsets_json'] = Variable<String>(
+        reminderOffsetsJson.value,
+      );
+    }
+    if (startDateKey.present) {
+      map['start_date_key'] = Variable<int>(startDateKey.value);
+    }
+    if (active.present) {
+      map['active'] = Variable<bool>(active.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FinanceRecurringRecordsCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('direction: $direction, ')
+          ..write('accountId: $accountId, ')
+          ..write('currency: $currency, ')
+          ..write('amountMode: $amountMode, ')
+          ..write('fixedAmountMinor: $fixedAmountMinor, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('payee: $payee, ')
+          ..write('recurrenceJson: $recurrenceJson, ')
+          ..write('windowMode: $windowMode, ')
+          ..write('payByDay: $payByDay, ')
+          ..write('windowDays: $windowDays, ')
+          ..write('posting: $posting, ')
+          ..write('reminderOffsetsJson: $reminderOffsetsJson, ')
+          ..write('startDateKey: $startDateKey, ')
+          ..write('active: $active, ')
+          ..write('notes: $notes, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $FinanceOccurrenceRecordsTable extends FinanceOccurrenceRecords
+    with TableInfo<$FinanceOccurrenceRecordsTable, FinanceOccurrenceRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FinanceOccurrenceRecordsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _recurringIdMeta = const VerificationMeta(
+    'recurringId',
+  );
+  @override
+  late final GeneratedColumn<String> recurringId = GeneratedColumn<String>(
+    'recurring_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES finance_recurring_records (id)',
+    ),
+  );
+  static const VerificationMeta _occurrenceDateKeyMeta = const VerificationMeta(
+    'occurrenceDateKey',
+  );
+  @override
+  late final GeneratedColumn<int> occurrenceDateKey = GeneratedColumn<int>(
+    'occurrence_date_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dueDateKeyMeta = const VerificationMeta(
+    'dueDateKey',
+  );
+  @override
+  late final GeneratedColumn<int> dueDateKey = GeneratedColumn<int>(
+    'due_date_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _windowEndKeyMeta = const VerificationMeta(
+    'windowEndKey',
+  );
+  @override
+  late final GeneratedColumn<int> windowEndKey = GeneratedColumn<int>(
+    'window_end_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('upcoming'),
+  );
+  static const VerificationMeta _amountMinorMeta = const VerificationMeta(
+    'amountMinor',
+  );
+  @override
+  late final GeneratedColumn<int> amountMinor = GeneratedColumn<int>(
+    'amount_minor',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _paidAtMeta = const VerificationMeta('paidAt');
+  @override
+  late final GeneratedColumn<DateTime> paidAt = GeneratedColumn<DateTime>(
+    'paid_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _transactionIdMeta = const VerificationMeta(
+    'transactionId',
+  );
+  @override
+  late final GeneratedColumn<String> transactionId = GeneratedColumn<String>(
+    'transaction_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    recurringId,
+    occurrenceDateKey,
+    dueDateKey,
+    windowEndKey,
+    status,
+    amountMinor,
+    paidAt,
+    transactionId,
+    note,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'finance_occurrence_records';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FinanceOccurrenceRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('recurring_id')) {
+      context.handle(
+        _recurringIdMeta,
+        recurringId.isAcceptableOrUnknown(
+          data['recurring_id']!,
+          _recurringIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_recurringIdMeta);
+    }
+    if (data.containsKey('occurrence_date_key')) {
+      context.handle(
+        _occurrenceDateKeyMeta,
+        occurrenceDateKey.isAcceptableOrUnknown(
+          data['occurrence_date_key']!,
+          _occurrenceDateKeyMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_occurrenceDateKeyMeta);
+    }
+    if (data.containsKey('due_date_key')) {
+      context.handle(
+        _dueDateKeyMeta,
+        dueDateKey.isAcceptableOrUnknown(
+          data['due_date_key']!,
+          _dueDateKeyMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_dueDateKeyMeta);
+    }
+    if (data.containsKey('window_end_key')) {
+      context.handle(
+        _windowEndKeyMeta,
+        windowEndKey.isAcceptableOrUnknown(
+          data['window_end_key']!,
+          _windowEndKeyMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_windowEndKeyMeta);
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    }
+    if (data.containsKey('amount_minor')) {
+      context.handle(
+        _amountMinorMeta,
+        amountMinor.isAcceptableOrUnknown(
+          data['amount_minor']!,
+          _amountMinorMeta,
+        ),
+      );
+    }
+    if (data.containsKey('paid_at')) {
+      context.handle(
+        _paidAtMeta,
+        paidAt.isAcceptableOrUnknown(data['paid_at']!, _paidAtMeta),
+      );
+    }
+    if (data.containsKey('transaction_id')) {
+      context.handle(
+        _transactionIdMeta,
+        transactionId.isAcceptableOrUnknown(
+          data['transaction_id']!,
+          _transactionIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  FinanceOccurrenceRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FinanceOccurrenceRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      recurringId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}recurring_id'],
+      )!,
+      occurrenceDateKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}occurrence_date_key'],
+      )!,
+      dueDateKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}due_date_key'],
+      )!,
+      windowEndKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}window_end_key'],
+      )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      amountMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount_minor'],
+      ),
+      paidAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}paid_at'],
+      ),
+      transactionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}transaction_id'],
+      ),
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $FinanceOccurrenceRecordsTable createAlias(String alias) {
+    return $FinanceOccurrenceRecordsTable(attachedDatabase, alias);
+  }
+}
+
+class FinanceOccurrenceRow extends DataClass
+    implements Insertable<FinanceOccurrenceRow> {
+  final String id;
+  final String recurringId;
+  final int occurrenceDateKey;
+  final int dueDateKey;
+  final int windowEndKey;
+  final String status;
+  final int? amountMinor;
+  final DateTime? paidAt;
+
+  /// The transaction that settled this occurrence. Not a foreign key: the
+  /// transaction row also points back, and a cycle between the two would make
+  /// table creation order matter.
+  final String? transactionId;
+  final String note;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const FinanceOccurrenceRow({
+    required this.id,
+    required this.recurringId,
+    required this.occurrenceDateKey,
+    required this.dueDateKey,
+    required this.windowEndKey,
+    required this.status,
+    this.amountMinor,
+    this.paidAt,
+    this.transactionId,
+    required this.note,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['recurring_id'] = Variable<String>(recurringId);
+    map['occurrence_date_key'] = Variable<int>(occurrenceDateKey);
+    map['due_date_key'] = Variable<int>(dueDateKey);
+    map['window_end_key'] = Variable<int>(windowEndKey);
+    map['status'] = Variable<String>(status);
+    if (!nullToAbsent || amountMinor != null) {
+      map['amount_minor'] = Variable<int>(amountMinor);
+    }
+    if (!nullToAbsent || paidAt != null) {
+      map['paid_at'] = Variable<DateTime>(paidAt);
+    }
+    if (!nullToAbsent || transactionId != null) {
+      map['transaction_id'] = Variable<String>(transactionId);
+    }
+    map['note'] = Variable<String>(note);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  FinanceOccurrenceRecordsCompanion toCompanion(bool nullToAbsent) {
+    return FinanceOccurrenceRecordsCompanion(
+      id: Value(id),
+      recurringId: Value(recurringId),
+      occurrenceDateKey: Value(occurrenceDateKey),
+      dueDateKey: Value(dueDateKey),
+      windowEndKey: Value(windowEndKey),
+      status: Value(status),
+      amountMinor: amountMinor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(amountMinor),
+      paidAt: paidAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(paidAt),
+      transactionId: transactionId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(transactionId),
+      note: Value(note),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory FinanceOccurrenceRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FinanceOccurrenceRow(
+      id: serializer.fromJson<String>(json['id']),
+      recurringId: serializer.fromJson<String>(json['recurringId']),
+      occurrenceDateKey: serializer.fromJson<int>(json['occurrenceDateKey']),
+      dueDateKey: serializer.fromJson<int>(json['dueDateKey']),
+      windowEndKey: serializer.fromJson<int>(json['windowEndKey']),
+      status: serializer.fromJson<String>(json['status']),
+      amountMinor: serializer.fromJson<int?>(json['amountMinor']),
+      paidAt: serializer.fromJson<DateTime?>(json['paidAt']),
+      transactionId: serializer.fromJson<String?>(json['transactionId']),
+      note: serializer.fromJson<String>(json['note']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'recurringId': serializer.toJson<String>(recurringId),
+      'occurrenceDateKey': serializer.toJson<int>(occurrenceDateKey),
+      'dueDateKey': serializer.toJson<int>(dueDateKey),
+      'windowEndKey': serializer.toJson<int>(windowEndKey),
+      'status': serializer.toJson<String>(status),
+      'amountMinor': serializer.toJson<int?>(amountMinor),
+      'paidAt': serializer.toJson<DateTime?>(paidAt),
+      'transactionId': serializer.toJson<String?>(transactionId),
+      'note': serializer.toJson<String>(note),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  FinanceOccurrenceRow copyWith({
+    String? id,
+    String? recurringId,
+    int? occurrenceDateKey,
+    int? dueDateKey,
+    int? windowEndKey,
+    String? status,
+    Value<int?> amountMinor = const Value.absent(),
+    Value<DateTime?> paidAt = const Value.absent(),
+    Value<String?> transactionId = const Value.absent(),
+    String? note,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => FinanceOccurrenceRow(
+    id: id ?? this.id,
+    recurringId: recurringId ?? this.recurringId,
+    occurrenceDateKey: occurrenceDateKey ?? this.occurrenceDateKey,
+    dueDateKey: dueDateKey ?? this.dueDateKey,
+    windowEndKey: windowEndKey ?? this.windowEndKey,
+    status: status ?? this.status,
+    amountMinor: amountMinor.present ? amountMinor.value : this.amountMinor,
+    paidAt: paidAt.present ? paidAt.value : this.paidAt,
+    transactionId: transactionId.present
+        ? transactionId.value
+        : this.transactionId,
+    note: note ?? this.note,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  FinanceOccurrenceRow copyWithCompanion(
+    FinanceOccurrenceRecordsCompanion data,
+  ) {
+    return FinanceOccurrenceRow(
+      id: data.id.present ? data.id.value : this.id,
+      recurringId: data.recurringId.present
+          ? data.recurringId.value
+          : this.recurringId,
+      occurrenceDateKey: data.occurrenceDateKey.present
+          ? data.occurrenceDateKey.value
+          : this.occurrenceDateKey,
+      dueDateKey: data.dueDateKey.present
+          ? data.dueDateKey.value
+          : this.dueDateKey,
+      windowEndKey: data.windowEndKey.present
+          ? data.windowEndKey.value
+          : this.windowEndKey,
+      status: data.status.present ? data.status.value : this.status,
+      amountMinor: data.amountMinor.present
+          ? data.amountMinor.value
+          : this.amountMinor,
+      paidAt: data.paidAt.present ? data.paidAt.value : this.paidAt,
+      transactionId: data.transactionId.present
+          ? data.transactionId.value
+          : this.transactionId,
+      note: data.note.present ? data.note.value : this.note,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FinanceOccurrenceRow(')
+          ..write('id: $id, ')
+          ..write('recurringId: $recurringId, ')
+          ..write('occurrenceDateKey: $occurrenceDateKey, ')
+          ..write('dueDateKey: $dueDateKey, ')
+          ..write('windowEndKey: $windowEndKey, ')
+          ..write('status: $status, ')
+          ..write('amountMinor: $amountMinor, ')
+          ..write('paidAt: $paidAt, ')
+          ..write('transactionId: $transactionId, ')
+          ..write('note: $note, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    recurringId,
+    occurrenceDateKey,
+    dueDateKey,
+    windowEndKey,
+    status,
+    amountMinor,
+    paidAt,
+    transactionId,
+    note,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FinanceOccurrenceRow &&
+          other.id == this.id &&
+          other.recurringId == this.recurringId &&
+          other.occurrenceDateKey == this.occurrenceDateKey &&
+          other.dueDateKey == this.dueDateKey &&
+          other.windowEndKey == this.windowEndKey &&
+          other.status == this.status &&
+          other.amountMinor == this.amountMinor &&
+          other.paidAt == this.paidAt &&
+          other.transactionId == this.transactionId &&
+          other.note == this.note &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class FinanceOccurrenceRecordsCompanion
+    extends UpdateCompanion<FinanceOccurrenceRow> {
+  final Value<String> id;
+  final Value<String> recurringId;
+  final Value<int> occurrenceDateKey;
+  final Value<int> dueDateKey;
+  final Value<int> windowEndKey;
+  final Value<String> status;
+  final Value<int?> amountMinor;
+  final Value<DateTime?> paidAt;
+  final Value<String?> transactionId;
+  final Value<String> note;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const FinanceOccurrenceRecordsCompanion({
+    this.id = const Value.absent(),
+    this.recurringId = const Value.absent(),
+    this.occurrenceDateKey = const Value.absent(),
+    this.dueDateKey = const Value.absent(),
+    this.windowEndKey = const Value.absent(),
+    this.status = const Value.absent(),
+    this.amountMinor = const Value.absent(),
+    this.paidAt = const Value.absent(),
+    this.transactionId = const Value.absent(),
+    this.note = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  FinanceOccurrenceRecordsCompanion.insert({
+    required String id,
+    required String recurringId,
+    required int occurrenceDateKey,
+    required int dueDateKey,
+    required int windowEndKey,
+    this.status = const Value.absent(),
+    this.amountMinor = const Value.absent(),
+    this.paidAt = const Value.absent(),
+    this.transactionId = const Value.absent(),
+    this.note = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       recurringId = Value(recurringId),
+       occurrenceDateKey = Value(occurrenceDateKey),
+       dueDateKey = Value(dueDateKey),
+       windowEndKey = Value(windowEndKey),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<FinanceOccurrenceRow> custom({
+    Expression<String>? id,
+    Expression<String>? recurringId,
+    Expression<int>? occurrenceDateKey,
+    Expression<int>? dueDateKey,
+    Expression<int>? windowEndKey,
+    Expression<String>? status,
+    Expression<int>? amountMinor,
+    Expression<DateTime>? paidAt,
+    Expression<String>? transactionId,
+    Expression<String>? note,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (recurringId != null) 'recurring_id': recurringId,
+      if (occurrenceDateKey != null) 'occurrence_date_key': occurrenceDateKey,
+      if (dueDateKey != null) 'due_date_key': dueDateKey,
+      if (windowEndKey != null) 'window_end_key': windowEndKey,
+      if (status != null) 'status': status,
+      if (amountMinor != null) 'amount_minor': amountMinor,
+      if (paidAt != null) 'paid_at': paidAt,
+      if (transactionId != null) 'transaction_id': transactionId,
+      if (note != null) 'note': note,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  FinanceOccurrenceRecordsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? recurringId,
+    Value<int>? occurrenceDateKey,
+    Value<int>? dueDateKey,
+    Value<int>? windowEndKey,
+    Value<String>? status,
+    Value<int?>? amountMinor,
+    Value<DateTime?>? paidAt,
+    Value<String?>? transactionId,
+    Value<String>? note,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return FinanceOccurrenceRecordsCompanion(
+      id: id ?? this.id,
+      recurringId: recurringId ?? this.recurringId,
+      occurrenceDateKey: occurrenceDateKey ?? this.occurrenceDateKey,
+      dueDateKey: dueDateKey ?? this.dueDateKey,
+      windowEndKey: windowEndKey ?? this.windowEndKey,
+      status: status ?? this.status,
+      amountMinor: amountMinor ?? this.amountMinor,
+      paidAt: paidAt ?? this.paidAt,
+      transactionId: transactionId ?? this.transactionId,
+      note: note ?? this.note,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (recurringId.present) {
+      map['recurring_id'] = Variable<String>(recurringId.value);
+    }
+    if (occurrenceDateKey.present) {
+      map['occurrence_date_key'] = Variable<int>(occurrenceDateKey.value);
+    }
+    if (dueDateKey.present) {
+      map['due_date_key'] = Variable<int>(dueDateKey.value);
+    }
+    if (windowEndKey.present) {
+      map['window_end_key'] = Variable<int>(windowEndKey.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (amountMinor.present) {
+      map['amount_minor'] = Variable<int>(amountMinor.value);
+    }
+    if (paidAt.present) {
+      map['paid_at'] = Variable<DateTime>(paidAt.value);
+    }
+    if (transactionId.present) {
+      map['transaction_id'] = Variable<String>(transactionId.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FinanceOccurrenceRecordsCompanion(')
+          ..write('id: $id, ')
+          ..write('recurringId: $recurringId, ')
+          ..write('occurrenceDateKey: $occurrenceDateKey, ')
+          ..write('dueDateKey: $dueDateKey, ')
+          ..write('windowEndKey: $windowEndKey, ')
+          ..write('status: $status, ')
+          ..write('amountMinor: $amountMinor, ')
+          ..write('paidAt: $paidAt, ')
+          ..write('transactionId: $transactionId, ')
+          ..write('note: $note, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $FinanceTransactionRecordsTable extends FinanceTransactionRecords
+    with TableInfo<$FinanceTransactionRecordsTable, FinanceTransactionRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FinanceTransactionRecordsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _accountIdMeta = const VerificationMeta(
+    'accountId',
+  );
+  @override
+  late final GeneratedColumn<String> accountId = GeneratedColumn<String>(
+    'account_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES finance_account_records (id)',
+    ),
+  );
+  static const VerificationMeta _dateKeyMeta = const VerificationMeta(
+    'dateKey',
+  );
+  @override
+  late final GeneratedColumn<int> dateKey = GeneratedColumn<int>(
+    'date_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _directionMeta = const VerificationMeta(
+    'direction',
+  );
+  @override
+  late final GeneratedColumn<String> direction = GeneratedColumn<String>(
+    'direction',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _amountMinorMeta = const VerificationMeta(
+    'amountMinor',
+  );
+  @override
+  late final GeneratedColumn<int> amountMinor = GeneratedColumn<int>(
+    'amount_minor',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _currencyMeta = const VerificationMeta(
+    'currency',
+  );
+  @override
+  late final GeneratedColumn<String> currency = GeneratedColumn<String>(
+    'currency',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _categoryIdMeta = const VerificationMeta(
+    'categoryId',
+  );
+  @override
+  late final GeneratedColumn<String> categoryId = GeneratedColumn<String>(
+    'category_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES finance_category_records (id)',
+    ),
+  );
+  static const VerificationMeta _payeeMeta = const VerificationMeta('payee');
+  @override
+  late final GeneratedColumn<String> payee = GeneratedColumn<String>(
+    'payee',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _recurringIdMeta = const VerificationMeta(
+    'recurringId',
+  );
+  @override
+  late final GeneratedColumn<String> recurringId = GeneratedColumn<String>(
+    'recurring_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _occurrenceDateKeyMeta = const VerificationMeta(
+    'occurrenceDateKey',
+  );
+  @override
+  late final GeneratedColumn<int> occurrenceDateKey = GeneratedColumn<int>(
+    'occurrence_date_key',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _transferGroupIdMeta = const VerificationMeta(
+    'transferGroupId',
+  );
+  @override
+  late final GeneratedColumn<String> transferGroupId = GeneratedColumn<String>(
+    'transfer_group_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _attachmentMediaIdMeta = const VerificationMeta(
+    'attachmentMediaId',
+  );
+  @override
+  late final GeneratedColumn<String> attachmentMediaId =
+      GeneratedColumn<String>(
+        'attachment_media_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _fxRateMeta = const VerificationMeta('fxRate');
+  @override
+  late final GeneratedColumn<String> fxRate = GeneratedColumn<String>(
+    'fx_rate',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _fxRateDateKeyMeta = const VerificationMeta(
+    'fxRateDateKey',
+  );
+  @override
+  late final GeneratedColumn<int> fxRateDateKey = GeneratedColumn<int>(
+    'fx_rate_date_key',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _fxSourceMeta = const VerificationMeta(
+    'fxSource',
+  );
+  @override
+  late final GeneratedColumn<String> fxSource = GeneratedColumn<String>(
+    'fx_source',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _fxConvertedMinorMeta = const VerificationMeta(
+    'fxConvertedMinor',
+  );
+  @override
+  late final GeneratedColumn<int> fxConvertedMinor = GeneratedColumn<int>(
+    'fx_converted_minor',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _fxDisplayCurrencyMeta = const VerificationMeta(
+    'fxDisplayCurrency',
+  );
+  @override
+  late final GeneratedColumn<String> fxDisplayCurrency =
+      GeneratedColumn<String>(
+        'fx_display_currency',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _postedLateMeta = const VerificationMeta(
+    'postedLate',
+  );
+  @override
+  late final GeneratedColumn<bool> postedLate = GeneratedColumn<bool>(
+    'posted_late',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("posted_late" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    accountId,
+    dateKey,
+    direction,
+    amountMinor,
+    currency,
+    categoryId,
+    payee,
+    notes,
+    recurringId,
+    occurrenceDateKey,
+    transferGroupId,
+    attachmentMediaId,
+    fxRate,
+    fxRateDateKey,
+    fxSource,
+    fxConvertedMinor,
+    fxDisplayCurrency,
+    postedLate,
+    createdAt,
+    updatedAt,
+    deletedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'finance_transaction_records';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FinanceTransactionRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('account_id')) {
+      context.handle(
+        _accountIdMeta,
+        accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_accountIdMeta);
+    }
+    if (data.containsKey('date_key')) {
+      context.handle(
+        _dateKeyMeta,
+        dateKey.isAcceptableOrUnknown(data['date_key']!, _dateKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dateKeyMeta);
+    }
+    if (data.containsKey('direction')) {
+      context.handle(
+        _directionMeta,
+        direction.isAcceptableOrUnknown(data['direction']!, _directionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_directionMeta);
+    }
+    if (data.containsKey('amount_minor')) {
+      context.handle(
+        _amountMinorMeta,
+        amountMinor.isAcceptableOrUnknown(
+          data['amount_minor']!,
+          _amountMinorMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_amountMinorMeta);
+    }
+    if (data.containsKey('currency')) {
+      context.handle(
+        _currencyMeta,
+        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_currencyMeta);
+    }
+    if (data.containsKey('category_id')) {
+      context.handle(
+        _categoryIdMeta,
+        categoryId.isAcceptableOrUnknown(data['category_id']!, _categoryIdMeta),
+      );
+    }
+    if (data.containsKey('payee')) {
+      context.handle(
+        _payeeMeta,
+        payee.isAcceptableOrUnknown(data['payee']!, _payeeMeta),
+      );
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    if (data.containsKey('recurring_id')) {
+      context.handle(
+        _recurringIdMeta,
+        recurringId.isAcceptableOrUnknown(
+          data['recurring_id']!,
+          _recurringIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('occurrence_date_key')) {
+      context.handle(
+        _occurrenceDateKeyMeta,
+        occurrenceDateKey.isAcceptableOrUnknown(
+          data['occurrence_date_key']!,
+          _occurrenceDateKeyMeta,
+        ),
+      );
+    }
+    if (data.containsKey('transfer_group_id')) {
+      context.handle(
+        _transferGroupIdMeta,
+        transferGroupId.isAcceptableOrUnknown(
+          data['transfer_group_id']!,
+          _transferGroupIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('attachment_media_id')) {
+      context.handle(
+        _attachmentMediaIdMeta,
+        attachmentMediaId.isAcceptableOrUnknown(
+          data['attachment_media_id']!,
+          _attachmentMediaIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('fx_rate')) {
+      context.handle(
+        _fxRateMeta,
+        fxRate.isAcceptableOrUnknown(data['fx_rate']!, _fxRateMeta),
+      );
+    }
+    if (data.containsKey('fx_rate_date_key')) {
+      context.handle(
+        _fxRateDateKeyMeta,
+        fxRateDateKey.isAcceptableOrUnknown(
+          data['fx_rate_date_key']!,
+          _fxRateDateKeyMeta,
+        ),
+      );
+    }
+    if (data.containsKey('fx_source')) {
+      context.handle(
+        _fxSourceMeta,
+        fxSource.isAcceptableOrUnknown(data['fx_source']!, _fxSourceMeta),
+      );
+    }
+    if (data.containsKey('fx_converted_minor')) {
+      context.handle(
+        _fxConvertedMinorMeta,
+        fxConvertedMinor.isAcceptableOrUnknown(
+          data['fx_converted_minor']!,
+          _fxConvertedMinorMeta,
+        ),
+      );
+    }
+    if (data.containsKey('fx_display_currency')) {
+      context.handle(
+        _fxDisplayCurrencyMeta,
+        fxDisplayCurrency.isAcceptableOrUnknown(
+          data['fx_display_currency']!,
+          _fxDisplayCurrencyMeta,
+        ),
+      );
+    }
+    if (data.containsKey('posted_late')) {
+      context.handle(
+        _postedLateMeta,
+        postedLate.isAcceptableOrUnknown(data['posted_late']!, _postedLateMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  FinanceTransactionRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FinanceTransactionRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_id'],
+      )!,
+      dateKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}date_key'],
+      )!,
+      direction: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}direction'],
+      )!,
+      amountMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount_minor'],
+      )!,
+      currency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}currency'],
+      )!,
+      categoryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category_id'],
+      ),
+      payee: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payee'],
+      )!,
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      )!,
+      recurringId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}recurring_id'],
+      ),
+      occurrenceDateKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}occurrence_date_key'],
+      ),
+      transferGroupId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}transfer_group_id'],
+      ),
+      attachmentMediaId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}attachment_media_id'],
+      ),
+      fxRate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}fx_rate'],
+      ),
+      fxRateDateKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}fx_rate_date_key'],
+      ),
+      fxSource: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}fx_source'],
+      ),
+      fxConvertedMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}fx_converted_minor'],
+      ),
+      fxDisplayCurrency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}fx_display_currency'],
+      ),
+      postedLate: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}posted_late'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+    );
+  }
+
+  @override
+  $FinanceTransactionRecordsTable createAlias(String alias) {
+    return $FinanceTransactionRecordsTable(attachedDatabase, alias);
+  }
+}
+
+class FinanceTransactionRow extends DataClass
+    implements Insertable<FinanceTransactionRow> {
+  final String id;
+  final String accountId;
+  final int dateKey;
+  final String direction;
+  final int amountMinor;
+  final String currency;
+  final String? categoryId;
+  final String payee;
+  final String notes;
+  final String? recurringId;
+  final int? occurrenceDateKey;
+  final String? transferGroupId;
+  final String? attachmentMediaId;
+  final String? fxRate;
+  final int? fxRateDateKey;
+  final String? fxSource;
+  final int? fxConvertedMinor;
+  final String? fxDisplayCurrency;
+  final bool postedLate;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  const FinanceTransactionRow({
+    required this.id,
+    required this.accountId,
+    required this.dateKey,
+    required this.direction,
+    required this.amountMinor,
+    required this.currency,
+    this.categoryId,
+    required this.payee,
+    required this.notes,
+    this.recurringId,
+    this.occurrenceDateKey,
+    this.transferGroupId,
+    this.attachmentMediaId,
+    this.fxRate,
+    this.fxRateDateKey,
+    this.fxSource,
+    this.fxConvertedMinor,
+    this.fxDisplayCurrency,
+    required this.postedLate,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['account_id'] = Variable<String>(accountId);
+    map['date_key'] = Variable<int>(dateKey);
+    map['direction'] = Variable<String>(direction);
+    map['amount_minor'] = Variable<int>(amountMinor);
+    map['currency'] = Variable<String>(currency);
+    if (!nullToAbsent || categoryId != null) {
+      map['category_id'] = Variable<String>(categoryId);
+    }
+    map['payee'] = Variable<String>(payee);
+    map['notes'] = Variable<String>(notes);
+    if (!nullToAbsent || recurringId != null) {
+      map['recurring_id'] = Variable<String>(recurringId);
+    }
+    if (!nullToAbsent || occurrenceDateKey != null) {
+      map['occurrence_date_key'] = Variable<int>(occurrenceDateKey);
+    }
+    if (!nullToAbsent || transferGroupId != null) {
+      map['transfer_group_id'] = Variable<String>(transferGroupId);
+    }
+    if (!nullToAbsent || attachmentMediaId != null) {
+      map['attachment_media_id'] = Variable<String>(attachmentMediaId);
+    }
+    if (!nullToAbsent || fxRate != null) {
+      map['fx_rate'] = Variable<String>(fxRate);
+    }
+    if (!nullToAbsent || fxRateDateKey != null) {
+      map['fx_rate_date_key'] = Variable<int>(fxRateDateKey);
+    }
+    if (!nullToAbsent || fxSource != null) {
+      map['fx_source'] = Variable<String>(fxSource);
+    }
+    if (!nullToAbsent || fxConvertedMinor != null) {
+      map['fx_converted_minor'] = Variable<int>(fxConvertedMinor);
+    }
+    if (!nullToAbsent || fxDisplayCurrency != null) {
+      map['fx_display_currency'] = Variable<String>(fxDisplayCurrency);
+    }
+    map['posted_late'] = Variable<bool>(postedLate);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    return map;
+  }
+
+  FinanceTransactionRecordsCompanion toCompanion(bool nullToAbsent) {
+    return FinanceTransactionRecordsCompanion(
+      id: Value(id),
+      accountId: Value(accountId),
+      dateKey: Value(dateKey),
+      direction: Value(direction),
+      amountMinor: Value(amountMinor),
+      currency: Value(currency),
+      categoryId: categoryId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(categoryId),
+      payee: Value(payee),
+      notes: Value(notes),
+      recurringId: recurringId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(recurringId),
+      occurrenceDateKey: occurrenceDateKey == null && nullToAbsent
+          ? const Value.absent()
+          : Value(occurrenceDateKey),
+      transferGroupId: transferGroupId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(transferGroupId),
+      attachmentMediaId: attachmentMediaId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(attachmentMediaId),
+      fxRate: fxRate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fxRate),
+      fxRateDateKey: fxRateDateKey == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fxRateDateKey),
+      fxSource: fxSource == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fxSource),
+      fxConvertedMinor: fxConvertedMinor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fxConvertedMinor),
+      fxDisplayCurrency: fxDisplayCurrency == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fxDisplayCurrency),
+      postedLate: Value(postedLate),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+    );
+  }
+
+  factory FinanceTransactionRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FinanceTransactionRow(
+      id: serializer.fromJson<String>(json['id']),
+      accountId: serializer.fromJson<String>(json['accountId']),
+      dateKey: serializer.fromJson<int>(json['dateKey']),
+      direction: serializer.fromJson<String>(json['direction']),
+      amountMinor: serializer.fromJson<int>(json['amountMinor']),
+      currency: serializer.fromJson<String>(json['currency']),
+      categoryId: serializer.fromJson<String?>(json['categoryId']),
+      payee: serializer.fromJson<String>(json['payee']),
+      notes: serializer.fromJson<String>(json['notes']),
+      recurringId: serializer.fromJson<String?>(json['recurringId']),
+      occurrenceDateKey: serializer.fromJson<int?>(json['occurrenceDateKey']),
+      transferGroupId: serializer.fromJson<String?>(json['transferGroupId']),
+      attachmentMediaId: serializer.fromJson<String?>(
+        json['attachmentMediaId'],
+      ),
+      fxRate: serializer.fromJson<String?>(json['fxRate']),
+      fxRateDateKey: serializer.fromJson<int?>(json['fxRateDateKey']),
+      fxSource: serializer.fromJson<String?>(json['fxSource']),
+      fxConvertedMinor: serializer.fromJson<int?>(json['fxConvertedMinor']),
+      fxDisplayCurrency: serializer.fromJson<String?>(
+        json['fxDisplayCurrency'],
+      ),
+      postedLate: serializer.fromJson<bool>(json['postedLate']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'accountId': serializer.toJson<String>(accountId),
+      'dateKey': serializer.toJson<int>(dateKey),
+      'direction': serializer.toJson<String>(direction),
+      'amountMinor': serializer.toJson<int>(amountMinor),
+      'currency': serializer.toJson<String>(currency),
+      'categoryId': serializer.toJson<String?>(categoryId),
+      'payee': serializer.toJson<String>(payee),
+      'notes': serializer.toJson<String>(notes),
+      'recurringId': serializer.toJson<String?>(recurringId),
+      'occurrenceDateKey': serializer.toJson<int?>(occurrenceDateKey),
+      'transferGroupId': serializer.toJson<String?>(transferGroupId),
+      'attachmentMediaId': serializer.toJson<String?>(attachmentMediaId),
+      'fxRate': serializer.toJson<String?>(fxRate),
+      'fxRateDateKey': serializer.toJson<int?>(fxRateDateKey),
+      'fxSource': serializer.toJson<String?>(fxSource),
+      'fxConvertedMinor': serializer.toJson<int?>(fxConvertedMinor),
+      'fxDisplayCurrency': serializer.toJson<String?>(fxDisplayCurrency),
+      'postedLate': serializer.toJson<bool>(postedLate),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+    };
+  }
+
+  FinanceTransactionRow copyWith({
+    String? id,
+    String? accountId,
+    int? dateKey,
+    String? direction,
+    int? amountMinor,
+    String? currency,
+    Value<String?> categoryId = const Value.absent(),
+    String? payee,
+    String? notes,
+    Value<String?> recurringId = const Value.absent(),
+    Value<int?> occurrenceDateKey = const Value.absent(),
+    Value<String?> transferGroupId = const Value.absent(),
+    Value<String?> attachmentMediaId = const Value.absent(),
+    Value<String?> fxRate = const Value.absent(),
+    Value<int?> fxRateDateKey = const Value.absent(),
+    Value<String?> fxSource = const Value.absent(),
+    Value<int?> fxConvertedMinor = const Value.absent(),
+    Value<String?> fxDisplayCurrency = const Value.absent(),
+    bool? postedLate,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+  }) => FinanceTransactionRow(
+    id: id ?? this.id,
+    accountId: accountId ?? this.accountId,
+    dateKey: dateKey ?? this.dateKey,
+    direction: direction ?? this.direction,
+    amountMinor: amountMinor ?? this.amountMinor,
+    currency: currency ?? this.currency,
+    categoryId: categoryId.present ? categoryId.value : this.categoryId,
+    payee: payee ?? this.payee,
+    notes: notes ?? this.notes,
+    recurringId: recurringId.present ? recurringId.value : this.recurringId,
+    occurrenceDateKey: occurrenceDateKey.present
+        ? occurrenceDateKey.value
+        : this.occurrenceDateKey,
+    transferGroupId: transferGroupId.present
+        ? transferGroupId.value
+        : this.transferGroupId,
+    attachmentMediaId: attachmentMediaId.present
+        ? attachmentMediaId.value
+        : this.attachmentMediaId,
+    fxRate: fxRate.present ? fxRate.value : this.fxRate,
+    fxRateDateKey: fxRateDateKey.present
+        ? fxRateDateKey.value
+        : this.fxRateDateKey,
+    fxSource: fxSource.present ? fxSource.value : this.fxSource,
+    fxConvertedMinor: fxConvertedMinor.present
+        ? fxConvertedMinor.value
+        : this.fxConvertedMinor,
+    fxDisplayCurrency: fxDisplayCurrency.present
+        ? fxDisplayCurrency.value
+        : this.fxDisplayCurrency,
+    postedLate: postedLate ?? this.postedLate,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+  );
+  FinanceTransactionRow copyWithCompanion(
+    FinanceTransactionRecordsCompanion data,
+  ) {
+    return FinanceTransactionRow(
+      id: data.id.present ? data.id.value : this.id,
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      dateKey: data.dateKey.present ? data.dateKey.value : this.dateKey,
+      direction: data.direction.present ? data.direction.value : this.direction,
+      amountMinor: data.amountMinor.present
+          ? data.amountMinor.value
+          : this.amountMinor,
+      currency: data.currency.present ? data.currency.value : this.currency,
+      categoryId: data.categoryId.present
+          ? data.categoryId.value
+          : this.categoryId,
+      payee: data.payee.present ? data.payee.value : this.payee,
+      notes: data.notes.present ? data.notes.value : this.notes,
+      recurringId: data.recurringId.present
+          ? data.recurringId.value
+          : this.recurringId,
+      occurrenceDateKey: data.occurrenceDateKey.present
+          ? data.occurrenceDateKey.value
+          : this.occurrenceDateKey,
+      transferGroupId: data.transferGroupId.present
+          ? data.transferGroupId.value
+          : this.transferGroupId,
+      attachmentMediaId: data.attachmentMediaId.present
+          ? data.attachmentMediaId.value
+          : this.attachmentMediaId,
+      fxRate: data.fxRate.present ? data.fxRate.value : this.fxRate,
+      fxRateDateKey: data.fxRateDateKey.present
+          ? data.fxRateDateKey.value
+          : this.fxRateDateKey,
+      fxSource: data.fxSource.present ? data.fxSource.value : this.fxSource,
+      fxConvertedMinor: data.fxConvertedMinor.present
+          ? data.fxConvertedMinor.value
+          : this.fxConvertedMinor,
+      fxDisplayCurrency: data.fxDisplayCurrency.present
+          ? data.fxDisplayCurrency.value
+          : this.fxDisplayCurrency,
+      postedLate: data.postedLate.present
+          ? data.postedLate.value
+          : this.postedLate,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FinanceTransactionRow(')
+          ..write('id: $id, ')
+          ..write('accountId: $accountId, ')
+          ..write('dateKey: $dateKey, ')
+          ..write('direction: $direction, ')
+          ..write('amountMinor: $amountMinor, ')
+          ..write('currency: $currency, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('payee: $payee, ')
+          ..write('notes: $notes, ')
+          ..write('recurringId: $recurringId, ')
+          ..write('occurrenceDateKey: $occurrenceDateKey, ')
+          ..write('transferGroupId: $transferGroupId, ')
+          ..write('attachmentMediaId: $attachmentMediaId, ')
+          ..write('fxRate: $fxRate, ')
+          ..write('fxRateDateKey: $fxRateDateKey, ')
+          ..write('fxSource: $fxSource, ')
+          ..write('fxConvertedMinor: $fxConvertedMinor, ')
+          ..write('fxDisplayCurrency: $fxDisplayCurrency, ')
+          ..write('postedLate: $postedLate, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hashAll([
+    id,
+    accountId,
+    dateKey,
+    direction,
+    amountMinor,
+    currency,
+    categoryId,
+    payee,
+    notes,
+    recurringId,
+    occurrenceDateKey,
+    transferGroupId,
+    attachmentMediaId,
+    fxRate,
+    fxRateDateKey,
+    fxSource,
+    fxConvertedMinor,
+    fxDisplayCurrency,
+    postedLate,
+    createdAt,
+    updatedAt,
+    deletedAt,
+  ]);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FinanceTransactionRow &&
+          other.id == this.id &&
+          other.accountId == this.accountId &&
+          other.dateKey == this.dateKey &&
+          other.direction == this.direction &&
+          other.amountMinor == this.amountMinor &&
+          other.currency == this.currency &&
+          other.categoryId == this.categoryId &&
+          other.payee == this.payee &&
+          other.notes == this.notes &&
+          other.recurringId == this.recurringId &&
+          other.occurrenceDateKey == this.occurrenceDateKey &&
+          other.transferGroupId == this.transferGroupId &&
+          other.attachmentMediaId == this.attachmentMediaId &&
+          other.fxRate == this.fxRate &&
+          other.fxRateDateKey == this.fxRateDateKey &&
+          other.fxSource == this.fxSource &&
+          other.fxConvertedMinor == this.fxConvertedMinor &&
+          other.fxDisplayCurrency == this.fxDisplayCurrency &&
+          other.postedLate == this.postedLate &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt);
+}
+
+class FinanceTransactionRecordsCompanion
+    extends UpdateCompanion<FinanceTransactionRow> {
+  final Value<String> id;
+  final Value<String> accountId;
+  final Value<int> dateKey;
+  final Value<String> direction;
+  final Value<int> amountMinor;
+  final Value<String> currency;
+  final Value<String?> categoryId;
+  final Value<String> payee;
+  final Value<String> notes;
+  final Value<String?> recurringId;
+  final Value<int?> occurrenceDateKey;
+  final Value<String?> transferGroupId;
+  final Value<String?> attachmentMediaId;
+  final Value<String?> fxRate;
+  final Value<int?> fxRateDateKey;
+  final Value<String?> fxSource;
+  final Value<int?> fxConvertedMinor;
+  final Value<String?> fxDisplayCurrency;
+  final Value<bool> postedLate;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<int> rowid;
+  const FinanceTransactionRecordsCompanion({
+    this.id = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.dateKey = const Value.absent(),
+    this.direction = const Value.absent(),
+    this.amountMinor = const Value.absent(),
+    this.currency = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    this.payee = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.recurringId = const Value.absent(),
+    this.occurrenceDateKey = const Value.absent(),
+    this.transferGroupId = const Value.absent(),
+    this.attachmentMediaId = const Value.absent(),
+    this.fxRate = const Value.absent(),
+    this.fxRateDateKey = const Value.absent(),
+    this.fxSource = const Value.absent(),
+    this.fxConvertedMinor = const Value.absent(),
+    this.fxDisplayCurrency = const Value.absent(),
+    this.postedLate = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  FinanceTransactionRecordsCompanion.insert({
+    required String id,
+    required String accountId,
+    required int dateKey,
+    required String direction,
+    required int amountMinor,
+    required String currency,
+    this.categoryId = const Value.absent(),
+    this.payee = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.recurringId = const Value.absent(),
+    this.occurrenceDateKey = const Value.absent(),
+    this.transferGroupId = const Value.absent(),
+    this.attachmentMediaId = const Value.absent(),
+    this.fxRate = const Value.absent(),
+    this.fxRateDateKey = const Value.absent(),
+    this.fxSource = const Value.absent(),
+    this.fxConvertedMinor = const Value.absent(),
+    this.fxDisplayCurrency = const Value.absent(),
+    this.postedLate = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       accountId = Value(accountId),
+       dateKey = Value(dateKey),
+       direction = Value(direction),
+       amountMinor = Value(amountMinor),
+       currency = Value(currency),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<FinanceTransactionRow> custom({
+    Expression<String>? id,
+    Expression<String>? accountId,
+    Expression<int>? dateKey,
+    Expression<String>? direction,
+    Expression<int>? amountMinor,
+    Expression<String>? currency,
+    Expression<String>? categoryId,
+    Expression<String>? payee,
+    Expression<String>? notes,
+    Expression<String>? recurringId,
+    Expression<int>? occurrenceDateKey,
+    Expression<String>? transferGroupId,
+    Expression<String>? attachmentMediaId,
+    Expression<String>? fxRate,
+    Expression<int>? fxRateDateKey,
+    Expression<String>? fxSource,
+    Expression<int>? fxConvertedMinor,
+    Expression<String>? fxDisplayCurrency,
+    Expression<bool>? postedLate,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (accountId != null) 'account_id': accountId,
+      if (dateKey != null) 'date_key': dateKey,
+      if (direction != null) 'direction': direction,
+      if (amountMinor != null) 'amount_minor': amountMinor,
+      if (currency != null) 'currency': currency,
+      if (categoryId != null) 'category_id': categoryId,
+      if (payee != null) 'payee': payee,
+      if (notes != null) 'notes': notes,
+      if (recurringId != null) 'recurring_id': recurringId,
+      if (occurrenceDateKey != null) 'occurrence_date_key': occurrenceDateKey,
+      if (transferGroupId != null) 'transfer_group_id': transferGroupId,
+      if (attachmentMediaId != null) 'attachment_media_id': attachmentMediaId,
+      if (fxRate != null) 'fx_rate': fxRate,
+      if (fxRateDateKey != null) 'fx_rate_date_key': fxRateDateKey,
+      if (fxSource != null) 'fx_source': fxSource,
+      if (fxConvertedMinor != null) 'fx_converted_minor': fxConvertedMinor,
+      if (fxDisplayCurrency != null) 'fx_display_currency': fxDisplayCurrency,
+      if (postedLate != null) 'posted_late': postedLate,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  FinanceTransactionRecordsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? accountId,
+    Value<int>? dateKey,
+    Value<String>? direction,
+    Value<int>? amountMinor,
+    Value<String>? currency,
+    Value<String?>? categoryId,
+    Value<String>? payee,
+    Value<String>? notes,
+    Value<String?>? recurringId,
+    Value<int?>? occurrenceDateKey,
+    Value<String?>? transferGroupId,
+    Value<String?>? attachmentMediaId,
+    Value<String?>? fxRate,
+    Value<int?>? fxRateDateKey,
+    Value<String?>? fxSource,
+    Value<int?>? fxConvertedMinor,
+    Value<String?>? fxDisplayCurrency,
+    Value<bool>? postedLate,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<int>? rowid,
+  }) {
+    return FinanceTransactionRecordsCompanion(
+      id: id ?? this.id,
+      accountId: accountId ?? this.accountId,
+      dateKey: dateKey ?? this.dateKey,
+      direction: direction ?? this.direction,
+      amountMinor: amountMinor ?? this.amountMinor,
+      currency: currency ?? this.currency,
+      categoryId: categoryId ?? this.categoryId,
+      payee: payee ?? this.payee,
+      notes: notes ?? this.notes,
+      recurringId: recurringId ?? this.recurringId,
+      occurrenceDateKey: occurrenceDateKey ?? this.occurrenceDateKey,
+      transferGroupId: transferGroupId ?? this.transferGroupId,
+      attachmentMediaId: attachmentMediaId ?? this.attachmentMediaId,
+      fxRate: fxRate ?? this.fxRate,
+      fxRateDateKey: fxRateDateKey ?? this.fxRateDateKey,
+      fxSource: fxSource ?? this.fxSource,
+      fxConvertedMinor: fxConvertedMinor ?? this.fxConvertedMinor,
+      fxDisplayCurrency: fxDisplayCurrency ?? this.fxDisplayCurrency,
+      postedLate: postedLate ?? this.postedLate,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (dateKey.present) {
+      map['date_key'] = Variable<int>(dateKey.value);
+    }
+    if (direction.present) {
+      map['direction'] = Variable<String>(direction.value);
+    }
+    if (amountMinor.present) {
+      map['amount_minor'] = Variable<int>(amountMinor.value);
+    }
+    if (currency.present) {
+      map['currency'] = Variable<String>(currency.value);
+    }
+    if (categoryId.present) {
+      map['category_id'] = Variable<String>(categoryId.value);
+    }
+    if (payee.present) {
+      map['payee'] = Variable<String>(payee.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (recurringId.present) {
+      map['recurring_id'] = Variable<String>(recurringId.value);
+    }
+    if (occurrenceDateKey.present) {
+      map['occurrence_date_key'] = Variable<int>(occurrenceDateKey.value);
+    }
+    if (transferGroupId.present) {
+      map['transfer_group_id'] = Variable<String>(transferGroupId.value);
+    }
+    if (attachmentMediaId.present) {
+      map['attachment_media_id'] = Variable<String>(attachmentMediaId.value);
+    }
+    if (fxRate.present) {
+      map['fx_rate'] = Variable<String>(fxRate.value);
+    }
+    if (fxRateDateKey.present) {
+      map['fx_rate_date_key'] = Variable<int>(fxRateDateKey.value);
+    }
+    if (fxSource.present) {
+      map['fx_source'] = Variable<String>(fxSource.value);
+    }
+    if (fxConvertedMinor.present) {
+      map['fx_converted_minor'] = Variable<int>(fxConvertedMinor.value);
+    }
+    if (fxDisplayCurrency.present) {
+      map['fx_display_currency'] = Variable<String>(fxDisplayCurrency.value);
+    }
+    if (postedLate.present) {
+      map['posted_late'] = Variable<bool>(postedLate.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FinanceTransactionRecordsCompanion(')
+          ..write('id: $id, ')
+          ..write('accountId: $accountId, ')
+          ..write('dateKey: $dateKey, ')
+          ..write('direction: $direction, ')
+          ..write('amountMinor: $amountMinor, ')
+          ..write('currency: $currency, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('payee: $payee, ')
+          ..write('notes: $notes, ')
+          ..write('recurringId: $recurringId, ')
+          ..write('occurrenceDateKey: $occurrenceDateKey, ')
+          ..write('transferGroupId: $transferGroupId, ')
+          ..write('attachmentMediaId: $attachmentMediaId, ')
+          ..write('fxRate: $fxRate, ')
+          ..write('fxRateDateKey: $fxRateDateKey, ')
+          ..write('fxSource: $fxSource, ')
+          ..write('fxConvertedMinor: $fxConvertedMinor, ')
+          ..write('fxDisplayCurrency: $fxDisplayCurrency, ')
+          ..write('postedLate: $postedLate, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $FxRateRecordsTable extends FxRateRecords
+    with TableInfo<$FxRateRecordsTable, FxRateRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FxRateRecordsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _baseMeta = const VerificationMeta('base');
+  @override
+  late final GeneratedColumn<String> base = GeneratedColumn<String>(
+    'base',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _quoteMeta = const VerificationMeta('quote');
+  @override
+  late final GeneratedColumn<String> quote = GeneratedColumn<String>(
+    'quote',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _rateDateKeyMeta = const VerificationMeta(
+    'rateDateKey',
+  );
+  @override
+  late final GeneratedColumn<int> rateDateKey = GeneratedColumn<int>(
+    'rate_date_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _rateTextMeta = const VerificationMeta(
+    'rateText',
+  );
+  @override
+  late final GeneratedColumn<String> rateText = GeneratedColumn<String>(
+    'rate_text',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sourceMeta = const VerificationMeta('source');
+  @override
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+    'source',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('frankfurter'),
+  );
+  static const VerificationMeta _providerMeta = const VerificationMeta(
+    'provider',
+  );
+  @override
+  late final GeneratedColumn<String> provider = GeneratedColumn<String>(
+    'provider',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _fetchedAtMeta = const VerificationMeta(
+    'fetchedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> fetchedAt = GeneratedColumn<DateTime>(
+    'fetched_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    base,
+    quote,
+    rateDateKey,
+    rateText,
+    source,
+    provider,
+    fetchedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'fx_rate_records';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FxRateRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('base')) {
+      context.handle(
+        _baseMeta,
+        base.isAcceptableOrUnknown(data['base']!, _baseMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_baseMeta);
+    }
+    if (data.containsKey('quote')) {
+      context.handle(
+        _quoteMeta,
+        quote.isAcceptableOrUnknown(data['quote']!, _quoteMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_quoteMeta);
+    }
+    if (data.containsKey('rate_date_key')) {
+      context.handle(
+        _rateDateKeyMeta,
+        rateDateKey.isAcceptableOrUnknown(
+          data['rate_date_key']!,
+          _rateDateKeyMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_rateDateKeyMeta);
+    }
+    if (data.containsKey('rate_text')) {
+      context.handle(
+        _rateTextMeta,
+        rateText.isAcceptableOrUnknown(data['rate_text']!, _rateTextMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_rateTextMeta);
+    }
+    if (data.containsKey('source')) {
+      context.handle(
+        _sourceMeta,
+        source.isAcceptableOrUnknown(data['source']!, _sourceMeta),
+      );
+    }
+    if (data.containsKey('provider')) {
+      context.handle(
+        _providerMeta,
+        provider.isAcceptableOrUnknown(data['provider']!, _providerMeta),
+      );
+    }
+    if (data.containsKey('fetched_at')) {
+      context.handle(
+        _fetchedAtMeta,
+        fetchedAt.isAcceptableOrUnknown(data['fetched_at']!, _fetchedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fetchedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {base, quote, rateDateKey};
+  @override
+  FxRateRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FxRateRow(
+      base: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}base'],
+      )!,
+      quote: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}quote'],
+      )!,
+      rateDateKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}rate_date_key'],
+      )!,
+      rateText: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}rate_text'],
+      )!,
+      source: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source'],
+      )!,
+      provider: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}provider'],
+      )!,
+      fetchedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}fetched_at'],
+      )!,
+    );
+  }
+
+  @override
+  $FxRateRecordsTable createAlias(String alias) {
+    return $FxRateRecordsTable(attachedDatabase, alias);
+  }
+}
+
+class FxRateRow extends DataClass implements Insertable<FxRateRow> {
+  final String base;
+  final String quote;
+  final int rateDateKey;
+  final String rateText;
+  final String source;
+  final String provider;
+  final DateTime fetchedAt;
+  const FxRateRow({
+    required this.base,
+    required this.quote,
+    required this.rateDateKey,
+    required this.rateText,
+    required this.source,
+    required this.provider,
+    required this.fetchedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['base'] = Variable<String>(base);
+    map['quote'] = Variable<String>(quote);
+    map['rate_date_key'] = Variable<int>(rateDateKey);
+    map['rate_text'] = Variable<String>(rateText);
+    map['source'] = Variable<String>(source);
+    map['provider'] = Variable<String>(provider);
+    map['fetched_at'] = Variable<DateTime>(fetchedAt);
+    return map;
+  }
+
+  FxRateRecordsCompanion toCompanion(bool nullToAbsent) {
+    return FxRateRecordsCompanion(
+      base: Value(base),
+      quote: Value(quote),
+      rateDateKey: Value(rateDateKey),
+      rateText: Value(rateText),
+      source: Value(source),
+      provider: Value(provider),
+      fetchedAt: Value(fetchedAt),
+    );
+  }
+
+  factory FxRateRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FxRateRow(
+      base: serializer.fromJson<String>(json['base']),
+      quote: serializer.fromJson<String>(json['quote']),
+      rateDateKey: serializer.fromJson<int>(json['rateDateKey']),
+      rateText: serializer.fromJson<String>(json['rateText']),
+      source: serializer.fromJson<String>(json['source']),
+      provider: serializer.fromJson<String>(json['provider']),
+      fetchedAt: serializer.fromJson<DateTime>(json['fetchedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'base': serializer.toJson<String>(base),
+      'quote': serializer.toJson<String>(quote),
+      'rateDateKey': serializer.toJson<int>(rateDateKey),
+      'rateText': serializer.toJson<String>(rateText),
+      'source': serializer.toJson<String>(source),
+      'provider': serializer.toJson<String>(provider),
+      'fetchedAt': serializer.toJson<DateTime>(fetchedAt),
+    };
+  }
+
+  FxRateRow copyWith({
+    String? base,
+    String? quote,
+    int? rateDateKey,
+    String? rateText,
+    String? source,
+    String? provider,
+    DateTime? fetchedAt,
+  }) => FxRateRow(
+    base: base ?? this.base,
+    quote: quote ?? this.quote,
+    rateDateKey: rateDateKey ?? this.rateDateKey,
+    rateText: rateText ?? this.rateText,
+    source: source ?? this.source,
+    provider: provider ?? this.provider,
+    fetchedAt: fetchedAt ?? this.fetchedAt,
+  );
+  FxRateRow copyWithCompanion(FxRateRecordsCompanion data) {
+    return FxRateRow(
+      base: data.base.present ? data.base.value : this.base,
+      quote: data.quote.present ? data.quote.value : this.quote,
+      rateDateKey: data.rateDateKey.present
+          ? data.rateDateKey.value
+          : this.rateDateKey,
+      rateText: data.rateText.present ? data.rateText.value : this.rateText,
+      source: data.source.present ? data.source.value : this.source,
+      provider: data.provider.present ? data.provider.value : this.provider,
+      fetchedAt: data.fetchedAt.present ? data.fetchedAt.value : this.fetchedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FxRateRow(')
+          ..write('base: $base, ')
+          ..write('quote: $quote, ')
+          ..write('rateDateKey: $rateDateKey, ')
+          ..write('rateText: $rateText, ')
+          ..write('source: $source, ')
+          ..write('provider: $provider, ')
+          ..write('fetchedAt: $fetchedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    base,
+    quote,
+    rateDateKey,
+    rateText,
+    source,
+    provider,
+    fetchedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FxRateRow &&
+          other.base == this.base &&
+          other.quote == this.quote &&
+          other.rateDateKey == this.rateDateKey &&
+          other.rateText == this.rateText &&
+          other.source == this.source &&
+          other.provider == this.provider &&
+          other.fetchedAt == this.fetchedAt);
+}
+
+class FxRateRecordsCompanion extends UpdateCompanion<FxRateRow> {
+  final Value<String> base;
+  final Value<String> quote;
+  final Value<int> rateDateKey;
+  final Value<String> rateText;
+  final Value<String> source;
+  final Value<String> provider;
+  final Value<DateTime> fetchedAt;
+  final Value<int> rowid;
+  const FxRateRecordsCompanion({
+    this.base = const Value.absent(),
+    this.quote = const Value.absent(),
+    this.rateDateKey = const Value.absent(),
+    this.rateText = const Value.absent(),
+    this.source = const Value.absent(),
+    this.provider = const Value.absent(),
+    this.fetchedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  FxRateRecordsCompanion.insert({
+    required String base,
+    required String quote,
+    required int rateDateKey,
+    required String rateText,
+    this.source = const Value.absent(),
+    this.provider = const Value.absent(),
+    required DateTime fetchedAt,
+    this.rowid = const Value.absent(),
+  }) : base = Value(base),
+       quote = Value(quote),
+       rateDateKey = Value(rateDateKey),
+       rateText = Value(rateText),
+       fetchedAt = Value(fetchedAt);
+  static Insertable<FxRateRow> custom({
+    Expression<String>? base,
+    Expression<String>? quote,
+    Expression<int>? rateDateKey,
+    Expression<String>? rateText,
+    Expression<String>? source,
+    Expression<String>? provider,
+    Expression<DateTime>? fetchedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (base != null) 'base': base,
+      if (quote != null) 'quote': quote,
+      if (rateDateKey != null) 'rate_date_key': rateDateKey,
+      if (rateText != null) 'rate_text': rateText,
+      if (source != null) 'source': source,
+      if (provider != null) 'provider': provider,
+      if (fetchedAt != null) 'fetched_at': fetchedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  FxRateRecordsCompanion copyWith({
+    Value<String>? base,
+    Value<String>? quote,
+    Value<int>? rateDateKey,
+    Value<String>? rateText,
+    Value<String>? source,
+    Value<String>? provider,
+    Value<DateTime>? fetchedAt,
+    Value<int>? rowid,
+  }) {
+    return FxRateRecordsCompanion(
+      base: base ?? this.base,
+      quote: quote ?? this.quote,
+      rateDateKey: rateDateKey ?? this.rateDateKey,
+      rateText: rateText ?? this.rateText,
+      source: source ?? this.source,
+      provider: provider ?? this.provider,
+      fetchedAt: fetchedAt ?? this.fetchedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (base.present) {
+      map['base'] = Variable<String>(base.value);
+    }
+    if (quote.present) {
+      map['quote'] = Variable<String>(quote.value);
+    }
+    if (rateDateKey.present) {
+      map['rate_date_key'] = Variable<int>(rateDateKey.value);
+    }
+    if (rateText.present) {
+      map['rate_text'] = Variable<String>(rateText.value);
+    }
+    if (source.present) {
+      map['source'] = Variable<String>(source.value);
+    }
+    if (provider.present) {
+      map['provider'] = Variable<String>(provider.value);
+    }
+    if (fetchedAt.present) {
+      map['fetched_at'] = Variable<DateTime>(fetchedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FxRateRecordsCompanion(')
+          ..write('base: $base, ')
+          ..write('quote: $quote, ')
+          ..write('rateDateKey: $rateDateKey, ')
+          ..write('rateText: $rateText, ')
+          ..write('source: $source, ')
+          ..write('provider: $provider, ')
+          ..write('fetchedAt: $fetchedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -19804,6 +24886,17 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $SyncTombstoneRecordsTable(this);
   late final $SyncPeerStateRecordsTable syncPeerStateRecords =
       $SyncPeerStateRecordsTable(this);
+  late final $FinanceAccountRecordsTable financeAccountRecords =
+      $FinanceAccountRecordsTable(this);
+  late final $FinanceCategoryRecordsTable financeCategoryRecords =
+      $FinanceCategoryRecordsTable(this);
+  late final $FinanceRecurringRecordsTable financeRecurringRecords =
+      $FinanceRecurringRecordsTable(this);
+  late final $FinanceOccurrenceRecordsTable financeOccurrenceRecords =
+      $FinanceOccurrenceRecordsTable(this);
+  late final $FinanceTransactionRecordsTable financeTransactionRecords =
+      $FinanceTransactionRecordsTable(this);
+  late final $FxRateRecordsTable fxRateRecords = $FxRateRecordsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -19847,6 +24940,12 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     syncFieldVersionRecords,
     syncTombstoneRecords,
     syncPeerStateRecords,
+    financeAccountRecords,
+    financeCategoryRecords,
+    financeRecurringRecords,
+    financeOccurrenceRecords,
+    financeTransactionRecords,
+    fxRateRecords,
   ];
 }
 
@@ -38196,6 +43295,3607 @@ typedef $$SyncPeerStateRecordsTableProcessedTableManager =
       SyncPeerStateRow,
       PrefetchHooks Function()
     >;
+typedef $$FinanceAccountRecordsTableCreateCompanionBuilder =
+    FinanceAccountRecordsCompanion Function({
+      required String id,
+      required String name,
+      Value<String> kind,
+      required String currency,
+      Value<int> openingBalanceMinor,
+      required int openingDateKey,
+      Value<String> institution,
+      Value<String> icon,
+      Value<int?> color,
+      Value<int> position,
+      Value<String> notes,
+      Value<DateTime?> archivedAt,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+typedef $$FinanceAccountRecordsTableUpdateCompanionBuilder =
+    FinanceAccountRecordsCompanion Function({
+      Value<String> id,
+      Value<String> name,
+      Value<String> kind,
+      Value<String> currency,
+      Value<int> openingBalanceMinor,
+      Value<int> openingDateKey,
+      Value<String> institution,
+      Value<String> icon,
+      Value<int?> color,
+      Value<int> position,
+      Value<String> notes,
+      Value<DateTime?> archivedAt,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+
+final class $$FinanceAccountRecordsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $FinanceAccountRecordsTable,
+          FinanceAccountRow
+        > {
+  $$FinanceAccountRecordsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static MultiTypedResultKey<
+    $FinanceRecurringRecordsTable,
+    List<FinanceRecurringRow>
+  >
+  _financeRecurringRecordsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.financeRecurringRecords,
+        aliasName: $_aliasNameGenerator(
+          db.financeAccountRecords.id,
+          db.financeRecurringRecords.accountId,
+        ),
+      );
+
+  $$FinanceRecurringRecordsTableProcessedTableManager
+  get financeRecurringRecordsRefs {
+    final manager = $$FinanceRecurringRecordsTableTableManager(
+      $_db,
+      $_db.financeRecurringRecords,
+    ).filter((f) => f.accountId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _financeRecurringRecordsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $FinanceTransactionRecordsTable,
+    List<FinanceTransactionRow>
+  >
+  _financeTransactionRecordsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.financeTransactionRecords,
+        aliasName: $_aliasNameGenerator(
+          db.financeAccountRecords.id,
+          db.financeTransactionRecords.accountId,
+        ),
+      );
+
+  $$FinanceTransactionRecordsTableProcessedTableManager
+  get financeTransactionRecordsRefs {
+    final manager = $$FinanceTransactionRecordsTableTableManager(
+      $_db,
+      $_db.financeTransactionRecords,
+    ).filter((f) => f.accountId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _financeTransactionRecordsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$FinanceAccountRecordsTableFilterComposer
+    extends Composer<_$AppDatabase, $FinanceAccountRecordsTable> {
+  $$FinanceAccountRecordsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get openingBalanceMinor => $composableBuilder(
+    column: $table.openingBalanceMinor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get openingDateKey => $composableBuilder(
+    column: $table.openingDateKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get institution => $composableBuilder(
+    column: $table.institution,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get icon => $composableBuilder(
+    column: $table.icon,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get color => $composableBuilder(
+    column: $table.color,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get archivedAt => $composableBuilder(
+    column: $table.archivedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> financeRecurringRecordsRefs(
+    Expression<bool> Function($$FinanceRecurringRecordsTableFilterComposer f) f,
+  ) {
+    final $$FinanceRecurringRecordsTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.financeRecurringRecords,
+          getReferencedColumn: (t) => t.accountId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$FinanceRecurringRecordsTableFilterComposer(
+                $db: $db,
+                $table: $db.financeRecurringRecords,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<bool> financeTransactionRecordsRefs(
+    Expression<bool> Function($$FinanceTransactionRecordsTableFilterComposer f)
+    f,
+  ) {
+    final $$FinanceTransactionRecordsTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.financeTransactionRecords,
+          getReferencedColumn: (t) => t.accountId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$FinanceTransactionRecordsTableFilterComposer(
+                $db: $db,
+                $table: $db.financeTransactionRecords,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$FinanceAccountRecordsTableOrderingComposer
+    extends Composer<_$AppDatabase, $FinanceAccountRecordsTable> {
+  $$FinanceAccountRecordsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get openingBalanceMinor => $composableBuilder(
+    column: $table.openingBalanceMinor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get openingDateKey => $composableBuilder(
+    column: $table.openingDateKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get institution => $composableBuilder(
+    column: $table.institution,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get icon => $composableBuilder(
+    column: $table.icon,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get color => $composableBuilder(
+    column: $table.color,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get archivedAt => $composableBuilder(
+    column: $table.archivedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$FinanceAccountRecordsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $FinanceAccountRecordsTable> {
+  $$FinanceAccountRecordsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => column);
+
+  GeneratedColumn<int> get openingBalanceMinor => $composableBuilder(
+    column: $table.openingBalanceMinor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get openingDateKey => $composableBuilder(
+    column: $table.openingDateKey,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get institution => $composableBuilder(
+    column: $table.institution,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get icon =>
+      $composableBuilder(column: $table.icon, builder: (column) => column);
+
+  GeneratedColumn<int> get color =>
+      $composableBuilder(column: $table.color, builder: (column) => column);
+
+  GeneratedColumn<int> get position =>
+      $composableBuilder(column: $table.position, builder: (column) => column);
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get archivedAt => $composableBuilder(
+    column: $table.archivedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  Expression<T> financeRecurringRecordsRefs<T extends Object>(
+    Expression<T> Function($$FinanceRecurringRecordsTableAnnotationComposer a)
+    f,
+  ) {
+    final $$FinanceRecurringRecordsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.financeRecurringRecords,
+          getReferencedColumn: (t) => t.accountId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$FinanceRecurringRecordsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.financeRecurringRecords,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> financeTransactionRecordsRefs<T extends Object>(
+    Expression<T> Function($$FinanceTransactionRecordsTableAnnotationComposer a)
+    f,
+  ) {
+    final $$FinanceTransactionRecordsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.financeTransactionRecords,
+          getReferencedColumn: (t) => t.accountId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$FinanceTransactionRecordsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.financeTransactionRecords,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$FinanceAccountRecordsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $FinanceAccountRecordsTable,
+          FinanceAccountRow,
+          $$FinanceAccountRecordsTableFilterComposer,
+          $$FinanceAccountRecordsTableOrderingComposer,
+          $$FinanceAccountRecordsTableAnnotationComposer,
+          $$FinanceAccountRecordsTableCreateCompanionBuilder,
+          $$FinanceAccountRecordsTableUpdateCompanionBuilder,
+          (FinanceAccountRow, $$FinanceAccountRecordsTableReferences),
+          FinanceAccountRow,
+          PrefetchHooks Function({
+            bool financeRecurringRecordsRefs,
+            bool financeTransactionRecordsRefs,
+          })
+        > {
+  $$FinanceAccountRecordsTableTableManager(
+    _$AppDatabase db,
+    $FinanceAccountRecordsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$FinanceAccountRecordsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$FinanceAccountRecordsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$FinanceAccountRecordsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String> currency = const Value.absent(),
+                Value<int> openingBalanceMinor = const Value.absent(),
+                Value<int> openingDateKey = const Value.absent(),
+                Value<String> institution = const Value.absent(),
+                Value<String> icon = const Value.absent(),
+                Value<int?> color = const Value.absent(),
+                Value<int> position = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+                Value<DateTime?> archivedAt = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FinanceAccountRecordsCompanion(
+                id: id,
+                name: name,
+                kind: kind,
+                currency: currency,
+                openingBalanceMinor: openingBalanceMinor,
+                openingDateKey: openingDateKey,
+                institution: institution,
+                icon: icon,
+                color: color,
+                position: position,
+                notes: notes,
+                archivedAt: archivedAt,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                Value<String> kind = const Value.absent(),
+                required String currency,
+                Value<int> openingBalanceMinor = const Value.absent(),
+                required int openingDateKey,
+                Value<String> institution = const Value.absent(),
+                Value<String> icon = const Value.absent(),
+                Value<int?> color = const Value.absent(),
+                Value<int> position = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+                Value<DateTime?> archivedAt = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FinanceAccountRecordsCompanion.insert(
+                id: id,
+                name: name,
+                kind: kind,
+                currency: currency,
+                openingBalanceMinor: openingBalanceMinor,
+                openingDateKey: openingDateKey,
+                institution: institution,
+                icon: icon,
+                color: color,
+                position: position,
+                notes: notes,
+                archivedAt: archivedAt,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$FinanceAccountRecordsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({
+                financeRecurringRecordsRefs = false,
+                financeTransactionRecordsRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (financeRecurringRecordsRefs) db.financeRecurringRecords,
+                    if (financeTransactionRecordsRefs)
+                      db.financeTransactionRecords,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (financeRecurringRecordsRefs)
+                        await $_getPrefetchedData<
+                          FinanceAccountRow,
+                          $FinanceAccountRecordsTable,
+                          FinanceRecurringRow
+                        >(
+                          currentTable: table,
+                          referencedTable:
+                              $$FinanceAccountRecordsTableReferences
+                                  ._financeRecurringRecordsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$FinanceAccountRecordsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).financeRecurringRecordsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.accountId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (financeTransactionRecordsRefs)
+                        await $_getPrefetchedData<
+                          FinanceAccountRow,
+                          $FinanceAccountRecordsTable,
+                          FinanceTransactionRow
+                        >(
+                          currentTable: table,
+                          referencedTable:
+                              $$FinanceAccountRecordsTableReferences
+                                  ._financeTransactionRecordsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$FinanceAccountRecordsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).financeTransactionRecordsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.accountId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$FinanceAccountRecordsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $FinanceAccountRecordsTable,
+      FinanceAccountRow,
+      $$FinanceAccountRecordsTableFilterComposer,
+      $$FinanceAccountRecordsTableOrderingComposer,
+      $$FinanceAccountRecordsTableAnnotationComposer,
+      $$FinanceAccountRecordsTableCreateCompanionBuilder,
+      $$FinanceAccountRecordsTableUpdateCompanionBuilder,
+      (FinanceAccountRow, $$FinanceAccountRecordsTableReferences),
+      FinanceAccountRow,
+      PrefetchHooks Function({
+        bool financeRecurringRecordsRefs,
+        bool financeTransactionRecordsRefs,
+      })
+    >;
+typedef $$FinanceCategoryRecordsTableCreateCompanionBuilder =
+    FinanceCategoryRecordsCompanion Function({
+      required String id,
+      required String name,
+      Value<String> direction,
+      Value<String> icon,
+      Value<int?> color,
+      Value<int> position,
+      Value<DateTime?> archivedAt,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+typedef $$FinanceCategoryRecordsTableUpdateCompanionBuilder =
+    FinanceCategoryRecordsCompanion Function({
+      Value<String> id,
+      Value<String> name,
+      Value<String> direction,
+      Value<String> icon,
+      Value<int?> color,
+      Value<int> position,
+      Value<DateTime?> archivedAt,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+
+final class $$FinanceCategoryRecordsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $FinanceCategoryRecordsTable,
+          FinanceCategoryRow
+        > {
+  $$FinanceCategoryRecordsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static MultiTypedResultKey<
+    $FinanceRecurringRecordsTable,
+    List<FinanceRecurringRow>
+  >
+  _financeRecurringRecordsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.financeRecurringRecords,
+        aliasName: $_aliasNameGenerator(
+          db.financeCategoryRecords.id,
+          db.financeRecurringRecords.categoryId,
+        ),
+      );
+
+  $$FinanceRecurringRecordsTableProcessedTableManager
+  get financeRecurringRecordsRefs {
+    final manager = $$FinanceRecurringRecordsTableTableManager(
+      $_db,
+      $_db.financeRecurringRecords,
+    ).filter((f) => f.categoryId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _financeRecurringRecordsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $FinanceTransactionRecordsTable,
+    List<FinanceTransactionRow>
+  >
+  _financeTransactionRecordsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.financeTransactionRecords,
+        aliasName: $_aliasNameGenerator(
+          db.financeCategoryRecords.id,
+          db.financeTransactionRecords.categoryId,
+        ),
+      );
+
+  $$FinanceTransactionRecordsTableProcessedTableManager
+  get financeTransactionRecordsRefs {
+    final manager = $$FinanceTransactionRecordsTableTableManager(
+      $_db,
+      $_db.financeTransactionRecords,
+    ).filter((f) => f.categoryId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _financeTransactionRecordsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$FinanceCategoryRecordsTableFilterComposer
+    extends Composer<_$AppDatabase, $FinanceCategoryRecordsTable> {
+  $$FinanceCategoryRecordsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get direction => $composableBuilder(
+    column: $table.direction,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get icon => $composableBuilder(
+    column: $table.icon,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get color => $composableBuilder(
+    column: $table.color,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get archivedAt => $composableBuilder(
+    column: $table.archivedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> financeRecurringRecordsRefs(
+    Expression<bool> Function($$FinanceRecurringRecordsTableFilterComposer f) f,
+  ) {
+    final $$FinanceRecurringRecordsTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.financeRecurringRecords,
+          getReferencedColumn: (t) => t.categoryId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$FinanceRecurringRecordsTableFilterComposer(
+                $db: $db,
+                $table: $db.financeRecurringRecords,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<bool> financeTransactionRecordsRefs(
+    Expression<bool> Function($$FinanceTransactionRecordsTableFilterComposer f)
+    f,
+  ) {
+    final $$FinanceTransactionRecordsTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.financeTransactionRecords,
+          getReferencedColumn: (t) => t.categoryId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$FinanceTransactionRecordsTableFilterComposer(
+                $db: $db,
+                $table: $db.financeTransactionRecords,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$FinanceCategoryRecordsTableOrderingComposer
+    extends Composer<_$AppDatabase, $FinanceCategoryRecordsTable> {
+  $$FinanceCategoryRecordsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get direction => $composableBuilder(
+    column: $table.direction,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get icon => $composableBuilder(
+    column: $table.icon,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get color => $composableBuilder(
+    column: $table.color,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get archivedAt => $composableBuilder(
+    column: $table.archivedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$FinanceCategoryRecordsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $FinanceCategoryRecordsTable> {
+  $$FinanceCategoryRecordsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get direction =>
+      $composableBuilder(column: $table.direction, builder: (column) => column);
+
+  GeneratedColumn<String> get icon =>
+      $composableBuilder(column: $table.icon, builder: (column) => column);
+
+  GeneratedColumn<int> get color =>
+      $composableBuilder(column: $table.color, builder: (column) => column);
+
+  GeneratedColumn<int> get position =>
+      $composableBuilder(column: $table.position, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get archivedAt => $composableBuilder(
+    column: $table.archivedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  Expression<T> financeRecurringRecordsRefs<T extends Object>(
+    Expression<T> Function($$FinanceRecurringRecordsTableAnnotationComposer a)
+    f,
+  ) {
+    final $$FinanceRecurringRecordsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.financeRecurringRecords,
+          getReferencedColumn: (t) => t.categoryId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$FinanceRecurringRecordsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.financeRecurringRecords,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> financeTransactionRecordsRefs<T extends Object>(
+    Expression<T> Function($$FinanceTransactionRecordsTableAnnotationComposer a)
+    f,
+  ) {
+    final $$FinanceTransactionRecordsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.financeTransactionRecords,
+          getReferencedColumn: (t) => t.categoryId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$FinanceTransactionRecordsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.financeTransactionRecords,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$FinanceCategoryRecordsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $FinanceCategoryRecordsTable,
+          FinanceCategoryRow,
+          $$FinanceCategoryRecordsTableFilterComposer,
+          $$FinanceCategoryRecordsTableOrderingComposer,
+          $$FinanceCategoryRecordsTableAnnotationComposer,
+          $$FinanceCategoryRecordsTableCreateCompanionBuilder,
+          $$FinanceCategoryRecordsTableUpdateCompanionBuilder,
+          (FinanceCategoryRow, $$FinanceCategoryRecordsTableReferences),
+          FinanceCategoryRow,
+          PrefetchHooks Function({
+            bool financeRecurringRecordsRefs,
+            bool financeTransactionRecordsRefs,
+          })
+        > {
+  $$FinanceCategoryRecordsTableTableManager(
+    _$AppDatabase db,
+    $FinanceCategoryRecordsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$FinanceCategoryRecordsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$FinanceCategoryRecordsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$FinanceCategoryRecordsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> direction = const Value.absent(),
+                Value<String> icon = const Value.absent(),
+                Value<int?> color = const Value.absent(),
+                Value<int> position = const Value.absent(),
+                Value<DateTime?> archivedAt = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FinanceCategoryRecordsCompanion(
+                id: id,
+                name: name,
+                direction: direction,
+                icon: icon,
+                color: color,
+                position: position,
+                archivedAt: archivedAt,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                Value<String> direction = const Value.absent(),
+                Value<String> icon = const Value.absent(),
+                Value<int?> color = const Value.absent(),
+                Value<int> position = const Value.absent(),
+                Value<DateTime?> archivedAt = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FinanceCategoryRecordsCompanion.insert(
+                id: id,
+                name: name,
+                direction: direction,
+                icon: icon,
+                color: color,
+                position: position,
+                archivedAt: archivedAt,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$FinanceCategoryRecordsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({
+                financeRecurringRecordsRefs = false,
+                financeTransactionRecordsRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (financeRecurringRecordsRefs) db.financeRecurringRecords,
+                    if (financeTransactionRecordsRefs)
+                      db.financeTransactionRecords,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (financeRecurringRecordsRefs)
+                        await $_getPrefetchedData<
+                          FinanceCategoryRow,
+                          $FinanceCategoryRecordsTable,
+                          FinanceRecurringRow
+                        >(
+                          currentTable: table,
+                          referencedTable:
+                              $$FinanceCategoryRecordsTableReferences
+                                  ._financeRecurringRecordsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$FinanceCategoryRecordsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).financeRecurringRecordsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.categoryId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (financeTransactionRecordsRefs)
+                        await $_getPrefetchedData<
+                          FinanceCategoryRow,
+                          $FinanceCategoryRecordsTable,
+                          FinanceTransactionRow
+                        >(
+                          currentTable: table,
+                          referencedTable:
+                              $$FinanceCategoryRecordsTableReferences
+                                  ._financeTransactionRecordsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$FinanceCategoryRecordsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).financeTransactionRecordsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.categoryId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$FinanceCategoryRecordsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $FinanceCategoryRecordsTable,
+      FinanceCategoryRow,
+      $$FinanceCategoryRecordsTableFilterComposer,
+      $$FinanceCategoryRecordsTableOrderingComposer,
+      $$FinanceCategoryRecordsTableAnnotationComposer,
+      $$FinanceCategoryRecordsTableCreateCompanionBuilder,
+      $$FinanceCategoryRecordsTableUpdateCompanionBuilder,
+      (FinanceCategoryRow, $$FinanceCategoryRecordsTableReferences),
+      FinanceCategoryRow,
+      PrefetchHooks Function({
+        bool financeRecurringRecordsRefs,
+        bool financeTransactionRecordsRefs,
+      })
+    >;
+typedef $$FinanceRecurringRecordsTableCreateCompanionBuilder =
+    FinanceRecurringRecordsCompanion Function({
+      required String id,
+      required String name,
+      required String direction,
+      required String accountId,
+      required String currency,
+      required String amountMode,
+      Value<int?> fixedAmountMinor,
+      Value<String?> categoryId,
+      Value<String> payee,
+      required String recurrenceJson,
+      Value<String> windowMode,
+      Value<int?> payByDay,
+      Value<int?> windowDays,
+      Value<String> posting,
+      Value<String> reminderOffsetsJson,
+      required int startDateKey,
+      Value<bool> active,
+      Value<String> notes,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+typedef $$FinanceRecurringRecordsTableUpdateCompanionBuilder =
+    FinanceRecurringRecordsCompanion Function({
+      Value<String> id,
+      Value<String> name,
+      Value<String> direction,
+      Value<String> accountId,
+      Value<String> currency,
+      Value<String> amountMode,
+      Value<int?> fixedAmountMinor,
+      Value<String?> categoryId,
+      Value<String> payee,
+      Value<String> recurrenceJson,
+      Value<String> windowMode,
+      Value<int?> payByDay,
+      Value<int?> windowDays,
+      Value<String> posting,
+      Value<String> reminderOffsetsJson,
+      Value<int> startDateKey,
+      Value<bool> active,
+      Value<String> notes,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+
+final class $$FinanceRecurringRecordsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $FinanceRecurringRecordsTable,
+          FinanceRecurringRow
+        > {
+  $$FinanceRecurringRecordsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $FinanceAccountRecordsTable _accountIdTable(_$AppDatabase db) =>
+      db.financeAccountRecords.createAlias(
+        $_aliasNameGenerator(
+          db.financeRecurringRecords.accountId,
+          db.financeAccountRecords.id,
+        ),
+      );
+
+  $$FinanceAccountRecordsTableProcessedTableManager get accountId {
+    final $_column = $_itemColumn<String>('account_id')!;
+
+    final manager = $$FinanceAccountRecordsTableTableManager(
+      $_db,
+      $_db.financeAccountRecords,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_accountIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $FinanceCategoryRecordsTable _categoryIdTable(_$AppDatabase db) =>
+      db.financeCategoryRecords.createAlias(
+        $_aliasNameGenerator(
+          db.financeRecurringRecords.categoryId,
+          db.financeCategoryRecords.id,
+        ),
+      );
+
+  $$FinanceCategoryRecordsTableProcessedTableManager? get categoryId {
+    final $_column = $_itemColumn<String>('category_id');
+    if ($_column == null) return null;
+    final manager = $$FinanceCategoryRecordsTableTableManager(
+      $_db,
+      $_db.financeCategoryRecords,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_categoryIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $FinanceOccurrenceRecordsTable,
+    List<FinanceOccurrenceRow>
+  >
+  _financeOccurrenceRecordsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.financeOccurrenceRecords,
+        aliasName: $_aliasNameGenerator(
+          db.financeRecurringRecords.id,
+          db.financeOccurrenceRecords.recurringId,
+        ),
+      );
+
+  $$FinanceOccurrenceRecordsTableProcessedTableManager
+  get financeOccurrenceRecordsRefs {
+    final manager = $$FinanceOccurrenceRecordsTableTableManager(
+      $_db,
+      $_db.financeOccurrenceRecords,
+    ).filter((f) => f.recurringId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _financeOccurrenceRecordsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$FinanceRecurringRecordsTableFilterComposer
+    extends Composer<_$AppDatabase, $FinanceRecurringRecordsTable> {
+  $$FinanceRecurringRecordsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get direction => $composableBuilder(
+    column: $table.direction,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get amountMode => $composableBuilder(
+    column: $table.amountMode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get fixedAmountMinor => $composableBuilder(
+    column: $table.fixedAmountMinor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payee => $composableBuilder(
+    column: $table.payee,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get recurrenceJson => $composableBuilder(
+    column: $table.recurrenceJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get windowMode => $composableBuilder(
+    column: $table.windowMode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get payByDay => $composableBuilder(
+    column: $table.payByDay,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get windowDays => $composableBuilder(
+    column: $table.windowDays,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get posting => $composableBuilder(
+    column: $table.posting,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get reminderOffsetsJson => $composableBuilder(
+    column: $table.reminderOffsetsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get startDateKey => $composableBuilder(
+    column: $table.startDateKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get active => $composableBuilder(
+    column: $table.active,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$FinanceAccountRecordsTableFilterComposer get accountId {
+    final $$FinanceAccountRecordsTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.accountId,
+          referencedTable: $db.financeAccountRecords,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$FinanceAccountRecordsTableFilterComposer(
+                $db: $db,
+                $table: $db.financeAccountRecords,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+
+  $$FinanceCategoryRecordsTableFilterComposer get categoryId {
+    final $$FinanceCategoryRecordsTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.categoryId,
+          referencedTable: $db.financeCategoryRecords,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$FinanceCategoryRecordsTableFilterComposer(
+                $db: $db,
+                $table: $db.financeCategoryRecords,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+
+  Expression<bool> financeOccurrenceRecordsRefs(
+    Expression<bool> Function($$FinanceOccurrenceRecordsTableFilterComposer f)
+    f,
+  ) {
+    final $$FinanceOccurrenceRecordsTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.financeOccurrenceRecords,
+          getReferencedColumn: (t) => t.recurringId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$FinanceOccurrenceRecordsTableFilterComposer(
+                $db: $db,
+                $table: $db.financeOccurrenceRecords,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$FinanceRecurringRecordsTableOrderingComposer
+    extends Composer<_$AppDatabase, $FinanceRecurringRecordsTable> {
+  $$FinanceRecurringRecordsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get direction => $composableBuilder(
+    column: $table.direction,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get amountMode => $composableBuilder(
+    column: $table.amountMode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get fixedAmountMinor => $composableBuilder(
+    column: $table.fixedAmountMinor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get payee => $composableBuilder(
+    column: $table.payee,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get recurrenceJson => $composableBuilder(
+    column: $table.recurrenceJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get windowMode => $composableBuilder(
+    column: $table.windowMode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get payByDay => $composableBuilder(
+    column: $table.payByDay,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get windowDays => $composableBuilder(
+    column: $table.windowDays,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get posting => $composableBuilder(
+    column: $table.posting,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get reminderOffsetsJson => $composableBuilder(
+    column: $table.reminderOffsetsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get startDateKey => $composableBuilder(
+    column: $table.startDateKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get active => $composableBuilder(
+    column: $table.active,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$FinanceAccountRecordsTableOrderingComposer get accountId {
+    final $$FinanceAccountRecordsTableOrderingComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.accountId,
+          referencedTable: $db.financeAccountRecords,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$FinanceAccountRecordsTableOrderingComposer(
+                $db: $db,
+                $table: $db.financeAccountRecords,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+
+  $$FinanceCategoryRecordsTableOrderingComposer get categoryId {
+    final $$FinanceCategoryRecordsTableOrderingComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.categoryId,
+          referencedTable: $db.financeCategoryRecords,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$FinanceCategoryRecordsTableOrderingComposer(
+                $db: $db,
+                $table: $db.financeCategoryRecords,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$FinanceRecurringRecordsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $FinanceRecurringRecordsTable> {
+  $$FinanceRecurringRecordsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get direction =>
+      $composableBuilder(column: $table.direction, builder: (column) => column);
+
+  GeneratedColumn<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => column);
+
+  GeneratedColumn<String> get amountMode => $composableBuilder(
+    column: $table.amountMode,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get fixedAmountMinor => $composableBuilder(
+    column: $table.fixedAmountMinor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get payee =>
+      $composableBuilder(column: $table.payee, builder: (column) => column);
+
+  GeneratedColumn<String> get recurrenceJson => $composableBuilder(
+    column: $table.recurrenceJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get windowMode => $composableBuilder(
+    column: $table.windowMode,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get payByDay =>
+      $composableBuilder(column: $table.payByDay, builder: (column) => column);
+
+  GeneratedColumn<int> get windowDays => $composableBuilder(
+    column: $table.windowDays,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get posting =>
+      $composableBuilder(column: $table.posting, builder: (column) => column);
+
+  GeneratedColumn<String> get reminderOffsetsJson => $composableBuilder(
+    column: $table.reminderOffsetsJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get startDateKey => $composableBuilder(
+    column: $table.startDateKey,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get active =>
+      $composableBuilder(column: $table.active, builder: (column) => column);
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  $$FinanceAccountRecordsTableAnnotationComposer get accountId {
+    final $$FinanceAccountRecordsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.accountId,
+          referencedTable: $db.financeAccountRecords,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$FinanceAccountRecordsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.financeAccountRecords,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+
+  $$FinanceCategoryRecordsTableAnnotationComposer get categoryId {
+    final $$FinanceCategoryRecordsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.categoryId,
+          referencedTable: $db.financeCategoryRecords,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$FinanceCategoryRecordsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.financeCategoryRecords,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+
+  Expression<T> financeOccurrenceRecordsRefs<T extends Object>(
+    Expression<T> Function($$FinanceOccurrenceRecordsTableAnnotationComposer a)
+    f,
+  ) {
+    final $$FinanceOccurrenceRecordsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.financeOccurrenceRecords,
+          getReferencedColumn: (t) => t.recurringId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$FinanceOccurrenceRecordsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.financeOccurrenceRecords,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$FinanceRecurringRecordsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $FinanceRecurringRecordsTable,
+          FinanceRecurringRow,
+          $$FinanceRecurringRecordsTableFilterComposer,
+          $$FinanceRecurringRecordsTableOrderingComposer,
+          $$FinanceRecurringRecordsTableAnnotationComposer,
+          $$FinanceRecurringRecordsTableCreateCompanionBuilder,
+          $$FinanceRecurringRecordsTableUpdateCompanionBuilder,
+          (FinanceRecurringRow, $$FinanceRecurringRecordsTableReferences),
+          FinanceRecurringRow,
+          PrefetchHooks Function({
+            bool accountId,
+            bool categoryId,
+            bool financeOccurrenceRecordsRefs,
+          })
+        > {
+  $$FinanceRecurringRecordsTableTableManager(
+    _$AppDatabase db,
+    $FinanceRecurringRecordsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$FinanceRecurringRecordsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$FinanceRecurringRecordsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$FinanceRecurringRecordsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> direction = const Value.absent(),
+                Value<String> accountId = const Value.absent(),
+                Value<String> currency = const Value.absent(),
+                Value<String> amountMode = const Value.absent(),
+                Value<int?> fixedAmountMinor = const Value.absent(),
+                Value<String?> categoryId = const Value.absent(),
+                Value<String> payee = const Value.absent(),
+                Value<String> recurrenceJson = const Value.absent(),
+                Value<String> windowMode = const Value.absent(),
+                Value<int?> payByDay = const Value.absent(),
+                Value<int?> windowDays = const Value.absent(),
+                Value<String> posting = const Value.absent(),
+                Value<String> reminderOffsetsJson = const Value.absent(),
+                Value<int> startDateKey = const Value.absent(),
+                Value<bool> active = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FinanceRecurringRecordsCompanion(
+                id: id,
+                name: name,
+                direction: direction,
+                accountId: accountId,
+                currency: currency,
+                amountMode: amountMode,
+                fixedAmountMinor: fixedAmountMinor,
+                categoryId: categoryId,
+                payee: payee,
+                recurrenceJson: recurrenceJson,
+                windowMode: windowMode,
+                payByDay: payByDay,
+                windowDays: windowDays,
+                posting: posting,
+                reminderOffsetsJson: reminderOffsetsJson,
+                startDateKey: startDateKey,
+                active: active,
+                notes: notes,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                required String direction,
+                required String accountId,
+                required String currency,
+                required String amountMode,
+                Value<int?> fixedAmountMinor = const Value.absent(),
+                Value<String?> categoryId = const Value.absent(),
+                Value<String> payee = const Value.absent(),
+                required String recurrenceJson,
+                Value<String> windowMode = const Value.absent(),
+                Value<int?> payByDay = const Value.absent(),
+                Value<int?> windowDays = const Value.absent(),
+                Value<String> posting = const Value.absent(),
+                Value<String> reminderOffsetsJson = const Value.absent(),
+                required int startDateKey,
+                Value<bool> active = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FinanceRecurringRecordsCompanion.insert(
+                id: id,
+                name: name,
+                direction: direction,
+                accountId: accountId,
+                currency: currency,
+                amountMode: amountMode,
+                fixedAmountMinor: fixedAmountMinor,
+                categoryId: categoryId,
+                payee: payee,
+                recurrenceJson: recurrenceJson,
+                windowMode: windowMode,
+                payByDay: payByDay,
+                windowDays: windowDays,
+                posting: posting,
+                reminderOffsetsJson: reminderOffsetsJson,
+                startDateKey: startDateKey,
+                active: active,
+                notes: notes,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$FinanceRecurringRecordsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({
+                accountId = false,
+                categoryId = false,
+                financeOccurrenceRecordsRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (financeOccurrenceRecordsRefs)
+                      db.financeOccurrenceRecords,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (accountId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.accountId,
+                                    referencedTable:
+                                        $$FinanceRecurringRecordsTableReferences
+                                            ._accountIdTable(db),
+                                    referencedColumn:
+                                        $$FinanceRecurringRecordsTableReferences
+                                            ._accountIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
+                        if (categoryId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.categoryId,
+                                    referencedTable:
+                                        $$FinanceRecurringRecordsTableReferences
+                                            ._categoryIdTable(db),
+                                    referencedColumn:
+                                        $$FinanceRecurringRecordsTableReferences
+                                            ._categoryIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (financeOccurrenceRecordsRefs)
+                        await $_getPrefetchedData<
+                          FinanceRecurringRow,
+                          $FinanceRecurringRecordsTable,
+                          FinanceOccurrenceRow
+                        >(
+                          currentTable: table,
+                          referencedTable:
+                              $$FinanceRecurringRecordsTableReferences
+                                  ._financeOccurrenceRecordsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$FinanceRecurringRecordsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).financeOccurrenceRecordsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.recurringId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$FinanceRecurringRecordsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $FinanceRecurringRecordsTable,
+      FinanceRecurringRow,
+      $$FinanceRecurringRecordsTableFilterComposer,
+      $$FinanceRecurringRecordsTableOrderingComposer,
+      $$FinanceRecurringRecordsTableAnnotationComposer,
+      $$FinanceRecurringRecordsTableCreateCompanionBuilder,
+      $$FinanceRecurringRecordsTableUpdateCompanionBuilder,
+      (FinanceRecurringRow, $$FinanceRecurringRecordsTableReferences),
+      FinanceRecurringRow,
+      PrefetchHooks Function({
+        bool accountId,
+        bool categoryId,
+        bool financeOccurrenceRecordsRefs,
+      })
+    >;
+typedef $$FinanceOccurrenceRecordsTableCreateCompanionBuilder =
+    FinanceOccurrenceRecordsCompanion Function({
+      required String id,
+      required String recurringId,
+      required int occurrenceDateKey,
+      required int dueDateKey,
+      required int windowEndKey,
+      Value<String> status,
+      Value<int?> amountMinor,
+      Value<DateTime?> paidAt,
+      Value<String?> transactionId,
+      Value<String> note,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<int> rowid,
+    });
+typedef $$FinanceOccurrenceRecordsTableUpdateCompanionBuilder =
+    FinanceOccurrenceRecordsCompanion Function({
+      Value<String> id,
+      Value<String> recurringId,
+      Value<int> occurrenceDateKey,
+      Value<int> dueDateKey,
+      Value<int> windowEndKey,
+      Value<String> status,
+      Value<int?> amountMinor,
+      Value<DateTime?> paidAt,
+      Value<String?> transactionId,
+      Value<String> note,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+final class $$FinanceOccurrenceRecordsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $FinanceOccurrenceRecordsTable,
+          FinanceOccurrenceRow
+        > {
+  $$FinanceOccurrenceRecordsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $FinanceRecurringRecordsTable _recurringIdTable(_$AppDatabase db) =>
+      db.financeRecurringRecords.createAlias(
+        $_aliasNameGenerator(
+          db.financeOccurrenceRecords.recurringId,
+          db.financeRecurringRecords.id,
+        ),
+      );
+
+  $$FinanceRecurringRecordsTableProcessedTableManager get recurringId {
+    final $_column = $_itemColumn<String>('recurring_id')!;
+
+    final manager = $$FinanceRecurringRecordsTableTableManager(
+      $_db,
+      $_db.financeRecurringRecords,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_recurringIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$FinanceOccurrenceRecordsTableFilterComposer
+    extends Composer<_$AppDatabase, $FinanceOccurrenceRecordsTable> {
+  $$FinanceOccurrenceRecordsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get occurrenceDateKey => $composableBuilder(
+    column: $table.occurrenceDateKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get dueDateKey => $composableBuilder(
+    column: $table.dueDateKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get windowEndKey => $composableBuilder(
+    column: $table.windowEndKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amountMinor => $composableBuilder(
+    column: $table.amountMinor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get paidAt => $composableBuilder(
+    column: $table.paidAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get transactionId => $composableBuilder(
+    column: $table.transactionId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$FinanceRecurringRecordsTableFilterComposer get recurringId {
+    final $$FinanceRecurringRecordsTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.recurringId,
+          referencedTable: $db.financeRecurringRecords,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$FinanceRecurringRecordsTableFilterComposer(
+                $db: $db,
+                $table: $db.financeRecurringRecords,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$FinanceOccurrenceRecordsTableOrderingComposer
+    extends Composer<_$AppDatabase, $FinanceOccurrenceRecordsTable> {
+  $$FinanceOccurrenceRecordsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get occurrenceDateKey => $composableBuilder(
+    column: $table.occurrenceDateKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get dueDateKey => $composableBuilder(
+    column: $table.dueDateKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get windowEndKey => $composableBuilder(
+    column: $table.windowEndKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amountMinor => $composableBuilder(
+    column: $table.amountMinor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get paidAt => $composableBuilder(
+    column: $table.paidAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get transactionId => $composableBuilder(
+    column: $table.transactionId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$FinanceRecurringRecordsTableOrderingComposer get recurringId {
+    final $$FinanceRecurringRecordsTableOrderingComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.recurringId,
+          referencedTable: $db.financeRecurringRecords,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$FinanceRecurringRecordsTableOrderingComposer(
+                $db: $db,
+                $table: $db.financeRecurringRecords,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$FinanceOccurrenceRecordsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $FinanceOccurrenceRecordsTable> {
+  $$FinanceOccurrenceRecordsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get occurrenceDateKey => $composableBuilder(
+    column: $table.occurrenceDateKey,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get dueDateKey => $composableBuilder(
+    column: $table.dueDateKey,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get windowEndKey => $composableBuilder(
+    column: $table.windowEndKey,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<int> get amountMinor => $composableBuilder(
+    column: $table.amountMinor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get paidAt =>
+      $composableBuilder(column: $table.paidAt, builder: (column) => column);
+
+  GeneratedColumn<String> get transactionId => $composableBuilder(
+    column: $table.transactionId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  $$FinanceRecurringRecordsTableAnnotationComposer get recurringId {
+    final $$FinanceRecurringRecordsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.recurringId,
+          referencedTable: $db.financeRecurringRecords,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$FinanceRecurringRecordsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.financeRecurringRecords,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$FinanceOccurrenceRecordsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $FinanceOccurrenceRecordsTable,
+          FinanceOccurrenceRow,
+          $$FinanceOccurrenceRecordsTableFilterComposer,
+          $$FinanceOccurrenceRecordsTableOrderingComposer,
+          $$FinanceOccurrenceRecordsTableAnnotationComposer,
+          $$FinanceOccurrenceRecordsTableCreateCompanionBuilder,
+          $$FinanceOccurrenceRecordsTableUpdateCompanionBuilder,
+          (FinanceOccurrenceRow, $$FinanceOccurrenceRecordsTableReferences),
+          FinanceOccurrenceRow,
+          PrefetchHooks Function({bool recurringId})
+        > {
+  $$FinanceOccurrenceRecordsTableTableManager(
+    _$AppDatabase db,
+    $FinanceOccurrenceRecordsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$FinanceOccurrenceRecordsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$FinanceOccurrenceRecordsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$FinanceOccurrenceRecordsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> recurringId = const Value.absent(),
+                Value<int> occurrenceDateKey = const Value.absent(),
+                Value<int> dueDateKey = const Value.absent(),
+                Value<int> windowEndKey = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<int?> amountMinor = const Value.absent(),
+                Value<DateTime?> paidAt = const Value.absent(),
+                Value<String?> transactionId = const Value.absent(),
+                Value<String> note = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FinanceOccurrenceRecordsCompanion(
+                id: id,
+                recurringId: recurringId,
+                occurrenceDateKey: occurrenceDateKey,
+                dueDateKey: dueDateKey,
+                windowEndKey: windowEndKey,
+                status: status,
+                amountMinor: amountMinor,
+                paidAt: paidAt,
+                transactionId: transactionId,
+                note: note,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String recurringId,
+                required int occurrenceDateKey,
+                required int dueDateKey,
+                required int windowEndKey,
+                Value<String> status = const Value.absent(),
+                Value<int?> amountMinor = const Value.absent(),
+                Value<DateTime?> paidAt = const Value.absent(),
+                Value<String?> transactionId = const Value.absent(),
+                Value<String> note = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => FinanceOccurrenceRecordsCompanion.insert(
+                id: id,
+                recurringId: recurringId,
+                occurrenceDateKey: occurrenceDateKey,
+                dueDateKey: dueDateKey,
+                windowEndKey: windowEndKey,
+                status: status,
+                amountMinor: amountMinor,
+                paidAt: paidAt,
+                transactionId: transactionId,
+                note: note,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$FinanceOccurrenceRecordsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({recurringId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (recurringId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.recurringId,
+                                referencedTable:
+                                    $$FinanceOccurrenceRecordsTableReferences
+                                        ._recurringIdTable(db),
+                                referencedColumn:
+                                    $$FinanceOccurrenceRecordsTableReferences
+                                        ._recurringIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$FinanceOccurrenceRecordsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $FinanceOccurrenceRecordsTable,
+      FinanceOccurrenceRow,
+      $$FinanceOccurrenceRecordsTableFilterComposer,
+      $$FinanceOccurrenceRecordsTableOrderingComposer,
+      $$FinanceOccurrenceRecordsTableAnnotationComposer,
+      $$FinanceOccurrenceRecordsTableCreateCompanionBuilder,
+      $$FinanceOccurrenceRecordsTableUpdateCompanionBuilder,
+      (FinanceOccurrenceRow, $$FinanceOccurrenceRecordsTableReferences),
+      FinanceOccurrenceRow,
+      PrefetchHooks Function({bool recurringId})
+    >;
+typedef $$FinanceTransactionRecordsTableCreateCompanionBuilder =
+    FinanceTransactionRecordsCompanion Function({
+      required String id,
+      required String accountId,
+      required int dateKey,
+      required String direction,
+      required int amountMinor,
+      required String currency,
+      Value<String?> categoryId,
+      Value<String> payee,
+      Value<String> notes,
+      Value<String?> recurringId,
+      Value<int?> occurrenceDateKey,
+      Value<String?> transferGroupId,
+      Value<String?> attachmentMediaId,
+      Value<String?> fxRate,
+      Value<int?> fxRateDateKey,
+      Value<String?> fxSource,
+      Value<int?> fxConvertedMinor,
+      Value<String?> fxDisplayCurrency,
+      Value<bool> postedLate,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+typedef $$FinanceTransactionRecordsTableUpdateCompanionBuilder =
+    FinanceTransactionRecordsCompanion Function({
+      Value<String> id,
+      Value<String> accountId,
+      Value<int> dateKey,
+      Value<String> direction,
+      Value<int> amountMinor,
+      Value<String> currency,
+      Value<String?> categoryId,
+      Value<String> payee,
+      Value<String> notes,
+      Value<String?> recurringId,
+      Value<int?> occurrenceDateKey,
+      Value<String?> transferGroupId,
+      Value<String?> attachmentMediaId,
+      Value<String?> fxRate,
+      Value<int?> fxRateDateKey,
+      Value<String?> fxSource,
+      Value<int?> fxConvertedMinor,
+      Value<String?> fxDisplayCurrency,
+      Value<bool> postedLate,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+
+final class $$FinanceTransactionRecordsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $FinanceTransactionRecordsTable,
+          FinanceTransactionRow
+        > {
+  $$FinanceTransactionRecordsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $FinanceAccountRecordsTable _accountIdTable(_$AppDatabase db) =>
+      db.financeAccountRecords.createAlias(
+        $_aliasNameGenerator(
+          db.financeTransactionRecords.accountId,
+          db.financeAccountRecords.id,
+        ),
+      );
+
+  $$FinanceAccountRecordsTableProcessedTableManager get accountId {
+    final $_column = $_itemColumn<String>('account_id')!;
+
+    final manager = $$FinanceAccountRecordsTableTableManager(
+      $_db,
+      $_db.financeAccountRecords,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_accountIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $FinanceCategoryRecordsTable _categoryIdTable(_$AppDatabase db) =>
+      db.financeCategoryRecords.createAlias(
+        $_aliasNameGenerator(
+          db.financeTransactionRecords.categoryId,
+          db.financeCategoryRecords.id,
+        ),
+      );
+
+  $$FinanceCategoryRecordsTableProcessedTableManager? get categoryId {
+    final $_column = $_itemColumn<String>('category_id');
+    if ($_column == null) return null;
+    final manager = $$FinanceCategoryRecordsTableTableManager(
+      $_db,
+      $_db.financeCategoryRecords,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_categoryIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$FinanceTransactionRecordsTableFilterComposer
+    extends Composer<_$AppDatabase, $FinanceTransactionRecordsTable> {
+  $$FinanceTransactionRecordsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get dateKey => $composableBuilder(
+    column: $table.dateKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get direction => $composableBuilder(
+    column: $table.direction,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amountMinor => $composableBuilder(
+    column: $table.amountMinor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payee => $composableBuilder(
+    column: $table.payee,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get recurringId => $composableBuilder(
+    column: $table.recurringId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get occurrenceDateKey => $composableBuilder(
+    column: $table.occurrenceDateKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get transferGroupId => $composableBuilder(
+    column: $table.transferGroupId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get attachmentMediaId => $composableBuilder(
+    column: $table.attachmentMediaId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fxRate => $composableBuilder(
+    column: $table.fxRate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get fxRateDateKey => $composableBuilder(
+    column: $table.fxRateDateKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fxSource => $composableBuilder(
+    column: $table.fxSource,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get fxConvertedMinor => $composableBuilder(
+    column: $table.fxConvertedMinor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fxDisplayCurrency => $composableBuilder(
+    column: $table.fxDisplayCurrency,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get postedLate => $composableBuilder(
+    column: $table.postedLate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$FinanceAccountRecordsTableFilterComposer get accountId {
+    final $$FinanceAccountRecordsTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.accountId,
+          referencedTable: $db.financeAccountRecords,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$FinanceAccountRecordsTableFilterComposer(
+                $db: $db,
+                $table: $db.financeAccountRecords,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+
+  $$FinanceCategoryRecordsTableFilterComposer get categoryId {
+    final $$FinanceCategoryRecordsTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.categoryId,
+          referencedTable: $db.financeCategoryRecords,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$FinanceCategoryRecordsTableFilterComposer(
+                $db: $db,
+                $table: $db.financeCategoryRecords,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$FinanceTransactionRecordsTableOrderingComposer
+    extends Composer<_$AppDatabase, $FinanceTransactionRecordsTable> {
+  $$FinanceTransactionRecordsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get dateKey => $composableBuilder(
+    column: $table.dateKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get direction => $composableBuilder(
+    column: $table.direction,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amountMinor => $composableBuilder(
+    column: $table.amountMinor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get payee => $composableBuilder(
+    column: $table.payee,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get recurringId => $composableBuilder(
+    column: $table.recurringId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get occurrenceDateKey => $composableBuilder(
+    column: $table.occurrenceDateKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get transferGroupId => $composableBuilder(
+    column: $table.transferGroupId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get attachmentMediaId => $composableBuilder(
+    column: $table.attachmentMediaId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fxRate => $composableBuilder(
+    column: $table.fxRate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get fxRateDateKey => $composableBuilder(
+    column: $table.fxRateDateKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fxSource => $composableBuilder(
+    column: $table.fxSource,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get fxConvertedMinor => $composableBuilder(
+    column: $table.fxConvertedMinor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fxDisplayCurrency => $composableBuilder(
+    column: $table.fxDisplayCurrency,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get postedLate => $composableBuilder(
+    column: $table.postedLate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$FinanceAccountRecordsTableOrderingComposer get accountId {
+    final $$FinanceAccountRecordsTableOrderingComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.accountId,
+          referencedTable: $db.financeAccountRecords,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$FinanceAccountRecordsTableOrderingComposer(
+                $db: $db,
+                $table: $db.financeAccountRecords,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+
+  $$FinanceCategoryRecordsTableOrderingComposer get categoryId {
+    final $$FinanceCategoryRecordsTableOrderingComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.categoryId,
+          referencedTable: $db.financeCategoryRecords,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$FinanceCategoryRecordsTableOrderingComposer(
+                $db: $db,
+                $table: $db.financeCategoryRecords,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$FinanceTransactionRecordsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $FinanceTransactionRecordsTable> {
+  $$FinanceTransactionRecordsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get dateKey =>
+      $composableBuilder(column: $table.dateKey, builder: (column) => column);
+
+  GeneratedColumn<String> get direction =>
+      $composableBuilder(column: $table.direction, builder: (column) => column);
+
+  GeneratedColumn<int> get amountMinor => $composableBuilder(
+    column: $table.amountMinor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => column);
+
+  GeneratedColumn<String> get payee =>
+      $composableBuilder(column: $table.payee, builder: (column) => column);
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<String> get recurringId => $composableBuilder(
+    column: $table.recurringId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get occurrenceDateKey => $composableBuilder(
+    column: $table.occurrenceDateKey,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get transferGroupId => $composableBuilder(
+    column: $table.transferGroupId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get attachmentMediaId => $composableBuilder(
+    column: $table.attachmentMediaId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get fxRate =>
+      $composableBuilder(column: $table.fxRate, builder: (column) => column);
+
+  GeneratedColumn<int> get fxRateDateKey => $composableBuilder(
+    column: $table.fxRateDateKey,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get fxSource =>
+      $composableBuilder(column: $table.fxSource, builder: (column) => column);
+
+  GeneratedColumn<int> get fxConvertedMinor => $composableBuilder(
+    column: $table.fxConvertedMinor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get fxDisplayCurrency => $composableBuilder(
+    column: $table.fxDisplayCurrency,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get postedLate => $composableBuilder(
+    column: $table.postedLate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  $$FinanceAccountRecordsTableAnnotationComposer get accountId {
+    final $$FinanceAccountRecordsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.accountId,
+          referencedTable: $db.financeAccountRecords,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$FinanceAccountRecordsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.financeAccountRecords,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+
+  $$FinanceCategoryRecordsTableAnnotationComposer get categoryId {
+    final $$FinanceCategoryRecordsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.categoryId,
+          referencedTable: $db.financeCategoryRecords,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$FinanceCategoryRecordsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.financeCategoryRecords,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$FinanceTransactionRecordsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $FinanceTransactionRecordsTable,
+          FinanceTransactionRow,
+          $$FinanceTransactionRecordsTableFilterComposer,
+          $$FinanceTransactionRecordsTableOrderingComposer,
+          $$FinanceTransactionRecordsTableAnnotationComposer,
+          $$FinanceTransactionRecordsTableCreateCompanionBuilder,
+          $$FinanceTransactionRecordsTableUpdateCompanionBuilder,
+          (FinanceTransactionRow, $$FinanceTransactionRecordsTableReferences),
+          FinanceTransactionRow,
+          PrefetchHooks Function({bool accountId, bool categoryId})
+        > {
+  $$FinanceTransactionRecordsTableTableManager(
+    _$AppDatabase db,
+    $FinanceTransactionRecordsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$FinanceTransactionRecordsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$FinanceTransactionRecordsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$FinanceTransactionRecordsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> accountId = const Value.absent(),
+                Value<int> dateKey = const Value.absent(),
+                Value<String> direction = const Value.absent(),
+                Value<int> amountMinor = const Value.absent(),
+                Value<String> currency = const Value.absent(),
+                Value<String?> categoryId = const Value.absent(),
+                Value<String> payee = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+                Value<String?> recurringId = const Value.absent(),
+                Value<int?> occurrenceDateKey = const Value.absent(),
+                Value<String?> transferGroupId = const Value.absent(),
+                Value<String?> attachmentMediaId = const Value.absent(),
+                Value<String?> fxRate = const Value.absent(),
+                Value<int?> fxRateDateKey = const Value.absent(),
+                Value<String?> fxSource = const Value.absent(),
+                Value<int?> fxConvertedMinor = const Value.absent(),
+                Value<String?> fxDisplayCurrency = const Value.absent(),
+                Value<bool> postedLate = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FinanceTransactionRecordsCompanion(
+                id: id,
+                accountId: accountId,
+                dateKey: dateKey,
+                direction: direction,
+                amountMinor: amountMinor,
+                currency: currency,
+                categoryId: categoryId,
+                payee: payee,
+                notes: notes,
+                recurringId: recurringId,
+                occurrenceDateKey: occurrenceDateKey,
+                transferGroupId: transferGroupId,
+                attachmentMediaId: attachmentMediaId,
+                fxRate: fxRate,
+                fxRateDateKey: fxRateDateKey,
+                fxSource: fxSource,
+                fxConvertedMinor: fxConvertedMinor,
+                fxDisplayCurrency: fxDisplayCurrency,
+                postedLate: postedLate,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String accountId,
+                required int dateKey,
+                required String direction,
+                required int amountMinor,
+                required String currency,
+                Value<String?> categoryId = const Value.absent(),
+                Value<String> payee = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+                Value<String?> recurringId = const Value.absent(),
+                Value<int?> occurrenceDateKey = const Value.absent(),
+                Value<String?> transferGroupId = const Value.absent(),
+                Value<String?> attachmentMediaId = const Value.absent(),
+                Value<String?> fxRate = const Value.absent(),
+                Value<int?> fxRateDateKey = const Value.absent(),
+                Value<String?> fxSource = const Value.absent(),
+                Value<int?> fxConvertedMinor = const Value.absent(),
+                Value<String?> fxDisplayCurrency = const Value.absent(),
+                Value<bool> postedLate = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FinanceTransactionRecordsCompanion.insert(
+                id: id,
+                accountId: accountId,
+                dateKey: dateKey,
+                direction: direction,
+                amountMinor: amountMinor,
+                currency: currency,
+                categoryId: categoryId,
+                payee: payee,
+                notes: notes,
+                recurringId: recurringId,
+                occurrenceDateKey: occurrenceDateKey,
+                transferGroupId: transferGroupId,
+                attachmentMediaId: attachmentMediaId,
+                fxRate: fxRate,
+                fxRateDateKey: fxRateDateKey,
+                fxSource: fxSource,
+                fxConvertedMinor: fxConvertedMinor,
+                fxDisplayCurrency: fxDisplayCurrency,
+                postedLate: postedLate,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$FinanceTransactionRecordsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({accountId = false, categoryId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (accountId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.accountId,
+                                referencedTable:
+                                    $$FinanceTransactionRecordsTableReferences
+                                        ._accountIdTable(db),
+                                referencedColumn:
+                                    $$FinanceTransactionRecordsTableReferences
+                                        ._accountIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+                    if (categoryId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.categoryId,
+                                referencedTable:
+                                    $$FinanceTransactionRecordsTableReferences
+                                        ._categoryIdTable(db),
+                                referencedColumn:
+                                    $$FinanceTransactionRecordsTableReferences
+                                        ._categoryIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$FinanceTransactionRecordsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $FinanceTransactionRecordsTable,
+      FinanceTransactionRow,
+      $$FinanceTransactionRecordsTableFilterComposer,
+      $$FinanceTransactionRecordsTableOrderingComposer,
+      $$FinanceTransactionRecordsTableAnnotationComposer,
+      $$FinanceTransactionRecordsTableCreateCompanionBuilder,
+      $$FinanceTransactionRecordsTableUpdateCompanionBuilder,
+      (FinanceTransactionRow, $$FinanceTransactionRecordsTableReferences),
+      FinanceTransactionRow,
+      PrefetchHooks Function({bool accountId, bool categoryId})
+    >;
+typedef $$FxRateRecordsTableCreateCompanionBuilder =
+    FxRateRecordsCompanion Function({
+      required String base,
+      required String quote,
+      required int rateDateKey,
+      required String rateText,
+      Value<String> source,
+      Value<String> provider,
+      required DateTime fetchedAt,
+      Value<int> rowid,
+    });
+typedef $$FxRateRecordsTableUpdateCompanionBuilder =
+    FxRateRecordsCompanion Function({
+      Value<String> base,
+      Value<String> quote,
+      Value<int> rateDateKey,
+      Value<String> rateText,
+      Value<String> source,
+      Value<String> provider,
+      Value<DateTime> fetchedAt,
+      Value<int> rowid,
+    });
+
+class $$FxRateRecordsTableFilterComposer
+    extends Composer<_$AppDatabase, $FxRateRecordsTable> {
+  $$FxRateRecordsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get base => $composableBuilder(
+    column: $table.base,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get quote => $composableBuilder(
+    column: $table.quote,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get rateDateKey => $composableBuilder(
+    column: $table.rateDateKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get rateText => $composableBuilder(
+    column: $table.rateText,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get provider => $composableBuilder(
+    column: $table.provider,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get fetchedAt => $composableBuilder(
+    column: $table.fetchedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$FxRateRecordsTableOrderingComposer
+    extends Composer<_$AppDatabase, $FxRateRecordsTable> {
+  $$FxRateRecordsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get base => $composableBuilder(
+    column: $table.base,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get quote => $composableBuilder(
+    column: $table.quote,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get rateDateKey => $composableBuilder(
+    column: $table.rateDateKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get rateText => $composableBuilder(
+    column: $table.rateText,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get provider => $composableBuilder(
+    column: $table.provider,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get fetchedAt => $composableBuilder(
+    column: $table.fetchedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$FxRateRecordsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $FxRateRecordsTable> {
+  $$FxRateRecordsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get base =>
+      $composableBuilder(column: $table.base, builder: (column) => column);
+
+  GeneratedColumn<String> get quote =>
+      $composableBuilder(column: $table.quote, builder: (column) => column);
+
+  GeneratedColumn<int> get rateDateKey => $composableBuilder(
+    column: $table.rateDateKey,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get rateText =>
+      $composableBuilder(column: $table.rateText, builder: (column) => column);
+
+  GeneratedColumn<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<String> get provider =>
+      $composableBuilder(column: $table.provider, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get fetchedAt =>
+      $composableBuilder(column: $table.fetchedAt, builder: (column) => column);
+}
+
+class $$FxRateRecordsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $FxRateRecordsTable,
+          FxRateRow,
+          $$FxRateRecordsTableFilterComposer,
+          $$FxRateRecordsTableOrderingComposer,
+          $$FxRateRecordsTableAnnotationComposer,
+          $$FxRateRecordsTableCreateCompanionBuilder,
+          $$FxRateRecordsTableUpdateCompanionBuilder,
+          (
+            FxRateRow,
+            BaseReferences<_$AppDatabase, $FxRateRecordsTable, FxRateRow>,
+          ),
+          FxRateRow,
+          PrefetchHooks Function()
+        > {
+  $$FxRateRecordsTableTableManager(_$AppDatabase db, $FxRateRecordsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$FxRateRecordsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$FxRateRecordsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$FxRateRecordsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> base = const Value.absent(),
+                Value<String> quote = const Value.absent(),
+                Value<int> rateDateKey = const Value.absent(),
+                Value<String> rateText = const Value.absent(),
+                Value<String> source = const Value.absent(),
+                Value<String> provider = const Value.absent(),
+                Value<DateTime> fetchedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FxRateRecordsCompanion(
+                base: base,
+                quote: quote,
+                rateDateKey: rateDateKey,
+                rateText: rateText,
+                source: source,
+                provider: provider,
+                fetchedAt: fetchedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String base,
+                required String quote,
+                required int rateDateKey,
+                required String rateText,
+                Value<String> source = const Value.absent(),
+                Value<String> provider = const Value.absent(),
+                required DateTime fetchedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => FxRateRecordsCompanion.insert(
+                base: base,
+                quote: quote,
+                rateDateKey: rateDateKey,
+                rateText: rateText,
+                source: source,
+                provider: provider,
+                fetchedAt: fetchedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$FxRateRecordsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $FxRateRecordsTable,
+      FxRateRow,
+      $$FxRateRecordsTableFilterComposer,
+      $$FxRateRecordsTableOrderingComposer,
+      $$FxRateRecordsTableAnnotationComposer,
+      $$FxRateRecordsTableCreateCompanionBuilder,
+      $$FxRateRecordsTableUpdateCompanionBuilder,
+      (
+        FxRateRow,
+        BaseReferences<_$AppDatabase, $FxRateRecordsTable, FxRateRow>,
+      ),
+      FxRateRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -38301,4 +47001,28 @@ class $AppDatabaseManager {
       $$SyncTombstoneRecordsTableTableManager(_db, _db.syncTombstoneRecords);
   $$SyncPeerStateRecordsTableTableManager get syncPeerStateRecords =>
       $$SyncPeerStateRecordsTableTableManager(_db, _db.syncPeerStateRecords);
+  $$FinanceAccountRecordsTableTableManager get financeAccountRecords =>
+      $$FinanceAccountRecordsTableTableManager(_db, _db.financeAccountRecords);
+  $$FinanceCategoryRecordsTableTableManager get financeCategoryRecords =>
+      $$FinanceCategoryRecordsTableTableManager(
+        _db,
+        _db.financeCategoryRecords,
+      );
+  $$FinanceRecurringRecordsTableTableManager get financeRecurringRecords =>
+      $$FinanceRecurringRecordsTableTableManager(
+        _db,
+        _db.financeRecurringRecords,
+      );
+  $$FinanceOccurrenceRecordsTableTableManager get financeOccurrenceRecords =>
+      $$FinanceOccurrenceRecordsTableTableManager(
+        _db,
+        _db.financeOccurrenceRecords,
+      );
+  $$FinanceTransactionRecordsTableTableManager get financeTransactionRecords =>
+      $$FinanceTransactionRecordsTableTableManager(
+        _db,
+        _db.financeTransactionRecords,
+      );
+  $$FxRateRecordsTableTableManager get fxRateRecords =>
+      $$FxRateRecordsTableTableManager(_db, _db.fxRateRecords);
 }
