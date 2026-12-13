@@ -83,6 +83,28 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SYNC_SERVICE_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "start" -> {
+                        try {
+                            SyncForegroundService.start(this)
+                            result.success(true)
+                        } catch (error: Exception) {
+                            // Android 12+ refuses a background start; sync keeps
+                            // working while the app is open, so this is not fatal.
+                            result.error("sync_service_unavailable", error.message, null)
+                        }
+                    }
+
+                    "stop" -> {
+                        SyncForegroundService.stop(this)
+                        result.success(true)
+                    }
+
+                    else -> result.notImplemented()
+                }
+            }
     }
 
     private fun setAppIcon(style: String) {
@@ -185,6 +207,7 @@ class MainActivity : FlutterActivity() {
     private companion object {
         const val CHANNEL = "sundial/sound"
         const val APP_ICON_CHANNEL = "sundial/app_icon"
+        const val SYNC_SERVICE_CHANNEL = "sundial/sync_service"
         const val MAX_STREAMS = 4
     }
 }

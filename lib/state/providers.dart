@@ -27,6 +27,7 @@ import '../models/shift_checklist.dart';
 import '../models/app_settings.dart';
 import '../state/settings_controller.dart';
 import '../services/app_database.dart';
+import '../services/background_sync.dart';
 import '../services/notification_service.dart';
 import '../services/planner_repository.dart';
 import '../services/reminder_coordinator.dart';
@@ -390,28 +391,47 @@ final mcpServerProvider = Provider<McpServer>((ref) {
   return server;
 });
 
+final backgroundSyncProvider = Provider<BackgroundSync>((ref) => const AndroidBackgroundSync());
+
 final serviceCoordinatorProvider = Provider<ServiceCoordinator>(
   (ref) => ServiceCoordinator(
     repository: ref.read(repositoryProvider),
     sync: ref.read(syncServiceProvider),
     mcp: ref.read(mcpServerProvider),
+    background: ref.read(backgroundSyncProvider),
   ),
 );
 
 class ServiceCoordinator {
-  ServiceCoordinator({required this.repository, required this.sync, required this.mcp});
+  ServiceCoordinator({
+    required this.repository,
+    required this.sync,
+    required this.mcp,
+    BackgroundSync? background,
+  }) : background = background ?? const NoopBackgroundSync();
 
   final PlannerRepository repository;
   final SyncService sync;
   final McpServer mcp;
+
+  /// Keeps the Android endpoint reachable while the planner is backgrounded.
+  final BackgroundSync background;
 
   /// Applies the opt-in switches. Failures are surfaced through each service's
   /// own state; the planner keeps working either way.
   Future<void> apply(AppSettings settings) async {
     if (settings.onlineEnabled) {
       await sync.start();
+      // Announce the service only once the endpoint is actually up: a missing
+      // identity would otherwise leave a permanent notification for nothing.
+      if (sync.state.value.running) {
+        await background.start();
+      } else {
+        await background.stop();
+      }
     } else {
       await sync.stop();
+      await background.stop();
     }
     final identity = await repository.readIdentity();
     if (settings.onlineEnabled && settings.mcpEnabled && identity != null) {

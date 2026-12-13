@@ -2,4 +2,8 @@
 <resources>
     <string name="sundial_widget_label">Sundial today</string>
     <string name="sundial_widget_description">Today\'s plan at a glance</string>
+    <string name="sync_channel_name">Local sync</string>
+    <string name="sync_channel_description">Keeps this device reachable to your paired devices on the local network.</string>
+    <string name="sync_notification_title">Sync is on</string>
+    <string name="sync_notification_body">Your paired devices can reach this one on the local network.</string>
 </resources>
