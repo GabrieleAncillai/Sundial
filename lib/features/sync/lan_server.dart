@@ -26,6 +26,10 @@ class LanServerException implements Exception {
   String toString() => message;
 }
 
+/// One IPv4 address as the platform reports it, with the interface that owns
+/// it. The interface name decides whether a peer could ever dial the address.
+typedef NetworkCandidate = ({String interfaceName, String address});
+
 /// A small HTTPS endpoint for pairing and for read-only queries between the
 /// user's own devices.
 ///
@@ -39,9 +43,9 @@ class LanServer {
     required this._syncStore,
     required this._deviceTimeZone,
     DateTime Function()? clock,
-    Future<List<InternetAddress>> Function()? privateAddresses,
+    Future<List<NetworkCandidate>> Function()? networkCandidates,
   }) : _clock = clock ?? DateTime.now,
-       _privateAddresses = privateAddresses ?? _listPrivateAddresses;
+       _networkCandidates = networkCandidates ?? _listNetworkCandidates;
 
   /// Protocol 5 adds the journal entities. Pairing requires it: an older peer
   /// does not know `journalEntry`/`journalEntryTag` and cannot apply a page that
@@ -54,7 +58,7 @@ class LanServer {
   final SyncStore _syncStore;
   final String Function() _deviceTimeZone;
   final DateTime Function() _clock;
-  final Future<List<InternetAddress>> Function() _privateAddresses;
+  final Future<List<NetworkCandidate>> Function() _networkCandidates;
 
   HttpServer? _server;
   String _address = '';
@@ -63,6 +67,8 @@ class LanServer {
   _IncomingPairingRequest? _incomingRequest;
   int _pairRequestAttempts = 0;
   DateTime? _pairRequestWindowStart;
+  DateTime? _lastLivenessAt;
+  bool _lastLiveness = false;
   final _pairedEvents = StreamController<PairedDevice>.broadcast();
   final _incomingRequests = StreamController<PairingRequest>.broadcast();
   final Map<String, Map<String, DateTime>> _nonces = {};
@@ -87,7 +93,14 @@ class LanServer {
   String get address => _address;
 
   Future<int> start({required LocalIdentity identity, int port = 0, InternetAddress? address}) async {
-    if (_server != null) return _server!.port;
+    final existing = _server;
+    if (existing != null) {
+      // A live endpoint is reused. A dead one is dropped first: Android can
+      // close the socket of a backgrounded app, and returning the old port
+      // would keep the UI online while nothing answers.
+      if (await _acceptingConnections()) return existing.port;
+      await stop();
+    }
     _identity = identity;
     _fingerprint = await fingerprintOfCertificatePem(identity.certificatePem);
 
@@ -98,6 +111,8 @@ class LanServer {
     final server = await HttpServer.bindSecure(bindAddress, port, context, shared: false);
     _server = server;
     _address = server.address.address;
+    _lastLiveness = true;
+    _lastLivenessAt = _clock().toUtc();
     server.listen(_handle, onError: (Object _) {});
     return server.port;
   }
@@ -106,9 +121,20 @@ class LanServer {
     _incomingRequest = null;
     _pairRequestAttempts = 0;
     _pairRequestWindowStart = null;
-    await _server?.close(force: true);
+    _lastLiveness = false;
+    _lastLivenessAt = null;
+    final server = _server;
+    // Clear the state before closing: a platform that already dropped the
+    // socket can make `close` throw, and the service must never keep believing
+    // it is still serving.
     _server = null;
     _address = '';
+    if (server == null) return;
+    try {
+      await server.close(force: true);
+    } on Object {
+      // The socket is gone either way.
+    }
   }
 
   Future<void> dispose() async {
@@ -149,54 +175,135 @@ class LanServer {
   }
 
   /// Bind to a private LAN address, never every interface. A device with no
-  /// private IPv4 address (for example a VPN-only host) stays on loopback so
-  /// the endpoint is not exposed to a public or tethered network.
+  /// reachable private IPv4 address (for example a VPN-only host or a machine
+  /// whose only private addresses belong to container bridges) stays on
+  /// loopback so the endpoint is not exposed to a public or tethered network.
   Future<InternetAddress> _privateBindAddress() async {
     try {
-      final addresses = await _privateAddresses();
-      if (addresses.isNotEmpty) return addresses.first;
+      final preferred = preferredAddressFor(await _networkCandidates());
+      if (preferred != null) return InternetAddress(preferred);
     } on Object {
       // Fall through to loopback; discovery can still work on localhost.
     }
     return InternetAddress.loopbackIPv4;
   }
 
-  static Future<List<InternetAddress>> _listPrivateAddresses() async {
+  static Future<List<NetworkCandidate>> _listNetworkCandidates() async {
     final interfaces = await NetworkInterface.list(type: InternetAddressType.IPv4, includeLoopback: false);
     return [
       for (final interface in interfaces)
-        for (final address in interface.addresses)
-          if (_isPrivateAddress(address)) address,
+        for (final address in interface.addresses) (interfaceName: interface.name, address: address.address),
     ];
   }
 
-  /// True when the listening socket needs to move: the bound address no longer
-  /// belongs to this device, loopback is bound while a LAN address is available
-  /// again, or a previous rebind left the server stopped.
+  /// Picks the address a peer on the same LAN can actually dial.
+  ///
+  /// Enumeration order alone is not trustworthy. A host that runs Docker
+  /// exposes private addresses on container bridges (`172.17.0.0/16` and
+  /// friends) that no other device can reach, and a phone can list a cellular
+  /// interface next to Wi-Fi. A physical LAN interface wins, then any other
+  /// non-container interface, then a VPN. Container and loopback candidates are
+  /// ignored: binding one would look healthy and serve nobody.
+  static String? preferredAddressFor(Iterable<NetworkCandidate> candidates) {
+    String? best;
+    var bestRank = _ignoredRank;
+    for (final candidate in candidates) {
+      final address = InternetAddress.tryParse(candidate.address);
+      if (address == null || address.type != InternetAddressType.IPv4) continue;
+      if (!_isPrivateAddress(address)) continue;
+      final rank = _interfaceRank(candidate.interfaceName);
+      if (rank >= _ignoredRank) continue;
+      if (rank < bestRank) {
+        best = candidate.address;
+        bestRank = rank;
+      }
+    }
+    return best;
+  }
+
+  /// Whether the endpoint has to move: the device gained, lost or changed its
+  /// LAN address, or the listening socket is gone even though the address is
+  /// still assigned.
+  static bool bindingIsStale({required String boundAddress, required String? preferredAddress}) =>
+      boundAddress != (preferredAddress ?? InternetAddress.loopbackIPv4.address);
+
+  /// True when the listening socket still accepts a connection.
+  ///
+  /// Android closes the sockets of a backgrounded app while the Dart objects
+  /// survive, so the service keeps reporting an online endpoint that no peer
+  /// can reach. A self-connect is the only portable proof that the socket is
+  /// still there; a closed one fails immediately with `ECONNREFUSED`.
+  Future<bool> isAcceptingConnections() => _acceptingConnections();
+
+  Future<bool> _acceptingConnections() async {
+    final server = _server;
+    if (server == null) return false;
+    final address = _address;
+    if (address.isEmpty) return false;
+    final now = _clock().toUtc();
+    final checkedAt = _lastLivenessAt;
+    if (checkedAt != null && now.difference(checkedAt).abs() < const Duration(seconds: 5)) {
+      return _lastLiveness;
+    }
+    _lastLivenessAt = now;
+    var alive = false;
+    try {
+      final socket = await Socket.connect(address, server.port, timeout: const Duration(seconds: 3));
+      socket.destroy();
+      alive = true;
+    } on Object {
+      alive = false;
+    }
+    _lastLiveness = alive;
+    return alive;
+  }
+
+  static const _ignoredRank = 4;
+  static const _lanPrefixes = ['wl', 'wlan', 'eth', 'en', 'enp', 'eno', 'ens', 'wlp', 'wls', 'wlo'];
+  static const _vpnPrefixes = [
+    'tun',
+    'tap',
+    'wg',
+    'ppp',
+    'utun',
+    'tailscale',
+    'zt',
+    'rmnet',
+    'ccmni',
+    'clat',
+  ];
+  static final _virtualPattern = RegExp(
+    r'^(docker|veth|virbr|vmnet|vboxnet|lxc|lxd|podman|cni|flannel|cali|dummy|p2p|sit|ip6tnl|ifb|kube)',
+  );
+  static final _containerBridge = RegExp(r'^br-[0-9a-f]{12}$');
+
+  static int _interfaceRank(String name) {
+    final lower = name.toLowerCase();
+    if (lower == 'lo') return _ignoredRank;
+    if (_containerBridge.hasMatch(lower) || _virtualPattern.hasMatch(lower)) return _ignoredRank;
+    if (_vpnPrefixes.any(lower.startsWith)) return 2;
+    if (_lanPrefixes.any(lower.startsWith)) return 0;
+    return 1;
+  }
+
+  /// True when the listening socket needs to move: the bound address is no
+  /// longer the one a peer could dial, or a previous rebind left the server
+  /// stopped.
   ///
   /// Checked on resume, on every refresh and by the periodic refresh timer, so
   /// a Wi-Fi, hotspot or VPN switch recovers without restarting the app.
   Future<bool> needsRebind() async {
     if (_server == null) return true;
+    String? preferred;
     try {
-      return bindingIsStale(boundAddress: _address, privateAddresses: await _privateAddresses());
+      preferred = preferredAddressFor(await _networkCandidates());
     } on Object {
       // Interface enumeration failed. Keep the current binding and retry on
       // the next check instead of flapping to loopback.
       return false;
     }
-  }
-
-  /// Whether [boundAddress] should be replaced by the current set of private
-  /// IPv4 addresses. Pure so the transition matrix is testable without real
-  /// interfaces. Loopback is upgraded when a LAN address appears; a private
-  /// address is kept only while the device still owns it.
-  static bool bindingIsStale({
-    required String boundAddress,
-    required Iterable<InternetAddress> privateAddresses,
-  }) {
-    if (boundAddress == InternetAddress.loopbackIPv4.address) return privateAddresses.isNotEmpty;
-    return !privateAddresses.any((address) => address.address == boundAddress);
+    if (bindingIsStale(boundAddress: _address, preferredAddress: preferred)) return true;
+    return !await _acceptingConnections();
   }
 
   static bool _isPrivateAddress(InternetAddress address) {
@@ -252,8 +359,9 @@ class LanServer {
     } catch (_) {
       try {
         await _json(request.response, HttpStatus.badRequest, {'error': 'bad_request'});
-      } on StateError {
-        // The response was already closed; nothing left to send.
+      } on Object {
+        // The peer closed the connection (a liveness probe, for example) or the
+        // response was already sent; nothing left to write.
       }
     }
   }
