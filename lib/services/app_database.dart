@@ -9,10 +9,12 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 
+import '../data/finance_defaults.dart';
 import '../data/home_reference_defaults.dart';
 import '../features/media/media_store.dart';
 import '../features/sync/sync_clock.dart';
 import '../features/sync/sync_field_groups.dart';
+import '../models/finance.dart';
 import '../models/home_item.dart';
 import '../models/home_purchase.dart';
 import '../models/home_reference.dart';
@@ -28,6 +30,7 @@ import '../models/shopping_item.dart';
 import '../models/time_entry.dart';
 
 part 'app_database.g.dart';
+part 'app_database_finance.dart';
 part 'app_database_sync.dart';
 
 @DataClassName('SpaceRow')

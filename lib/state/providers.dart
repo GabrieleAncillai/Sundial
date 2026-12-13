@@ -28,6 +28,7 @@ import '../models/app_settings.dart';
 import '../state/settings_controller.dart';
 import '../services/app_database.dart';
 import '../services/background_sync.dart';
+import '../services/finance_repository.dart';
 import '../services/notification_service.dart';
 import '../services/planner_repository.dart';
 import '../services/reminder_coordinator.dart';
@@ -93,6 +94,10 @@ final timeGuardProvider = Provider<TimeSessionGuard>((ref) {
 
 final repositoryProvider = Provider<PlannerRepository>(
   (ref) => PlannerRepository(ref.watch(databaseProvider)),
+);
+
+final financeRepositoryProvider = Provider<FinanceRepository>(
+  (ref) => FinanceRepository(ref.watch(databaseProvider)),
 );
 
 final spacesProvider = StreamProvider<List<Space>>((ref) => ref.watch(repositoryProvider).watchSpaces());
