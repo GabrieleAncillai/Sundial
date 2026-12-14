@@ -740,6 +740,23 @@ extension FinanceDatabase on AppDatabase {
     }
     return posted;
   }
+
+  /// Soft-deletes a template and hard-deletes its still-upcoming occurrences.
+  ///
+  /// Paid, skipped and auto-posted rows stay for history; upcoming rows would
+  /// otherwise sit in the table with no template to explain them.
+  Future<void> deleteFinanceRecurring(String id) async {
+    final now = DateTime.now();
+    await transaction(() async {
+      await (update(financeRecurringRecords)..where((row) => row.id.equals(id))).write(
+        FinanceRecurringRecordsCompanion(deletedAt: Value(now), updatedAt: Value(now)),
+      );
+      await (delete(financeOccurrenceRecords)..where(
+            (row) => row.recurringId.equals(id) & row.status.equals(FinanceOccurrenceStatus.upcoming.storage),
+          ))
+          .go();
+    });
+  }
 }
 
 void _validateFinanceCurrency(String currency) {

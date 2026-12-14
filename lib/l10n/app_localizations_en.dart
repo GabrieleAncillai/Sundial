@@ -3935,4 +3935,268 @@ class AppLocalizationsEn extends AppLocalizations {
   String financeMovementMeta(String date, String category) {
     return '$date · $category';
   }
+
+  @override
+  String get financeRecurringTitle => 'Recurring';
+
+  @override
+  String financeRecurringCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count templates',
+      one: '1 template',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get financeRecurringAdd => 'Add recurring payment';
+
+  @override
+  String get financeRecurringNew => 'New recurring payment';
+
+  @override
+  String get financeRecurringEdit => 'Edit recurring payment';
+
+  @override
+  String get financeRecurringEmptyTitle => 'No recurring payments yet.';
+
+  @override
+  String get financeRecurringEmptyMessage => 'Add a bill or income and Sundial will keep its window in view.';
+
+  @override
+  String get financeRecurringName => 'Name';
+
+  @override
+  String get financeRecurringNameRequired => 'Give the template a name.';
+
+  @override
+  String get financeAccount => 'Account';
+
+  @override
+  String get financeAccountRequired => 'Pick an account.';
+
+  @override
+  String get financeRecurringNoAccounts => 'Add an account before adding recurring payments.';
+
+  @override
+  String get financeAmountType => 'Amount type';
+
+  @override
+  String get financeFixed => 'Fixed';
+
+  @override
+  String get financeVariable => 'Variable';
+
+  @override
+  String get financeVariableHint => 'You enter the amount when you record each payment.';
+
+  @override
+  String get financeRepeat => 'Repeat';
+
+  @override
+  String get financeRepeatMonthly => 'Monthly';
+
+  @override
+  String get financeRepeatWeekly => 'Weekly';
+
+  @override
+  String get financeMonthDay => 'Day of month';
+
+  @override
+  String get financeMonthDayInvalid => 'Use a day from 1 to 31.';
+
+  @override
+  String get financeWeekday => 'Weekday';
+
+  @override
+  String get financeClampHint => 'Short months clamp to the last day.';
+
+  @override
+  String financeScheduleMonthly(int day) {
+    return 'Monthly · day $day';
+  }
+
+  @override
+  String get financeScheduleMonthlyLastDay => 'Monthly · last day';
+
+  @override
+  String financeScheduleWeekly(String weekday) {
+    return 'Weekly · $weekday';
+  }
+
+  @override
+  String get financeScheduleDaily => 'Daily';
+
+  @override
+  String get financeScheduleYearly => 'Yearly';
+
+  @override
+  String get financeScheduleNoWindow => 'no window';
+
+  @override
+  String get financeScheduleSameDay => 'same day';
+
+  @override
+  String financeScheduleWindowRange(int start, int end) {
+    return 'window $start → $end';
+  }
+
+  @override
+  String get financePosting => 'Posting';
+
+  @override
+  String get financePostingAuto => 'Auto';
+
+  @override
+  String get financePostingManual => 'Manual';
+
+  @override
+  String get financeAutoNeedsFixed => 'Auto needs a fixed amount; this template asks you for the number.';
+
+  @override
+  String get financeWindow => 'Payment window';
+
+  @override
+  String get financeWindowNone => 'Same day';
+
+  @override
+  String get financeWindowDayOfMonth => 'By day of month';
+
+  @override
+  String get financeWindowDaysAfter => 'Days after';
+
+  @override
+  String get financePayByDay => 'Pay by day';
+
+  @override
+  String get financeWindowDays => 'Days';
+
+  @override
+  String get financeWindowDaysInvalid => 'Use 1 to 365 days.';
+
+  @override
+  String get financeWindowDaysHint => 'Counts the due date as day 1.';
+
+  @override
+  String get financePreview => 'Next three';
+
+  @override
+  String financePreviewText(String ranges) {
+    return 'Next: $ranges';
+  }
+
+  @override
+  String financePreviewRange(String start, String end) {
+    return '$start → $end';
+  }
+
+  @override
+  String get financeReminders => 'Reminders';
+
+  @override
+  String financeReminderDaysBefore(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days before close',
+      one: '1 day before close',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get financeCreateRecurring => 'Create template';
+
+  @override
+  String get financeDeleteTemplate => 'Delete template';
+
+  @override
+  String financeDeleteRecurringQuestion(String name) {
+    return 'Delete $name?';
+  }
+
+  @override
+  String get financeDeleteRecurringBody =>
+      'Upcoming occurrences will be removed. Past payments stay in the ledger.';
+
+  @override
+  String get financePause => 'Pause';
+
+  @override
+  String get financeResume => 'Resume';
+
+  @override
+  String get financePaused => 'Paused';
+
+  @override
+  String get financeEdit => 'Edit';
+
+  @override
+  String financeNextOccurrence(String date) {
+    return 'Next: $date';
+  }
+
+  @override
+  String financeRecurringCouldNotLoad(String error) {
+    return 'Could not load recurring payments: $error';
+  }
+
+  @override
+  String get financeComingUp => 'Coming up';
+
+  @override
+  String get financeManage => 'Manage';
+
+  @override
+  String get financeNoUpcoming => 'Nothing due soon.';
+
+  @override
+  String get financeSkipThisMonth => 'Skip this month';
+
+  @override
+  String financeCouldNotSkip(String error) {
+    return 'Could not skip: $error';
+  }
+
+  @override
+  String get financeRecordPayment => 'Record payment';
+
+  @override
+  String get financePaymentNote => 'Note (optional)';
+
+  @override
+  String financeLastPaid(String amount) {
+    return 'Last paid: $amount';
+  }
+
+  @override
+  String financeDueOn(String date) {
+    return 'Due $date';
+  }
+
+  @override
+  String financeDueCloses(String due, String end) {
+    return 'Due $due · closes $end';
+  }
+
+  @override
+  String get financeOutsideWindow => 'Outside the window; you can still record it.';
+
+  @override
+  String financeClosesOn(String date) {
+    return 'closes $date';
+  }
+
+  @override
+  String get financeOverdue => 'Overdue';
+
+  @override
+  String get financeMarkPaid => 'Mark paid';
+
+  @override
+  String financeAutoPostedOn(String date) {
+    return 'Auto-posted · $date';
+  }
 }

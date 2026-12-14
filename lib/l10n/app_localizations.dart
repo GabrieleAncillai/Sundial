@@ -7202,6 +7202,444 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{date} · {category}'**
   String financeMovementMeta(String date, String category);
+
+  /// No description provided for @financeRecurringTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recurring'**
+  String get financeRecurringTitle;
+
+  /// No description provided for @financeRecurringCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 template} other{{count} templates}}'**
+  String financeRecurringCount(int count);
+
+  /// No description provided for @financeRecurringAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add recurring payment'**
+  String get financeRecurringAdd;
+
+  /// No description provided for @financeRecurringNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New recurring payment'**
+  String get financeRecurringNew;
+
+  /// No description provided for @financeRecurringEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit recurring payment'**
+  String get financeRecurringEdit;
+
+  /// No description provided for @financeRecurringEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No recurring payments yet.'**
+  String get financeRecurringEmptyTitle;
+
+  /// No description provided for @financeRecurringEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a bill or income and Sundial will keep its window in view.'**
+  String get financeRecurringEmptyMessage;
+
+  /// No description provided for @financeRecurringName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get financeRecurringName;
+
+  /// No description provided for @financeRecurringNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Give the template a name.'**
+  String get financeRecurringNameRequired;
+
+  /// No description provided for @financeAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get financeAccount;
+
+  /// No description provided for @financeAccountRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick an account.'**
+  String get financeAccountRequired;
+
+  /// No description provided for @financeRecurringNoAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an account before adding recurring payments.'**
+  String get financeRecurringNoAccounts;
+
+  /// No description provided for @financeAmountType.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount type'**
+  String get financeAmountType;
+
+  /// No description provided for @financeFixed.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed'**
+  String get financeFixed;
+
+  /// No description provided for @financeVariable.
+  ///
+  /// In en, this message translates to:
+  /// **'Variable'**
+  String get financeVariable;
+
+  /// No description provided for @financeVariableHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You enter the amount when you record each payment.'**
+  String get financeVariableHint;
+
+  /// No description provided for @financeRepeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat'**
+  String get financeRepeat;
+
+  /// No description provided for @financeRepeatMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly'**
+  String get financeRepeatMonthly;
+
+  /// No description provided for @financeRepeatWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly'**
+  String get financeRepeatWeekly;
+
+  /// No description provided for @financeMonthDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Day of month'**
+  String get financeMonthDay;
+
+  /// No description provided for @financeMonthDayInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a day from 1 to 31.'**
+  String get financeMonthDayInvalid;
+
+  /// No description provided for @financeWeekday.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekday'**
+  String get financeWeekday;
+
+  /// No description provided for @financeClampHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Short months clamp to the last day.'**
+  String get financeClampHint;
+
+  /// No description provided for @financeScheduleMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly · day {day}'**
+  String financeScheduleMonthly(int day);
+
+  /// No description provided for @financeScheduleMonthlyLastDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly · last day'**
+  String get financeScheduleMonthlyLastDay;
+
+  /// No description provided for @financeScheduleWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly · {weekday}'**
+  String financeScheduleWeekly(String weekday);
+
+  /// No description provided for @financeScheduleDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily'**
+  String get financeScheduleDaily;
+
+  /// No description provided for @financeScheduleYearly.
+  ///
+  /// In en, this message translates to:
+  /// **'Yearly'**
+  String get financeScheduleYearly;
+
+  /// No description provided for @financeScheduleNoWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'no window'**
+  String get financeScheduleNoWindow;
+
+  /// No description provided for @financeScheduleSameDay.
+  ///
+  /// In en, this message translates to:
+  /// **'same day'**
+  String get financeScheduleSameDay;
+
+  /// No description provided for @financeScheduleWindowRange.
+  ///
+  /// In en, this message translates to:
+  /// **'window {start} → {end}'**
+  String financeScheduleWindowRange(int start, int end);
+
+  /// No description provided for @financePosting.
+  ///
+  /// In en, this message translates to:
+  /// **'Posting'**
+  String get financePosting;
+
+  /// No description provided for @financePostingAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get financePostingAuto;
+
+  /// No description provided for @financePostingManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual'**
+  String get financePostingManual;
+
+  /// No description provided for @financeAutoNeedsFixed.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto needs a fixed amount; this template asks you for the number.'**
+  String get financeAutoNeedsFixed;
+
+  /// No description provided for @financeWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment window'**
+  String get financeWindow;
+
+  /// No description provided for @financeWindowNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Same day'**
+  String get financeWindowNone;
+
+  /// No description provided for @financeWindowDayOfMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'By day of month'**
+  String get financeWindowDayOfMonth;
+
+  /// No description provided for @financeWindowDaysAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'Days after'**
+  String get financeWindowDaysAfter;
+
+  /// No description provided for @financePayByDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay by day'**
+  String get financePayByDay;
+
+  /// No description provided for @financeWindowDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Days'**
+  String get financeWindowDays;
+
+  /// No description provided for @financeWindowDaysInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Use 1 to 365 days.'**
+  String get financeWindowDaysInvalid;
+
+  /// No description provided for @financeWindowDaysHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Counts the due date as day 1.'**
+  String get financeWindowDaysHint;
+
+  /// No description provided for @financePreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Next three'**
+  String get financePreview;
+
+  /// No description provided for @financePreviewText.
+  ///
+  /// In en, this message translates to:
+  /// **'Next: {ranges}'**
+  String financePreviewText(String ranges);
+
+  /// No description provided for @financePreviewRange.
+  ///
+  /// In en, this message translates to:
+  /// **'{start} → {end}'**
+  String financePreviewRange(String start, String end);
+
+  /// No description provided for @financeReminders.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders'**
+  String get financeReminders;
+
+  /// No description provided for @financeReminderDaysBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{1 day before close} other{{days} days before close}}'**
+  String financeReminderDaysBefore(int days);
+
+  /// No description provided for @financeCreateRecurring.
+  ///
+  /// In en, this message translates to:
+  /// **'Create template'**
+  String get financeCreateRecurring;
+
+  /// No description provided for @financeDeleteTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete template'**
+  String get financeDeleteTemplate;
+
+  /// No description provided for @financeDeleteRecurringQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}?'**
+  String financeDeleteRecurringQuestion(String name);
+
+  /// No description provided for @financeDeleteRecurringBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming occurrences will be removed. Past payments stay in the ledger.'**
+  String get financeDeleteRecurringBody;
+
+  /// No description provided for @financePause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get financePause;
+
+  /// No description provided for @financeResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get financeResume;
+
+  /// No description provided for @financePaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get financePaused;
+
+  /// No description provided for @financeEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get financeEdit;
+
+  /// No description provided for @financeNextOccurrence.
+  ///
+  /// In en, this message translates to:
+  /// **'Next: {date}'**
+  String financeNextOccurrence(String date);
+
+  /// No description provided for @financeRecurringCouldNotLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load recurring payments: {error}'**
+  String financeRecurringCouldNotLoad(String error);
+
+  /// No description provided for @financeComingUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming up'**
+  String get financeComingUp;
+
+  /// No description provided for @financeManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage'**
+  String get financeManage;
+
+  /// No description provided for @financeNoUpcoming.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing due soon.'**
+  String get financeNoUpcoming;
+
+  /// No description provided for @financeSkipThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip this month'**
+  String get financeSkipThisMonth;
+
+  /// No description provided for @financeCouldNotSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not skip: {error}'**
+  String financeCouldNotSkip(String error);
+
+  /// No description provided for @financeRecordPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Record payment'**
+  String get financeRecordPayment;
+
+  /// No description provided for @financePaymentNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get financePaymentNote;
+
+  /// No description provided for @financeLastPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Last paid: {amount}'**
+  String financeLastPaid(String amount);
+
+  /// No description provided for @financeDueOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Due {date}'**
+  String financeDueOn(String date);
+
+  /// No description provided for @financeDueCloses.
+  ///
+  /// In en, this message translates to:
+  /// **'Due {due} · closes {end}'**
+  String financeDueCloses(String due, String end);
+
+  /// No description provided for @financeOutsideWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Outside the window; you can still record it.'**
+  String get financeOutsideWindow;
+
+  /// No description provided for @financeClosesOn.
+  ///
+  /// In en, this message translates to:
+  /// **'closes {date}'**
+  String financeClosesOn(String date);
+
+  /// No description provided for @financeOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get financeOverdue;
+
+  /// No description provided for @financeMarkPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark paid'**
+  String get financeMarkPaid;
+
+  /// No description provided for @financeAutoPostedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-posted · {date}'**
+  String financeAutoPostedOn(String date);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

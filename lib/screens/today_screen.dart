@@ -9,8 +9,11 @@ import '../core/time/duration_format.dart';
 import '../core/widgets/ui_kit.dart';
 import '../features/calendar/widgets/day_timeline.dart';
 import '../features/entries/widgets/task_card.dart';
+import '../features/finance/widgets/record_payment_sheet.dart';
 import '../features/sleep/sleep_window_card.dart';
 import '../features/shifts/widgets/shift_checklist_view.dart';
+import '../models/finance.dart';
+import '../models/finance_recurring.dart';
 import '../models/time_entry.dart';
 import '../state/providers.dart';
 import '../state/settings_controller.dart';
@@ -45,6 +48,27 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     final shiftsState = ref.watch(shiftsProvider(range));
     final openState = ref.watch(openEntriesProvider(today));
     final doneToday = ref.watch(undatedCompletedProvider(today)).value ?? const <Entry>[];
+    ref.watch(financeMaintenanceProvider);
+    final financeTemplates = ref.watch(financeRecurringProvider).value ?? const <FinanceRecurring>[];
+    final templateById = {for (final template in financeTemplates) template.id: template};
+    final rawFinanceUpcoming =
+        ref.watch(financeUpcomingOccurrencesProvider).value ?? const <FinanceOccurrence>[];
+    final financeObligations = <({FinanceOccurrence occurrence, FinanceRecurring template})>[];
+    for (final occurrence in rawFinanceUpcoming) {
+      if (occurrence.dueDate.isAfter(today)) continue;
+      final template = templateById[occurrence.recurringId];
+      if (template == null || !template.active) continue;
+      financeObligations.add((occurrence: occurrence, template: template));
+    }
+    final rawAutoPosted = ref.watch(financeAutoPostedTodayProvider).value ?? const <FinanceOccurrence>[];
+    final financeAutoPosted = <({FinanceOccurrence occurrence, FinanceRecurring template})>[];
+    for (final occurrence in rawAutoPosted) {
+      final paidAt = occurrence.paidAt;
+      if (paidAt == null || localDateAt(paidAt.toUtc(), deviceTimeZone) != today) continue;
+      final template = templateById[occurrence.recurringId];
+      if (template == null) continue;
+      financeAutoPosted.add((occurrence: occurrence, template: template));
+    }
     final l10n = context.l10n;
     final c = context.mc;
 
@@ -162,7 +186,27 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
             const SizedBox(height: 18),
             _DoneTodaySection(entries: doneToday, contexts: contexts, timeZone: deviceTimeZone),
           ],
-          if (occurrences.isEmpty && extras.isEmpty && shifts.isEmpty) ...[
+          if (financeObligations.isNotEmpty || financeAutoPosted.isNotEmpty) ...[
+            const SizedBox(height: 18),
+            SectionLabel(l10n.financeTab),
+            for (final entry in financeObligations) ...[
+              _TodayFinanceObligationCard(
+                occurrence: entry.occurrence,
+                template: entry.template,
+                today: today,
+              ),
+              const SizedBox(height: 8),
+            ],
+            for (final entry in financeAutoPosted) ...[
+              _TodayFinanceAutoRow(occurrence: entry.occurrence, template: entry.template, date: today),
+              const SizedBox(height: 8),
+            ],
+          ],
+          if (occurrences.isEmpty &&
+              extras.isEmpty &&
+              shifts.isEmpty &&
+              financeObligations.isEmpty &&
+              financeAutoPosted.isEmpty) ...[
             const SizedBox(height: 10),
             SoftCard(
               padding: EdgeInsets.zero,
@@ -591,6 +635,156 @@ class _ErrorNotice extends StatelessWidget {
             child: Text(text, style: SundialType.body(12.5, color: c.danger)),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// F-11: one open or overdue obligation in Today with its Mark paid action.
+class _TodayFinanceObligationCard extends StatelessWidget {
+  const _TodayFinanceObligationCard({required this.occurrence, required this.template, required this.today});
+
+  final FinanceOccurrence occurrence;
+  final FinanceRecurring template;
+  final LocalDate today;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final c = context.mc;
+    final overdue = occurrence.windowEnd.isBefore(today);
+    final income = template.direction == FinanceDirection.income;
+    final meta = overdue
+        ? l10n.financeOverdue
+        : l10n.financeClosesOn(formatShortDate(context, occurrence.windowEnd.toDateTime()));
+    return SoftCard(
+      padding: const EdgeInsets.fromLTRB(14, 13, 14, 11),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: income ? c.successSoft : c.dangerSoft,
+                  borderRadius: BorderRadius.circular(SundialRadii.sm),
+                ),
+                child: Icon(
+                  income ? Icons.south_west_rounded : Icons.north_east_rounded,
+                  size: 17,
+                  color: income ? c.success : c.danger,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      template.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: SundialType.body(13.5, weight: FontWeight.w700, color: c.text),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      meta,
+                      style: SundialType.body(
+                        11.5,
+                        color: overdue ? c.danger : c.textTertiary,
+                      ).copyWith(fontWeight: overdue ? FontWeight.w800 : null),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                financeOccurrenceAmountLabel(context, occurrence, template),
+                style: SundialType.title(13.5, color: c.text),
+              ),
+            ],
+          ),
+          const SizedBox(height: 9),
+          Align(
+            alignment: Alignment.centerRight,
+            child: FilledButton.tonal(
+              key: ValueKey('financeMarkPaid-${occurrence.id}'),
+              onPressed: () => showRecordPaymentSheet(context, occurrence: occurrence, template: template),
+              child: Text(l10n.financeMarkPaid),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// F-11: an automatic posting today is information, not a task to complete.
+class _TodayFinanceAutoRow extends StatelessWidget {
+  const _TodayFinanceAutoRow({required this.occurrence, required this.template, required this.date});
+
+  final FinanceOccurrence occurrence;
+  final FinanceRecurring template;
+  final LocalDate date;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final c = context.mc;
+    return Opacity(
+      opacity: 0.78,
+      child: SoftCard(
+        padding: const EdgeInsets.fromLTRB(14, 11, 12, 11),
+        child: Row(
+          children: [
+            Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: c.successSoft,
+                borderRadius: BorderRadius.circular(SundialRadii.sm),
+              ),
+              child: Icon(Icons.check_rounded, size: 17, color: c.success),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    template.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: SundialType.body(
+                      13,
+                      color: c.textSecondary,
+                    ).copyWith(decoration: TextDecoration.lineThrough, decorationColor: c.textTertiary),
+                  ),
+                  const SizedBox(height: 1),
+                  Text(
+                    l10n.financeAutoPostedOn(formatShortDate(context, date.toDateTime())),
+                    style: SundialType.body(11.5, color: c.textTertiary),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  financeOccurrenceAmountLabel(context, occurrence, template),
+                  style: SundialType.title(12.5, color: c.textSecondary),
+                ),
+                const SizedBox(height: 4),
+                FinancePostingChip(posting: FinancePosting.auto),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

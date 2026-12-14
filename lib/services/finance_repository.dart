@@ -150,4 +150,8 @@ class FinanceRepository {
   /// every open or resume; returns how many rows it posted.
   Future<int> autoPostDue({required LocalDate today, DateTime? now}) =>
       _database.autoPostDueFinanceOccurrences(today: today, now: now);
+
+  /// Soft-deletes a template and clears its still-upcoming occurrences so a
+  /// deleted bill cannot keep surfacing in Coming up or Today.
+  Future<void> deleteRecurring(String id) => _database.deleteFinanceRecurring(id);
 }

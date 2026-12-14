@@ -18,6 +18,7 @@ import '../features/sync/sync_store.dart';
 import '../features/sync/sync_service.dart';
 import '../models/date_range.dart';
 import '../models/finance.dart';
+import '../models/finance_recurring.dart';
 import '../models/home_item.dart';
 import '../models/home_reference.dart';
 import '../models/journal_entry.dart';
@@ -136,6 +137,64 @@ Future<void> _seedFinanceDefaults(Ref ref) async {
 /// provider container without delaying the first frame.
 final financeSeedProvider = Provider<void>((ref) {
   unawaited(_seedFinanceDefaults(ref));
+});
+
+/// All recurring templates, paused ones included so the list can show them
+/// dimmed and the editor can revive them.
+final financeRecurringProvider = StreamProvider<List<FinanceRecurring>>(
+  (ref) => ref.watch(financeRepositoryProvider).watchRecurring(includeInactive: true),
+);
+
+/// Upcoming obligations around today. The lower bound keeps recently overdue
+/// rows in view; the upper bound matches the materialised horizon.
+final financeUpcomingOccurrencesProvider = StreamProvider<List<FinanceOccurrence>>((ref) {
+  final today = localDateAt(ref.watch(nowProvider), ref.watch(deviceTimeZoneProvider));
+  return ref
+      .watch(financeRepositoryProvider)
+      .watchOccurrences(
+        start: today.addDays(-30),
+        end: today.addDays(120),
+        statuses: const {FinanceOccurrenceStatus.upcoming},
+      );
+});
+
+/// Every occurrence of one template, used by the payment sheet to hint the
+/// last amount paid for a variable bill.
+final financeRecurringOccurrencesProvider = StreamProvider.family<List<FinanceOccurrence>, String>(
+  (ref, recurringId) => ref.watch(financeRepositoryProvider).watchOccurrences(recurringId: recurringId),
+  isAutoDispose: true,
+);
+
+/// Auto-posted occurrences near today. Today filters these to the rows whose
+/// posting time falls on the viewer's current date.
+final financeAutoPostedTodayProvider = StreamProvider<List<FinanceOccurrence>>((ref) {
+  final today = localDateAt(ref.watch(nowProvider), ref.watch(deviceTimeZoneProvider));
+  return ref
+      .watch(financeRepositoryProvider)
+      .watchOccurrences(
+        start: today.addDays(-400),
+        end: today,
+        statuses: const {FinanceOccurrenceStatus.autoPosted},
+      );
+});
+
+Future<void> _maintainFinance(Ref ref) async {
+  try {
+    final repository = ref.read(financeRepositoryProvider);
+    final today = localDateAt(ref.read(nowProvider), ref.read(deviceTimeZoneProvider));
+    await repository.generateOccurrences(from: today, to: today.addDays(120));
+    await repository.autoPostDue(today: today);
+  } catch (_) {
+    // Best-effort housekeeping: the next Finance open retries and the UI keeps
+    // working from whatever rows already exist.
+  }
+}
+
+/// Watched by the Finance hub and Today. Opening either materialises the
+/// rolling horizon once per provider container and posts due automatic
+/// templates off the first frame.
+final financeMaintenanceProvider = Provider<void>((ref) {
+  unawaited(_maintainFinance(ref));
 });
 
 final spacesProvider = StreamProvider<List<Space>>((ref) => ref.watch(repositoryProvider).watchSpaces());
