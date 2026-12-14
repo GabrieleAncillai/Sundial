@@ -2,6 +2,7 @@ import '../../models/app_settings.dart';
 import '../../services/planner_repository.dart';
 import 'mcp_data_tools.dart';
 import 'mcp_errors.dart';
+import 'mcp_finance_tools.dart';
 import 'mcp_home_tools.dart';
 import 'mcp_insight_tools.dart';
 import 'mcp_journal_tools.dart';
@@ -59,6 +60,7 @@ class McpToolService {
     McpShiftTools(),
     McpInsightTools(),
     McpJournalTools(),
+    McpFinanceTools(),
     McpDataTools(),
   ];
 

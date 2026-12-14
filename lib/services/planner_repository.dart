@@ -1,5 +1,7 @@
 import 'package:sundial_core/sundial_core.dart';
 
+import '../models/finance.dart';
+import '../models/finance_recurring.dart';
 import '../models/home_item.dart';
 import '../models/home_purchase.dart';
 import '../models/home_reference.dart';
@@ -14,6 +16,7 @@ import '../models/shift_checklist.dart';
 import '../models/shopping_item.dart';
 import '../models/time_entry.dart';
 import 'app_database.dart';
+import 'finance_repository.dart';
 
 /// The single read/write seam for the planner.
 ///
@@ -24,6 +27,8 @@ class PlannerRepository {
   PlannerRepository(this._database);
 
   final AppDatabase _database;
+
+  late final FinanceRepository _finance = FinanceRepository(_database);
 
   Stream<List<Space>> watchSpaces() => _database.watchSpaces();
 
@@ -437,4 +442,130 @@ class PlannerRepository {
       _database.setShiftDayOverride(patternId, date, exception);
 
   Future<void> deleteShiftPattern(String id) => _database.softDeleteShiftPattern(id);
+
+  // ── finance ─────────────────────────────────────────────────────────────
+
+  Future<List<FinanceAccount>> readFinanceAccounts({bool includeArchived = false}) =>
+      _finance.readAccounts(includeArchived: includeArchived);
+
+  Future<FinanceAccount?> readFinanceAccount(String id) => _finance.readAccount(id);
+
+  Future<void> saveFinanceAccount(FinanceAccount account) => _finance.saveAccount(account);
+
+  Future<void> setFinanceAccountArchived(String id, {required bool archived}) =>
+      _finance.setAccountArchived(id, archived: archived);
+
+  Future<List<FinanceCategory>> readFinanceCategories({
+    FinanceDirection? direction,
+    bool includeArchived = false,
+  }) => _finance.readCategories(direction: direction, includeArchived: includeArchived);
+
+  Future<List<FinanceTransaction>> readFinanceTransactions({
+    String? accountId,
+    String? categoryId,
+    LocalDate? from,
+    LocalDate? to,
+    FinanceDirection? direction,
+    int? limit,
+  }) async {
+    final rows = await _finance.readTransactions(accountId: accountId, start: from, end: to);
+    final filtered = rows
+        .where(
+          (row) =>
+              (categoryId == null || row.categoryId == categoryId) &&
+              (direction == null || row.direction == direction),
+        )
+        .toList();
+    return limit == null ? filtered : filtered.take(limit).toList();
+  }
+
+  Future<FinanceTransaction?> readFinanceTransaction(String id) async {
+    final rows = await _finance.readTransactions();
+    for (final row in rows) {
+      if (row.id == id) return row;
+    }
+    return null;
+  }
+
+  Future<void> saveFinanceTransaction(FinanceTransaction transaction) =>
+      _finance.saveTransaction(transaction);
+
+  Future<void> deleteFinanceTransaction(String id) => _finance.deleteTransaction(id);
+
+  Future<int> financeAccountBalance(String accountId) => _finance.accountBalance(accountId);
+
+  Future<List<FinanceRecurring>> readFinanceRecurring({bool includeInactive = false}) =>
+      _finance.readRecurring(includeInactive: includeInactive);
+
+  Future<FinanceRecurring?> readFinanceRecurringById(String id) async {
+    final rows = await _finance.readRecurring(includeInactive: true);
+    for (final row in rows) {
+      if (row.id == id) return row;
+    }
+    return null;
+  }
+
+  Future<void> saveFinanceRecurring(FinanceRecurring recurring) => _finance.saveRecurring(recurring);
+
+  Future<int> generateFinanceOccurrences({required LocalDate from, required LocalDate to, DateTime? now}) =>
+      _finance.generateOccurrences(from: from, to: to, now: now);
+
+  Future<List<FinanceOccurrence>> readFinanceOccurrences({
+    String? recurringId,
+    LocalDate? start,
+    LocalDate? end,
+    Set<FinanceOccurrenceStatus>? statuses,
+  }) => _finance.readOccurrences(recurringId: recurringId, start: start, end: end, statuses: statuses);
+
+  Future<FinanceOccurrence?> readFinanceOccurrence(String id) async {
+    final rows = await _finance.readOccurrences();
+    for (final row in rows) {
+      if (row.id == id) return row;
+    }
+    return null;
+  }
+
+  Future<String> payFinanceOccurrence({
+    required String occurrenceId,
+    required int amountMinor,
+    required LocalDate paidOn,
+    String? note,
+  }) => _finance.payOccurrence(
+    occurrenceId: occurrenceId,
+    amountMinor: amountMinor,
+    paidOn: paidOn,
+    note: note,
+  );
+
+  Future<void> skipFinanceOccurrence(String occurrenceId) => _finance.skipOccurrence(occurrenceId);
+
+  /// Cached FX rows, read from the local database only. This never triggers a
+  /// network refresh.
+  Future<List<FxRateEntry>> readFxRates({String? base, String? quote, LocalDate? date}) async {
+    final query = _database.select(_database.fxRateRecords);
+    if (base != null) query.where((row) => row.base.equals(base.toUpperCase()));
+    if (quote != null) query.where((row) => row.quote.equals(quote.toUpperCase()));
+    if (date != null) query.where((row) => row.rateDateKey.equals(date.key));
+    final rows = await query.get();
+    final entries = [
+      for (final row in rows)
+        FxRateEntry(
+          base: row.base,
+          quote: row.quote,
+          date: LocalDate.fromKey(row.rateDateKey),
+          rateText: row.rateText,
+          source: row.source,
+          provider: row.provider,
+          fetchedAt: row.fetchedAt,
+        ),
+    ];
+    entries.sort((a, b) {
+      final byBase = a.base.compareTo(b.base);
+      if (byBase != 0) return byBase;
+      final byQuote = a.quote.compareTo(b.quote);
+      if (byQuote != 0) return byQuote;
+      return b.date.compareTo(a.date);
+    });
+    return entries;
+  }
 }
