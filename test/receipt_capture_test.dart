@@ -38,6 +38,31 @@ void main() {
     });
   });
 
+  group('prepareReceiptForStorage', () {
+    test('caps the long edge at 2048 and keeps colour', () {
+      final image = img.Image(width: 3000, height: 1200, numChannels: 3);
+      img.fill(image, color: img.ColorRgb8(200, 30, 30));
+      final stored = prepareReceiptForStorage(Uint8List.fromList(img.encodePng(image)));
+      expect(stored.sublist(0, 3), [0xFF, 0xD8, 0xFF]);
+      final decoded = img.decodeJpg(stored)!;
+      expect(decoded.width, 2048);
+      expect(decoded.height, 819);
+      final pixel = decoded.getPixel(20, 20);
+      expect(pixel.r, greaterThan(pixel.b));
+    });
+
+    test('leaves a small image at its size', () {
+      final stored = prepareReceiptForStorage(_pngReceipt(width: 200, height: 100));
+      final decoded = img.decodeJpg(stored)!;
+      expect(decoded.width, 200);
+      expect(decoded.height, 100);
+    });
+
+    test('rejects bytes that are not an image', () {
+      expect(() => prepareReceiptForStorage(Uint8List.fromList([1, 2, 3, 4])), throwsFormatException);
+    });
+  });
+
   group('ReceiptStore', () {
     late Directory directory;
     late ReceiptStore store;
@@ -72,10 +97,7 @@ void main() {
     });
 
     test('rejects oversized and non-image input', () async {
-      await expectLater(
-        store.save(Uint8List(maxReceiptBytes + 1)),
-        throwsA(isA<ReceiptTooLargeException>()),
-      );
+      await expectLater(store.save(Uint8List(maxReceiptBytes + 1)), throwsA(isA<ReceiptTooLargeException>()));
       await expectLater(store.save(Uint8List.fromList([1, 2, 3])), throwsA(isA<ReceiptFormatException>()));
     });
 

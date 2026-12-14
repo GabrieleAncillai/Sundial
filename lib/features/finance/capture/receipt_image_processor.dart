@@ -37,3 +37,29 @@ Uint8List prepareReceiptImage(Uint8List bytes, {int maxEdge = 2000}) {
   processed = img.adjustColor(processed, contrast: 1.2);
   return img.encodeJpg(processed, quality: 85);
 }
+
+/// Re-encodes a receipt photo for storage: bakes EXIF orientation, caps the
+/// long edge at [maxEdge] and encodes a colour JPEG (quality 85). The stored
+/// copy keeps the colours the user photographed while staying inside the media
+/// store's dimension and byte limits (docs/finance §7).
+Uint8List prepareReceiptForStorage(Uint8List bytes, {int maxEdge = 2048}) {
+  img.Image? decoded;
+  try {
+    decoded = img.decodeImage(bytes);
+  } catch (_) {
+    decoded = null;
+  }
+  if (decoded == null) throw const FormatException('Not an image');
+  var image = img.bakeOrientation(decoded);
+  final longest = math.max(image.width, image.height);
+  if (longest > maxEdge) {
+    final scale = maxEdge / longest;
+    image = img.copyResize(
+      image,
+      width: math.max(1, (image.width * scale).round()),
+      height: math.max(1, (image.height * scale).round()),
+      interpolation: img.Interpolation.average,
+    );
+  }
+  return img.encodeJpg(image, quality: 85);
+}

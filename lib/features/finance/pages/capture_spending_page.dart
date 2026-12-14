@@ -130,13 +130,22 @@ class _CaptureSpendingPageState extends ConsumerState<CaptureSpendingPage> {
       _reviewing = true;
     });
 
+    // Store a capped colour JPEG rather than the raw camera file, so big
+    // photos fit the media store's byte limit and still travel in backup/sync.
+    Uint8List storedBytes;
+    try {
+      storedBytes = prepareReceiptForStorage(bytes);
+    } on FormatException {
+      storedBytes = bytes;
+    }
+
     String? receiptId;
     try {
-      receiptId = await _store.save(bytes);
+      receiptId = await _store.save(storedBytes);
       // The receipt store keeps the photo for this device; the media cache is
       // what backup and LAN sync carry. Both ids are the SHA-256 of the bytes.
       // Best-effort: a cache refusal never blocks saving the transaction.
-      await ref.read(databaseProvider).cacheMediaBytes(bytes);
+      await ref.read(databaseProvider).cacheMediaBytes(storedBytes);
     } catch (_) {
       receiptId = null;
     }
