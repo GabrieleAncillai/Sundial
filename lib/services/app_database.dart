@@ -32,6 +32,7 @@ import '../models/time_entry.dart';
 
 part 'app_database.g.dart';
 part 'app_database_finance.dart';
+part 'app_database_fx.dart';
 part 'app_database_sync.dart';
 
 @DataClassName('SpaceRow')

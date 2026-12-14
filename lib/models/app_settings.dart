@@ -42,6 +42,13 @@ abstract final class SettingsKeys {
   static const dateFormat = 'dateFormat';
   static const performanceMode = 'performanceMode';
   static const onlineEnabled = 'onlineEnabled';
+
+  /// Exchange-rate lookups and converted amounts. Off by default, and only
+  /// active when the Online functionalities master switch is on too.
+  static const financeFxEnabled = 'financeFxEnabled';
+
+  /// Currency the Finance hub converts balances into.
+  static const financeDisplayCurrency = 'financeDisplayCurrency';
   static const mcpPort = 'mcpPort';
   static const soundsEnabled = 'soundsEnabled';
   static const soundPack = 'soundPack';
@@ -107,6 +114,8 @@ class AppSettings {
     this.dateFormat = SundialDateFormat.system,
     this.performanceMode = false,
     this.onlineEnabled = false,
+    this.financeFxEnabled = false,
+    this.financeDisplayCurrency = 'USD',
     this.mcpPort = 8765,
     this.soundsEnabled = false,
     this.soundPack = SundialSoundPack.aero,
@@ -170,6 +179,12 @@ class AppSettings {
   /// Master switch for LAN sync and the local MCP endpoint.
   final bool onlineEnabled;
   final int mcpPort;
+
+  /// Exchange-rate lookups and converted display amounts. Off by default.
+  final bool financeFxEnabled;
+
+  /// ISO code of the currency the Finance hub converts into.
+  final String financeDisplayCurrency;
 
   /// Short interaction blips. Off by default so a first launch stays quiet.
   final bool soundsEnabled;
@@ -251,6 +266,8 @@ class AppSettings {
           ? values[SettingsKeys.onlineEnabled] == 'true'
           : (values[SettingsKeys.syncEnabled] == 'true' || values[SettingsKeys.mcpEnabled] == 'true'),
       mcpPort: _mcpPort(values[SettingsKeys.mcpPort]),
+      financeFxEnabled: values[SettingsKeys.financeFxEnabled] == 'true',
+      financeDisplayCurrency: _currencyCode(values[SettingsKeys.financeDisplayCurrency]),
       locale: localeValue == null || localeValue.isEmpty || localeValue == 'system'
           ? null
           : localeForCode(localeValue),
@@ -379,6 +396,11 @@ class AppSettings {
     return parsed;
   }
 
+  static String _currencyCode(String? value) {
+    final code = value?.trim().toUpperCase() ?? '';
+    return RegExp(r'^[A-Z]{3}$').hasMatch(code) ? code : 'USD';
+  }
+
   static int _minutes(String? value, int fallback) {
     final parsed = int.tryParse(value ?? '');
     return parsed == null || parsed < 0 ? fallback : parsed;
@@ -416,6 +438,8 @@ class AppSettings {
     SundialDateFormat? dateFormat,
     bool? performanceMode,
     bool? onlineEnabled,
+    bool? financeFxEnabled,
+    String? financeDisplayCurrency,
     int? mcpPort,
     bool? soundsEnabled,
     SundialSoundPack? soundPack,
@@ -456,6 +480,8 @@ class AppSettings {
     dateFormat: dateFormat ?? this.dateFormat,
     performanceMode: performanceMode ?? this.performanceMode,
     onlineEnabled: onlineEnabled ?? this.onlineEnabled,
+    financeFxEnabled: financeFxEnabled ?? this.financeFxEnabled,
+    financeDisplayCurrency: financeDisplayCurrency ?? this.financeDisplayCurrency,
     mcpPort: mcpPort ?? this.mcpPort,
     soundsEnabled: soundsEnabled ?? this.soundsEnabled,
     soundPack: soundPack ?? this.soundPack,

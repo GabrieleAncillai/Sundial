@@ -86,6 +86,22 @@ class SettingsController extends Notifier<AppSettings> {
     await _repository.writeSetting(SettingsKeys.onlineEnabled, '$value');
   }
 
+  /// Exchange-rate lookups. Off by default; the caller is responsible for
+  /// checking the Online functionalities master switch before any request.
+  Future<void> setFinanceFxEnabled(bool value) async {
+    state = state.copyWith(financeFxEnabled: value);
+    await _repository.writeSetting(SettingsKeys.financeFxEnabled, '$value');
+  }
+
+  Future<void> setFinanceDisplayCurrency(String value) async {
+    final code = value.trim().toUpperCase();
+    if (!RegExp(r'^[A-Z]{3}$').hasMatch(code)) {
+      throw ArgumentError.value(value, 'value', 'Expected a 3-letter currency code');
+    }
+    state = state.copyWith(financeDisplayCurrency: code);
+    await _repository.writeSetting(SettingsKeys.financeDisplayCurrency, code);
+  }
+
   Future<void> setMcpPort(int value) async {
     final port = value.clamp(1024, 65535);
     state = state.copyWith(mcpPort: port);
