@@ -22,6 +22,11 @@ abstract final class SyncRank {
   static const journalEntry = 16;
   static const journalEntryTag = 17;
   static const setting = 18;
+  static const financeAccount = 19;
+  static const financeCategory = 20;
+  static const financeRecurring = 21;
+  static const financeOccurrence = 22;
+  static const financeTransaction = 23;
 }
 
 extension SyncDatabase on AppDatabase {
@@ -433,6 +438,106 @@ extension SyncDatabase on AppDatabase {
         SyncFieldGroup('value', ['value']),
       ],
       includeRow: (row) => row['key'] == 'weekStart',
+    ),
+    // Finance ranks sit above every existing entity so accounts, categories,
+    // templates and the ledger apply after the planner they never reference.
+    SyncEntitySpec(
+      name: 'financeAccount',
+      table: financeAccountRecords,
+      keyColumns: const ['id'],
+      rank: SyncRank.financeAccount,
+      softDelete: true,
+      fields: const [
+        SyncFieldGroup('name', ['name']),
+        SyncFieldGroup('identity', ['kind', 'currency', 'institution']),
+        SyncFieldGroup('opening', ['opening_balance_minor', 'opening_date_key']),
+        SyncFieldGroup('appearance', ['icon', 'color']),
+        SyncFieldGroup('placement', ['position']),
+        SyncFieldGroup('notes', ['notes']),
+        SyncFieldGroup('archived', ['archived_at']),
+      ],
+      immutableColumns: const {'created_at', 'updated_at', 'deleted_at'},
+    ),
+    SyncEntitySpec(
+      name: 'financeCategory',
+      table: financeCategoryRecords,
+      keyColumns: const ['id'],
+      rank: SyncRank.financeCategory,
+      softDelete: true,
+      fields: const [
+        SyncFieldGroup('name', ['name']),
+        SyncFieldGroup('classification', ['direction']),
+        SyncFieldGroup('appearance', ['icon', 'color']),
+        SyncFieldGroup('placement', ['position']),
+        SyncFieldGroup('archived', ['archived_at']),
+      ],
+      immutableColumns: const {'created_at', 'updated_at', 'deleted_at'},
+    ),
+    SyncEntitySpec(
+      name: 'financeRecurring',
+      table: financeRecurringRecords,
+      keyColumns: const ['id'],
+      rank: SyncRank.financeRecurring,
+      softDelete: true,
+      fields: const [
+        SyncFieldGroup('name', ['name']),
+        SyncFieldGroup('classification', ['direction', 'account_id', 'category_id']),
+        SyncFieldGroup('amount', ['currency', 'amount_mode', 'fixed_amount_minor']),
+        SyncFieldGroup('payee', ['payee']),
+        SyncFieldGroup('schedule', ['recurrence_json', 'start_date_key']),
+        SyncFieldGroup('window', ['window_mode', 'pay_by_day', 'window_days']),
+        SyncFieldGroup('posting', ['posting']),
+        SyncFieldGroup('reminders', ['reminder_offsets_json']),
+        SyncFieldGroup('active', ['active']),
+        SyncFieldGroup('notes', ['notes']),
+      ],
+      immutableColumns: const {'created_at', 'updated_at', 'deleted_at'},
+    ),
+    SyncEntitySpec(
+      name: 'financeOccurrence',
+      table: financeOccurrenceRecords,
+      keyColumns: const ['id'],
+      rank: SyncRank.financeOccurrence,
+      // No deleted_at column: an occurrence is removed or reopened, not
+      // tombstoned.
+      softDelete: false,
+      fields: const [
+        SyncFieldGroup('template', ['recurring_id']),
+        SyncFieldGroup('schedule', ['occurrence_date_key', 'due_date_key', 'window_end_key']),
+        SyncFieldGroup('status', ['status', 'paid_at']),
+        SyncFieldGroup('settlement', ['transaction_id']),
+        SyncFieldGroup('amount', ['amount_minor']),
+        SyncFieldGroup('note', ['note']),
+      ],
+      immutableColumns: const {'created_at', 'updated_at'},
+    ),
+    SyncEntitySpec(
+      name: 'financeTransaction',
+      table: financeTransactionRecords,
+      keyColumns: const ['id'],
+      rank: SyncRank.financeTransaction,
+      softDelete: true,
+      fields: const [
+        SyncFieldGroup('placement', ['account_id', 'category_id']),
+        SyncFieldGroup('timing', ['date_key']),
+        SyncFieldGroup('money', ['direction', 'amount_minor', 'currency']),
+        SyncFieldGroup('payee', ['payee']),
+        SyncFieldGroup('notes', ['notes']),
+        SyncFieldGroup('source', ['recurring_id', 'occurrence_date_key']),
+        SyncFieldGroup('transfer', ['transfer_group_id']),
+        SyncFieldGroup('receipt', ['attachment_media_id']),
+        // The snapshot is one atomic unit: a peer must never end up with a
+        // converted amount from one save and a rate from another.
+        SyncFieldGroup('fx', [
+          'fx_rate',
+          'fx_rate_date_key',
+          'fx_source',
+          'fx_converted_minor',
+          'fx_display_currency',
+        ]),
+        SyncFieldGroup('posting', ['posted_late']),
+      ],
+      immutableColumns: const {'created_at', 'updated_at', 'deleted_at'},
     ),
   ];
 

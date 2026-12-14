@@ -324,6 +324,9 @@ Behaviour that the frames must show:
   `financeOccurrence`, `financeTransaction` with field-level LWW. Occurrence uniqueness is
   the pair `(recurringId, occurrenceDate)`, so two devices converge on the same row.
 - Receipts: existing content-addressed media sync; JPEG added to the mime whitelist.
+  The media step currently carries context and project images only, so finance
+  attachments need that path extended when capture lands (P3) — until then a synced
+  transaction carries the media id without its bytes.
 - Delete-all must clear finance tables, media cache entries and rate cache.
 
 ## 12. MCP tools

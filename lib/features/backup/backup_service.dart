@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../models/finance.dart';
 import '../../services/app_database.dart';
 import '../media/media_store.dart';
 
@@ -37,7 +38,7 @@ class BackupService {
   BackupService(this._database, {this._mediaDirectory});
 
   static const appTag = 'sundial';
-  static const currentSchemaVersion = 21;
+  static const currentSchemaVersion = 22;
 
   /// The oldest payload this build still upgrades. v1 and v2 are excluded on
   /// purpose: they predate timezone-aware entries and cannot be mapped safely.
@@ -56,6 +57,16 @@ class BackupService {
     'appIconStyle',
     'syncServerPort',
   };
+
+  /// The stored literals for the finance string columns. They mirror the
+  /// domain enums: `FinanceAmountMode.storage`, `FinanceWindowMode.name`,
+  /// `FinancePosting.storage`, `FinanceOccurrenceStatus.storage` and the
+  /// `fx_source` values in docs/finance §4.5.
+  static const _amountModes = {'fixed', 'variable'};
+  static const _windowModes = {'none', 'dayOfMonth', 'daysAfter'};
+  static const _postingModes = {'auto', 'manual'};
+  static const _occurrenceStatuses = {'upcoming', 'paid', 'skipped', 'auto_posted'};
+  static const _fxSources = {'frankfurter', 'manual'};
 
   final AppDatabase _database;
   final Directory? _mediaDirectory;
@@ -95,6 +106,14 @@ class BackupService {
     final shoppingItems = await _database.select(_database.shoppingItemRecords).get();
     final homePurchases = await _database.select(_database.homePurchaseRecords).get();
     final maintenanceLogs = await _database.select(_database.maintenanceLogRecords).get();
+    final financeAccounts = await _database.select(_database.financeAccountRecords).get();
+    final financeCategories = await _database.select(_database.financeCategoryRecords).get();
+    final financeRecurring = await _database.select(_database.financeRecurringRecords).get();
+    final financeOccurrences = await _database.select(_database.financeOccurrenceRecords).get();
+    final financeTransactions = await _database.select(_database.financeTransactionRecords).get();
+    // fx_rate_records is a reproducible, device-local cache (docs/finance §6.2).
+    // Every transaction keeps the snapshot that matters, so a restored rate
+    // would only masquerade as current data.
     final settings = await _database.select(_database.settingRecords).get();
 
     spaces.sort((a, b) {
@@ -151,6 +170,14 @@ class BackupService {
     shoppingItems.sort((a, b) => a.id.compareTo(b.id));
     homePurchases.sort((a, b) => a.id.compareTo(b.id));
     maintenanceLogs.sort((a, b) => a.id.compareTo(b.id));
+    financeAccounts.sort((a, b) => a.id.compareTo(b.id));
+    financeCategories.sort((a, b) => a.id.compareTo(b.id));
+    financeRecurring.sort((a, b) => a.id.compareTo(b.id));
+    financeOccurrences.sort((a, b) {
+      final byTemplate = a.recurringId.compareTo(b.recurringId);
+      return byTemplate != 0 ? byTemplate : a.occurrenceDateKey.compareTo(b.occurrenceDateKey);
+    });
+    financeTransactions.sort((a, b) => a.id.compareTo(b.id));
     settings.sort((a, b) => a.key.compareTo(b.key));
 
     final media = <String, String>{};
@@ -172,6 +199,13 @@ class BackupService {
       final path = row.imagePath;
       if (mediaId == null || path == null || path.isEmpty) continue;
       if (isMediaId(mediaId)) mediaIdByPath.putIfAbsent(path, () => mediaId);
+    }
+    // A receipt is content-addressed media with no display path of its own:
+    // the transaction keeps only the id, so the cache copy is what a restore
+    // needs.
+    for (final row in financeTransactions) {
+      final mediaId = row.attachmentMediaId;
+      if (mediaId != null) mediaIds.add(mediaId);
     }
     for (final path in [
       for (final row in contexts) row.imagePath,
@@ -563,6 +597,114 @@ class BackupService {
             'createdAt': _date(row.createdAt),
           },
       ],
+      // Parents first: categories and accounts, then templates, then the dated
+      // children, so a reader can insert in file order without violating a
+      // foreign key.
+      'financeAccounts': [
+        for (final row in financeAccounts)
+          {
+            'id': row.id,
+            'name': row.name,
+            'kind': row.kind,
+            'currency': row.currency,
+            'openingBalanceMinor': row.openingBalanceMinor,
+            'openingDateKey': row.openingDateKey,
+            'institution': row.institution,
+            'icon': row.icon,
+            'color': row.color,
+            'position': row.position,
+            'notes': row.notes,
+            'archivedAt': _nullableDate(row.archivedAt),
+            'createdAt': _date(row.createdAt),
+            'updatedAt': _date(row.updatedAt),
+            'deletedAt': _nullableDate(row.deletedAt),
+          },
+      ],
+      'financeCategories': [
+        for (final row in financeCategories)
+          {
+            'id': row.id,
+            'name': row.name,
+            'direction': row.direction,
+            'icon': row.icon,
+            'color': row.color,
+            'position': row.position,
+            'archivedAt': _nullableDate(row.archivedAt),
+            'createdAt': _date(row.createdAt),
+            'updatedAt': _date(row.updatedAt),
+            'deletedAt': _nullableDate(row.deletedAt),
+          },
+      ],
+      'financeRecurring': [
+        for (final row in financeRecurring)
+          {
+            'id': row.id,
+            'name': row.name,
+            'direction': row.direction,
+            'accountId': row.accountId,
+            'currency': row.currency,
+            'amountMode': row.amountMode,
+            'fixedAmountMinor': row.fixedAmountMinor,
+            'categoryId': row.categoryId,
+            'payee': row.payee,
+            'recurrenceJson': row.recurrenceJson,
+            'windowMode': row.windowMode,
+            'payByDay': row.payByDay,
+            'windowDays': row.windowDays,
+            'posting': row.posting,
+            'reminderOffsetsJson': row.reminderOffsetsJson,
+            'startDateKey': row.startDateKey,
+            'active': row.active,
+            'notes': row.notes,
+            'createdAt': _date(row.createdAt),
+            'updatedAt': _date(row.updatedAt),
+            'deletedAt': _nullableDate(row.deletedAt),
+          },
+      ],
+      'financeOccurrences': [
+        for (final row in financeOccurrences)
+          {
+            'id': row.id,
+            'recurringId': row.recurringId,
+            'occurrenceDateKey': row.occurrenceDateKey,
+            'dueDateKey': row.dueDateKey,
+            'windowEndKey': row.windowEndKey,
+            'status': row.status,
+            'amountMinor': row.amountMinor,
+            'paidAt': _nullableDate(row.paidAt),
+            'transactionId': row.transactionId,
+            'note': row.note,
+            'createdAt': _date(row.createdAt),
+            'updatedAt': _date(row.updatedAt),
+          },
+      ],
+      'financeTransactions': [
+        for (final row in financeTransactions)
+          {
+            'id': row.id,
+            'accountId': row.accountId,
+            'dateKey': row.dateKey,
+            'direction': row.direction,
+            'amountMinor': row.amountMinor,
+            'currency': row.currency,
+            'categoryId': row.categoryId,
+            'payee': row.payee,
+            'notes': row.notes,
+            'recurringId': row.recurringId,
+            'occurrenceDateKey': row.occurrenceDateKey,
+            'transferGroupId': row.transferGroupId,
+            'attachmentMediaId': row.attachmentMediaId,
+            'fxRate': row.fxRate,
+            'fxRateDateKey': row.fxRateDateKey,
+            'fxSource': row.fxSource,
+            'fxConvertedMinor': row.fxConvertedMinor,
+            'fxDisplayCurrency': row.fxDisplayCurrency,
+            'postedLate': row.postedLate,
+            'createdAt': _date(row.createdAt),
+            'updatedAt': _date(row.updatedAt),
+            'deletedAt': _nullableDate(row.deletedAt),
+          },
+      ],
       'settings': {
         for (final row in settings)
           if (!deviceLocalSettingKeys.contains(row.key)) row.key: row.value,
@@ -618,6 +760,11 @@ class BackupService {
     final shoppingItems = _maps(payload, 'shoppingItems');
     final homePurchases = _maps(payload, 'homePurchases');
     final maintenanceLogs = _maps(payload, 'maintenanceLogs');
+    final financeAccounts = _maps(payload, 'financeAccounts');
+    final financeCategories = _maps(payload, 'financeCategories');
+    final financeRecurring = _maps(payload, 'financeRecurring');
+    final financeOccurrences = _maps(payload, 'financeOccurrences');
+    final financeTransactions = _maps(payload, 'financeTransactions');
     final settings = _map(payload, 'settings');
     final media = _map(payload, 'media');
 
@@ -627,6 +774,13 @@ class BackupService {
     _validateEntries(entries);
     _validateJournalEntries(journalEntries);
     _validateJournalImages(journalImages, journalEntries);
+    _validateFinance(
+      accounts: financeAccounts,
+      categories: financeCategories,
+      recurring: financeRecurring,
+      occurrences: financeOccurrences,
+      transactions: financeTransactions,
+    );
     Directory? mediaDirectory;
     MediaStore? mediaStore;
     final mediaTargets = <String, String>{};
@@ -683,6 +837,14 @@ class BackupService {
     };
 
     await _database.transaction(() async {
+      // Children first. fx_rate_records is deliberately untouched: it is a
+      // device-local, reproducible cache (docs/finance §6.2), and restoring a
+      // plan must not wipe this device's offline rates.
+      await _database.delete(_database.financeTransactionRecords).go();
+      await _database.delete(_database.financeOccurrenceRecords).go();
+      await _database.delete(_database.financeRecurringRecords).go();
+      await _database.delete(_database.financeCategoryRecords).go();
+      await _database.delete(_database.financeAccountRecords).go();
       await _database.delete(_database.habitCompletionRecords).go();
       await _database.delete(_database.timeEntryRecords).go();
       await _database.delete(_database.shiftChecklistCompletionRecords).go();
@@ -738,6 +900,134 @@ class BackupService {
                 name: Value(_string(row, 'name')),
                 color: Value(_integer(row, 'color')),
                 position: Value(_integer(row, 'position')),
+                createdAt: Value(_dateTime(row, 'createdAt')),
+                updatedAt: Value(_dateTime(row, 'updatedAt')),
+                deletedAt: Value(_optionalDateTime(row, 'deletedAt')),
+              ),
+            );
+      }
+
+      // Finance rows go in dependency order: categories and accounts, then
+      // templates, then occurrences and transactions. Nothing here references a
+      // space, an entry or a journal row.
+      for (final row in financeCategories) {
+        await _database
+            .into(_database.financeCategoryRecords)
+            .insert(
+              FinanceCategoryRecordsCompanion(
+                id: Value(_string(row, 'id')),
+                name: Value(_string(row, 'name')),
+                direction: Value(_financeDirection(row)),
+                icon: Value(_optionalString(row, 'icon') ?? 'category'),
+                color: Value(_optionalInteger(row, 'color')),
+                position: Value(_optionalInteger(row, 'position') ?? 0),
+                archivedAt: Value(_optionalDateTime(row, 'archivedAt')),
+                createdAt: Value(_dateTime(row, 'createdAt')),
+                updatedAt: Value(_dateTime(row, 'updatedAt')),
+                deletedAt: Value(_optionalDateTime(row, 'deletedAt')),
+              ),
+            );
+      }
+
+      for (final row in financeAccounts) {
+        await _database
+            .into(_database.financeAccountRecords)
+            .insert(
+              FinanceAccountRecordsCompanion(
+                id: Value(_string(row, 'id')),
+                name: Value(_string(row, 'name')),
+                kind: Value(_financeAccountKind(row)),
+                currency: Value(_string(row, 'currency')),
+                openingBalanceMinor: Value(_optionalInteger(row, 'openingBalanceMinor') ?? 0),
+                openingDateKey: Value(_dateKey(row, 'openingDateKey')),
+                institution: Value(_optionalString(row, 'institution') ?? ''),
+                icon: Value(_optionalString(row, 'icon') ?? 'bank'),
+                color: Value(_optionalInteger(row, 'color')),
+                position: Value(_optionalInteger(row, 'position') ?? 0),
+                notes: Value(_optionalString(row, 'notes') ?? ''),
+                archivedAt: Value(_optionalDateTime(row, 'archivedAt')),
+                createdAt: Value(_dateTime(row, 'createdAt')),
+                updatedAt: Value(_dateTime(row, 'updatedAt')),
+                deletedAt: Value(_optionalDateTime(row, 'deletedAt')),
+              ),
+            );
+      }
+
+      for (final row in financeRecurring) {
+        await _database
+            .into(_database.financeRecurringRecords)
+            .insert(
+              FinanceRecurringRecordsCompanion(
+                id: Value(_string(row, 'id')),
+                name: Value(_string(row, 'name')),
+                direction: Value(_financeDirection(row)),
+                accountId: Value(_string(row, 'accountId')),
+                currency: Value(_string(row, 'currency')),
+                amountMode: Value(_financeEnum(row, 'amountMode', _amountModes, 'finance template')),
+                fixedAmountMinor: Value(_optionalInteger(row, 'fixedAmountMinor')),
+                categoryId: Value(_optionalString(row, 'categoryId')),
+                payee: Value(_optionalString(row, 'payee') ?? ''),
+                recurrenceJson: Value(_string(row, 'recurrenceJson')),
+                windowMode: Value(_financeEnum(row, 'windowMode', _windowModes, 'finance template')),
+                payByDay: Value(_optionalInteger(row, 'payByDay')),
+                windowDays: Value(_optionalInteger(row, 'windowDays')),
+                posting: Value(_financeEnum(row, 'posting', _postingModes, 'finance template')),
+                reminderOffsetsJson: Value(_optionalString(row, 'reminderOffsetsJson') ?? '[]'),
+                startDateKey: Value(_dateKey(row, 'startDateKey')),
+                active: Value(_optionalBoolean(row, 'active') ?? true),
+                notes: Value(_optionalString(row, 'notes') ?? ''),
+                createdAt: Value(_dateTime(row, 'createdAt')),
+                updatedAt: Value(_dateTime(row, 'updatedAt')),
+                deletedAt: Value(_optionalDateTime(row, 'deletedAt')),
+              ),
+            );
+      }
+
+      for (final row in financeOccurrences) {
+        await _database
+            .into(_database.financeOccurrenceRecords)
+            .insert(
+              FinanceOccurrenceRecordsCompanion(
+                id: Value(_string(row, 'id')),
+                recurringId: Value(_string(row, 'recurringId')),
+                occurrenceDateKey: Value(_dateKey(row, 'occurrenceDateKey')),
+                dueDateKey: Value(_dateKey(row, 'dueDateKey')),
+                windowEndKey: Value(_dateKey(row, 'windowEndKey')),
+                status: Value(_financeEnum(row, 'status', _occurrenceStatuses, 'finance occurrence')),
+                amountMinor: Value(_optionalInteger(row, 'amountMinor')),
+                paidAt: Value(_optionalDateTime(row, 'paidAt')),
+                transactionId: Value(_optionalString(row, 'transactionId')),
+                note: Value(_optionalString(row, 'note') ?? ''),
+                createdAt: Value(_dateTime(row, 'createdAt')),
+                updatedAt: Value(_dateTime(row, 'updatedAt')),
+              ),
+            );
+      }
+
+      for (final row in financeTransactions) {
+        await _database
+            .into(_database.financeTransactionRecords)
+            .insert(
+              FinanceTransactionRecordsCompanion(
+                id: Value(_string(row, 'id')),
+                accountId: Value(_string(row, 'accountId')),
+                dateKey: Value(_dateKey(row, 'dateKey')),
+                direction: Value(_financeDirection(row)),
+                amountMinor: Value(_integer(row, 'amountMinor')),
+                currency: Value(_string(row, 'currency')),
+                categoryId: Value(_optionalString(row, 'categoryId')),
+                payee: Value(_optionalString(row, 'payee') ?? ''),
+                notes: Value(_optionalString(row, 'notes') ?? ''),
+                recurringId: Value(_optionalString(row, 'recurringId')),
+                occurrenceDateKey: Value(_optionalDateKey(row, 'occurrenceDateKey')),
+                transferGroupId: Value(_optionalString(row, 'transferGroupId')),
+                attachmentMediaId: Value(_optionalString(row, 'attachmentMediaId')),
+                fxRate: Value(_optionalString(row, 'fxRate')),
+                fxRateDateKey: Value(_optionalDateKey(row, 'fxRateDateKey')),
+                fxSource: Value(_optionalString(row, 'fxSource')),
+                fxConvertedMinor: Value(_optionalInteger(row, 'fxConvertedMinor')),
+                fxDisplayCurrency: Value(_optionalString(row, 'fxDisplayCurrency')),
+                postedLate: Value(_optionalBoolean(row, 'postedLate') ?? false),
                 createdAt: Value(_dateTime(row, 'createdAt')),
                 updatedAt: Value(_dateTime(row, 'updatedAt')),
                 deletedAt: Value(_optionalDateTime(row, 'deletedAt')),
@@ -1429,6 +1719,202 @@ class BackupService {
       final position = row['position'];
       if (position != null && position is! int) {
         throw BackupFormatException('journal image has an invalid position');
+      }
+    }
+  }
+
+  /// Finance rows are written directly, like journal rows, so the invariants
+  /// the repository enforces are rebuilt here before the old plan is cleared.
+  /// Unknown enum literals, unparsable recurrence/reminder JSON and dangling
+  /// foreign keys are rejected up front instead of failing part-way through the
+  /// insert order.
+  static void _validateFinance({
+    required List<Map<String, Object?>> accounts,
+    required List<Map<String, Object?>> categories,
+    required List<Map<String, Object?>> recurring,
+    required List<Map<String, Object?>> occurrences,
+    required List<Map<String, Object?>> transactions,
+  }) {
+    final accountIds = <String>{};
+    for (final row in accounts) {
+      final id = _nonEmpty(row, 'id', 'finance account');
+      accountIds.add(id);
+      final what = 'finance account $id';
+      _nonEmpty(row, 'name', what);
+      _nonEmpty(row, 'currency', what);
+      _financeAccountKind(row, what);
+      _integer(row, 'openingBalanceMinor');
+      _validatedRowDate(row, 'openingDateKey');
+      _optionalInteger(row, 'color');
+      _optionalInteger(row, 'position');
+      _optionalDateTime(row, 'archivedAt');
+      _validateRowTimestamps(row, what);
+    }
+
+    final categoryIds = <String>{};
+    for (final row in categories) {
+      final id = _nonEmpty(row, 'id', 'finance category');
+      categoryIds.add(id);
+      final what = 'finance category $id';
+      _nonEmpty(row, 'name', what);
+      _financeDirection(row, what);
+      _optionalDateTime(row, 'archivedAt');
+      _validateRowTimestamps(row, what);
+    }
+
+    final recurringIds = <String>{};
+    for (final row in recurring) {
+      final id = _nonEmpty(row, 'id', 'finance template');
+      recurringIds.add(id);
+      final what = 'finance template $id';
+      _nonEmpty(row, 'name', what);
+      _financeDirection(row, what);
+      final accountId = _nonEmpty(row, 'accountId', what);
+      if (!accountIds.contains(accountId)) {
+        throw BackupFormatException('$what points at an unknown account');
+      }
+      final categoryId = _optionalString(row, 'categoryId');
+      if (categoryId != null && !categoryIds.contains(categoryId)) {
+        throw BackupFormatException('$what points at an unknown category');
+      }
+      _nonEmpty(row, 'currency', what);
+      _financeEnum(row, 'amountMode', _amountModes, what);
+      _financeEnum(row, 'windowMode', _windowModes, what);
+      _financeEnum(row, 'posting', _postingModes, what);
+      _optionalInteger(row, 'fixedAmountMinor');
+      _optionalInteger(row, 'payByDay');
+      _optionalInteger(row, 'windowDays');
+      _validateRecurrenceJson(row, what);
+      _validateReminderOffsets(row, what);
+      _validatedRowDate(row, 'startDateKey');
+      _optionalBoolean(row, 'active');
+      _validateRowTimestamps(row, what);
+    }
+
+    for (final row in occurrences) {
+      final id = _nonEmpty(row, 'id', 'finance occurrence');
+      final what = 'finance occurrence $id';
+      final recurringId = _nonEmpty(row, 'recurringId', what);
+      if (!recurringIds.contains(recurringId)) {
+        throw BackupFormatException('$what points at an unknown template');
+      }
+      _validatedRowDate(row, 'occurrenceDateKey');
+      _validatedRowDate(row, 'dueDateKey');
+      _validatedRowDate(row, 'windowEndKey');
+      _financeEnum(row, 'status', _occurrenceStatuses, what);
+      _optionalInteger(row, 'amountMinor');
+      _optionalDateTime(row, 'paidAt');
+      _optionalString(row, 'transactionId');
+      _validateRowTimestamps(row, what);
+    }
+
+    for (final row in transactions) {
+      final id = _nonEmpty(row, 'id', 'finance transaction');
+      final what = 'finance transaction $id';
+      final accountId = _nonEmpty(row, 'accountId', what);
+      if (!accountIds.contains(accountId)) {
+        throw BackupFormatException('$what points at an unknown account');
+      }
+      final categoryId = _optionalString(row, 'categoryId');
+      if (categoryId != null && !categoryIds.contains(categoryId)) {
+        throw BackupFormatException('$what points at an unknown category');
+      }
+      final recurringId = _optionalString(row, 'recurringId');
+      if (recurringId != null && !recurringIds.contains(recurringId)) {
+        throw BackupFormatException('$what points at an unknown template');
+      }
+      _validatedRowDate(row, 'dateKey');
+      _financeDirection(row, what);
+      _integer(row, 'amountMinor');
+      _nonEmpty(row, 'currency', what);
+      _optionalDateKey(row, 'occurrenceDateKey');
+      _optionalDateKey(row, 'fxRateDateKey');
+      _optionalInteger(row, 'fxConvertedMinor');
+      final fxSource = _optionalString(row, 'fxSource');
+      if (fxSource != null) _financeEnum(row, 'fxSource', _fxSources, what);
+      final fxRate = _optionalString(row, 'fxRate');
+      if (fxRate != null && fxRate.isNotEmpty) {
+        try {
+          ExchangeRate.parse(fxRate);
+        } on Object {
+          throw BackupFormatException('$what has an invalid fx rate');
+        }
+      }
+      _optionalBoolean(row, 'postedLate');
+      _validateRowTimestamps(row, what);
+    }
+  }
+
+  /// The stored enum names are the same strings the columns hold, so the
+  /// normalized value is only a guard against a plausible-looking payload.
+  static String _financeAccountKind(Map<String, Object?> row, [String what = 'finance account']) {
+    final raw = row['kind'];
+    if (raw is! String) throw BackupFormatException('$what has an invalid kind');
+    try {
+      return FinanceAccountKind.parse(raw).name;
+    } on FormatException {
+      throw BackupFormatException('$what has an unknown kind');
+    }
+  }
+
+  static String _financeDirection(Map<String, Object?> row, [String what = 'finance row']) {
+    final raw = row['direction'];
+    if (raw is! String) throw BackupFormatException('$what has an invalid direction');
+    try {
+      return FinanceDirection.parse(raw).storage;
+    } on FormatException {
+      throw BackupFormatException('$what has an unknown direction');
+    }
+  }
+
+  static String _financeEnum(Map<String, Object?> row, String key, Set<String> allowed, String what) {
+    final raw = row[key];
+    if (raw is! String || !allowed.contains(raw)) {
+      throw BackupFormatException('$what has an unknown $key');
+    }
+    return raw;
+  }
+
+  static void _validateRecurrenceJson(Map<String, Object?> row, String what) {
+    final raw = _nonEmpty(row, 'recurrenceJson', what);
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) throw const FormatException('recurrence is not an object');
+      RecurrenceRule.fromJson(Map<String, Object?>.from(decoded));
+    } on Object {
+      throw BackupFormatException('$what has an invalid recurrence');
+    }
+  }
+
+  static void _validateReminderOffsets(Map<String, Object?> row, String what) {
+    final raw = _optionalString(row, 'reminderOffsetsJson');
+    if (raw == null || raw.isEmpty) return;
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(raw);
+    } on FormatException {
+      throw BackupFormatException('$what has invalid reminder offsets');
+    }
+    if (decoded is! List || decoded.any((value) => value is! int)) {
+      throw BackupFormatException('$what has invalid reminder offsets');
+    }
+  }
+
+  static String _nonEmpty(Map<String, Object?> row, String key, String what) {
+    final value = _optionalString(row, key);
+    if (value == null || value.isEmpty) throw BackupFormatException('$what is missing $key');
+    return value;
+  }
+
+  static void _validatedRowDate(Map<String, Object?> row, String key) {
+    _validatedDateKey(_integer(row, key), key);
+  }
+
+  static void _validateRowTimestamps(Map<String, Object?> row, String what) {
+    for (final field in const ['createdAt', 'updatedAt']) {
+      final value = _optionalString(row, field);
+      if (value == null || DateTime.tryParse(value) == null) {
+        throw BackupFormatException('$what is missing $field');
       }
     }
   }

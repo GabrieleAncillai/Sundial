@@ -15,6 +15,7 @@ import '../features/media/media_store.dart';
 import '../features/sync/sync_clock.dart';
 import '../features/sync/sync_field_groups.dart';
 import '../models/finance.dart';
+import '../models/finance_recurring.dart';
 import '../models/home_item.dart';
 import '../models/home_purchase.dart';
 import '../models/home_reference.dart';
@@ -4024,6 +4025,14 @@ class AppDatabase extends _$AppDatabase {
       await delete(journalEntryTagRecords).go();
       await delete(journalImageRecords).go();
       await delete(journalEntryRecords).go();
+      // Finance: children first so the foreign keys stay satisfied, then the
+      // device-local rate cache, which is reproducible.
+      await delete(financeTransactionRecords).go();
+      await delete(financeOccurrenceRecords).go();
+      await delete(financeRecurringRecords).go();
+      await delete(financeCategoryRecords).go();
+      await delete(financeAccountRecords).go();
+      await delete(fxRateRecords).go();
       await delete(maintenanceLogRecords).go();
       await delete(entryRecords).go();
       await delete(shiftChecklistCompletionRecords).go();

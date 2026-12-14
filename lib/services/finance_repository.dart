@@ -1,6 +1,7 @@
 import 'package:sundial_core/sundial_core.dart';
 
 import '../models/finance.dart';
+import '../models/finance_recurring.dart';
 import 'app_database.dart';
 
 /// The read/write seam for the Finance module.
@@ -95,4 +96,58 @@ class FinanceRepository {
   );
 
   Future<void> deleteTransfer(String transferGroupId) => _database.softDeleteFinanceTransfer(transferGroupId);
+
+  // ── recurring payments ──────────────────────────────────────────────────
+
+  Stream<List<FinanceRecurring>> watchRecurring({bool includeInactive = false}) =>
+      _database.watchFinanceRecurring(includeInactive: includeInactive);
+
+  Future<List<FinanceRecurring>> readRecurring({bool includeInactive = false}) =>
+      _database.readFinanceRecurring(includeInactive: includeInactive);
+
+  Future<void> saveRecurring(FinanceRecurring recurring) => _database.saveFinanceRecurring(recurring);
+
+  /// Materialises every occurrence due in [from]..[to]. Idempotent: a second
+  /// run over the same range inserts nothing and returns 0.
+  Future<int> generateOccurrences({required LocalDate from, required LocalDate to, DateTime? now}) =>
+      _database.generateFinanceOccurrences(from: from, to: to, now: now);
+
+  Stream<List<FinanceOccurrence>> watchOccurrences({
+    String? recurringId,
+    LocalDate? start,
+    LocalDate? end,
+    Set<FinanceOccurrenceStatus>? statuses,
+  }) =>
+      _database.watchFinanceOccurrences(recurringId: recurringId, start: start, end: end, statuses: statuses);
+
+  Future<List<FinanceOccurrence>> readOccurrences({
+    String? recurringId,
+    LocalDate? start,
+    LocalDate? end,
+    Set<FinanceOccurrenceStatus>? statuses,
+  }) =>
+      _database.readFinanceOccurrences(recurringId: recurringId, start: start, end: end, statuses: statuses);
+
+  /// Posts the occurrence and its ledger row atomically, returning the
+  /// transaction id. Paying twice throws a [StateError].
+  Future<String> payOccurrence({
+    required String occurrenceId,
+    required int amountMinor,
+    required LocalDate paidOn,
+    String? note,
+    FxSnapshot? fx,
+  }) => _database.payFinanceOccurrence(
+    occurrenceId: occurrenceId,
+    amountMinor: amountMinor,
+    paidOn: paidOn,
+    note: note,
+    fx: fx,
+  );
+
+  Future<void> skipOccurrence(String occurrenceId) => _database.skipFinanceOccurrence(occurrenceId);
+
+  /// Posts at most one due occurrence per automatic template. Safe to call on
+  /// every open or resume; returns how many rows it posted.
+  Future<int> autoPostDue({required LocalDate today, DateTime? now}) =>
+      _database.autoPostDueFinanceOccurrences(today: today, now: now);
 }
