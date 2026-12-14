@@ -238,15 +238,28 @@ LocalDate? _safeDate(int year, int month, int day) {
     (RegExp(r'\b(suma|valor)', caseSensitive: false), 1),
   ];
 
-  for (final rawLine in lines) {
-    final line = rawLine.trim();
+  var bestFromBelow = false;
+  for (var index = 0; index < lines.length; index++) {
+    final line = lines[index].trim();
     if (line.isEmpty || !_keyword.hasMatch(line)) continue;
     // Dates on the same line must not participate in the amount candidates.
     final withoutDates = line
         .replaceAll(_dateIso, ' ')
         .replaceAll(_dateNumeric, ' ')
         .replaceAll(_dateNamed, ' ');
-    final candidates = _numberTokens(withoutDates);
+    var candidates = _numberTokens(withoutDates);
+    var fromBelow = false;
+    if (candidates.isEmpty) {
+      // Many receipts (and OCR line splitting) put the label on its own line
+      // with the figure directly underneath: "TOTAL" / "184.300,00". Without
+      // this the fallback would borrow an unrelated, larger number such as
+      // the NIT above.
+      final below = _amountTokensBelow(lines, index);
+      if (below != null) {
+        candidates = below;
+        fromBelow = true;
+      }
+    }
     if (candidates.isEmpty) continue;
     var priority = 0;
     for (final (pattern, value) in priorities) {
@@ -267,11 +280,13 @@ LocalDate? _safeDate(int year, int month, int day) {
       bestAmount = amount;
       bestMinorValue = minor;
       bestCandidateCount = candidates.length;
+      bestFromBelow = fromBelow;
     }
   }
 
   if (bestAmount != null) {
-    return (bestMinorValue, bestCandidateCount == 1 ? ReceiptConfidence.high : ReceiptConfidence.medium);
+    final confident = bestCandidateCount == 1 && !bestFromBelow;
+    return (bestMinorValue, confident ? ReceiptConfidence.high : ReceiptConfidence.medium);
   }
 
   // No keyword line: the largest plausible number on the page, flagged low so
@@ -284,6 +299,43 @@ LocalDate? _safeDate(int year, int month, int day) {
   final largest = _largest(all, currency);
   if (largest == null) return (null, ReceiptConfidence.low);
   return (_toMinor(largest, currency), ReceiptConfidence.low);
+}
+
+/// Amount tokens on the lines below a label-only keyword line.
+///
+/// Receipts split the label and its figure across lines in two common ways:
+/// the figure sits on the very next line, or OCR returns a two-column receipt
+/// column-wise, so `TOTAL` is followed by a block of bare amounts belonging to
+/// the whole column. Bare amount lines (at most a currency symbol or code
+/// beside the number) are collected; blank and currency-only lines are skipped;
+/// anything with words, or a line carrying its own keyword, ends the block.
+/// The caller picks the largest figure, which is the column's total.
+List<String>? _amountTokensBelow(List<String> lines, int start) {
+  final collected = <String>[];
+  for (var cursor = start + 1; cursor < lines.length && cursor <= start + 10; cursor++) {
+    final next = lines[cursor].trim();
+    if (next.isEmpty) continue;
+    if (_keyword.hasMatch(next)) break;
+    final withoutDates = next
+        .replaceAll(_dateIso, ' ')
+        .replaceAll(_dateNumeric, ' ')
+        .replaceAll(_dateNamed, ' ');
+    final tokens = _numberTokens(withoutDates);
+    var remainder = withoutDates;
+    for (final token in tokens) {
+      remainder = remainder.replaceFirst(token, ' ');
+    }
+    final letters = RegExp(r'[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]').allMatches(remainder).length;
+    if (tokens.isEmpty) {
+      // A currency marker (COP, $, €) between the label and the amount column
+      // is not the end of the block; a wordy line is.
+      if (letters <= 3) continue;
+      break;
+    }
+    if (letters > 3) break;
+    collected.addAll(tokens);
+  }
+  return collected.isEmpty ? null : collected;
 }
 
 List<String> _numberTokens(String line) {

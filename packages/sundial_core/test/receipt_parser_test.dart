@@ -125,4 +125,38 @@ Total \$1,284.00
     expect(parseReceipt('Panadería\nTotal 12,50 €').currency, 'EUR');
     expect(parseReceipt('Bakery\nTotal £12.50').currency, 'GBP');
   });
+
+  test('a total label whose amount sits on the next line still wins', () {
+    final receipt = parseReceipt(
+      'SUPERMERCADO LA CANASTA\nNIT 900.123.456-7\nTOTAL\n184.300,00\nCOP',
+      defaultCurrency: 'COP',
+    );
+    expect(receipt.totalMinor, 18430000);
+    expect(receipt.merchant, 'SUPERMERCADO LA CANASTA');
+    expect(receipt.totalConfidence, ReceiptConfidence.medium);
+  });
+
+  test('a label-only line never borrows an amount from a wordy next line', () {
+    final receipt = parseReceipt('Shop\nTOTAL\nCliente frecuente 99\nCOP', defaultCurrency: 'COP');
+    // No keyword line yields a total; the low-confidence fallback takes 99.
+    expect(receipt.totalMinor, 9900);
+    expect(receipt.totalConfidence, ReceiptConfidence.low);
+  });
+
+  test('a keyword line directly below stops the look-ahead', () {
+    final receipt = parseReceipt('Shop\nTOTAL\nSUBTOTAL 50.00\nCOP', defaultCurrency: 'COP');
+    expect(receipt.totalMinor, 5000);
+  });
+
+  test('a two-column OCR dump still yields the total, not the NIT', () {
+    final receipt = parseReceipt(
+      'SUPERMERCADO LA CANASTA\nNIT 900.123.456-7\nFactura de venta 4521\n'
+      '14/12/2026 15:31\nArroz\nLeche\nPan\nTOTAL\nCOP\n12.000\n8.500\n4.200\n184.300,00',
+      defaultCurrency: 'COP',
+    );
+    expect(receipt.totalMinor, 18430000);
+    expect(receipt.totalConfidence, ReceiptConfidence.medium);
+    expect(receipt.merchant, 'SUPERMERCADO LA CANASTA');
+    expect(receipt.date, LocalDate.parse('2026-12-14'));
+  });
 }
