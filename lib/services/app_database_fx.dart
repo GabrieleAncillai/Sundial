@@ -86,6 +86,33 @@ extension FxDatabase on AppDatabase {
     return row == null ? null : _fxEntryFromRow(row);
   }
 
+  /// Every manual row, ordered by pair and newest date first.
+  Future<List<FxRateEntry>> readManualFxRates() async {
+    final query = select(fxRateRecords)
+      ..where((row) => row.source.equals('manual'))
+      ..orderBy([
+        (row) => OrderingTerm(expression: row.base),
+        (row) => OrderingTerm(expression: row.quote),
+        (row) => OrderingTerm(expression: row.rateDateKey, mode: OrderingMode.desc),
+      ]);
+    final rows = await query.get();
+    return rows.map(_fxEntryFromRow).toList(growable: false);
+  }
+
+  /// Deletes the exact row for [base], [quote] and [date]; returns whether one
+  /// existed.
+  Future<bool> deleteFxRate(String base, String quote, LocalDate date) async {
+    final deleted =
+        await (delete(fxRateRecords)..where(
+              (row) =>
+                  row.base.equals(base.toUpperCase()) &
+                  row.quote.equals(quote.toUpperCase()) &
+                  row.rateDateKey.equals(date.key),
+            ))
+            .go();
+    return deleted > 0;
+  }
+
   /// The newest row on or before [notAfter], if any.
   Future<FxRateEntry?> readLatestFxRate(String base, String quote, {LocalDate? notAfter}) async {
     final query = select(fxRateRecords)

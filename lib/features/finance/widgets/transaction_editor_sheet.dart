@@ -11,17 +11,26 @@ import '../../../models/finance.dart';
 import '../../../state/providers.dart';
 
 /// Opens the ledger transaction editor for one account.
-Future<void> showTransactionEditor(BuildContext context, {required FinanceAccount account}) {
-  return showAppSheet<void>(
+///
+/// Passing [transaction] edits the existing row in place (same id, upsert on
+/// save); without one the sheet adds a new movement. Returns `true` after a
+/// successful save so a detail page can confirm it.
+Future<bool?> showTransactionEditor(
+  BuildContext context, {
+  required FinanceAccount account,
+  FinanceTransaction? transaction,
+}) {
+  return showAppSheet<bool>(
     context: context,
-    builder: (_) => TransactionEditorSheet(account: account),
+    builder: (_) => TransactionEditorSheet(account: account, transaction: transaction),
   );
 }
 
 class TransactionEditorSheet extends ConsumerStatefulWidget {
-  const TransactionEditorSheet({super.key, required this.account});
+  const TransactionEditorSheet({super.key, required this.account, this.transaction});
 
   final FinanceAccount account;
+  final FinanceTransaction? transaction;
 
   @override
   ConsumerState<TransactionEditorSheet> createState() => _TransactionEditorSheetState();
@@ -29,10 +38,10 @@ class TransactionEditorSheet extends ConsumerStatefulWidget {
 
 class _TransactionEditorSheetState extends ConsumerState<TransactionEditorSheet> {
   final _formKey = GlobalKey<FormState>();
-  final _amount = TextEditingController();
-  final _payee = TextEditingController();
-  final _notes = TextEditingController();
-  FinanceDirection _direction = FinanceDirection.expense;
+  late final TextEditingController _amount;
+  late final TextEditingController _payee;
+  late final TextEditingController _notes;
+  late FinanceDirection _direction;
   late LocalDate _date;
   String? _categoryId;
   bool _saving = false;
@@ -40,7 +49,15 @@ class _TransactionEditorSheetState extends ConsumerState<TransactionEditorSheet>
   @override
   void initState() {
     super.initState();
-    _date = localDateAt(ref.read(nowProvider), ref.read(deviceTimeZoneProvider));
+    final existing = widget.transaction;
+    _direction = existing?.direction ?? FinanceDirection.expense;
+    _date = existing?.date ?? localDateAt(ref.read(nowProvider), ref.read(deviceTimeZoneProvider));
+    _categoryId = existing?.categoryId;
+    _amount = TextEditingController(
+      text: existing == null ? '' : Money(existing.amountMinor, existing.currency).format(withCode: false),
+    );
+    _payee = TextEditingController(text: existing?.payee ?? '');
+    _notes = TextEditingController(text: existing?.notes ?? '');
   }
 
   @override
@@ -67,6 +84,7 @@ class _TransactionEditorSheetState extends ConsumerState<TransactionEditorSheet>
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final existing = widget.transaction;
     final categories = ref.watch(financeCategoriesProvider).value ?? const <FinanceCategory>[];
     final matching = [
       for (final category in categories)
@@ -77,7 +95,7 @@ class _TransactionEditorSheetState extends ConsumerState<TransactionEditorSheet>
       if (category.id == _categoryId) selectedCategoryName = category.name;
     }
     return AppSheet(
-      title: l10n.financeAddTransaction,
+      title: existing == null ? l10n.financeAddTransaction : l10n.financeEditTransaction,
       children: [
         Form(
           key: _formKey,
@@ -104,7 +122,7 @@ class _TransactionEditorSheetState extends ConsumerState<TransactionEditorSheet>
                 key: const ValueKey('financeTransactionAmount'),
                 label: l10n.financeAmount,
                 controller: _amount,
-                autofocus: true,
+                autofocus: existing == null,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 validator: _validateAmount,
               ),
@@ -195,9 +213,26 @@ class _TransactionEditorSheetState extends ConsumerState<TransactionEditorSheet>
     if (amountMinor <= 0) return;
     final l10n = context.l10n;
     setState(() => _saving = true);
+    final existing = widget.transaction;
     final now = DateTime.now().toUtc();
+    // Editing preserves the immutable snapshot; only an amount change needs
+    // the stored converted figure scaled from the same saved rate, rounded
+    // half away once like the original conversion.
+    var fx = existing?.fx;
+    if (fx != null && existing!.amountMinor != amountMinor) {
+      final scaled = BigInt.from(fx.convertedMinor) * BigInt.from(amountMinor);
+      final divisor = BigInt.from(existing.amountMinor);
+      final converted = ((scaled + divisor ~/ BigInt.two) ~/ divisor).toInt();
+      fx = FxSnapshot(
+        rateText: fx.rateText,
+        rateDate: fx.rateDate,
+        source: fx.source,
+        convertedMinor: converted,
+        displayCurrency: fx.displayCurrency,
+      );
+    }
     final transaction = FinanceTransaction(
-      id: const Uuid().v4(),
+      id: existing?.id ?? const Uuid().v4(),
       accountId: widget.account.id,
       date: _date,
       direction: _direction,
@@ -206,7 +241,13 @@ class _TransactionEditorSheetState extends ConsumerState<TransactionEditorSheet>
       categoryId: _categoryId,
       payee: _payee.text.trim(),
       notes: _notes.text.trim(),
-      createdAt: now,
+      recurringId: existing?.recurringId,
+      occurrenceDate: existing?.occurrenceDate,
+      transferGroupId: existing?.transferGroupId,
+      attachmentMediaId: existing?.attachmentMediaId,
+      fx: fx,
+      postedLate: existing?.postedLate ?? false,
+      createdAt: existing?.createdAt ?? now,
       updatedAt: now,
     );
     try {
@@ -220,6 +261,6 @@ class _TransactionEditorSheetState extends ConsumerState<TransactionEditorSheet>
     }
     if (!mounted) return;
     playUiSound(context, UiSound.confirm);
-    Navigator.of(context).pop();
+    Navigator.of(context).pop(true);
   }
 }

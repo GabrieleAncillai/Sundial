@@ -5,6 +5,7 @@ import 'package:sundial_core/sundial_core.dart';
 
 import '../features/backup/auto_backup_service.dart';
 import '../features/backup/backup_service.dart';
+import '../features/finance/capture/receipt_store.dart';
 import '../features/home_widget/home_widget_refresh.dart';
 import '../features/home_widget/home_widget_service.dart';
 import '../features/mcp/mcp_server.dart';
@@ -105,6 +106,13 @@ final financeRepositoryProvider = Provider<FinanceRepository>(
   (ref) => FinanceRepository(ref.watch(databaseProvider)),
 );
 
+/// Content-addressed receipt storage. Overridden in tests with a temp folder.
+final receiptStoreProvider = Provider<ReceiptStore>((ref) => ReceiptStore());
+
+/// Count and bytes currently stored by [receiptStoreProvider]. Invalidated
+/// after delete-all so the Settings row reflects the cleared folder.
+final receiptUsageProvider = FutureProvider<ReceiptUsage>((ref) => ref.watch(receiptStoreProvider).usage());
+
 final fxRateClientProvider = Provider<FxRateClient>((ref) => FrankfurterFxClient());
 
 final fxRateServiceProvider = Provider<FxRateService>(
@@ -139,6 +147,17 @@ final financeAccountsProvider = StreamProvider<List<FinanceAccount>>(
 final financeBalancesProvider = StreamProvider<Map<String, int>>(
   (ref) => ref.watch(financeRepositoryProvider).watchBalances(),
 );
+
+/// Per-currency income and spending totals for the local calendar month of
+/// `nowProvider`. Transfers and soft-deleted rows are excluded in the query;
+/// the hub converts or falls back to per-currency rows the same way it does
+/// for balances.
+final financeMonthTotalsProvider = StreamProvider<FinanceMonthTotals>((ref) {
+  final today = localDateAt(ref.watch(nowProvider), ref.watch(deviceTimeZoneProvider));
+  final start = LocalDate(today.year, today.month, 1);
+  final end = LocalDate(today.year, today.month, today.daysInMonth);
+  return ref.watch(financeRepositoryProvider).watchMonthTotals(start: start, end: end);
+});
 
 final financeCategoriesProvider = StreamProvider<List<FinanceCategory>>(
   (ref) => ref.watch(financeRepositoryProvider).watchCategories(),

@@ -227,17 +227,30 @@ class BackupService {
       final indexed = await (_database.select(
         _database.mediaCacheRecords,
       )..where((row) => row.mediaId.equals(mediaId))).getSingleOrNull();
-      final String path;
-      if (indexed != null) {
-        path = indexed.path;
-      } else {
-        mediaDirectory ??= await _mediaDir();
-        path = p.join(mediaDirectory.path, 'cache', '$mediaId.png');
+      if (indexed != null && await File(indexed.path).exists()) {
+        final path = indexed.path;
+        if (!media.containsKey(path)) {
+          media[path] = base64Encode(await File(path).readAsBytes());
+        }
+        continue;
       }
-      if (media.containsKey(path)) continue;
-      final file = File(path);
-      if (!await file.exists()) continue;
-      media[path] = base64Encode(await file.readAsBytes());
+      mediaDirectory ??= await _mediaDir();
+      // The cache file may be PNG (stickers) or JPEG (receipts). Local
+      // receipts captured before they were registered in the media cache live
+      // under the receipts folder; pick those up too.
+      final receiptDirectory = p.join(p.dirname(mediaDirectory.path), 'receipts');
+      final candidates = <String>[
+        for (final extension in const ['png', 'jpg'])
+          p.join(mediaDirectory.path, 'cache', '$mediaId.$extension'),
+        for (final extension in const ['png', 'jpg']) p.join(receiptDirectory, '$mediaId.$extension'),
+      ];
+      for (final path in candidates) {
+        if (media.containsKey(path)) continue;
+        final file = File(path);
+        if (!await file.exists()) continue;
+        media[path] = base64Encode(await file.readAsBytes());
+        break;
+      }
     }
 
     final payload = <String, Object?>{
@@ -806,9 +819,9 @@ class BackupService {
       mediaTargets[entry.key] = target;
       mediaBytes[target] = bytes;
       mediaHashes[target] = MediaStore.hashBytes(bytes);
-      // Only PNGs are content-addressed; legacy payloads with other bytes keep
-      // their display file but travel without a media id.
-      if (bytes.length <= MediaStore.maxBytes && MediaStore.looksLikePng(bytes)) {
+      // PNG stickers and JPEG receipts are content-addressed; legacy payloads
+      // with other bytes keep their display file but travel without a media id.
+      if (bytes.length <= MediaStore.maxBytes && MediaStore.mimeOf(bytes) != null) {
         final cached = await mediaStore.cacheBytes(bytes);
         if (cached != null) cachedMedia[cached.id] = cached;
       }

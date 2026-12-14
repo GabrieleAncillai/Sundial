@@ -18,6 +18,7 @@ import '../../backup/backup_service.dart';
 import '../../export/csv_interchange.dart';
 import '../../export/export_files.dart';
 import '../../export/ics_export_service.dart';
+import '../../finance/finance_csv.dart';
 import '../../home_inventory/pages/home_inventory_page.dart';
 import '../../home_inventory/pages/maintenance_page.dart';
 import '../../home_inventory/pages/shopping_list_page.dart';
@@ -248,6 +249,13 @@ class SettingsDetailPage extends ConsumerWidget {
             subtitle: l10n.performanceModeSubtitle,
             value: settings.performanceMode,
             onChanged: controller.setPerformanceMode,
+          ),
+          SettingsSwitchRow(
+            icon: Icons.visibility_off_outlined,
+            title: l10n.financeHideBalances,
+            subtitle: l10n.financeHideBalancesSubtitle,
+            value: settings.financeHideBalances,
+            onChanged: controller.setFinanceHideBalances,
           ),
         ],
       ),
@@ -581,10 +589,23 @@ class SettingsDetailPage extends ConsumerWidget {
           onTap: () => _exportCalendar(context, ref),
         ),
         SettingsNavRow(
+          icon: Icons.receipt_long_outlined,
+          title: l10n.financeExportCsv,
+          subtitle: l10n.financeExportCsvSubtitle,
+          onTap: () => _exportFinanceCsv(context, ref),
+        ),
+        _ReceiptUsageRow(title: l10n.financeReceiptStorage),
+        SettingsNavRow(
           icon: Icons.delete_forever_outlined,
           title: l10n.deleteAllData,
           subtitle: l10n.deleteAllDataSubtitle,
           onTap: () => _deleteAllData(context, ref),
+        ),
+        SettingsNavRow(
+          icon: Icons.money_off_csred_outlined,
+          title: l10n.financeDeleteAll,
+          subtitle: l10n.financeDeleteAllSubtitle,
+          onTap: () => _deleteAllFinanceData(context, ref),
         ),
       ],
     );
@@ -1271,6 +1292,61 @@ class SettingsDetailPage extends ConsumerWidget {
     }
   }
 
+  Future<void> _exportFinanceCsv(BuildContext context, WidgetRef ref) async {
+    final l10n = context.l10n;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final service = FinanceCsvService(ref.read(financeRepositoryProvider));
+      final csv = await service.exportCsv();
+      final path = await saveCsvFile(csv, dialogTitle: l10n.financeExportCsv, fileName: service.fileName());
+      if (path == null) return;
+      messenger.showSnackBar(SnackBar(content: Text(l10n.financeExportCsvSaved)));
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.financeExportCsvFailed)));
+    }
+  }
+
+  Future<void> _deleteAllFinanceData(BuildContext context, WidgetRef ref) async {
+    final l10n = context.l10n;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.financeDeleteAll),
+        content: Text(l10n.financeDeleteAllConfirm),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(l10n.cancel)),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: FilledButton.styleFrom(backgroundColor: Theme.of(dialogContext).colorScheme.error),
+            child: Text(l10n.delete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    var cleared = false;
+    try {
+      await ref.read(financeRepositoryProvider).deleteAllFinanceData();
+      await ref.read(receiptStoreProvider).deleteAll();
+      cleared = true;
+    } catch (_) {
+      // The notice below tells the user nothing is guaranteed gone.
+    }
+    ref.invalidate(financeAccountsProvider);
+    ref.invalidate(financeBalancesProvider);
+    ref.invalidate(financeCategoriesProvider);
+    ref.invalidate(financeTransactionsProvider);
+    ref.invalidate(financeRecurringProvider);
+    ref.invalidate(financeUpcomingOccurrencesProvider);
+    ref.invalidate(financeRecurringOccurrencesProvider);
+    ref.invalidate(financeAutoPostedTodayProvider);
+    ref.invalidate(financeMonthTotalsProvider);
+    ref.invalidate(fxResolutionProvider);
+    ref.invalidate(receiptUsageProvider);
+    if (!context.mounted) return;
+    _showNotice(context, cleared ? l10n.financeDeleteAllDone : l10n.dataDeleteFailed);
+  }
+
   Future<void> _showSleepBuffers(BuildContext context, WidgetRef ref) async {
     await showAppSheet<void>(
       context: context,
@@ -1287,6 +1363,29 @@ class SettingsDetailPage extends ConsumerWidget {
       ),
     );
   }
+}
+
+class _ReceiptUsageRow extends ConsumerWidget implements SettingsTitledRow {
+  const _ReceiptUsageRow({required this.title});
+
+  @override
+  final String title;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final usage = ref.watch(receiptUsageProvider).value;
+    final label = usage == null || usage.isEmpty
+        ? l10n.financeReceiptUsageEmpty
+        : l10n.financeReceiptUsage('${usage.count}', _formatReceiptBytes(usage.totalBytes));
+    return SettingsNavRow(icon: Icons.photo_library_outlined, title: title, value: label, valueBelow: true);
+  }
+}
+
+String _formatReceiptBytes(int bytes) {
+  if (bytes >= 1024 * 1024) return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+  if (bytes >= 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
+  return '$bytes B';
 }
 
 class _SleepBuffersSheet extends ConsumerStatefulWidget {

@@ -4314,4 +4314,152 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get financeCaptureReceipt => 'Receipt';
+
+  @override
+  String get financeTransactionDetail => 'Transaction';
+
+  @override
+  String get financeTransactionNotFound => 'Transaction not found';
+
+  @override
+  String get financeEditTransaction => 'Edit transaction';
+
+  @override
+  String get financeTransactionSaved => 'Transaction saved';
+
+  @override
+  String get financeTransactionDeleted => 'Transaction deleted';
+
+  @override
+  String financeRateSnapshotLine(String rate, String date) {
+    return 'rate $rate on $date, saved with the entry';
+  }
+
+  @override
+  String financeRateLookupLine(String rate, String date) {
+    return 'rate $rate on $date, looked up later';
+  }
+
+  @override
+  String get financeRateLookupTag => 'looked up';
+
+  @override
+  String get financeRateUnavailableLine => 'No rate for that date';
+
+  @override
+  String get financeLinkedRecurring => 'Recurring payment';
+
+  @override
+  String get financeManualRates => 'Manual rates';
+
+  @override
+  String get financeManualRatesSubtitle => 'Add a rate for pairs the provider does not cover';
+
+  @override
+  String get financeManualRateAdd => 'Add manual rate';
+
+  @override
+  String get financeManualRateEdit => 'Edit manual rate';
+
+  @override
+  String get financeManualRateBase => 'From';
+
+  @override
+  String get financeManualRateQuote => 'To';
+
+  @override
+  String get financeManualRateValue => 'Rate';
+
+  @override
+  String get financeManualRateDate => 'Date';
+
+  @override
+  String get financeManualRateEmpty => 'No manual rates';
+
+  @override
+  String get financeManualRateEmptyHint => 'A manual rate overrides the provider for the same pair and date.';
+
+  @override
+  String get financeManualRateInvalid => 'Enter a positive rate, like 0.0002851';
+
+  @override
+  String get financeManualRateSamePair => 'Choose two different currencies';
+
+  @override
+  String get financeManualRateSaved => 'Manual rate saved';
+
+  @override
+  String get financeManualRateDeleted => 'Manual rate removed';
+
+  @override
+  String get financeManualRateDeleteQuestion => 'Remove this manual rate?';
+
+  @override
+  String get financeRateSourceManual => 'manual';
+
+  @override
+  String get financeHideBalances => 'Hide balances';
+
+  @override
+  String get financeHideBalancesSubtitle => 'Blur amounts until you tap them; resets each launch';
+
+  @override
+  String get financeTapToReveal => 'Tap to reveal';
+
+  @override
+  String get financeThisMonth => 'This month';
+
+  @override
+  String get financeMonthIn => 'In';
+
+  @override
+  String get financeMonthOut => 'Out';
+
+  @override
+  String get financeMonthNet => 'Net';
+
+  @override
+  String get financeMonthSummary => 'Month summary';
+
+  @override
+  String get financeMonthSummarySubtitle => 'Income and spending by category';
+
+  @override
+  String get financeMonthEmpty => 'Nothing recorded this month yet';
+
+  @override
+  String get financeExportCsv => 'Export finance CSV';
+
+  @override
+  String get financeExportCsvSubtitle => 'Accounts, transactions, recurring payments and categories';
+
+  @override
+  String get financeExportCsvSaved => 'Finance CSV saved';
+
+  @override
+  String get financeExportCsvFailed => 'Could not save the finance CSV';
+
+  @override
+  String get financeReceiptStorage => 'Receipt photos';
+
+  @override
+  String financeReceiptUsage(String count, String size) {
+    return '$count receipts · $size';
+  }
+
+  @override
+  String get financeReceiptUsageEmpty => 'No receipts stored';
+
+  @override
+  String get financeDeleteAll => 'Delete all finance data';
+
+  @override
+  String get financeDeleteAllSubtitle =>
+      'Accounts, transactions, recurring payments, receipts and cached rates';
+
+  @override
+  String get financeDeleteAllConfirm => 'Delete all finance data? This cannot be undone.';
+
+  @override
+  String get financeDeleteAllDone => 'Finance data deleted';
 }

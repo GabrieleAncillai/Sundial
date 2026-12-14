@@ -5,6 +5,8 @@ import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../../media/media_store.dart';
+
 /// Receipt bytes above this are rejected instead of truncated.
 const maxReceiptBytes = 6 * 1024 * 1024;
 
@@ -28,6 +30,16 @@ class ReceiptFormatException implements Exception {
   String toString() => 'ReceiptFormatException($message)';
 }
 
+/// How many receipt files are stored and how many bytes they occupy.
+class ReceiptUsage {
+  const ReceiptUsage({required this.count, required this.totalBytes});
+
+  final int count;
+  final int totalBytes;
+
+  bool get isEmpty => count == 0;
+}
+
 /// Content-addressed storage for invoice photos.
 ///
 /// The id is the SHA-256 of the bytes, the same content address the sync media
@@ -35,9 +47,13 @@ class ReceiptFormatException implements Exception {
 /// schema change. Files live under the app's private support directory and are
 /// never uploaded anywhere.
 class ReceiptStore {
-  ReceiptStore({Future<Directory> Function()? root}) : _root = root ?? _defaultRoot;
+  ReceiptStore({Future<Directory> Function()? root, this.mediaStore})
+    : _root = root ?? _defaultRoot;
 
   final Future<Directory> Function() _root;
+
+  /// Override for tests; production resolves the shared media cache lazily.
+  final MediaStore? mediaStore;
 
   static Future<Directory> _defaultRoot() async {
     final support = await getApplicationSupportDirectory();
@@ -65,6 +81,14 @@ class ReceiptStore {
       final file = File(p.join(directory.path, '$id.$extension'));
       if (file.existsSync()) return file;
     }
+    // A receipt received through LAN sync or restored from backup lives in the
+    // shared content-addressed media cache instead of the local receipts folder.
+    try {
+      final cached = await (mediaStore ?? MediaStore()).displayPath(id);
+      if (cached != null) return File(cached);
+    } catch (_) {
+      // No platform media directory (widget tests) or unreadable cache.
+    }
     return null;
   }
 
@@ -74,6 +98,37 @@ class ReceiptStore {
     for (final extension in const ['jpg', 'png']) {
       final file = File(p.join(directory.path, '$id.$extension'));
       if (file.existsSync()) await file.delete();
+    }
+  }
+
+  /// Count and total size of the stored receipt files. A missing folder is an
+  /// empty store, not an error: no capture has written anything yet.
+  Future<ReceiptUsage> usage() async {
+    final directory = await _root();
+    if (!directory.existsSync()) return const ReceiptUsage(count: 0, totalBytes: 0);
+    var count = 0;
+    var totalBytes = 0;
+    await for (final entity in directory.list(followLinks: false)) {
+      if (entity is! File) continue;
+      count++;
+      totalBytes += await entity.length();
+    }
+    return ReceiptUsage(count: count, totalBytes: totalBytes);
+  }
+
+  /// Removes every stored receipt file. The folder itself is left in place so
+  /// the next capture can write without recreating parents.
+  Future<void> deleteAll() async {
+    final directory = await _root();
+    if (!directory.existsSync()) return;
+    await for (final entity in directory.list(followLinks: false)) {
+      if (entity is! File) continue;
+      try {
+        await entity.delete();
+      } on FileSystemException {
+        // A file already removed or locked by another cleanup is not worth
+        // failing the whole reset for; usage() reports what remains.
+      }
     }
   }
 

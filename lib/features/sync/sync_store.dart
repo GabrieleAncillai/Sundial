@@ -633,13 +633,22 @@ class SyncStore {
   /// Records the merged image id as pending when its bytes are not cached yet.
   /// The row sync itself is never failed by a missing image.
   Future<void> _collectMissingMedia(SyncApplyResult result, SyncRowPayload payload) async {
-    if (payload.entity != 'context' && payload.entity != 'project') return;
+    final column = _mediaColumnFor(payload.entity);
+    if (column == null) return;
     final spec = _db.syncEntity(payload.entity);
     final row = await _db.readSyncRow(spec, payload.key);
-    final mediaId = row?['image_media_id'];
+    final mediaId = row?[column];
     if (mediaId is! String || !isMediaId(mediaId)) return;
     if (!await _db.hasCachedMedia(mediaId)) result.missingMediaIds.add(mediaId);
   }
+
+  /// Entity -> the column that carries a content-addressed media id, or null
+  /// when the entity references no media. Receipts hang off transactions.
+  static String? _mediaColumnFor(String entity) => switch (entity) {
+    'context' || 'project' => 'image_media_id',
+    'financeTransaction' => 'attachment_media_id',
+    _ => null,
+  };
 
   void _validatePayload(SyncEntitySpec spec, SyncRowPayload payload) {
     if (payload.entity.isEmpty) throw const SyncProtocolException('Missing entity');
@@ -657,8 +666,8 @@ class SyncStore {
     } else if (payload.versions.isEmpty) {
       throw SyncProtocolException('Missing field versions on ${spec.name} ${payload.key}');
     }
-    if (!payload.isDeleted && (spec.name == 'context' || spec.name == 'project')) {
-      final mediaId = payload.row['image_media_id'];
+    if (!payload.isDeleted && _mediaColumnFor(spec.name) != null) {
+      final mediaId = payload.row[_mediaColumnFor(spec.name)!];
       if (mediaId != null && (mediaId is! String || !isMediaId(mediaId))) {
         throw SyncProtocolException('Invalid media id on ${spec.name} ${payload.key}');
       }

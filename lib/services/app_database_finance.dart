@@ -1,5 +1,37 @@
 part of 'app_database.dart';
 
+/// Income, spending and net for one currency over a month range.
+class FinanceCurrencyTotals {
+  const FinanceCurrencyTotals({required this.currency, required this.inMinor, required this.outMinor});
+
+  final String currency;
+  final int inMinor;
+  final int outMinor;
+
+  int get netMinor => inMinor - outMinor;
+}
+
+/// Per-currency movement totals for one inclusive month range.
+///
+/// Transfers and soft-deleted rows are excluded from both the sums and
+/// [transactionCount], so an empty month is distinguishable from a month whose
+/// income and spending happen to net to zero.
+class FinanceMonthTotals {
+  const FinanceMonthTotals({
+    required this.monthStart,
+    required this.monthEnd,
+    required this.currencies,
+    required this.transactionCount,
+  });
+
+  final LocalDate monthStart;
+  final LocalDate monthEnd;
+  final Map<String, FinanceCurrencyTotals> currencies;
+  final int transactionCount;
+
+  bool get isEmpty => transactionCount == 0;
+}
+
 /// Finance data access.
 ///
 /// Kept in its own part so the 5k-line database file does not grow another
@@ -277,6 +309,79 @@ extension FinanceDatabase on AppDatabase {
       variables: [Variable.withString(FinanceDirection.income.storage)],
       readsFrom: {financeAccountRecords, financeTransactionRecords},
     ).watch().map((rows) => {for (final row in rows) row.read<String>('id'): row.read<int>('balance')});
+  }
+
+  /// Per-currency income/outflow totals for [start]..[end], inclusive.
+  ///
+  /// Excludes soft-deleted rows and both legs of every transfer, because moving
+  /// money between two accounts is not income or spending. The stream reads the
+  /// transaction table, so saving or deleting a row refreshes the month card.
+  Stream<FinanceMonthTotals> watchFinanceMonthTotals({required LocalDate start, required LocalDate end}) =>
+      _financeMonthTotalsQuery(
+        start,
+        end,
+      ).watch().map((rows) => _financeMonthTotalsFromRows(start, end, rows));
+
+  Future<FinanceMonthTotals> readFinanceMonthTotals({
+    required LocalDate start,
+    required LocalDate end,
+  }) async => _financeMonthTotalsFromRows(start, end, await _financeMonthTotalsQuery(start, end).get());
+
+  Selectable<QueryRow> _financeMonthTotalsQuery(LocalDate start, LocalDate end) {
+    return customSelect(
+      'SELECT currency, '
+      'COALESCE(SUM(CASE WHEN direction = ? THEN amount_minor ELSE 0 END), 0) AS in_minor, '
+      'COALESCE(SUM(CASE WHEN direction = ? THEN amount_minor ELSE 0 END), 0) AS out_minor, '
+      'COUNT(*) AS tx_count '
+      'FROM finance_transaction_records '
+      'WHERE deleted_at IS NULL AND transfer_group_id IS NULL '
+      'AND date_key >= ? AND date_key <= ? '
+      'GROUP BY currency ORDER BY currency',
+      variables: [
+        Variable.withString(FinanceDirection.income.storage),
+        Variable.withString(FinanceDirection.expense.storage),
+        Variable.withInt(start.key),
+        Variable.withInt(end.key),
+      ],
+      readsFrom: {financeTransactionRecords},
+    );
+  }
+
+  /// Hard-deletes every finance row and cached rate in one transaction.
+  ///
+  /// Children go first so the foreign keys stay satisfied. Planner tables,
+  /// settings and sync bookkeeping are deliberately untouched: this is the
+  /// Finance section's own reset, not the whole-app wipe.
+  Future<void> deleteAllFinanceData() async {
+    // Receipt bytes live in the shared media cache; delete-all finance must
+    // drop those cache entries too (docs/finance §11), without touching
+    // sticker media that no finance row references.
+    final receiptIds = <String>{};
+    final rows = await (select(
+      financeTransactionRecords,
+    )..where((row) => row.attachmentMediaId.isNotNull())).get();
+    for (final row in rows) {
+      final id = row.attachmentMediaId;
+      if (id != null && isMediaId(id)) receiptIds.add(id);
+    }
+    await transaction(() async {
+      await delete(financeTransactionRecords).go();
+      await delete(financeOccurrenceRecords).go();
+      await delete(financeRecurringRecords).go();
+      await delete(financeCategoryRecords).go();
+      await delete(financeAccountRecords).go();
+      await delete(fxRateRecords).go();
+      for (final id in receiptIds) {
+        await (delete(mediaCacheRecords)..where((row) => row.mediaId.equals(id))).go();
+      }
+    });
+    for (final id in receiptIds) {
+      try {
+        await mediaStore.deleteCached(id);
+      } catch (_) {
+        // An unreachable cache directory leaves an orphaned file, not data.
+      }
+    }
   }
 
   /// Writes both rows of a transfer in one database transaction.
@@ -763,6 +868,26 @@ void _validateFinanceCurrency(String currency) {
   if (!RegExp(r'^[A-Z]{3}$').hasMatch(currency.toUpperCase())) {
     throw ArgumentError.value(currency, 'currency', 'Expected an ISO-4217 code');
   }
+}
+
+FinanceMonthTotals _financeMonthTotalsFromRows(LocalDate start, LocalDate end, List<QueryRow> rows) {
+  final currencies = <String, FinanceCurrencyTotals>{};
+  var count = 0;
+  for (final row in rows) {
+    final currency = row.read<String>('currency');
+    currencies[currency] = FinanceCurrencyTotals(
+      currency: currency,
+      inMinor: row.read<int>('in_minor'),
+      outMinor: row.read<int>('out_minor'),
+    );
+    count += row.read<int>('tx_count');
+  }
+  return FinanceMonthTotals(
+    monthStart: start,
+    monthEnd: end,
+    currencies: currencies,
+    transactionCount: count,
+  );
 }
 
 FinanceAccount _financeAccountFromRow(FinanceAccountRow row) => FinanceAccount(

@@ -4335,4 +4335,153 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get financeCaptureReceipt => 'Recibo';
+
+  @override
+  String get financeTransactionDetail => 'Movimiento';
+
+  @override
+  String get financeTransactionNotFound => 'Movimiento no encontrado';
+
+  @override
+  String get financeEditTransaction => 'Editar movimiento';
+
+  @override
+  String get financeTransactionSaved => 'Movimiento guardado';
+
+  @override
+  String get financeTransactionDeleted => 'Movimiento eliminado';
+
+  @override
+  String financeRateSnapshotLine(String rate, String date) {
+    return 'tipo $rate el $date, guardado con el movimiento';
+  }
+
+  @override
+  String financeRateLookupLine(String rate, String date) {
+    return 'tipo $rate el $date, consultado después';
+  }
+
+  @override
+  String get financeRateLookupTag => 'consultado';
+
+  @override
+  String get financeRateUnavailableLine => 'Sin tipo para esa fecha';
+
+  @override
+  String get financeLinkedRecurring => 'Pago recurrente';
+
+  @override
+  String get financeManualRates => 'Tipos manuales';
+
+  @override
+  String get financeManualRatesSubtitle => 'Añade un tipo para pares que el proveedor no cubre';
+
+  @override
+  String get financeManualRateAdd => 'Añadir tipo manual';
+
+  @override
+  String get financeManualRateEdit => 'Editar tipo manual';
+
+  @override
+  String get financeManualRateBase => 'Desde';
+
+  @override
+  String get financeManualRateQuote => 'A';
+
+  @override
+  String get financeManualRateValue => 'Tipo';
+
+  @override
+  String get financeManualRateDate => 'Fecha';
+
+  @override
+  String get financeManualRateEmpty => 'Sin tipos manuales';
+
+  @override
+  String get financeManualRateEmptyHint =>
+      'Un tipo manual prevalece sobre el proveedor para el mismo par y fecha.';
+
+  @override
+  String get financeManualRateInvalid => 'Introduce un tipo positivo, como 0.0002851';
+
+  @override
+  String get financeManualRateSamePair => 'Elige dos monedas distintas';
+
+  @override
+  String get financeManualRateSaved => 'Tipo manual guardado';
+
+  @override
+  String get financeManualRateDeleted => 'Tipo manual eliminado';
+
+  @override
+  String get financeManualRateDeleteQuestion => '¿Quitar este tipo manual?';
+
+  @override
+  String get financeRateSourceManual => 'manual';
+
+  @override
+  String get financeHideBalances => 'Ocultar saldos';
+
+  @override
+  String get financeHideBalancesSubtitle =>
+      'Difumina los importes hasta que los tocas; se restablece al abrir';
+
+  @override
+  String get financeTapToReveal => 'Toca para mostrar';
+
+  @override
+  String get financeThisMonth => 'Este mes';
+
+  @override
+  String get financeMonthIn => 'Entradas';
+
+  @override
+  String get financeMonthOut => 'Salidas';
+
+  @override
+  String get financeMonthNet => 'Neto';
+
+  @override
+  String get financeMonthSummary => 'Resumen del mes';
+
+  @override
+  String get financeMonthSummarySubtitle => 'Ingresos y gastos por categoría';
+
+  @override
+  String get financeMonthEmpty => 'Aún no hay movimientos este mes';
+
+  @override
+  String get financeExportCsv => 'Exportar CSV de finanzas';
+
+  @override
+  String get financeExportCsvSubtitle => 'Cuentas, movimientos, pagos recurrentes y categorías';
+
+  @override
+  String get financeExportCsvSaved => 'CSV de finanzas guardado';
+
+  @override
+  String get financeExportCsvFailed => 'No se pudo guardar el CSV de finanzas';
+
+  @override
+  String get financeReceiptStorage => 'Fotos de recibos';
+
+  @override
+  String financeReceiptUsage(String count, String size) {
+    return '$count recibos · $size';
+  }
+
+  @override
+  String get financeReceiptUsageEmpty => 'Sin recibos guardados';
+
+  @override
+  String get financeDeleteAll => 'Borrar todos los datos de finanzas';
+
+  @override
+  String get financeDeleteAllSubtitle => 'Cuentas, movimientos, pagos recurrentes, recibos y tipos guardados';
+
+  @override
+  String get financeDeleteAllConfirm => '¿Borrar todos los datos de finanzas? No se puede deshacer.';
+
+  @override
+  String get financeDeleteAllDone => 'Datos de finanzas borrados';
 }

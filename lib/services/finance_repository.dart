@@ -73,6 +73,14 @@ class FinanceRepository {
 
   Stream<Map<String, int>> watchBalances() => _database.watchFinanceBalances();
 
+  /// Per-currency income/outflow totals for one inclusive month range,
+  /// excluding transfers and soft-deleted rows.
+  Stream<FinanceMonthTotals> watchMonthTotals({required LocalDate start, required LocalDate end}) =>
+      _database.watchFinanceMonthTotals(start: start, end: end);
+
+  Future<FinanceMonthTotals> readMonthTotals({required LocalDate start, required LocalDate end}) =>
+      _database.readFinanceMonthTotals(start: start, end: end);
+
   /// Writes both rows of a transfer atomically. Ids derive from
   /// [transferGroupId], so a retry cannot move money twice.
   Future<String> saveTransfer({
@@ -154,4 +162,8 @@ class FinanceRepository {
   /// Soft-deletes a template and clears its still-upcoming occurrences so a
   /// deleted bill cannot keep surfacing in Coming up or Today.
   Future<void> deleteRecurring(String id) => _database.deleteFinanceRecurring(id);
+
+  /// Hard-deletes every finance row plus the FX rate cache. Planner rows are
+  /// untouched; the settings page removes receipt files separately.
+  Future<void> deleteAllFinanceData() => _database.deleteAllFinanceData();
 }

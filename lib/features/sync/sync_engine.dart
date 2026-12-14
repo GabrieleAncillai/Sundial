@@ -157,7 +157,7 @@ class SyncEngine {
     final wanted = ids.toSet();
     final installed = <String>{};
     for (final item in response.media) {
-      if (!wanted.contains(item.id) || item.mime != MediaStore.mime) continue;
+      if (!wanted.contains(item.id) || !MediaStore.isSupportedMime(item.mime)) continue;
       if (item.bytes.length > MediaStore.maxBytes) continue;
       if (await _store.installMedia(item.id, item.bytes)) installed.add(item.id);
     }
@@ -175,8 +175,12 @@ class SyncEngine {
   }) async {
     final required = <String>{};
     for (final row in staged.rows) {
-      if (row.isDeleted || (row.entity != 'context' && row.entity != 'project')) continue;
-      final mediaId = row.row['image_media_id'];
+      if (row.isDeleted) continue;
+      final mediaId = switch (row.entity) {
+        'context' || 'project' => row.row['image_media_id'],
+        'financeTransaction' => row.row['attachment_media_id'],
+        _ => null,
+      };
       if (mediaId is String && isMediaId(mediaId)) required.add(mediaId);
     }
     if (required.isEmpty) return;

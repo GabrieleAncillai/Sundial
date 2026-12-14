@@ -15,6 +15,8 @@ import '../../../theme/app_typography.dart';
 import '../widgets/account_editor_sheet.dart';
 import '../widgets/account_visuals.dart';
 import '../widgets/converted_amount.dart';
+import '../widgets/month_summary_sheet.dart';
+import '../widgets/sensitive_amount.dart';
 import '../widgets/record_payment_sheet.dart';
 import 'finance_account_page.dart';
 import 'finance_recurring_page.dart';
@@ -47,6 +49,9 @@ class FinanceHubPage extends ConsumerWidget {
       comingUp.add((occurrence: occurrence, template: template));
       if (comingUp.length == 5) break;
     }
+    final today = localDateAt(ref.watch(nowProvider), ref.watch(deviceTimeZoneProvider));
+    final monthStart = LocalDate(today.year, today.month, 1);
+    final monthEnd = LocalDate(today.year, today.month, today.daysInMonth);
     final topInset = MediaQuery.paddingOf(context).top;
     final bottomInset = MediaQuery.paddingOf(context).bottom;
 
@@ -114,6 +119,8 @@ class FinanceHubPage extends ConsumerWidget {
             )
           else ...[
             _TotalsCard(accounts: accounts, balances: balances),
+            const SizedBox(height: 12),
+            _MonthCard(monthStart: monthStart, monthEnd: monthEnd),
             const SizedBox(height: 18),
             SectionLabel(l10n.financeAccounts),
             for (var index = 0; index < accounts.length; index++) ...[
@@ -356,7 +363,7 @@ class _TotalsCard extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(width: 12),
-                Text(
+                FinanceAmountText(
                   Money(convertedTotal, display).format(),
                   style: SundialType.title(24, color: c.onAccent),
                 ),
@@ -376,7 +383,7 @@ class _TotalsCard extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(width: 12),
-                Text(
+                FinanceAmountText(
                   Money(totals[currencies[index]]!, currencies[index]).format(),
                   style: SundialType.title(
                     convertedTotal == null && currencies.length == 1 ? 24 : 17,
@@ -396,6 +403,163 @@ class _TotalsCard extends ConsumerWidget {
                 ),
               ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+class _MonthCard extends ConsumerWidget {
+  const _MonthCard({required this.monthStart, required this.monthEnd});
+
+  final LocalDate monthStart;
+  final LocalDate monthEnd;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final c = context.mc;
+    final settings = ref.watch(settingsProvider);
+    final today = localDateAt(ref.watch(nowProvider), ref.watch(deviceTimeZoneProvider));
+    final display = settings.financeDisplayCurrency;
+    final fxOn = settings.financeFxEnabled && settings.onlineEnabled;
+    final totals = ref.watch(financeMonthTotalsProvider).value;
+    final currencies = totals == null ? const <String>[] : (totals.currencies.keys.toList()..sort());
+
+    int? convertedIn;
+    int? convertedOut;
+    if (totals != null) {
+      if (currencies.isEmpty) {
+        convertedIn = 0;
+        convertedOut = 0;
+      } else if (currencies.every((currency) => currency == display)) {
+        // Everything is already in the display currency; no rate is needed.
+        convertedIn = totals.currencies[display]!.inMinor;
+        convertedOut = totals.currencies[display]!.outMinor;
+      } else if (fxOn) {
+        var sumIn = 0;
+        var sumOut = 0;
+        var resolved = true;
+        for (final currency in currencies) {
+          final bucket = totals.currencies[currency]!;
+          if (currency == display) {
+            sumIn += bucket.inMinor;
+            sumOut += bucket.outMinor;
+            continue;
+          }
+          final resolution = ref
+              .watch(fxResolutionProvider((base: currency, quote: display, date: today)))
+              .value;
+          if (resolution == null) {
+            resolved = false;
+            continue;
+          }
+          final rate = ExchangeRate.parse(resolution.rateText);
+          sumIn += rate.convert(bucket.inMinor, fromCurrency: currency, toCurrency: display);
+          sumOut += rate.convert(bucket.outMinor, fromCurrency: currency, toCurrency: display);
+        }
+        if (resolved) {
+          convertedIn = sumIn;
+          convertedOut = sumOut;
+        }
+      }
+    }
+
+    return SoftCard(
+      padding: EdgeInsets.zero,
+      clip: true,
+      child: Pressable(
+        onTap: () {
+          playUiSound(context, UiSound.open);
+          showAppSheet<void>(
+            context: context,
+            builder: (_) => MonthSummarySheet(monthStart: monthStart, monthEnd: monthEnd),
+          );
+        },
+        semanticLabel: l10n.financeMonthSummary,
+        semanticButton: true,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 13, 12, 13),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(l10n.financeThisMonth, style: SundialType.label(11.5, color: c.textTertiary)),
+                  ),
+                  Icon(Icons.chevron_right, size: 19, color: c.textTertiary),
+                ],
+              ),
+              const SizedBox(height: 8),
+              if (totals == null)
+                const Align(
+                  alignment: Alignment.centerLeft,
+                  child: SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+                )
+              else if (convertedIn != null && convertedOut != null) ...[
+                _MonthRow(
+                  label: l10n.financeMonthIn,
+                  value: Money(convertedIn, display).format(),
+                  color: c.success,
+                ),
+                _MonthRow(
+                  label: l10n.financeMonthOut,
+                  value: Money(convertedOut, display).format(),
+                  color: c.danger,
+                ),
+                _MonthRow(
+                  label: l10n.financeMonthNet,
+                  value: Money(convertedIn - convertedOut, display).format(),
+                  color: convertedIn - convertedOut < 0 ? c.danger : c.success,
+                ),
+              ] else
+                for (var index = 0; index < currencies.length; index++) ...[
+                  if (index > 0) const SizedBox(height: 8),
+                  Text(currencies[index], style: SundialType.label(10.5, color: c.textTertiary)),
+                  const SizedBox(height: 3),
+                  _MonthRow(
+                    label: l10n.financeMonthIn,
+                    value: Money(totals.currencies[currencies[index]]!.inMinor, currencies[index]).format(),
+                    color: c.success,
+                  ),
+                  _MonthRow(
+                    label: l10n.financeMonthOut,
+                    value: Money(totals.currencies[currencies[index]]!.outMinor, currencies[index]).format(),
+                    color: c.danger,
+                  ),
+                  _MonthRow(
+                    label: l10n.financeMonthNet,
+                    value: Money(totals.currencies[currencies[index]]!.netMinor, currencies[index]).format(),
+                    color: totals.currencies[currencies[index]]!.netMinor < 0 ? c.danger : c.success,
+                  ),
+                ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MonthRow extends StatelessWidget {
+  const _MonthRow({required this.label, required this.value, required this.color});
+
+  final String label;
+  final String value;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.mc;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(label, style: SundialType.body(12.5, color: c.textSecondary)),
+          ),
+          FinanceAmountText(value, style: SundialType.title(13.5, color: color)),
         ],
       ),
     );
@@ -446,7 +610,7 @@ class _AccountCard extends ConsumerWidget {
                           ),
                         ),
                         const SizedBox(width: 10),
-                        Text(
+                        FinanceAmountText(
                           Money(shown, account.currency).format(),
                           style: SundialType.title(15, color: shown < 0 ? c.danger : c.text),
                         ),

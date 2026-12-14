@@ -7856,6 +7856,288 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Receipt'**
   String get financeCaptureReceipt;
+
+  /// No description provided for @financeTransactionDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction'**
+  String get financeTransactionDetail;
+
+  /// No description provided for @financeTransactionNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction not found'**
+  String get financeTransactionNotFound;
+
+  /// No description provided for @financeEditTransaction.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit transaction'**
+  String get financeEditTransaction;
+
+  /// No description provided for @financeTransactionSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction saved'**
+  String get financeTransactionSaved;
+
+  /// No description provided for @financeTransactionDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction deleted'**
+  String get financeTransactionDeleted;
+
+  /// No description provided for @financeRateSnapshotLine.
+  ///
+  /// In en, this message translates to:
+  /// **'rate {rate} on {date}, saved with the entry'**
+  String financeRateSnapshotLine(String rate, String date);
+
+  /// No description provided for @financeRateLookupLine.
+  ///
+  /// In en, this message translates to:
+  /// **'rate {rate} on {date}, looked up later'**
+  String financeRateLookupLine(String rate, String date);
+
+  /// No description provided for @financeRateLookupTag.
+  ///
+  /// In en, this message translates to:
+  /// **'looked up'**
+  String get financeRateLookupTag;
+
+  /// No description provided for @financeRateUnavailableLine.
+  ///
+  /// In en, this message translates to:
+  /// **'No rate for that date'**
+  String get financeRateUnavailableLine;
+
+  /// No description provided for @financeLinkedRecurring.
+  ///
+  /// In en, this message translates to:
+  /// **'Recurring payment'**
+  String get financeLinkedRecurring;
+
+  /// No description provided for @financeManualRates.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual rates'**
+  String get financeManualRates;
+
+  /// No description provided for @financeManualRatesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a rate for pairs the provider does not cover'**
+  String get financeManualRatesSubtitle;
+
+  /// No description provided for @financeManualRateAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add manual rate'**
+  String get financeManualRateAdd;
+
+  /// No description provided for @financeManualRateEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit manual rate'**
+  String get financeManualRateEdit;
+
+  /// No description provided for @financeManualRateBase.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get financeManualRateBase;
+
+  /// No description provided for @financeManualRateQuote.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get financeManualRateQuote;
+
+  /// No description provided for @financeManualRateValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate'**
+  String get financeManualRateValue;
+
+  /// No description provided for @financeManualRateDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get financeManualRateDate;
+
+  /// No description provided for @financeManualRateEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No manual rates'**
+  String get financeManualRateEmpty;
+
+  /// No description provided for @financeManualRateEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A manual rate overrides the provider for the same pair and date.'**
+  String get financeManualRateEmptyHint;
+
+  /// No description provided for @financeManualRateInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a positive rate, like 0.0002851'**
+  String get financeManualRateInvalid;
+
+  /// No description provided for @financeManualRateSamePair.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose two different currencies'**
+  String get financeManualRateSamePair;
+
+  /// No description provided for @financeManualRateSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual rate saved'**
+  String get financeManualRateSaved;
+
+  /// No description provided for @financeManualRateDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual rate removed'**
+  String get financeManualRateDeleted;
+
+  /// No description provided for @financeManualRateDeleteQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this manual rate?'**
+  String get financeManualRateDeleteQuestion;
+
+  /// No description provided for @financeRateSourceManual.
+  ///
+  /// In en, this message translates to:
+  /// **'manual'**
+  String get financeRateSourceManual;
+
+  /// No description provided for @financeHideBalances.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide balances'**
+  String get financeHideBalances;
+
+  /// No description provided for @financeHideBalancesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Blur amounts until you tap them; resets each launch'**
+  String get financeHideBalancesSubtitle;
+
+  /// No description provided for @financeTapToReveal.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to reveal'**
+  String get financeTapToReveal;
+
+  /// No description provided for @financeThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get financeThisMonth;
+
+  /// No description provided for @financeMonthIn.
+  ///
+  /// In en, this message translates to:
+  /// **'In'**
+  String get financeMonthIn;
+
+  /// No description provided for @financeMonthOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Out'**
+  String get financeMonthOut;
+
+  /// No description provided for @financeMonthNet.
+  ///
+  /// In en, this message translates to:
+  /// **'Net'**
+  String get financeMonthNet;
+
+  /// No description provided for @financeMonthSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Month summary'**
+  String get financeMonthSummary;
+
+  /// No description provided for @financeMonthSummarySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Income and spending by category'**
+  String get financeMonthSummarySubtitle;
+
+  /// No description provided for @financeMonthEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing recorded this month yet'**
+  String get financeMonthEmpty;
+
+  /// No description provided for @financeExportCsv.
+  ///
+  /// In en, this message translates to:
+  /// **'Export finance CSV'**
+  String get financeExportCsv;
+
+  /// No description provided for @financeExportCsvSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounts, transactions, recurring payments and categories'**
+  String get financeExportCsvSubtitle;
+
+  /// No description provided for @financeExportCsvSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Finance CSV saved'**
+  String get financeExportCsvSaved;
+
+  /// No description provided for @financeExportCsvFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the finance CSV'**
+  String get financeExportCsvFailed;
+
+  /// No description provided for @financeReceiptStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt photos'**
+  String get financeReceiptStorage;
+
+  /// No description provided for @financeReceiptUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} receipts · {size}'**
+  String financeReceiptUsage(String count, String size);
+
+  /// No description provided for @financeReceiptUsageEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No receipts stored'**
+  String get financeReceiptUsageEmpty;
+
+  /// No description provided for @financeDeleteAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all finance data'**
+  String get financeDeleteAll;
+
+  /// No description provided for @financeDeleteAllSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounts, transactions, recurring payments, receipts and cached rates'**
+  String get financeDeleteAllSubtitle;
+
+  /// No description provided for @financeDeleteAllConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all finance data? This cannot be undone.'**
+  String get financeDeleteAllConfirm;
+
+  /// No description provided for @financeDeleteAllDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Finance data deleted'**
+  String get financeDeleteAllDone;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

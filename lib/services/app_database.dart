@@ -1246,11 +1246,9 @@ class AppDatabase extends _$AppDatabase {
     final row = await (select(
       mediaCacheRecords,
     )..where((entry) => entry.mediaId.equals(mediaId))).getSingleOrNull();
-    if (row == null) return false;
-    final file = File(await mediaStore.cachePath(mediaId));
-    if (!await file.exists()) return false;
+    if (row == null || !MediaStore.isSupportedMime(row.mime)) return false;
     try {
-      return MediaStore.hashBytes(await file.readAsBytes()) == mediaId;
+      return await mediaStore.displayPath(mediaId) != null;
     } on FileSystemException {
       return false;
     }
@@ -1264,16 +1262,12 @@ class AppDatabase extends _$AppDatabase {
     final row = await (select(
       mediaCacheRecords,
     )..where((entry) => entry.mediaId.equals(mediaId))).getSingleOrNull();
-    if (row == null || row.mime != MediaStore.mime) return null;
+    if (row == null || !MediaStore.isSupportedMime(row.mime)) return null;
     // Serve only the content-addressed cache path for this id. The indexed path
     // is bookkeeping, never an arbitrary file the peer can name.
-    final file = File(await mediaStore.cachePath(mediaId));
-    if (!await file.exists()) return null;
-    final length = await file.length();
-    if (length > MediaStore.maxBytes) throw MediaTooLargeException(length);
-    final bytes = await file.readAsBytes();
-    if (MediaStore.hashBytes(bytes) != mediaId) return null;
-    return MediaBlob(id: mediaId, mime: row.mime, bytes: bytes);
+    final blob = await mediaStore.readCached(mediaId);
+    if (blob == null || blob.mime != row.mime) return null;
+    return blob;
   }
 
   /// Stores an image received from a peer after verifying its content address.
@@ -1282,6 +1276,23 @@ class AppDatabase extends _$AppDatabase {
     if (entry == null) return false;
     await _recordMediaCache(entry);
     return true;
+  }
+
+  /// Registers a locally produced image (a receipt photo) in the shared
+  /// content-addressed cache so backup and LAN sync can carry its bytes. The
+  /// id is the SHA-256 of the bytes, the same id the receipt store uses.
+  /// Returns null for non-image or oversized input instead of failing the save.
+  Future<String?> cacheMediaBytes(Uint8List bytes) async {
+    try {
+      final entry = await mediaStore.cacheBytes(bytes);
+      if (entry == null) return null;
+      await _recordMediaCache(entry);
+      return entry.id;
+    } catch (_) {
+      // Best-effort: an oversized image or an unavailable cache directory must
+      // never fail the receipt save; the photo stays in the receipt store.
+      return null;
+    }
   }
 
   /// Image ids referenced by live rows but absent from the local cache. A pull
@@ -1298,6 +1309,14 @@ class AppDatabase extends _$AppDatabase {
         final id = row.readNullable<String>('id');
         if (id != null && isMediaId(id)) referenced.add(id);
       }
+    }
+    final receipts = await customSelect(
+      'SELECT DISTINCT attachment_media_id AS id FROM ${financeTransactionRecords.actualTableName} '
+      'WHERE attachment_media_id IS NOT NULL AND deleted_at IS NULL',
+    ).get();
+    for (final row in receipts) {
+      final id = row.readNullable<String>('id');
+      if (id != null && isMediaId(id)) referenced.add(id);
     }
     final pending = <String>{};
     for (final id in referenced) {
@@ -1369,6 +1388,16 @@ class AppDatabase extends _$AppDatabase {
         final id = row.readNullable<String>('id');
         if (id != null && isMediaId(id)) ids.add(id);
       }
+    }
+    // Receipts have no display path column; their ids still need the cache
+    // linked so a restored or synced photo resolves through the media store.
+    final receipts = await customSelect(
+      'SELECT DISTINCT attachment_media_id AS id FROM ${financeTransactionRecords.actualTableName} '
+      'WHERE attachment_media_id IS NOT NULL',
+    ).get();
+    for (final row in receipts) {
+      final id = row.readNullable<String>('id');
+      if (id != null && isMediaId(id)) ids.add(id);
     }
     return linkMediaPaths(ids);
   }

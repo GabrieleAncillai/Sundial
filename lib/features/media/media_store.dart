@@ -6,9 +6,11 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 
-/// The only image format the v1 media protocol accepts. The sticker editor
-/// emits PNG, and the media endpoint checks the magic bytes before storing.
+/// Image formats the v1 media protocol accepts. Stickers are PNG; receipts
+/// extend the same content-addressed store with JPEG (docs/finance §7).
 const mediaPngMime = 'image/png';
+const mediaJpegMime = 'image/jpeg';
+const allowedMediaMimes = <String>{mediaPngMime, mediaJpegMime};
 
 /// Media bytes above this size are rejected instead of being truncated.
 const maxMediaBytes = 4 * 1024 * 1024;
@@ -90,6 +92,7 @@ class MediaStore {
   MediaStore({this._directory});
 
   static const mime = mediaPngMime;
+  static const mimes = allowedMediaMimes;
   static const maxBytes = maxMediaBytes;
   static const maxResponseBytes = maxMediaResponseBytes;
   static const maxIdsPerRequest = maxMediaIdsPerRequest;
@@ -119,8 +122,27 @@ class MediaStore {
     return directory;
   }
 
-  /// The immutable cache path for [id]. The file may not exist yet.
-  Future<String> cachePath(String id) async => p.join((await cacheDirectory()).path, '$id.png');
+  /// The immutable cache path for [id]. The file may not exist yet. The
+  /// extension follows the mime so a JPEG never hides behind a .png name.
+  Future<String> cachePath(String id, {String mime = mediaPngMime}) async =>
+      p.join((await cacheDirectory()).path, '$id.${extensionForMime(mime)}');
+
+  static String extensionForMime(String mime) => mime == mediaJpegMime ? 'jpg' : 'png';
+
+  static bool isSupportedMime(String? mime) => mime != null && allowedMediaMimes.contains(mime);
+
+  /// The on-disk extension of a whitelisted mime, or null for anything else.
+  static String? extensionOf(String? mime) => isSupportedMime(mime) ? extensionForMime(mime!) : null;
+
+  /// The cache path when either whitelisted extension exists on disk.
+  Future<String?> existingCachePath(String id) async {
+    final directory = await cacheDirectory();
+    for (final mime in allowedMediaMimes) {
+      final candidate = p.join(directory.path, '$id.${extensionForMime(mime)}');
+      if (await File(candidate).exists()) return candidate;
+    }
+    return null;
+  }
 
   static String hashBytes(List<int> bytes) => sha256.convert(bytes).toString();
 
@@ -139,6 +161,19 @@ class MediaStore {
         bytes[7] == 0x0a;
   }
 
+  /// JPEG magic (SOI followed by a marker). Receipts are re-encoded JPEG.
+  static bool looksLikeJpeg(List<int> bytes) {
+    return bytes.length >= 3 && bytes[0] == 0xff && bytes[1] == 0xd8 && bytes[2] == 0xff;
+  }
+
+  /// The whitelisted mime for [bytes], or null when the signature is neither
+  /// PNG nor JPEG. Magic bytes are the whole check; nothing sniffs content.
+  static String? mimeOf(List<int> bytes) {
+    if (looksLikePng(bytes)) return mediaPngMime;
+    if (looksLikeJpeg(bytes)) return mediaJpegMime;
+    return null;
+  }
+
   /// True when [path] is a content-addressed cache file. Used by the editor
   /// deletion helper so a shared cache file is never removed.
   static bool isCachePath(String path) {
@@ -146,7 +181,7 @@ class MediaStore {
     if (segments.length >= 2) {
       final parent = segments[segments.length - 2];
       final name = segments.last;
-      if (parent == 'cache' && RegExp(r'^[0-9a-f]{64}\.png$').hasMatch(name)) return true;
+      if (parent == 'cache' && RegExp(r'^[0-9a-f]{64}\.(png|jpg)$').hasMatch(name)) return true;
     }
     for (var index = 1; index < segments.length; index++) {
       if (segments[index - 1] == 'media' && segments[index] == 'cache') return true;
@@ -157,12 +192,13 @@ class MediaStore {
   /// Stores [bytes] and returns their content address. Invalid or oversized
   /// images return null / throw so a caller can keep the row without media.
   Future<MediaCacheEntry?> cacheBytes(Uint8List bytes) async {
-    if (!looksLikePng(bytes)) return null;
+    final detected = mimeOf(bytes);
+    if (detected == null) return null;
     if (bytes.length > maxBytes) throw MediaTooLargeException(bytes.length);
     final id = hashBytes(bytes);
-    final path = await cachePath(id);
+    final path = await cachePath(id, mime: detected);
     await _writeIfNeeded(path, bytes, id);
-    return MediaCacheEntry(id: id, path: path, mime: mime, byteSize: bytes.length);
+    return MediaCacheEntry(id: id, path: path, mime: detected, byteSize: bytes.length);
   }
 
   /// Reads a display file, validates it and ensures its cache copy.
@@ -180,12 +216,13 @@ class MediaStore {
   /// a pending image rather than a corrupted row.
   Future<MediaCacheEntry?> storeVerified(String id, Uint8List bytes) async {
     if (!isMediaId(id)) return null;
-    if (!looksLikePng(bytes)) return null;
+    final detected = mimeOf(bytes);
+    if (detected == null) return null;
     if (bytes.length > maxBytes) throw MediaTooLargeException(bytes.length);
     if (hashBytes(bytes) != id) return null;
-    final path = await cachePath(id);
+    final path = await cachePath(id, mime: detected);
     await _writeIfNeeded(path, bytes, id);
-    return MediaCacheEntry(id: id, path: path, mime: mime, byteSize: bytes.length);
+    return MediaCacheEntry(id: id, path: path, mime: detected, byteSize: bytes.length);
   }
 
   /// The cache is immutable for well-formed files, but a crashed or truncated
@@ -203,8 +240,7 @@ class MediaStore {
   /// True when the cache file for [id] exists.
   Future<bool> contains(String id) async {
     if (!isMediaId(id)) return false;
-    final path = await cachePath(id);
-    return File(path).exists();
+    return await existingCachePath(id) != null;
   }
 
   /// The local path to show in the UI, or null while the image is pending or
@@ -215,20 +251,35 @@ class MediaStore {
     } on MediaTooLargeException {
       return null;
     }
-    return cachePath(id);
+    return existingCachePath(id);
   }
 
   /// Reads and verifies a cached image. Used only by the LAN media endpoint.
   Future<MediaBlob?> readCached(String id, {int maxSize = maxBytes}) async {
     if (!isMediaId(id)) return null;
-    final path = await cachePath(id);
+    final path = await existingCachePath(id);
+    if (path == null) return null;
     final file = File(path);
-    if (!await file.exists()) return null;
     final length = await file.length();
     if (length > maxSize) throw MediaTooLargeException(length);
     final bytes = await file.readAsBytes();
     if (hashBytes(bytes) != id) return null;
-    return MediaBlob(id: id, mime: mime, bytes: bytes);
+    final detected = mimeOf(bytes);
+    if (detected == null) return null;
+    final extension = extensionForMime(detected);
+    if (!path.endsWith('.$extension')) return null;
+    return MediaBlob(id: id, mime: detected, bytes: bytes);
+  }
+
+  /// Removes one content-addressed image, e.g. when delete-all finance drops
+  /// the receipts it referenced. Missing files are ignored.
+  Future<void> deleteCached(String id) async {
+    if (!isMediaId(id)) return;
+    final directory = await cacheDirectory();
+    for (final extension in const ['png', 'jpg']) {
+      final file = File(p.join(directory.path, '$id.$extension'));
+      if (file.existsSync()) await file.delete();
+    }
   }
 
   Future<void> clearCache() async {

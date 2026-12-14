@@ -10,6 +10,7 @@ import '../../../state/providers.dart';
 import '../../../state/settings_controller.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_typography.dart';
+import '../../finance/pages/manual_rates_page.dart';
 import '../../finance/widgets/currency_picker_sheet.dart';
 import '../../mcp/pages/mcp_page.dart';
 import '../../sync/pages/devices_page.dart';
@@ -328,6 +329,14 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 ref.invalidate(fxResolutionProvider);
                 if (context.mounted) _notice(context, l10n.financeRatesCleared);
               },
+            ),
+            SettingsNavRow(
+              icon: Icons.edit_note,
+              title: l10n.financeManualRates,
+              subtitle: l10n.financeManualRatesSubtitle,
+              onTap: () =>
+                  Navigator.of(context)
+                      .push(MaterialPageRoute<void>(builder: (_) => const ManualRatesPage())),
             ),
           ],
         ],

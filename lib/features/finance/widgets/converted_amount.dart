@@ -9,6 +9,7 @@ import '../../../state/settings_controller.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_typography.dart';
 import '../../../services/app_database.dart' show FxFreshness;
+import 'sensitive_amount.dart';
 
 /// The secondary line under an amount: "≈ USD 2,400.53 · rate 3,507.56 · 13 Dec".
 ///
@@ -71,7 +72,7 @@ class FinanceConvertedLine extends ConsumerWidget {
           ? c.onAccent.withValues(alpha: recent ? 0.6 : 0.8)
           : (stale ? c.warning : (recent ? c.textTertiary.withValues(alpha: 0.75) : c.textTertiary)),
     );
-    return Text(
+    return FinanceAmountText(
       '≈ ${Money(converted, display).format()} · $label$suffix',
       textAlign: textAlign,
       style: style,

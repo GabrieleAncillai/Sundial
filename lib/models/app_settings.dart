@@ -49,6 +49,7 @@ abstract final class SettingsKeys {
 
   /// Currency the Finance hub converts balances into.
   static const financeDisplayCurrency = 'financeDisplayCurrency';
+  static const financeHideBalances = 'financeHideBalances';
   static const mcpPort = 'mcpPort';
   static const soundsEnabled = 'soundsEnabled';
   static const soundPack = 'soundPack';
@@ -116,6 +117,7 @@ class AppSettings {
     this.onlineEnabled = false,
     this.financeFxEnabled = false,
     this.financeDisplayCurrency = 'USD',
+    this.financeHideBalances = false,
     this.mcpPort = 8765,
     this.soundsEnabled = false,
     this.soundPack = SundialSoundPack.aero,
@@ -185,6 +187,7 @@ class AppSettings {
 
   /// ISO code of the currency the Finance hub converts into.
   final String financeDisplayCurrency;
+  final bool financeHideBalances;
 
   /// Short interaction blips. Off by default so a first launch stays quiet.
   final bool soundsEnabled;
@@ -268,6 +271,7 @@ class AppSettings {
       mcpPort: _mcpPort(values[SettingsKeys.mcpPort]),
       financeFxEnabled: values[SettingsKeys.financeFxEnabled] == 'true',
       financeDisplayCurrency: _currencyCode(values[SettingsKeys.financeDisplayCurrency]),
+      financeHideBalances: values[SettingsKeys.financeHideBalances] == 'true',
       locale: localeValue == null || localeValue.isEmpty || localeValue == 'system'
           ? null
           : localeForCode(localeValue),
@@ -440,6 +444,7 @@ class AppSettings {
     bool? onlineEnabled,
     bool? financeFxEnabled,
     String? financeDisplayCurrency,
+    bool? financeHideBalances,
     int? mcpPort,
     bool? soundsEnabled,
     SundialSoundPack? soundPack,
@@ -482,6 +487,7 @@ class AppSettings {
     onlineEnabled: onlineEnabled ?? this.onlineEnabled,
     financeFxEnabled: financeFxEnabled ?? this.financeFxEnabled,
     financeDisplayCurrency: financeDisplayCurrency ?? this.financeDisplayCurrency,
+    financeHideBalances: financeHideBalances ?? this.financeHideBalances,
     mcpPort: mcpPort ?? this.mcpPort,
     soundsEnabled: soundsEnabled ?? this.soundsEnabled,
     soundPack: soundPack ?? this.soundPack,

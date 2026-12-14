@@ -102,6 +102,11 @@ class SettingsController extends Notifier<AppSettings> {
     await _repository.writeSetting(SettingsKeys.financeDisplayCurrency, code);
   }
 
+  Future<void> setFinanceHideBalances(bool value) async {
+    state = state.copyWith(financeHideBalances: value);
+    await _repository.writeSetting(SettingsKeys.financeHideBalances, '$value');
+  }
+
   Future<void> setMcpPort(int value) async {
     final port = value.clamp(1024, 65535);
     state = state.copyWith(mcpPort: port);

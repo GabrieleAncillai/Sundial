@@ -2,19 +2,20 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sundial_core/sundial_core.dart';
 
-import '../../../core/i18n/date_labels.dart';
 import '../../../core/i18n/l10n.dart';
 import '../../../core/sound/sound_service.dart';
 import '../../../core/widgets/ui_kit.dart';
 import '../../../models/finance.dart';
 import '../../../state/providers.dart';
 import '../../../theme/app_colors.dart';
-import '../../../theme/app_radii.dart';
 import '../../../theme/app_typography.dart';
 import '../widgets/account_editor_sheet.dart';
 import '../widgets/account_visuals.dart';
 import '../widgets/converted_amount.dart';
+import '../widgets/ledger_row.dart';
+import '../widgets/sensitive_amount.dart';
 import '../widgets/transaction_editor_sheet.dart';
+import 'transaction_detail_page.dart';
 
 /// Point lookup used only when the shared balance map has no row for the
 /// account yet or at all. Keeps the header honest while the stream warms up.
@@ -104,7 +105,7 @@ class FinanceAccountPage extends ConsumerWidget {
                   style: SundialType.label(11.5, color: c.textTertiary),
                 ),
                 const SizedBox(height: 4),
-                Text(
+                FinanceAmountText(
                   shownBalance == null ? '—' : Money(shownBalance, activeAccount.currency).format(),
                   style: SundialType.headline(26, color: c.text),
                 ),
@@ -138,10 +139,18 @@ class FinanceAccountPage extends ConsumerWidget {
                 children: [
                   for (var index = 0; index < transactions.length; index++) ...[
                     if (index > 0) const Divider(height: 1, indent: 58),
-                    _LedgerRow(
+                    LedgerRow(
                       transaction: transactions[index],
                       categoryName: categoryNames[transactions[index].categoryId] ?? l10n.financeCategoryNone,
                       onDelete: () => _confirmDelete(context, ref, transactions[index]),
+                      onTap: () {
+                        playUiSound(context, UiSound.open);
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => TransactionDetailPage(transactionId: transactions[index].id),
+                          ),
+                        );
+                      },
                     ),
                   ],
                 ],
@@ -173,96 +182,18 @@ class FinanceAccountPage extends ConsumerWidget {
     );
     if (confirmed != true) return;
     try {
-      await ref.read(financeRepositoryProvider).deleteTransaction(transaction.id);
+      final repository = ref.read(financeRepositoryProvider);
+      final groupId = transaction.transferGroupId;
+      if (groupId != null) {
+        await repository.deleteTransfer(groupId);
+      } else {
+        await repository.deleteTransaction(transaction.id);
+      }
       if (context.mounted) playUiSound(context, UiSound.remove);
     } catch (error) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(l10n.financeCouldNotDelete('$error'))));
     }
-  }
-}
-
-enum _LedgerAction { delete }
-
-class _LedgerRow extends StatelessWidget {
-  const _LedgerRow({required this.transaction, required this.categoryName, required this.onDelete});
-
-  final FinanceTransaction transaction;
-  final String categoryName;
-  final VoidCallback onDelete;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final c = context.mc;
-    final income = transaction.direction == FinanceDirection.income;
-    final payee = transaction.payee.trim();
-    final title = transaction.isTransfer
-        ? l10n.financeTransfer
-        : payee.isEmpty
-        ? l10n.financeMovement
-        : payee;
-    final amount = Money(transaction.amountMinor, transaction.currency).format(withCode: false);
-    final signed = '${income ? '+' : '-'}$amount';
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 6, 2, 6),
-      child: Row(
-        children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: income ? c.successSoft : c.dangerSoft,
-              borderRadius: BorderRadius.circular(SundialRadii.xs),
-            ),
-            child: Icon(
-              income ? Icons.south_west_rounded : Icons.north_east_rounded,
-              size: 18,
-              color: income ? c.success : c.danger,
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: SundialType.body(13.5, weight: FontWeight.w700, color: c.text),
-                ),
-                const SizedBox(height: 1),
-                Text(
-                  l10n.financeMovementMeta(
-                    formatShortDate(context, transaction.date.toDateTime()),
-                    categoryName,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: SundialType.body(11.5, color: c.textTertiary),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 6),
-          Text(signed, style: SundialType.title(13.5, color: income ? c.success : c.danger)),
-          SundialMenuButton<_LedgerAction>(
-            actions: [
-              SundialMenuAction(
-                value: _LedgerAction.delete,
-                label: l10n.financeDeleteMovement,
-                icon: Icons.delete_outline,
-                destructive: true,
-              ),
-            ],
-            onSelected: (_) => onDelete(),
-            tooltip: l10n.financeMoreActions,
-            iconSize: 20,
-          ),
-        ],
-      ),
-    );
   }
 }
