@@ -105,8 +105,7 @@ class _AccountEditorSheetState extends ConsumerState<AccountEditorSheet> {
                 controller: _name,
                 autofocus: existing == null,
                 textCapitalization: TextCapitalization.sentences,
-                validator: (value) =>
-                    value == null || value.trim().isEmpty ? l10n.financeNameRequired : null,
+                validator: (value) => value == null || value.trim().isEmpty ? l10n.financeNameRequired : null,
               ),
               const SizedBox(height: 14),
               SundialFieldLabel(l10n.financeKind),
@@ -165,7 +164,11 @@ class _AccountEditorSheetState extends ConsumerState<AccountEditorSheet> {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 10),
                   child: _saving
-                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
                       : Text(existing == null ? l10n.financeCreateAccount : l10n.financeSaveAccount),
                 ),
               ),
@@ -246,8 +249,7 @@ class _AccountEditorSheetState extends ConsumerState<AccountEditorSheet> {
       if (!mounted) return;
       setState(() => _saving = false);
       playUiSound(context, UiSound.error);
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(l10n.financeCouldNotSave('$error'))));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.financeCouldNotSave('$error'))));
       return;
     }
     if (!mounted) return;
@@ -267,8 +269,7 @@ class _AccountEditorSheetState extends ConsumerState<AccountEditorSheet> {
       if (!mounted) return;
       setState(() => _saving = false);
       playUiSound(context, UiSound.error);
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(l10n.financeCouldNotSave('$error'))));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.financeCouldNotSave('$error'))));
       return;
     }
     if (!mounted) return;

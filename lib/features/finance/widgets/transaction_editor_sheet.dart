@@ -142,7 +142,11 @@ class _TransactionEditorSheetState extends ConsumerState<TransactionEditorSheet>
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 10),
                   child: _saving
-                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
                       : Text(l10n.financeSaveTransaction),
                 ),
               ),
@@ -172,8 +176,7 @@ class _TransactionEditorSheetState extends ConsumerState<TransactionEditorSheet>
       selected: _categoryId ?? '',
       options: [
         SundialSelectOption(value: '', label: l10n.financeCategoryNone),
-        for (final category in matching)
-          SundialSelectOption(value: category.id, label: category.name),
+        for (final category in matching) SundialSelectOption(value: category.id, label: category.name),
       ],
     );
     if (picked == null || !mounted) return;
@@ -212,8 +215,7 @@ class _TransactionEditorSheetState extends ConsumerState<TransactionEditorSheet>
       if (!mounted) return;
       setState(() => _saving = false);
       playUiSound(context, UiSound.error);
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(l10n.financeCouldNotSave('$error'))));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.financeCouldNotSave('$error'))));
       return;
     }
     if (!mounted) return;

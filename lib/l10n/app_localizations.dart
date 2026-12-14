@@ -7640,6 +7640,222 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Auto-posted · {date}'**
   String financeAutoPostedOn(String date);
+
+  /// No description provided for @financeExchangeRates.
+  ///
+  /// In en, this message translates to:
+  /// **'Exchange rates'**
+  String get financeExchangeRates;
+
+  /// No description provided for @financeExchangeRatesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Frankfurter v2, keyless. Off by default; only currency codes and dates leave the device.'**
+  String get financeExchangeRatesSubtitle;
+
+  /// No description provided for @financeDisplayCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Display currency'**
+  String get financeDisplayCurrency;
+
+  /// No description provided for @financeDisplayCurrencySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Balances are converted into this currency'**
+  String get financeDisplayCurrencySubtitle;
+
+  /// No description provided for @financeRefreshRates.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh rates now'**
+  String get financeRefreshRates;
+
+  /// No description provided for @financeRefreshRatesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Fetch the latest published rates for the currencies you use'**
+  String get financeRefreshRatesSubtitle;
+
+  /// No description provided for @financeRatesRefreshed.
+  ///
+  /// In en, this message translates to:
+  /// **'Rates updated'**
+  String get financeRatesRefreshed;
+
+  /// No description provided for @financeClearRates.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear cached rates'**
+  String get financeClearRates;
+
+  /// No description provided for @financeClearRatesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Removes the rates stored on this device'**
+  String get financeClearRatesSubtitle;
+
+  /// No description provided for @financeRatesCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'Cached rates cleared'**
+  String get financeRatesCleared;
+
+  /// No description provided for @financeRateLine.
+  ///
+  /// In en, this message translates to:
+  /// **'rate {rate} · {date}'**
+  String financeRateLine(String rate, String date);
+
+  /// No description provided for @financeRateStale.
+  ///
+  /// In en, this message translates to:
+  /// **'stale'**
+  String get financeRateStale;
+
+  /// No description provided for @financeTotalDisplay.
+  ///
+  /// In en, this message translates to:
+  /// **'Total · {currency}'**
+  String financeTotalDisplay(String currency);
+
+  /// No description provided for @financeCapture.
+  ///
+  /// In en, this message translates to:
+  /// **'Capture invoice'**
+  String get financeCapture;
+
+  /// No description provided for @financeCaptureTakePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Take photo'**
+  String get financeCaptureTakePhoto;
+
+  /// No description provided for @financeCaptureChooseImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose image'**
+  String get financeCaptureChooseImage;
+
+  /// No description provided for @financeCaptureEnterManually.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter manually'**
+  String get financeCaptureEnterManually;
+
+  /// No description provided for @financeCaptureProcessing.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading the receipt on this device…'**
+  String get financeCaptureProcessing;
+
+  /// No description provided for @financeCaptureReviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Review spending'**
+  String get financeCaptureReviewTitle;
+
+  /// No description provided for @financeCaptureRetake.
+  ///
+  /// In en, this message translates to:
+  /// **'Retake'**
+  String get financeCaptureRetake;
+
+  /// No description provided for @financeCaptureUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading receipts needs Android; the photo still attaches.'**
+  String get financeCaptureUnavailable;
+
+  /// No description provided for @financeCaptureFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t read a total. Type it below.'**
+  String get financeCaptureFailed;
+
+  /// No description provided for @financeCaptureNoCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera not available here. Choose an image instead.'**
+  String get financeCaptureNoCamera;
+
+  /// No description provided for @financeCaptureMerchant.
+  ///
+  /// In en, this message translates to:
+  /// **'Merchant'**
+  String get financeCaptureMerchant;
+
+  /// No description provided for @financeCaptureTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get financeCaptureTotal;
+
+  /// No description provided for @financeCaptureDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get financeCaptureDate;
+
+  /// No description provided for @financeCaptureCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency'**
+  String get financeCaptureCurrency;
+
+  /// No description provided for @financeCaptureCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get financeCaptureCategory;
+
+  /// No description provided for @financeCaptureAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get financeCaptureAccount;
+
+  /// No description provided for @financeCaptureNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get financeCaptureNote;
+
+  /// No description provided for @financeCaptureSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save spending'**
+  String get financeCaptureSave;
+
+  /// No description provided for @financeCaptureReceiptKept.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo kept · nothing saved yet'**
+  String get financeCaptureReceiptKept;
+
+  /// No description provided for @financeCaptureAmountRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid amount.'**
+  String get financeCaptureAmountRequired;
+
+  /// No description provided for @financeCaptureCurrencyMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The account is in {currency}. Pick another account or currency.'**
+  String financeCaptureCurrencyMismatch(String currency);
+
+  /// No description provided for @financeCaptureCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check'**
+  String get financeCaptureCheck;
+
+  /// No description provided for @financeCaptureReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt'**
+  String get financeCaptureReceipt;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

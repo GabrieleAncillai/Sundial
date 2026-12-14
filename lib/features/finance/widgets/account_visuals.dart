@@ -25,8 +25,7 @@ IconData financeKindIcon(FinanceAccountKind kind) => switch (kind) {
 
 /// A card's balance is money owed. Show it negative even if the ledger happens
 /// to land on a positive figure, so the "owed" copy never contradicts the sign.
-int financeDisplayBalance(FinanceAccount account, int balance) =>
-    account.isCard ? -balance.abs() : balance;
+int financeDisplayBalance(FinanceAccount account, int balance) => account.isCard ? -balance.abs() : balance;
 
 /// The rounded kind tile used on account cards and rows. Every colour comes
 /// from the context palette, so light, dark and Aero stay in step.

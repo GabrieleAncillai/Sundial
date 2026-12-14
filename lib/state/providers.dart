@@ -33,6 +33,7 @@ import '../state/settings_controller.dart';
 import '../services/app_database.dart';
 import '../services/background_sync.dart';
 import '../services/finance_repository.dart';
+import '../services/fx_rate_service.dart';
 import '../services/notification_service.dart';
 import '../services/planner_repository.dart';
 import '../services/reminder_coordinator.dart';
@@ -103,6 +104,33 @@ final repositoryProvider = Provider<PlannerRepository>(
 final financeRepositoryProvider = Provider<FinanceRepository>(
   (ref) => FinanceRepository(ref.watch(databaseProvider)),
 );
+
+final fxRateClientProvider = Provider<FxRateClient>((ref) => FrankfurterFxClient());
+
+final fxRateServiceProvider = Provider<FxRateService>(
+  (ref) => FxRateService(ref.watch(databaseProvider), ref.watch(fxRateClientProvider)),
+);
+
+/// One conversion lookup for a pair and date.
+typedef FxPairQuery = ({String base, String quote, LocalDate date});
+
+/// Resolves a rate only when the user enabled exchange rates and online
+/// functionalities. Missing rates resolve to null and render as an em dash —
+/// the hub never invents a number and never fails because a rate is absent.
+final fxResolutionProvider = FutureProvider.family<FxResolution?, FxPairQuery>((ref, query) async {
+  final settings = ref.watch(settingsProvider);
+  if (!settings.financeFxEnabled || !settings.onlineEnabled) return null;
+  if (query.base.toUpperCase() == query.quote.toUpperCase()) return null;
+  try {
+    return await ref
+        .watch(fxRateServiceProvider)
+        .resolve(base: query.base, quote: query.quote, date: query.date, allowNetwork: true);
+  } on FxNetworkException {
+    return null;
+  } on FxUnsupportedPairException {
+    return null;
+  }
+});
 
 final financeAccountsProvider = StreamProvider<List<FinanceAccount>>(
   (ref) => ref.watch(financeRepositoryProvider).watchAccounts(),

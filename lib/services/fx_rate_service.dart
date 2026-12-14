@@ -227,6 +227,22 @@ class FxRateService {
     return ExchangeRate.parse(resolution.rateText).convert(amountMinor, fromCurrency: from, toCurrency: to);
   }
 
+  /// Fetches the latest quote now, ignoring the six-hour TTL, for the settings
+  /// "Refresh now" action. Falls back to the cached row on a network failure.
+  Future<FxResolution?> refreshLatest(String base, String quote, {LocalDate? date}) async {
+    final now = _clock();
+    final b = base.toUpperCase();
+    final q = quote.toUpperCase();
+    final requested = date ?? LocalDate.fromDateTime(now);
+    try {
+      final fresh = await _fetchAndStore(b, q, date, requested, now);
+      if (fresh != null) return fresh;
+    } on FxNetworkException {
+      // Fall through to whatever is cached.
+    }
+    return _database.resolveFxRate(base: b, quote: q, date: requested, now: now);
+  }
+
   Future<FxResolution?> _fetchAndStore(
     String base,
     String quote,

@@ -8,17 +8,21 @@ import '../../../core/widgets/ui_kit.dart';
 import '../../../models/finance.dart';
 import '../../../models/finance_recurring.dart';
 import '../../../state/providers.dart';
+import '../../../state/settings_controller.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_radii.dart';
 import '../../../theme/app_typography.dart';
 import '../widgets/account_editor_sheet.dart';
 import '../widgets/account_visuals.dart';
+import '../widgets/converted_amount.dart';
 import '../widgets/record_payment_sheet.dart';
 import 'finance_account_page.dart';
 import 'finance_recurring_page.dart';
+import 'capture_spending_page.dart';
 
-/// F-01: the Finance hub. Native balances only until the FX work lands; the
-/// per-currency totals sit in one card without pretending a conversion exists.
+/// F-01: the Finance hub. Native balances first; when exchange rates are on,
+/// the converted lines and the display-currency total sit under them, and a
+/// missing rate falls back to per-currency rows instead of a partial sum.
 class FinanceHubPage extends ConsumerWidget {
   const FinanceHubPage({super.key});
 
@@ -72,6 +76,17 @@ class FinanceHubPage extends ConsumerWidget {
                   ],
                 ),
               ),
+              GlassIconButton(
+                icon: Icons.camera_alt_outlined,
+                tooltip: l10n.financeCapture,
+                size: 46,
+                onTap: () {
+                  playUiSound(context, UiSound.open);
+                  Navigator.of(context)
+                      .push(MaterialPageRoute<void>(builder: (_) => const CaptureSpendingPage()));
+                },
+              ),
+              const SizedBox(width: 8),
               SundialAddButton(
                 tooltip: l10n.financeAddAccount,
                 size: 46,
@@ -278,16 +293,20 @@ class _ComingUpRow extends ConsumerWidget {
   }
 }
 
-class _TotalsCard extends StatelessWidget {
+class _TotalsCard extends ConsumerWidget {
   const _TotalsCard({required this.accounts, required this.balances});
 
   final List<FinanceAccount> accounts;
   final Map<String, int> balances;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final c = context.mc;
+    final settings = ref.watch(settingsProvider);
+    final today = localDateAt(ref.watch(nowProvider), ref.watch(deviceTimeZoneProvider));
+    final display = settings.financeDisplayCurrency;
+    final fxOn = settings.financeFxEnabled && settings.onlineEnabled;
     // Without FX there is no honest single total across currencies, so each
     // currency keeps its own row. A card's debt counts negative in its own pot.
     final totals = <String, int>{};
@@ -296,6 +315,29 @@ class _TotalsCard extends StatelessWidget {
       totals[account.currency] = (totals[account.currency] ?? 0) + balance;
     }
     final currencies = totals.keys.toList()..sort();
+
+    // With FX on and every used currency resolved, the display-currency total
+    // becomes the headline; a single missing rate drops back to per-currency
+    // rows rather than showing a partial sum.
+    int? convertedTotal;
+    if (fxOn && currencies.any((currency) => currency != display)) {
+      var sum = totals[display] ?? 0;
+      var resolved = true;
+      for (final currency in currencies) {
+        if (currency == display) continue;
+        final resolution = ref
+            .watch(fxResolutionProvider((base: currency, quote: display, date: today)))
+            .value;
+        if (resolution == null) {
+          resolved = false;
+          continue;
+        }
+        sum += ExchangeRate.parse(resolution.rateText)
+            .convert(totals[currency]!, fromCurrency: currency, toCurrency: display);
+      }
+      if (resolved) convertedTotal = sum;
+    }
+
     return SoftCard(
       color: c.accent,
       borderColor: c.accent,
@@ -303,6 +345,25 @@ class _TotalsCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (convertedTotal != null) ...[
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.financeTotalDisplay(display),
+                    style: SundialType.label(11, color: c.onAccent.withValues(alpha: 0.75)),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  Money(convertedTotal, display).format(),
+                  style: SundialType.title(24, color: c.onAccent),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+          ],
           for (var index = 0; index < currencies.length; index++) ...[
             if (index > 0) const SizedBox(height: 10),
             Row(
@@ -317,20 +378,31 @@ class _TotalsCard extends StatelessWidget {
                 const SizedBox(width: 12),
                 Text(
                   Money(totals[currencies[index]]!, currencies[index]).format(),
-                  style: SundialType.title(currencies.length == 1 ? 24 : 17, color: c.onAccent),
+                  style: SundialType.title(
+                    convertedTotal == null && currencies.length == 1 ? 24 : 17,
+                    color: c.onAccent,
+                  ),
                 ),
               ],
             ),
+            if (fxOn && currencies[index] != display)
+              Align(
+                alignment: Alignment.centerRight,
+                child: FinanceConvertedLine(
+                  amountMinor: totals[currencies[index]]!,
+                  fromCurrency: currencies[index],
+                  onAccent: true,
+                  alignEnd: true,
+                ),
+              ),
           ],
-          // Converted display-currency line with rate and date lands here once
-          // the FX work from spec §6.4 is wired.
         ],
       ),
     );
   }
 }
 
-class _AccountCard extends StatelessWidget {
+class _AccountCard extends ConsumerWidget {
   const _AccountCard({required this.account, required this.balance, required this.onTap});
 
   final FinanceAccount account;
@@ -338,7 +410,7 @@ class _AccountCard extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final c = context.mc;
     final kindLabel = financeKindLabel(context, account.kind);
@@ -382,6 +454,7 @@ class _AccountCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(meta, style: SundialType.body(11.5, color: c.textTertiary)),
+                    FinanceConvertedLine(amountMinor: shown, fromCurrency: account.currency),
                   ],
                 ),
               ),

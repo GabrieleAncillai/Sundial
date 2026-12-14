@@ -144,10 +144,7 @@ class _CurrencyRow extends StatelessWidget {
               width: 46,
               child: Text(
                 entry.code,
-                style: SundialType.label(
-                  12.5,
-                  color: selected ? c.accent : c.textSecondary,
-                ),
+                style: SundialType.label(12.5, color: selected ? c.accent : c.textSecondary),
               ),
             ),
             const SizedBox(width: 8),
@@ -156,11 +153,7 @@ class _CurrencyRow extends StatelessWidget {
                 entry.name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: SundialType.body(
-                  14,
-                  weight: FontWeight.w700,
-                  color: selected ? c.accent : c.text,
-                ),
+                style: SundialType.body(14, weight: FontWeight.w700, color: selected ? c.accent : c.text),
               ),
             ),
             if (selected) ...[const SizedBox(width: 8), Icon(Icons.check_rounded, size: 19, color: c.accent)],

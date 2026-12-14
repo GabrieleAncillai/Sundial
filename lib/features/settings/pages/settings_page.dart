@@ -4,11 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/i18n/l10n.dart';
 import '../../../core/widgets/ui_kit.dart';
 import '../../../models/app_settings.dart';
+import '../../../services/app_database.dart';
 import '../../../services/app_icon_service.dart';
 import '../../../state/providers.dart';
 import '../../../state/settings_controller.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_typography.dart';
+import '../../finance/widgets/currency_picker_sheet.dart';
 import '../../mcp/pages/mcp_page.dart';
 import '../../sync/pages/devices_page.dart';
 import '../widgets/settings_rows.dart';
@@ -272,6 +274,62 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             value: settings.mcpEnabled ? l10n.on : l10n.off,
             onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const McpPage())),
           ),
+          SettingsSwitchRow(
+            icon: Icons.currency_exchange,
+            title: l10n.financeExchangeRates,
+            subtitle: l10n.financeExchangeRatesSubtitle,
+            value: settings.financeFxEnabled,
+            onChanged: (value) async {
+              await controller.setFinanceFxEnabled(value);
+              ref.invalidate(fxResolutionProvider);
+            },
+          ),
+          if (settings.financeFxEnabled) ...[
+            SettingsNavRow(
+              icon: Icons.attach_money,
+              title: l10n.financeDisplayCurrency,
+              subtitle: l10n.financeDisplayCurrencySubtitle,
+              value: settings.financeDisplayCurrency,
+              onTap: () async {
+                final picked = await showCurrencyPicker(context, selected: settings.financeDisplayCurrency);
+                if (picked == null) return;
+                await controller.setFinanceDisplayCurrency(picked);
+                ref.invalidate(fxResolutionProvider);
+              },
+            ),
+            SettingsNavRow(
+              icon: Icons.refresh,
+              title: l10n.financeRefreshRates,
+              subtitle: l10n.financeRefreshRatesSubtitle,
+              onTap: () async {
+                final accounts = await ref.read(financeRepositoryProvider).readAccounts();
+                final service = ref.read(fxRateServiceProvider);
+                final currencies = <String>{
+                  for (final account in accounts)
+                    if (account.currency != settings.financeDisplayCurrency) account.currency,
+                };
+                for (final currency in currencies) {
+                  try {
+                    await service.refreshLatest(currency, settings.financeDisplayCurrency);
+                  } catch (_) {
+                    // One unsupported pair must not stop the others.
+                  }
+                }
+                ref.invalidate(fxResolutionProvider);
+                if (context.mounted) _notice(context, l10n.financeRatesRefreshed);
+              },
+            ),
+            SettingsNavRow(
+              icon: Icons.delete_outline,
+              title: l10n.financeClearRates,
+              subtitle: l10n.financeClearRatesSubtitle,
+              onTap: () async {
+                await ref.read(databaseProvider).clearFxRates();
+                ref.invalidate(fxResolutionProvider);
+                if (context.mounted) _notice(context, l10n.financeRatesCleared);
+              },
+            ),
+          ],
         ],
       ],
     );

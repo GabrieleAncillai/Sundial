@@ -4219,4 +4219,120 @@ class AppLocalizationsEs extends AppLocalizations {
   String financeAutoPostedOn(String date) {
     return 'Registrado automático · $date';
   }
+
+  @override
+  String get financeExchangeRates => 'Tipos de cambio';
+
+  @override
+  String get financeExchangeRatesSubtitle =>
+      'Frankfurter v2, sin clave. Desactivado por defecto; solo salen del dispositivo códigos de moneda y fechas.';
+
+  @override
+  String get financeDisplayCurrency => 'Moneda de visualización';
+
+  @override
+  String get financeDisplayCurrencySubtitle => 'Los saldos se convierten a esta moneda';
+
+  @override
+  String get financeRefreshRates => 'Actualizar tipos ahora';
+
+  @override
+  String get financeRefreshRatesSubtitle => 'Obtiene los últimos tipos publicados para tus monedas';
+
+  @override
+  String get financeRatesRefreshed => 'Tipos actualizados';
+
+  @override
+  String get financeClearRates => 'Borrar tipos en caché';
+
+  @override
+  String get financeClearRatesSubtitle => 'Elimina los tipos guardados en este dispositivo';
+
+  @override
+  String get financeRatesCleared => 'Tipos en caché borrados';
+
+  @override
+  String financeRateLine(String rate, String date) {
+    return 'tipo $rate · $date';
+  }
+
+  @override
+  String get financeRateStale => 'antiguo';
+
+  @override
+  String financeTotalDisplay(String currency) {
+    return 'Total · $currency';
+  }
+
+  @override
+  String get financeCapture => 'Capturar factura';
+
+  @override
+  String get financeCaptureTakePhoto => 'Hacer foto';
+
+  @override
+  String get financeCaptureChooseImage => 'Elegir imagen';
+
+  @override
+  String get financeCaptureEnterManually => 'Introducir a mano';
+
+  @override
+  String get financeCaptureProcessing => 'Leyendo el recibo en este dispositivo…';
+
+  @override
+  String get financeCaptureReviewTitle => 'Revisar gasto';
+
+  @override
+  String get financeCaptureRetake => 'Repetir';
+
+  @override
+  String get financeCaptureUnavailable =>
+      'La lectura de recibos requiere Android; la foto se adjunta igualmente.';
+
+  @override
+  String get financeCaptureFailed => 'No se pudo leer el total. Escríbelo abajo.';
+
+  @override
+  String get financeCaptureNoCamera => 'Cámara no disponible aquí. Elige una imagen.';
+
+  @override
+  String get financeCaptureMerchant => 'Comercio';
+
+  @override
+  String get financeCaptureTotal => 'Total';
+
+  @override
+  String get financeCaptureDate => 'Fecha';
+
+  @override
+  String get financeCaptureCurrency => 'Moneda';
+
+  @override
+  String get financeCaptureCategory => 'Categoría';
+
+  @override
+  String get financeCaptureAccount => 'Cuenta';
+
+  @override
+  String get financeCaptureNote => 'Nota';
+
+  @override
+  String get financeCaptureSave => 'Guardar gasto';
+
+  @override
+  String get financeCaptureReceiptKept => 'Foto guardada · aún sin guardar';
+
+  @override
+  String get financeCaptureAmountRequired => 'Introduce un importe válido.';
+
+  @override
+  String financeCaptureCurrencyMismatch(String currency) {
+    return 'La cuenta está en $currency. Elige otra cuenta o moneda.';
+  }
+
+  @override
+  String get financeCaptureCheck => 'Revisar';
+
+  @override
+  String get financeCaptureReceipt => 'Recibo';
 }

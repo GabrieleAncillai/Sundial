@@ -4199,4 +4199,119 @@ class AppLocalizationsEn extends AppLocalizations {
   String financeAutoPostedOn(String date) {
     return 'Auto-posted · $date';
   }
+
+  @override
+  String get financeExchangeRates => 'Exchange rates';
+
+  @override
+  String get financeExchangeRatesSubtitle =>
+      'Frankfurter v2, keyless. Off by default; only currency codes and dates leave the device.';
+
+  @override
+  String get financeDisplayCurrency => 'Display currency';
+
+  @override
+  String get financeDisplayCurrencySubtitle => 'Balances are converted into this currency';
+
+  @override
+  String get financeRefreshRates => 'Refresh rates now';
+
+  @override
+  String get financeRefreshRatesSubtitle => 'Fetch the latest published rates for the currencies you use';
+
+  @override
+  String get financeRatesRefreshed => 'Rates updated';
+
+  @override
+  String get financeClearRates => 'Clear cached rates';
+
+  @override
+  String get financeClearRatesSubtitle => 'Removes the rates stored on this device';
+
+  @override
+  String get financeRatesCleared => 'Cached rates cleared';
+
+  @override
+  String financeRateLine(String rate, String date) {
+    return 'rate $rate · $date';
+  }
+
+  @override
+  String get financeRateStale => 'stale';
+
+  @override
+  String financeTotalDisplay(String currency) {
+    return 'Total · $currency';
+  }
+
+  @override
+  String get financeCapture => 'Capture invoice';
+
+  @override
+  String get financeCaptureTakePhoto => 'Take photo';
+
+  @override
+  String get financeCaptureChooseImage => 'Choose image';
+
+  @override
+  String get financeCaptureEnterManually => 'Enter manually';
+
+  @override
+  String get financeCaptureProcessing => 'Reading the receipt on this device…';
+
+  @override
+  String get financeCaptureReviewTitle => 'Review spending';
+
+  @override
+  String get financeCaptureRetake => 'Retake';
+
+  @override
+  String get financeCaptureUnavailable => 'Reading receipts needs Android; the photo still attaches.';
+
+  @override
+  String get financeCaptureFailed => 'Couldn\'t read a total. Type it below.';
+
+  @override
+  String get financeCaptureNoCamera => 'Camera not available here. Choose an image instead.';
+
+  @override
+  String get financeCaptureMerchant => 'Merchant';
+
+  @override
+  String get financeCaptureTotal => 'Total';
+
+  @override
+  String get financeCaptureDate => 'Date';
+
+  @override
+  String get financeCaptureCurrency => 'Currency';
+
+  @override
+  String get financeCaptureCategory => 'Category';
+
+  @override
+  String get financeCaptureAccount => 'Account';
+
+  @override
+  String get financeCaptureNote => 'Note';
+
+  @override
+  String get financeCaptureSave => 'Save spending';
+
+  @override
+  String get financeCaptureReceiptKept => 'Photo kept · nothing saved yet';
+
+  @override
+  String get financeCaptureAmountRequired => 'Enter a valid amount.';
+
+  @override
+  String financeCaptureCurrencyMismatch(String currency) {
+    return 'The account is in $currency. Pick another account or currency.';
+  }
+
+  @override
+  String get financeCaptureCheck => 'Check';
+
+  @override
+  String get financeCaptureReceipt => 'Receipt';
 }

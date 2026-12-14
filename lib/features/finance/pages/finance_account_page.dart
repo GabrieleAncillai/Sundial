@@ -13,6 +13,7 @@ import '../../../theme/app_radii.dart';
 import '../../../theme/app_typography.dart';
 import '../widgets/account_editor_sheet.dart';
 import '../widgets/account_visuals.dart';
+import '../widgets/converted_amount.dart';
 import '../widgets/transaction_editor_sheet.dart';
 
 /// Point lookup used only when the shared balance map has no row for the
@@ -51,10 +52,7 @@ class FinanceAccountPage extends ConsumerWidget {
       }
       return SundialPage(
         title: l10n.financeTab,
-        child: AppEmptyState(
-          icon: Icons.account_balance_wallet_outlined,
-          title: l10n.financeAccountNotFound,
-        ),
+        child: AppEmptyState(icon: Icons.account_balance_wallet_outlined, title: l10n.financeAccountNotFound),
       );
     }
 
@@ -107,15 +105,12 @@ class FinanceAccountPage extends ConsumerWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  shownBalance == null
-                      ? '—'
-                      : Money(shownBalance, activeAccount.currency).format(),
+                  shownBalance == null ? '—' : Money(shownBalance, activeAccount.currency).format(),
                   style: SundialType.headline(26, color: c.text),
                 ),
                 const SizedBox(height: 4),
                 Text(activeAccount.currency, style: SundialType.body(12, color: c.textSecondary)),
-                // Converted balance in the display currency, with its rate and
-                // date, lands here once FX is ready (spec §6.4).
+                FinanceConvertedLine(amountMinor: shownBalance ?? 0, fromCurrency: activeAccount.currency),
               ],
             ),
           ),
@@ -145,8 +140,7 @@ class FinanceAccountPage extends ConsumerWidget {
                     if (index > 0) const Divider(height: 1, indent: 58),
                     _LedgerRow(
                       transaction: transactions[index],
-                      categoryName:
-                          categoryNames[transactions[index].categoryId] ?? l10n.financeCategoryNone,
+                      categoryName: categoryNames[transactions[index].categoryId] ?? l10n.financeCategoryNone,
                       onDelete: () => _confirmDelete(context, ref, transactions[index]),
                     ),
                   ],
@@ -192,11 +186,7 @@ class FinanceAccountPage extends ConsumerWidget {
 enum _LedgerAction { delete }
 
 class _LedgerRow extends StatelessWidget {
-  const _LedgerRow({
-    required this.transaction,
-    required this.categoryName,
-    required this.onDelete,
-  });
+  const _LedgerRow({required this.transaction, required this.categoryName, required this.onDelete});
 
   final FinanceTransaction transaction;
   final String categoryName;
@@ -257,10 +247,7 @@ class _LedgerRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 6),
-          Text(
-            signed,
-            style: SundialType.title(13.5, color: income ? c.success : c.danger),
-          ),
+          Text(signed, style: SundialType.title(13.5, color: income ? c.success : c.danger)),
           SundialMenuButton<_LedgerAction>(
             actions: [
               SundialMenuAction(

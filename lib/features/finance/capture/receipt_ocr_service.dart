@@ -39,10 +39,7 @@ class ReceiptOcrService {
           }
         }
       }
-      return ReceiptOcrResult(
-        text: buffer.toString().trim(),
-        confidence: count == 0 ? 0 : sum / count,
-      );
+      return ReceiptOcrResult(text: buffer.toString().trim(), confidence: count == 0 ? 0 : sum / count);
     } finally {
       await recognizer.close();
     }
