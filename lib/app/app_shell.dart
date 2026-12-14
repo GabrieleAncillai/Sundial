@@ -117,6 +117,9 @@ class _AppShellState extends ConsumerState<AppShell>
   }
 
   Future<void> _refreshTimeZoneAndSchedule() async {
+    // A process that slept across midnight still holds yesterday in
+    // `nowProvider` until the minute timer ticks, so refresh the clock first.
+    ref.invalidate(nowProvider);
     try {
       final info = await FlutterTimezone.getLocalTimezone();
       if (isKnownTimeZone(info.identifier)) {

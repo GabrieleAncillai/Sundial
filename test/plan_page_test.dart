@@ -27,6 +27,22 @@ void main() {
     return database;
   }
 
+  Widget planHost(AppDatabase database, DateTime Function() clock) => ProviderScope(
+    overrides: [
+      databaseProvider.overrideWithValue(database),
+      deviceTimeZoneProvider.overrideWith(() => DeviceTimeZoneController(initial: 'Europe/Madrid')),
+      nowProvider.overrideWith((ref) => clock()),
+      initialSettingsProvider.overrideWithValue(const AppSettings()),
+    ],
+    child: MaterialApp(
+      theme: SundialTheme.light,
+      locale: const Locale('en'),
+      localizationsDelegates: const [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: const Scaffold(body: PlanPage()),
+    ),
+  );
+
   test('moving a recurring occurrence keeps its override duration', () {
     final entry = Entry(
       id: 'series',
@@ -367,6 +383,186 @@ void main() {
     expect(find.byKey(const ValueKey('plan-month')), findsNothing);
     expect(find.byKey(const ValueKey('plan-week')), findsOneWidget);
     expect(find.text('Nov 16 – Nov 22'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('the plan opens the week view on the current week after midnight', (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final database = await seededDatabase();
+    addTearDown(database.close);
+    // Sunday 13 December 2026, 23:30 in Madrid (UTC+1 in winter).
+    var clock = DateTime.utc(2026, 12, 13, 22, 30);
+
+    Future<void> advance(DateTime instant) async {
+      clock = instant;
+      ProviderScope.containerOf(tester.element(find.byType(PlanPage)), listen: false).invalidate(nowProvider);
+      await tester.pumpAndSettle();
+    }
+
+    await tester.pumpWidget(planHost(database, () => clock));
+    await tester.pumpAndSettle();
+    expect(find.text('December 2026'), findsOneWidget);
+
+    // Monday 14 December, 00:30 in Madrid. The Plan tab has been mounted since
+    // yesterday, as it is inside the shell's IndexedStack.
+    await advance(DateTime.utc(2026, 12, 13, 23, 30));
+
+    await tester.tap(find.text('Week'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Dec 14 – Dec 20'),
+      findsOneWidget,
+      reason: 'Week must open on the week that contains today',
+    );
+
+    await tester.tap(find.text('Day'));
+    await tester.pumpAndSettle();
+    expect(find.text('Monday · Dec 14'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('an open week rolls over to the new week at midnight', (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final database = await seededDatabase();
+    addTearDown(database.close);
+    var clock = DateTime.utc(2026, 12, 13, 22, 30);
+
+    Future<void> advance(DateTime instant) async {
+      clock = instant;
+      ProviderScope.containerOf(tester.element(find.byType(PlanPage)), listen: false).invalidate(nowProvider);
+      await tester.pumpAndSettle();
+    }
+
+    await tester.pumpWidget(planHost(database, () => clock));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Week'));
+    await tester.pumpAndSettle();
+    expect(find.text('Dec 7 – Dec 13'), findsOneWidget);
+
+    await advance(DateTime.utc(2026, 12, 13, 23, 30));
+    expect(find.text('Dec 14 – Dec 20'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('a navigated week stays put across midnight and Today re-anchors it', (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final database = await seededDatabase();
+    addTearDown(database.close);
+    var clock = DateTime.utc(2026, 12, 13, 22, 30);
+
+    Future<void> advance(DateTime instant) async {
+      clock = instant;
+      ProviderScope.containerOf(tester.element(find.byType(PlanPage)), listen: false).invalidate(nowProvider);
+      await tester.pumpAndSettle();
+    }
+
+    await tester.pumpWidget(planHost(database, () => clock));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Week'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Previous week'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nov 30 – Dec 6'), findsOneWidget);
+
+    await advance(DateTime.utc(2026, 12, 13, 23, 30));
+    expect(find.text('Nov 30 – Dec 6'), findsOneWidget, reason: 'a week the user navigated to must not jump');
+
+    await tester.tap(find.byTooltip('Jump to today'));
+    await tester.pumpAndSettle();
+    expect(find.text('Dec 14 – Dec 20'), findsOneWidget);
+
+    // Today re-anchors the plan, so the next week boundary is followed again.
+    await advance(DateTime.utc(2026, 12, 20, 23, 30));
+    expect(find.text('Dec 21 – Dec 27'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('the month view follows the new month at midnight', (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final database = await seededDatabase();
+    addTearDown(database.close);
+    // Thursday 31 December 2026, 23:30 in Madrid.
+    var clock = DateTime.utc(2026, 12, 31, 22, 30);
+
+    Future<void> advance(DateTime instant) async {
+      clock = instant;
+      ProviderScope.containerOf(tester.element(find.byType(PlanPage)), listen: false).invalidate(nowProvider);
+      await tester.pumpAndSettle();
+    }
+
+    await tester.pumpWidget(planHost(database, () => clock));
+    await tester.pumpAndSettle();
+    expect(find.text('December 2026'), findsOneWidget);
+
+    // Friday 1 January 2027, 00:30 in Madrid.
+    await advance(DateTime.utc(2026, 12, 31, 23, 30));
+    expect(find.text('January 2027'), findsOneWidget);
+
+    await tester.tap(find.text('Day'));
+    await tester.pumpAndSettle();
+    expect(find.text('Friday · Jan 1'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('picking today again resumes following the current day', (tester) async {
+    tester.view.physicalSize = const Size(700, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final database = await seededDatabase();
+    addTearDown(database.close);
+    var clock = DateTime.utc(2026, 12, 13, 22, 30);
+
+    Future<void> advance(DateTime instant) async {
+      clock = instant;
+      ProviderScope.containerOf(tester.element(find.byType(PlanPage)), listen: false).invalidate(nowProvider);
+      await tester.pumpAndSettle();
+    }
+
+    await tester.pumpWidget(planHost(database, () => clock));
+    await tester.pumpAndSettle();
+
+    // Picking another day pins the plan to it.
+    await tester.tap(find.byKey(const ValueKey('month-day-2026-12-10')));
+    await tester.pumpAndSettle();
+    await advance(DateTime.utc(2026, 12, 13, 23, 30));
+    await tester.tap(find.text('Day'));
+    await tester.pumpAndSettle();
+    expect(find.text('Thursday · Dec 10'), findsOneWidget);
+
+    // Picking the new today on the grid re-anchors it to the rollover.
+    await tester.tap(find.text('Month'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('month-day-2026-12-14')));
+    await tester.pumpAndSettle();
+    await advance(DateTime.utc(2026, 12, 14, 23, 30));
+    await tester.tap(find.text('Day'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tuesday · Dec 15'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 1));

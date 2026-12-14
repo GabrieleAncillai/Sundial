@@ -59,6 +59,12 @@ class PlanPage extends ConsumerStatefulWidget {
 class _PlanPageState extends ConsumerState<PlanPage> with SingleTickerProviderStateMixin {
   late LocalDate _selected;
   late LocalDate _visibleMonth;
+
+  /// The selection follows the current day until the user navigates to
+  /// another date or week. The Plan tab stays mounted in the shell's
+  /// [IndexedStack], so without this it would keep the day the app was
+  /// started in and open Week on last week's dates after midnight.
+  bool _followsToday = true;
   _PlanView _view = _PlanView.month;
   _PlanView _collapsedView = _PlanView.day;
   late final AnimationController _fold;
@@ -87,6 +93,10 @@ class _PlanPageState extends ConsumerState<PlanPage> with SingleTickerProviderSt
     final timeZone = ref.watch(deviceTimeZoneProvider);
     final now = ref.watch(nowProvider);
     final today = localDateAt(now, timeZone);
+    if (_followsToday && today != _selected) {
+      _selected = today;
+      _visibleMonth = LocalDate(today.year, today.month, 1);
+    }
     final spaces = ref.watch(spacesProvider).value ?? fallbackSpaces;
     final contexts = ref.watch(contextsProvider(null)).value ?? const <PlannerContext>[];
     final weekStart = settings.weekStart;
@@ -296,7 +306,7 @@ class _PlanPageState extends ConsumerState<PlanPage> with SingleTickerProviderSt
         spaces: spaces,
         contexts: contexts,
         viewerTimeZone: timeZone,
-        onSelected: _select,
+        onSelected: (date) => _select(date, today),
         onOpenEntry: (occurrence) =>
             showEntryEditor(context, entry: occurrence.entry, initialDate: occurrence.date, spaces: spaces),
       ),
@@ -364,7 +374,12 @@ class _PlanPageState extends ConsumerState<PlanPage> with SingleTickerProviderSt
         ),
         _PlanView.day => Column(
           children: [
-            WeekDayStrip(selected: _selected, today: today, weekStart: weekStart, onSelected: _select),
+            WeekDayStrip(
+              selected: _selected,
+              today: today,
+              weekStart: weekStart,
+              onSelected: (date) => _select(date, today),
+            ),
             const SizedBox(height: 4),
             Expanded(
               child: DayTimeline(
@@ -421,6 +436,7 @@ class _PlanPageState extends ConsumerState<PlanPage> with SingleTickerProviderSt
 
   void _step(_PlanView view, int direction) {
     setState(() {
+      _followsToday = false;
       if (view == _PlanView.month) {
         final index = _visibleMonth.year * 12 + _visibleMonth.month - 1 + direction;
         final month = LocalDate(index ~/ 12, index % 12 + 1, 1);
@@ -436,10 +452,13 @@ class _PlanPageState extends ConsumerState<PlanPage> with SingleTickerProviderSt
     });
   }
 
-  void _select(LocalDate date) {
+  void _select(LocalDate date, LocalDate today) {
     setState(() {
       _selected = date;
       _visibleMonth = LocalDate(date.year, date.month, 1);
+      // Re-picking today keeps the plan following the current day; any other
+      // date pins it where the user chose.
+      _followsToday = date == today;
     });
   }
 
@@ -447,6 +466,7 @@ class _PlanPageState extends ConsumerState<PlanPage> with SingleTickerProviderSt
     setState(() {
       _selected = today;
       _visibleMonth = LocalDate(today.year, today.month, 1);
+      _followsToday = true;
     });
   }
 
