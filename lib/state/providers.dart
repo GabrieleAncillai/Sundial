@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sundial_core/sundial_core.dart';
 
@@ -15,6 +17,7 @@ import '../features/sync/sync_engine.dart';
 import '../features/sync/sync_store.dart';
 import '../features/sync/sync_service.dart';
 import '../models/date_range.dart';
+import '../models/finance.dart';
 import '../models/home_item.dart';
 import '../models/home_reference.dart';
 import '../models/journal_entry.dart';
@@ -99,6 +102,41 @@ final repositoryProvider = Provider<PlannerRepository>(
 final financeRepositoryProvider = Provider<FinanceRepository>(
   (ref) => FinanceRepository(ref.watch(databaseProvider)),
 );
+
+final financeAccountsProvider = StreamProvider<List<FinanceAccount>>(
+  (ref) => ref.watch(financeRepositoryProvider).watchAccounts(),
+);
+
+final financeBalancesProvider = StreamProvider<Map<String, int>>(
+  (ref) => ref.watch(financeRepositoryProvider).watchBalances(),
+);
+
+final financeCategoriesProvider = StreamProvider<List<FinanceCategory>>(
+  (ref) => ref.watch(financeRepositoryProvider).watchCategories(),
+);
+
+/// Ledger rows for one account, newest first. The cap matches the account
+/// detail list; older rows stay in the database for reports and future paging.
+final financeTransactionsProvider = StreamProvider.family<List<FinanceTransaction>, String>(
+  (ref, accountId) =>
+      ref.watch(financeRepositoryProvider).watchTransactions(accountId: accountId, limit: 100),
+  isAutoDispose: true,
+);
+
+Future<void> _seedFinanceDefaults(Ref ref) async {
+  try {
+    await ref.read(financeRepositoryProvider).ensureDefaults();
+  } catch (_) {
+    // Seeding is idempotent. A failure must not block or crash the first frame;
+    // the next Finance open retries.
+  }
+}
+
+/// Watched by the Finance hub so the default categories are seeded once per
+/// provider container without delaying the first frame.
+final financeSeedProvider = Provider<void>((ref) {
+  unawaited(_seedFinanceDefaults(ref));
+});
 
 final spacesProvider = StreamProvider<List<Space>>((ref) => ref.watch(repositoryProvider).watchSpaces());
 

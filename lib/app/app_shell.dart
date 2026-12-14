@@ -10,6 +10,7 @@ import '../core/i18n/l10n.dart';
 import '../core/icons/aero_glyph.dart';
 import '../core/sound/sound_service.dart';
 import '../core/widgets/ui_kit.dart';
+import '../features/finance/pages/finance_hub_page.dart';
 import '../features/journal/pages/journal_page.dart';
 import '../features/plan/pages/plan_page.dart';
 import '../features/search/pages/search_page.dart';
@@ -58,6 +59,11 @@ class _AppShellState extends ConsumerState<AppShell>
     _Destination(label: _Label.plan, icon: Icons.calendar_month_outlined, selectedIcon: Icons.calendar_month),
     _Destination(label: _Label.journal, icon: Icons.menu_book_outlined, selectedIcon: Icons.menu_book),
     _Destination(label: _Label.stats, icon: Icons.insights_outlined, selectedIcon: Icons.insights),
+    _Destination(
+      label: _Label.finance,
+      icon: Icons.account_balance_wallet_outlined,
+      selectedIcon: Icons.account_balance_wallet,
+    ),
   ];
 
   @override
@@ -326,6 +332,7 @@ class _AppShellState extends ConsumerState<AppShell>
           PlanPage(),
           SundialContentPane(child: JournalPage()),
           SundialContentPane(child: StatsPage()),
+          SundialContentPane(child: FinanceHubPage()),
         ],
       ),
     );
@@ -436,10 +443,11 @@ class _AppShellState extends ConsumerState<AppShell>
     _Label.plan => context.l10n.planTab,
     _Label.journal => context.l10n.journalTab,
     _Label.stats => context.l10n.statsTab,
+    _Label.finance => context.l10n.financeTab,
   };
 }
 
-enum _Label { today, work, home, personal, plan, journal, stats }
+enum _Label { today, work, home, personal, plan, journal, stats, finance }
 
 /// The tag-filter count, shared by the phone header and the desktop rail.
 class _FilterBadge extends StatelessWidget {

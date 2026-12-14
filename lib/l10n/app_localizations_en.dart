@@ -3707,4 +3707,232 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get journalNoMatches => 'No memories match these filters.';
+
+  @override
+  String get financeTab => 'Finance';
+
+  @override
+  String get financeAccounts => 'Accounts';
+
+  @override
+  String financeAccountsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count accounts',
+      one: '1 account',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get financeEmptyTitle => 'No accounts yet.';
+
+  @override
+  String get financeEmptyMessage => 'Add a bank account, cash pot or card to start tracking your money.';
+
+  @override
+  String get financeAddAccount => 'Add account';
+
+  @override
+  String get financeEditAccount => 'Edit account';
+
+  @override
+  String get financeNewAccount => 'New account';
+
+  @override
+  String get financeAccountName => 'Name';
+
+  @override
+  String get financeNameRequired => 'Give the account a name.';
+
+  @override
+  String get financeKind => 'Type';
+
+  @override
+  String get financeKindBank => 'Bank';
+
+  @override
+  String get financeKindCash => 'Cash';
+
+  @override
+  String get financeKindSavings => 'Savings';
+
+  @override
+  String get financeKindCard => 'Card';
+
+  @override
+  String get financeKindOther => 'Other';
+
+  @override
+  String get financeCurrency => 'Currency';
+
+  @override
+  String get financeCurrencySearchHint => 'Search currencies';
+
+  @override
+  String get financeCurrencyManual => 'Or type a 3-letter code';
+
+  @override
+  String get financeCurrencyManualInvalid => 'Use three letters, like USD.';
+
+  @override
+  String get financeCurrencyUse => 'Use';
+
+  @override
+  String get financeCurrencyEmpty => 'No currency matches that search.';
+
+  @override
+  String get financeOpeningBalance => 'Opening balance';
+
+  @override
+  String get financeOpeningDate => 'As of';
+
+  @override
+  String get financeInstitution => 'Institution (optional)';
+
+  @override
+  String get financeNotes => 'Notes (optional)';
+
+  @override
+  String get financeAmountInvalid => 'Enter a valid amount.';
+
+  @override
+  String get financeAmountPositive => 'Enter an amount greater than zero.';
+
+  @override
+  String get financeSaveAccount => 'Save account';
+
+  @override
+  String get financeCreateAccount => 'Create account';
+
+  @override
+  String get financeSaveChanges => 'Save changes';
+
+  @override
+  String get financeCancel => 'Cancel';
+
+  @override
+  String get financeDelete => 'Delete';
+
+  @override
+  String get financeDeleteAccount => 'Delete account';
+
+  @override
+  String get financeArchive => 'Archive';
+
+  @override
+  String get financeUnarchive => 'Unarchive';
+
+  @override
+  String financeDeleteAccountQuestion(String name) {
+    return 'Delete $name?';
+  }
+
+  @override
+  String get financeDeleteAccountBody => 'The account will disappear from Finance.';
+
+  @override
+  String financeAccountMeta(String kind, String currency) {
+    return '$kind · $currency';
+  }
+
+  @override
+  String financeAccountMetaOwed(String kind, String currency) {
+    return '$kind · $currency · owed';
+  }
+
+  @override
+  String get financeOwed => 'owed';
+
+  @override
+  String financeTotal(String currency) {
+    return 'Total · $currency';
+  }
+
+  @override
+  String get financeBalanceAvailable => 'Available';
+
+  @override
+  String get financeBalanceOwed => 'Owed';
+
+  @override
+  String get financeMovements => 'Movements';
+
+  @override
+  String get financeAddTransaction => 'Add transaction';
+
+  @override
+  String get financeSaveTransaction => 'Save transaction';
+
+  @override
+  String get financeNoTransactions => 'No movements yet.';
+
+  @override
+  String get financeNoTransactionsHint => 'Add the first one and it will show up here.';
+
+  @override
+  String get financeDirection => 'Direction';
+
+  @override
+  String get financeDirectionExpense => 'Expense';
+
+  @override
+  String get financeDirectionIncome => 'Income';
+
+  @override
+  String get financeDate => 'Date';
+
+  @override
+  String get financeAmount => 'Amount';
+
+  @override
+  String get financePayee => 'Payee (optional)';
+
+  @override
+  String get financeCategory => 'Category';
+
+  @override
+  String get financeCategoryNone => 'No category';
+
+  @override
+  String get financeTransfer => 'Transfer';
+
+  @override
+  String get financeMovement => 'Movement';
+
+  @override
+  String get financeAccountNotFound => 'Account not found.';
+
+  @override
+  String financeCouldNotLoad(String error) {
+    return 'Could not load accounts: $error';
+  }
+
+  @override
+  String financeCouldNotSave(String error) {
+    return 'Could not save: $error';
+  }
+
+  @override
+  String financeCouldNotDelete(String error) {
+    return 'Could not delete: $error';
+  }
+
+  @override
+  String get financeDeleteTransactionQuestion => 'Delete this movement?';
+
+  @override
+  String get financeDeleteTransactionBody => 'The balance will update without it.';
+
+  @override
+  String get financeDeleteMovement => 'Delete movement';
+
+  @override
+  String get financeMoreActions => 'More actions';
+
+  @override
+  String financeMovementMeta(String date, String category) {
+    return '$date · $category';
+  }
 }

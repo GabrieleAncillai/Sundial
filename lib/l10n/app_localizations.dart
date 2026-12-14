@@ -6794,6 +6794,414 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No memories match these filters.'**
   String get journalNoMatches;
+
+  /// No description provided for @financeTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Finance'**
+  String get financeTab;
+
+  /// No description provided for @financeAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounts'**
+  String get financeAccounts;
+
+  /// No description provided for @financeAccountsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 account} other{{count} accounts}}'**
+  String financeAccountsCount(int count);
+
+  /// No description provided for @financeEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No accounts yet.'**
+  String get financeEmptyTitle;
+
+  /// No description provided for @financeEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a bank account, cash pot or card to start tracking your money.'**
+  String get financeEmptyMessage;
+
+  /// No description provided for @financeAddAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Add account'**
+  String get financeAddAccount;
+
+  /// No description provided for @financeEditAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit account'**
+  String get financeEditAccount;
+
+  /// No description provided for @financeNewAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'New account'**
+  String get financeNewAccount;
+
+  /// No description provided for @financeAccountName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get financeAccountName;
+
+  /// No description provided for @financeNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Give the account a name.'**
+  String get financeNameRequired;
+
+  /// No description provided for @financeKind.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get financeKind;
+
+  /// No description provided for @financeKindBank.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank'**
+  String get financeKindBank;
+
+  /// No description provided for @financeKindCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash'**
+  String get financeKindCash;
+
+  /// No description provided for @financeKindSavings.
+  ///
+  /// In en, this message translates to:
+  /// **'Savings'**
+  String get financeKindSavings;
+
+  /// No description provided for @financeKindCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Card'**
+  String get financeKindCard;
+
+  /// No description provided for @financeKindOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get financeKindOther;
+
+  /// No description provided for @financeCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency'**
+  String get financeCurrency;
+
+  /// No description provided for @financeCurrencySearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search currencies'**
+  String get financeCurrencySearchHint;
+
+  /// No description provided for @financeCurrencyManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Or type a 3-letter code'**
+  String get financeCurrencyManual;
+
+  /// No description provided for @financeCurrencyManualInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Use three letters, like USD.'**
+  String get financeCurrencyManualInvalid;
+
+  /// No description provided for @financeCurrencyUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Use'**
+  String get financeCurrencyUse;
+
+  /// No description provided for @financeCurrencyEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No currency matches that search.'**
+  String get financeCurrencyEmpty;
+
+  /// No description provided for @financeOpeningBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening balance'**
+  String get financeOpeningBalance;
+
+  /// No description provided for @financeOpeningDate.
+  ///
+  /// In en, this message translates to:
+  /// **'As of'**
+  String get financeOpeningDate;
+
+  /// No description provided for @financeInstitution.
+  ///
+  /// In en, this message translates to:
+  /// **'Institution (optional)'**
+  String get financeInstitution;
+
+  /// No description provided for @financeNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes (optional)'**
+  String get financeNotes;
+
+  /// No description provided for @financeAmountInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid amount.'**
+  String get financeAmountInvalid;
+
+  /// No description provided for @financeAmountPositive.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an amount greater than zero.'**
+  String get financeAmountPositive;
+
+  /// No description provided for @financeSaveAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Save account'**
+  String get financeSaveAccount;
+
+  /// No description provided for @financeCreateAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Create account'**
+  String get financeCreateAccount;
+
+  /// No description provided for @financeSaveChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Save changes'**
+  String get financeSaveChanges;
+
+  /// No description provided for @financeCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get financeCancel;
+
+  /// No description provided for @financeDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get financeDelete;
+
+  /// No description provided for @financeDeleteAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get financeDeleteAccount;
+
+  /// No description provided for @financeArchive.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive'**
+  String get financeArchive;
+
+  /// No description provided for @financeUnarchive.
+  ///
+  /// In en, this message translates to:
+  /// **'Unarchive'**
+  String get financeUnarchive;
+
+  /// No description provided for @financeDeleteAccountQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}?'**
+  String financeDeleteAccountQuestion(String name);
+
+  /// No description provided for @financeDeleteAccountBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The account will disappear from Finance.'**
+  String get financeDeleteAccountBody;
+
+  /// No description provided for @financeAccountMeta.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind} · {currency}'**
+  String financeAccountMeta(String kind, String currency);
+
+  /// No description provided for @financeAccountMetaOwed.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind} · {currency} · owed'**
+  String financeAccountMetaOwed(String kind, String currency);
+
+  /// No description provided for @financeOwed.
+  ///
+  /// In en, this message translates to:
+  /// **'owed'**
+  String get financeOwed;
+
+  /// No description provided for @financeTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total · {currency}'**
+  String financeTotal(String currency);
+
+  /// No description provided for @financeBalanceAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Available'**
+  String get financeBalanceAvailable;
+
+  /// No description provided for @financeBalanceOwed.
+  ///
+  /// In en, this message translates to:
+  /// **'Owed'**
+  String get financeBalanceOwed;
+
+  /// No description provided for @financeMovements.
+  ///
+  /// In en, this message translates to:
+  /// **'Movements'**
+  String get financeMovements;
+
+  /// No description provided for @financeAddTransaction.
+  ///
+  /// In en, this message translates to:
+  /// **'Add transaction'**
+  String get financeAddTransaction;
+
+  /// No description provided for @financeSaveTransaction.
+  ///
+  /// In en, this message translates to:
+  /// **'Save transaction'**
+  String get financeSaveTransaction;
+
+  /// No description provided for @financeNoTransactions.
+  ///
+  /// In en, this message translates to:
+  /// **'No movements yet.'**
+  String get financeNoTransactions;
+
+  /// No description provided for @financeNoTransactionsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the first one and it will show up here.'**
+  String get financeNoTransactionsHint;
+
+  /// No description provided for @financeDirection.
+  ///
+  /// In en, this message translates to:
+  /// **'Direction'**
+  String get financeDirection;
+
+  /// No description provided for @financeDirectionExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense'**
+  String get financeDirectionExpense;
+
+  /// No description provided for @financeDirectionIncome.
+  ///
+  /// In en, this message translates to:
+  /// **'Income'**
+  String get financeDirectionIncome;
+
+  /// No description provided for @financeDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get financeDate;
+
+  /// No description provided for @financeAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get financeAmount;
+
+  /// No description provided for @financePayee.
+  ///
+  /// In en, this message translates to:
+  /// **'Payee (optional)'**
+  String get financePayee;
+
+  /// No description provided for @financeCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get financeCategory;
+
+  /// No description provided for @financeCategoryNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No category'**
+  String get financeCategoryNone;
+
+  /// No description provided for @financeTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer'**
+  String get financeTransfer;
+
+  /// No description provided for @financeMovement.
+  ///
+  /// In en, this message translates to:
+  /// **'Movement'**
+  String get financeMovement;
+
+  /// No description provided for @financeAccountNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Account not found.'**
+  String get financeAccountNotFound;
+
+  /// No description provided for @financeCouldNotLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load accounts: {error}'**
+  String financeCouldNotLoad(String error);
+
+  /// No description provided for @financeCouldNotSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save: {error}'**
+  String financeCouldNotSave(String error);
+
+  /// No description provided for @financeCouldNotDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not delete: {error}'**
+  String financeCouldNotDelete(String error);
+
+  /// No description provided for @financeDeleteTransactionQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this movement?'**
+  String get financeDeleteTransactionQuestion;
+
+  /// No description provided for @financeDeleteTransactionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The balance will update without it.'**
+  String get financeDeleteTransactionBody;
+
+  /// No description provided for @financeDeleteMovement.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete movement'**
+  String get financeDeleteMovement;
+
+  /// No description provided for @financeMoreActions.
+  ///
+  /// In en, this message translates to:
+  /// **'More actions'**
+  String get financeMoreActions;
+
+  /// No description provided for @financeMovementMeta.
+  ///
+  /// In en, this message translates to:
+  /// **'{date} · {category}'**
+  String financeMovementMeta(String date, String category);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
