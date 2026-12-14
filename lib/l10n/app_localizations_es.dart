@@ -1586,6 +1586,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get personalTab => 'Personal';
 
   @override
+  String get spacesTab => 'Espacios';
+
+  @override
   String get workSpace => 'Trabajo';
 
   @override

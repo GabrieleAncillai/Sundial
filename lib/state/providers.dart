@@ -414,6 +414,19 @@ class TagFilterController extends Notifier<Set<String>> {
 
 final tagFilterProvider = NotifierProvider<TagFilterController, Set<String>>(TagFilterController.new);
 
+/// Which space the phone's single Spaces destination is showing.
+///
+/// Session-scoped: the desktop rail lists all three spaces directly, and the
+/// phone shelf reopens on the last space picked while the app is running.
+class ViewerSpaceController extends Notifier<String> {
+  @override
+  String build() => 'work';
+
+  void select(String spaceId) => state = spaceId;
+}
+
+final viewerSpaceProvider = NotifierProvider<ViewerSpaceController, String>(ViewerSpaceController.new);
+
 /// Used only if a screen is built before the first space stream arrives.
 /// The app seeds these rows on first launch.
 const fallbackSpaces = <Space>[

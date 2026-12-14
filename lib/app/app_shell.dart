@@ -32,6 +32,8 @@ import '../theme/app_colors.dart';
 import '../theme/app_radii.dart';
 import '../theme/app_typography.dart';
 import '../theme/sundial_style.dart';
+import 'shell_destinations.dart';
+import 'spaces_shelf.dart';
 
 class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key});
@@ -41,35 +43,24 @@ class AppShell extends ConsumerStatefulWidget {
 }
 
 class _AppShellState extends ConsumerState<AppShell>
-    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
+    with WidgetsBindingObserver, TickerProviderStateMixin {
   int _index = 0;
   Timer? _clockTimer;
   late final AnimationController _swap;
+  late final AnimationController _spaces;
+  bool _spacesOpen = false;
+  Timer? _spaceCloseTimer;
   final _sideSearch = TextEditingController();
   final _sideSearchFocus = FocusNode();
   StreamSubscription<PairingRequest>? _pairingSubscription;
   StreamSubscription<SyncApplyResult>? _syncApplySubscription;
   bool _pairingDialogOpen = false;
 
-  static const _destinations = <_Destination>[
-    _Destination(label: _Label.today, icon: Icons.today_outlined, selectedIcon: Icons.today),
-    _Destination(label: _Label.work, icon: Icons.work_outline, selectedIcon: Icons.work),
-    _Destination(label: _Label.home, icon: Icons.home_outlined, selectedIcon: Icons.home),
-    _Destination(label: _Label.personal, icon: Icons.people_outline, selectedIcon: Icons.people),
-    _Destination(label: _Label.plan, icon: Icons.calendar_month_outlined, selectedIcon: Icons.calendar_month),
-    _Destination(label: _Label.journal, icon: Icons.menu_book_outlined, selectedIcon: Icons.menu_book),
-    _Destination(label: _Label.stats, icon: Icons.insights_outlined, selectedIcon: Icons.insights),
-    _Destination(
-      label: _Label.finance,
-      icon: Icons.account_balance_wallet_outlined,
-      selectedIcon: Icons.account_balance_wallet,
-    ),
-  ];
-
   @override
   void initState() {
     super.initState();
     _swap = AnimationController(vsync: this, duration: const Duration(milliseconds: 280), value: 1);
+    _spaces = AnimationController(vsync: this, duration: const Duration(milliseconds: 240));
     WidgetsBinding.instance.addObserver(this);
     _pairingSubscription = ref.read(syncServiceProvider).incomingPairingRequests.listen(_onPairingRequest);
     _syncApplySubscription = ref.read(syncServiceProvider).applyEvents.listen(_onSyncApplied);
@@ -82,9 +73,11 @@ class _AppShellState extends ConsumerState<AppShell>
   @override
   void dispose() {
     _clockTimer?.cancel();
+    _spaceCloseTimer?.cancel();
     _pairingSubscription?.cancel();
     _syncApplySubscription?.cancel();
     _swap.dispose();
+    _spaces.dispose();
     _sideSearch.dispose();
     _sideSearchFocus.dispose();
     WidgetsBinding.instance.removeObserver(this);
@@ -246,11 +239,80 @@ class _AppShellState extends ConsumerState<AppShell>
     }
   }
 
-  void _selectTab(int value) {
+  void _selectTab(int value, {bool closeSpaces = true}) {
+    if (closeSpaces && _spacesOpen) _closeSpaces();
     if (value == _index) return;
     ref.read(soundControllerProvider).play(UiSound.nav);
     setState(() => _index = value);
     if (!MediaQuery.disableAnimationsOf(context)) _swap.forward(from: 0);
+  }
+
+  /// Whether the shell is drawing the phone layout.
+  bool get _reducedMotion => MediaQuery.disableAnimationsOf(context) || context.style.performanceMode;
+
+  /// Index of the phone slot that owns the current destination.
+  int get _phoneSlot => phoneSlotFor(shellDestinations[_index].id);
+
+  /// The phone bar's Spaces slot is a second level: tapping it opens the
+  /// shelf; tapping it again (or tapping outside) closes it.
+  void _selectPhoneSlot(int slot) {
+    if (slot == phoneSpacesSlot) {
+      _toggleSpaces();
+      return;
+    }
+    _selectTab(phoneSlots[slot].first.index);
+  }
+
+  void _toggleSpaces() {
+    if (_spacesOpen) {
+      _closeSpaces();
+      return;
+    }
+    final current = shellDestinations[_index].id;
+    final onSpace = spaceIdFor(current) != null;
+    if (!onSpace) {
+      final spaceId = ref.read(viewerSpaceProvider);
+      _selectTab(spaceDestination(spaceId).index);
+    } else {
+      ref.read(soundControllerProvider).play(UiSound.nav);
+    }
+    _openSpaces();
+  }
+
+  void _openSpaces() {
+    _spaceCloseTimer?.cancel();
+    setState(() => _spacesOpen = true);
+    if (_reducedMotion) {
+      _spaces.value = 1;
+    } else {
+      _spaces.forward(from: 0);
+    }
+  }
+
+  void _closeSpaces() {
+    _spaceCloseTimer?.cancel();
+    if (!_spacesOpen) return;
+    setState(() => _spacesOpen = false);
+    if (_reducedMotion) {
+      _spaces.value = 0;
+    } else {
+      _spaces.reverse();
+    }
+  }
+
+  void _selectSpace(String spaceId) {
+    ref.read(viewerSpaceProvider.notifier).select(spaceId);
+    final destination = spaceDestination(spaceId);
+    if (shellDestinations[_index].id != destination) {
+      _selectTab(destination.index, closeSpaces: false);
+    } else {
+      ref.read(soundControllerProvider).play(UiSound.nav);
+    }
+    // Let the shelf's lens land before the shelf leaves.
+    _spaceCloseTimer?.cancel();
+    _spaceCloseTimer = Timer(const Duration(milliseconds: 130), () {
+      if (mounted) _closeSpaces();
+    });
   }
 
   @override
@@ -266,7 +328,7 @@ class _AppShellState extends ConsumerState<AppShell>
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.keyF, control: true): _openSearch,
-        for (var index = 0; index < _destinations.length; index++)
+        for (var index = 0; index < shellDestinations.length; index++)
           SingleActivator(LogicalKeyboardKey(LogicalKeyboardKey.digit1.keyId + index), control: true): () =>
               _selectTab(index),
       },
@@ -287,11 +349,16 @@ class _AppShellState extends ConsumerState<AppShell>
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   final desktop = constraints.maxWidth >= 900;
+                  if (desktop && _spacesOpen) {
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      if (mounted) _closeSpaces();
+                    });
+                  }
                   final content = _shellContent(context, spaces, desktop);
                   if (!desktop) return content;
                   final rail = _SideRail(
                     index: _index,
-                    items: _destinations,
+                    items: shellDestinations,
                     settings: settings,
                     searchController: _sideSearch,
                     searchFocus: _sideSearchFocus,
@@ -340,19 +407,39 @@ class _AppShellState extends ConsumerState<AppShell>
       ),
     );
     if (!desktop) {
-      final topInset = MediaQuery.paddingOf(context).top;
-      return SundialNavStage(
+      final media = MediaQuery.of(context);
+      final topInset = media.padding.top;
+      final spaceId = ref.watch(viewerSpaceProvider);
+      final dotColor = _spaceOrFallback(spaces, spaceId).colorValue;
+      final stage = SundialNavStage(
         header: _mobileHeader(context, spaces, topInset),
         headerHeight: topInset + _mobileHeaderHeight,
         navBar: SundialNavBar(
-          index: _index,
-          onSelected: _selectTab,
-          items: [
-            for (final item in _destinations)
-              (icon: item.icon, selectedIcon: item.selectedIcon, label: _label(context, item.label)),
-          ],
+          index: _phoneSlot,
+          onSelected: _selectPhoneSlot,
+          items: _phoneNavItems(context),
+          dots: {phoneSpacesSlot: Color(dotColor)},
         ),
         child: body,
+      );
+      return PopScope<void>(
+        canPop: !_spacesOpen,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop && _spacesOpen) _closeSpaces();
+        },
+        child: Stack(
+          children: [
+            stage,
+            // Tapping anywhere above the bar dismisses the shelf. The barrier
+            // stops at the bar's top edge so the Spaces slot can toggle it.
+            if (_spacesOpen)
+              Positioned.fill(
+                bottom: SundialNavBar.height + SundialNavBar.bottomGap + media.padding.bottom,
+                child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: _closeSpaces),
+              ),
+            _spacesShelfLayer(media, spaces, spaceId),
+          ],
+        ),
       );
     }
     return Column(
@@ -438,19 +525,91 @@ class _AppShellState extends ConsumerState<AppShell>
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SearchPage(initialQuery: query)));
   }
 
-  static String _label(BuildContext context, _Label label) => switch (label) {
-    _Label.today => context.l10n.todayTab,
-    _Label.work => context.l10n.workTab,
-    _Label.home => context.l10n.homeTab,
-    _Label.personal => context.l10n.personalTab,
-    _Label.plan => context.l10n.planTab,
-    _Label.journal => context.l10n.journalTab,
-    _Label.stats => context.l10n.statsTab,
-    _Label.finance => context.l10n.financeTab,
+  /// Phone bottom-bar items, derived from [phoneSlots] so the bar order and
+  /// the slot mapping can never disagree.
+  List<SundialNavItem> _phoneNavItems(BuildContext context) {
+    final l10n = context.l10n;
+    SundialNavItem itemFor(ShellDestination destination) {
+      final spec = shellDestinations[destination.index];
+      return (icon: spec.icon, selectedIcon: spec.selectedIcon, label: _label(context, destination));
+    }
+
+    return [
+      for (final slot in phoneSlots)
+        if (slot.length == 1)
+          itemFor(slot.first)
+        else
+          (icon: spacesTabIcon, selectedIcon: spacesTabSelectedIcon, label: l10n.spacesTab),
+    ];
+  }
+
+  /// The spaces in shelf order, falling back to the seeded rows when the
+  /// spaces stream has not delivered yet.
+  List<Space> _orderedSpaces(List<Space> spaces) => [
+    for (final id in spaceShelfOrder) _spaceOrFallback(spaces, id),
+  ];
+
+  static Space _spaceOrFallback(List<Space> spaces, String id) => spaces.firstWhere(
+    (space) => space.id == id,
+    orElse: () => fallbackSpaces.firstWhere((space) => space.id == id),
+  );
+
+  Widget _spacesShelfLayer(MediaQueryData media, List<Space> spaces, String spaceId) {
+    // The stage insets the bar by 8 dp on each side; the slot geometry matches
+    // SundialNavBar so the caret lands on the Spaces slot at any width.
+    final shelfWidth = media.size.width - 16;
+    final slot = (shelfWidth - SundialNavBar.shelfPadding * 2) / phoneSlots.length;
+    final caretX = SundialNavBar.shelfPadding + slot * (phoneSpacesSlot + 0.5);
+    final bottom =
+        SundialNavBar.bottomGap + media.padding.bottom + SundialNavBar.height + SpacesShelf.gap;
+    return Positioned(
+      left: 8,
+      bottom: bottom,
+      width: SpacesShelf.width,
+      height: SpacesShelf.height,
+      child: IgnorePointer(
+        ignoring: !_spacesOpen,
+        child: ExcludeSemantics(
+          excluding: !_spacesOpen,
+          child: AnimatedBuilder(
+            animation: _spaces,
+            builder: (context, child) {
+              final t = Curves.easeOutCubic.transform(_spaces.value);
+              return Opacity(
+                opacity: t,
+                child: Transform.translate(
+                  offset: Offset(0, (1 - t) * 10),
+                  child: Transform.scale(
+                    scale: 0.94 + 0.06 * t,
+                    alignment: Alignment((caretX / SpacesShelf.width) * 2 - 1, 1),
+                    child: child,
+                  ),
+                ),
+              );
+            },
+            child: SpacesShelf(
+              spaces: _orderedSpaces(spaces),
+              selectedSpaceId: spaceId,
+              onSelected: _selectSpace,
+              caretX: caretX,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  static String _label(BuildContext context, ShellDestination label) => switch (label) {
+    ShellDestination.today => context.l10n.todayTab,
+    ShellDestination.work => context.l10n.workTab,
+    ShellDestination.home => context.l10n.homeTab,
+    ShellDestination.personal => context.l10n.personalTab,
+    ShellDestination.plan => context.l10n.planTab,
+    ShellDestination.journal => context.l10n.journalTab,
+    ShellDestination.stats => context.l10n.statsTab,
+    ShellDestination.finance => context.l10n.financeTab,
   };
 }
-
-enum _Label { today, work, home, personal, plan, journal, stats, finance }
 
 /// The tag-filter count, shared by the phone header and the desktop rail.
 class _FilterBadge extends StatelessWidget {
@@ -469,14 +628,6 @@ class _FilterBadge extends StatelessWidget {
   }
 }
 
-class _Destination {
-  const _Destination({required this.label, required this.icon, required this.selectedIcon});
-
-  final _Label label;
-  final IconData icon;
-  final IconData selectedIcon;
-}
-
 class _SideRail extends StatelessWidget {
   const _SideRail({
     required this.index,
@@ -493,7 +644,7 @@ class _SideRail extends StatelessWidget {
   });
 
   final int index;
-  final List<_Destination> items;
+  final List<ShellDestinationSpec> items;
   final AppSettings settings;
   final TextEditingController searchController;
   final FocusNode searchFocus;
@@ -546,7 +697,7 @@ class _SideRail extends StatelessWidget {
                   SundialSidebarItem(
                     icon: items[itemIndex].icon,
                     selectedIcon: items[itemIndex].selectedIcon,
-                    title: _AppShellState._label(context, items[itemIndex].label),
+                    title: _AppShellState._label(context, items[itemIndex].id),
                     selected: itemIndex == index,
                     onTap: () => onSelected(itemIndex),
                   ),

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sundial/core/widgets/sundial_nav_bar.dart';
+import 'package:sundial/core/widgets/sundial_shelf.dart';
 import 'package:sundial/core/widgets/sundial_nav_stage.dart';
 import 'package:sundial/theme/app_theme.dart';
 import 'package:sundial/theme/sundial_style.dart';

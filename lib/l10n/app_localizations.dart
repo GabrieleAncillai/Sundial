@@ -2889,6 +2889,12 @@ abstract class AppLocalizations {
   /// **'Personal'**
   String get personalTab;
 
+  /// No description provided for @spacesTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Spaces'**
+  String get spacesTab;
+
   /// No description provided for @workSpace.
   ///
   /// In en, this message translates to:
