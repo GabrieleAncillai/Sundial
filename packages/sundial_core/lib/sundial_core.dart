@@ -11,6 +11,7 @@ export 'src/finance/exchange_rate.dart';
 export 'src/finance/finance_schedule.dart';
 export 'src/finance/finance_window.dart';
 export 'src/finance/money.dart';
+export 'src/finance/receipt_parser.dart';
 export 'src/habit.dart';
 export 'src/local_date.dart';
 export 'src/recurrence.dart';
