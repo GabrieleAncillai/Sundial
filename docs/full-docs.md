@@ -846,6 +846,17 @@ This applies to architecture and conventions too:
 - If neither has an equivalent, the domain is new. Design it, test it, and
   record the deviation here.
 
+**Deviation — Finance (v22):** neither GymMane nor Streak tracks money, so the
+Finance tab is a Sundial-original domain designed in `docs/finance/README.md`
+(approved 2026-12-13) rather than ported from a reference. It adds a ledger with
+per-currency accounts, recurring payments, on-device invoice capture (bundled
+ML Kit with its transport components stripped), optional Frankfurter v2
+exchange rates off by default behind Online functionalities, a month summary,
+CSV export and `finance.*` MCP tools. Money math lives in `sundial_core`
+(`Money`, `ExchangeRate`, `FinanceWindow`, `FinanceSchedule`, `parseReceipt`),
+storage in schema v22 and its own repository seam; nothing was borrowed from
+the references except the shared shell, widgets and provider conventions.
+
 **Stack audit (before v0.2): keep Drift and Riverpod.** GymMane's single
 `ChangeNotifier` plus local JSON store and Streak's `provider` plus Hive boxes
 are a good fit for their domains, but the planner needs date-range queries,
@@ -865,7 +876,7 @@ lib/
 ├── app/          MaterialApp, shell and navigation
 ├── core/         shared widgets, extensions, i18n and routing
 ├── features/     calendar, entries, shifts, tags, home_inventory, settings,
-│                 backup, sync, mcp
+│                 backup, sync, mcp, finance
 ├── models/       plain data classes that are not in sundial_core
 ├── services/     database, repository, platform side effects
 ├── state/        shared app state

@@ -41,6 +41,32 @@ hardening, AppImage packaging and the Flatpak sandbox pass followed on
 2026-11-28; Flathub offline-source vendoring remains deferred. See
 `docs/distribution.md`.
 
+## 2026-12-14 Finance module P1–P4 completed
+
+Finance shipped end to end at schema v22: accounts, ledger, transfers,
+recurring payments and Today obligations (P1); Frankfurter v2 exchange rates
+off by default behind Online, display-currency lines with per-currency
+fallback, manual rates page and immutable FX snapshots on transactions (P2);
+invoice capture with bundled ML Kit, receipt store, review screen and telemetry
+stripped (P3); finances CSV export, month summary sheet, receipt storage usage,
+delete-all finance data and the 12 `finance.*` MCP tools (P4).
+
+Also closed the gaps found in review: F-09 transaction detail with
+snapshot / looked-up / unavailable FX states and transaction editing, per-row
+converted amounts, hub month in/out card, hide-balances privacy blur
+(session-scoped reveal), and receipt photos now travel through the shared
+content-addressed media store — JPEG accepted alongside PNG, registered on
+capture, fetched by the LAN media step (`financeTransaction.attachment_media_id`)
+and carried by backup/restore; delete-all finance drops the receipt cache rows
+and files.
+
+Device pass (part 1) on the MAR-LX3A: OCR probe, capture prefills, save and the
+telemetry wire check passed. The device run found two real parser shapes —
+label/amount on separate lines and two-column OCR ordering — fixed with tests.
+The 20-real-receipt accuracy gate needs the user's receipts.
+App suite: 852 tests; core package: 180 tests; analyzer clean. Details in
+[device-run-2026-12-14.md](device-run-2026-12-14.md).
+
 ## 2026-12-13 Journal simplification (schema v21)
 
 - **One memory, one field.** The editor is now a single auto-growing multi-line

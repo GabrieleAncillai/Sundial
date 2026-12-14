@@ -324,9 +324,10 @@ Behaviour that the frames must show:
   `financeOccurrence`, `financeTransaction` with field-level LWW. Occurrence uniqueness is
   the pair `(recurringId, occurrenceDate)`, so two devices converge on the same row.
 - Receipts: existing content-addressed media sync; JPEG added to the mime whitelist.
-  The media step currently carries context and project images only, so finance
-  attachments need that path extended when capture lands (P3) — until then a synced
-  transaction carries the media id without its bytes.
+  Receipt bytes are registered in the media cache on capture (`cacheMediaBytes`), the
+  media step carries `financeTransaction.attachment_media_id`, backup/restore carries
+  PNG and JPEG cache entries, and delete-all finance removes the referenced receipt
+  cache entries. As shipped 2026-12-14.
 - Delete-all must clear finance tables, media cache entries and rate cache.
 
 ## 12. MCP tools
@@ -362,6 +363,11 @@ All go through `PlannerRepository`, never SQL.
 | P2 | Frankfurter v2, display currency, historical snapshots, settings gating, manual rates | Balance and transaction conversions verified against the live API |
 | P3 | Camera capture, ML Kit with telemetry stripped, receipt media, review flow | Android capture works offline within the §7 accuracy gate; the no-telemetry check passes; Linux fallback documented |
 | P4 | CSV export, monthly summary, MCP tool surface | Tools answered by the same repository |
+
+As shipped (2026-12-14): P1, P2 and P4 are implemented and covered by the app
+suite; P3 is implemented and passed the on-device capture/save/telemetry smoke
+(`docs/device-run-2026-12-14.md`). The 20-real-receipt accuracy gate is the one
+remaining certification item pending the user's photographed receipts.
 
 ## 15. Migration of current data
 

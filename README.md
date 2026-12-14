@@ -170,6 +170,29 @@ The point is not another to-do list. It is seeing the whole week in one place.
 <tr>
 <td width="50%" valign="top">
 
+<h3>Finance</h3>
+
+<ul>
+  <li>Bank, cash, savings and card accounts in their own currencies with a ledger and transfers.</li>
+  <li>Recurring payments in and out with pay-by windows, auto-post or manual confirmation.</li>
+  <li>Invoice capture: on-device OCR prefills amount, merchant and date; review before saving.</li>
+</ul>
+
+</td>
+<td width="50%" valign="top">
+
+<h3>Invoice capture and exchange rates</h3>
+
+<ul>
+  <li>Optional exchange rates (Frankfurter, off by default) with saved historical snapshots and manual rates.</li>
+  <li>Month summary, finance CSV export and a hide-balances blur for privacy.</li>
+</ul>
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
 <h3>Your data</h3>
 
 <ul>
