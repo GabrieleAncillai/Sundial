@@ -52,11 +52,12 @@ void main() {
     expect(find.text('Pairing identity'), findsOneWidget);
     await tester.enterText(find.byType(TextField).at(0), 'tester');
     await tester.enterText(find.byType(TextField).at(1), 'Test device');
-    await tester.enterText(find.byType(TextField).at(2), '4821');
+    await tester.enterText(find.byType(TextField).at(2), '482106');
     await tester.tap(find.text('Create identity'));
     await tester.pump();
 
-    for (var index = 0; index < 30; index++) {
+    for (var index = 0; index < 100; index++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
       await tester.pump(const Duration(milliseconds: 100));
       if (await database.readIdentity() != null) break;
     }
@@ -65,7 +66,7 @@ void main() {
     expect(identity, isNotNull);
     expect(identity!.username, 'tester');
     expect(identity.deviceName, 'Test device');
-    expect(identity.pinHash, isNot('4821'));
+    expect(identity.pinHash, isNot('482106'));
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 1));
   });
@@ -76,7 +77,9 @@ void main() {
     await database.seedDefaults();
     final repository = PlannerRepository(database);
     final identityService = IdentityService(repository, certificateKeySize: 1024);
-    await tester.runAsync(() => identityService.create(username: 'tester', deviceName: 'Phone', pin: '4821'));
+    await tester.runAsync(
+      () => identityService.create(username: 'tester', deviceName: 'Phone', pin: '482106'),
+    );
     final now = DateTime.utc(2026, 12, 7, 10, 42);
     final device = PairedDevice(
       id: 'peer',

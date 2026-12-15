@@ -9,7 +9,8 @@ enum PairingRequestStatus { pending, approved, rejected, expired, completed }
 class PairingRequest {
   const PairingRequest({
     required this.id,
-    required this.code,
+    required this.verificationCode,
+    required this.nonce,
     required this.username,
     required this.deviceId,
     required this.deviceName,
@@ -26,9 +27,12 @@ class PairingRequest {
 
   final String id;
 
-  /// One-time six-digit code. Both devices show it so the user can compare
-  /// after approving.
-  final String code;
+  /// Short comparison code derived from both device certificate fingerprints
+  /// and [nonce]. Both screens show the same value; it is never sent by itself.
+  final String verificationCode;
+
+  /// Fresh random value mixed into [verificationCode] and the pairing MACs.
+  final String nonce;
 
   final String username;
   final String deviceId;
@@ -48,11 +52,12 @@ class PairingRequest {
 
   bool get pending => status == PairingRequestStatus.pending;
 
-  String get displayCode => '${code.substring(0, 3)} ${code.substring(3)}';
+  String get displayCode => groupVerificationCode(verificationCode);
 
   PairingRequest copyWith({PairingRequestStatus? status}) => PairingRequest(
     id: id,
-    code: code,
+    verificationCode: verificationCode,
+    nonce: nonce,
     username: username,
     deviceId: deviceId,
     deviceName: deviceName,
@@ -73,7 +78,8 @@ class PairingRequest {
 class OutgoingPairingRequest {
   const OutgoingPairingRequest({
     required this.id,
-    required this.code,
+    required this.verificationCode,
+    required this.nonce,
     required this.displayName,
     required this.host,
     required this.port,
@@ -82,7 +88,8 @@ class OutgoingPairingRequest {
   });
 
   final String id;
-  final String code;
+  final String verificationCode;
+  final String nonce;
 
   /// Name from discovery, or the manual address until the peer identifies
   /// itself after approval.
@@ -93,7 +100,14 @@ class OutgoingPairingRequest {
   final String certificateFingerprint;
   final DateTime expiresAt;
 
-  String get displayCode => '${code.substring(0, 3)} ${code.substring(3)}';
+  String get displayCode => groupVerificationCode(verificationCode);
+}
+
+/// Displays a 12-character verification code as three groups of four.
+String groupVerificationCode(String code) {
+  final normalized = code.toUpperCase();
+  if (normalized.length != 12) return normalized;
+  return '${normalized.substring(0, 4)} ${normalized.substring(4, 8)} ${normalized.substring(8)}';
 }
 
 /// The peer's answer to [LanClient.readPairRequest].

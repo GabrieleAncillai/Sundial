@@ -135,7 +135,10 @@ class _IdentitySetupState extends ConsumerState<_IdentitySetup> {
           controller: _pin,
           obscureText: true,
           keyboardType: TextInputType.number,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          inputFormatters: [
+            FilteringTextInputFormatter.digitsOnly,
+            LengthLimitingTextInputFormatter(IdentityService.maxPinLength),
+          ],
           decoration: InputDecoration(
             labelText: l10n.pin,
             helperText: l10n.pinHint,
@@ -364,6 +367,10 @@ class _IdentityCard extends ConsumerWidget {
               controller: current,
               obscureText: true,
               keyboardType: TextInputType.number,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(IdentityService.maxPinLength),
+              ],
               decoration: InputDecoration(labelText: l10n.currentPin),
             ),
             const SizedBox(height: 12),
@@ -371,6 +378,10 @@ class _IdentityCard extends ConsumerWidget {
               controller: next,
               obscureText: true,
               keyboardType: TextInputType.number,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(IdentityService.maxPinLength),
+              ],
               decoration: InputDecoration(labelText: l10n.newPin, helperText: l10n.pinHint),
             ),
           ],
@@ -384,8 +395,14 @@ class _IdentityCard extends ConsumerWidget {
     if (saved == true) {
       final service = ref.read(identityServiceProvider);
       if (await service.verifyPin(identity, current.text)) {
-        await service.changePin(identity, next.text);
-        ref.invalidate(identityProvider);
+        try {
+          await service.changePin(identity, next.text);
+          ref.invalidate(identityProvider);
+        } on IdentityException catch (error) {
+          if (context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+          }
+        }
       } else if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.pairingFailed(l10n.pin))));
       }
@@ -1078,13 +1095,19 @@ class _PairingWaitCard extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 outgoing.displayCode,
-                style: SundialType.title(34, color: c.text).copyWith(letterSpacing: 5),
+                style: SundialType.title(26, color: c.text).copyWith(letterSpacing: 3),
               ),
               const SizedBox(height: 6),
               Text(
                 l10n.pairingRequestCodeHint,
                 textAlign: TextAlign.center,
                 style: SundialType.body(12, color: c.textSecondary),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                '${l10n.pairingOtherFingerprint}: ${shortFingerprint(outgoing.certificateFingerprint)}',
+                textAlign: TextAlign.center,
+                style: SundialType.body(11.5, color: c.textTertiary),
               ),
               const SizedBox(height: 18),
               Row(

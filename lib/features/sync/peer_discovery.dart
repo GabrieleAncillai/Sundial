@@ -145,21 +145,37 @@ class BonsoirPeerDiscovery implements PeerDiscovery {
     );
   }
 
-  /// Prefers the address the platform resolved from the SRV/AAAA record.
+  /// Prefers the resolved IPv4 literal when it is a private LAN address.
   ///
-  /// The TXT `ip4` hint is captured when the peer registers and stays stale
-  /// until it re-registers, so a peer that moved networks can advertise its old
-  /// address for a long time. The resolved record follows the peer. The hint is
-  /// still the fallback for a daemon that resolves a dual-stack host to an IPv6
-  /// link-local address an IPv4-only listener cannot answer, and for platforms
-  /// that report a hostname instead of an address.
+  /// mDNS data is unauthenticated, so hostnames, IPv6 link-local addresses and
+  /// public addresses are rejected here rather than dialled. The TXT `ip4`
+  /// hint is the fallback for a daemon that resolves a dual-stack host to an
+  /// IPv6 address an IPv4-only listener cannot answer. The hint is also
+  /// validated as a private IPv4 literal.
   static String? resolvedHost(BonsoirService service) {
     final host = service.host;
-    if (host != null && host.isNotEmpty) {
-      final address = InternetAddress.tryParse(host);
-      if (address != null && address.type == InternetAddressType.IPv4) return host;
-    }
-    return service.attributes['ip4'] ?? host;
+    if (host != null && isPrivateIPv4(host)) return host;
+    final hint = service.attributes['ip4'];
+    if (hint != null && isPrivateIPv4(hint)) return hint;
+    return null;
+  }
+
+  /// True for IPv4 literals that belong to a local network range (RFC 1918,
+  /// link-local, loopback, carrier-grade NAT used by some VPNs, and their
+  /// equivalents). Public addresses and hostnames are not valid LAN targets.
+  static bool isPrivateIPv4(String value) {
+    final address = InternetAddress.tryParse(value);
+    if (address == null || address.type != InternetAddressType.IPv4) return false;
+    final bytes = address.rawAddress;
+    if (bytes.length != 4) return false;
+    final a = bytes[0];
+    final b = bytes[1];
+    if (a == 10 || a == 127) return true;
+    if (a == 172 && b >= 16 && b <= 31) return true;
+    if (a == 192 && b == 168) return true;
+    if (a == 169 && b == 254) return true;
+    if (a == 100 && b >= 64 && b <= 127) return true;
+    return false;
   }
 
   @override

@@ -47,10 +47,11 @@ class LanServer {
   }) : _clock = clock ?? DateTime.now,
        _networkCandidates = networkCandidates ?? _listNetworkCandidates;
 
-  /// Protocol 5 adds the journal entities. Pairing requires it: an older peer
-  /// does not know `journalEntry`/`journalEntryTag` and cannot apply a page that
-  /// contains them. Protocol 4 added the content-addressed media endpoint.
-  static const protocolVersion = 5;
+  /// Protocol 6 replaces the plaintext pairing code with a KDE Connect style
+  /// verification code derived from both certificate fingerprints and a fresh
+  /// nonce, and binds the pairing exchange to the guest's TLS client
+  /// certificate. Protocol 5 added the journal entities.
+  static const protocolVersion = 6;
   static const pairRequestTtl = Duration(minutes: 5);
   static const _pairRequestLimit = 5;
 
@@ -61,6 +62,7 @@ class LanServer {
   final Future<List<NetworkCandidate>> Function() _networkCandidates;
 
   HttpServer? _server;
+  SecurityContext? _context;
   String _address = '';
   LocalIdentity? _identity;
   String _fingerprint = '';
@@ -72,6 +74,13 @@ class LanServer {
   final _pairedEvents = StreamController<PairedDevice>.broadcast();
   final _incomingRequests = StreamController<PairingRequest>.broadcast();
   final Map<String, Map<String, DateTime>> _nonces = {};
+  int _activeRequests = 0;
+
+  /// A LAN device should never own more than a handful of sockets. Bounding
+  /// concurrent handlers also bounds the slow-body and slow-response work an
+  /// unauthenticated peer can create.
+  static const maxConcurrentRequests = 64;
+  static const _bodyReadTimeout = Duration(seconds: 15);
 
   Stream<PairedDevice> get pairedDevices => _pairedEvents.stream;
 
@@ -104,12 +113,23 @@ class LanServer {
     _identity = identity;
     _fingerprint = await fingerprintOfCertificatePem(identity.certificatePem);
 
-    final context = SecurityContext()
+    final context = SecurityContext(withTrustedRoots: false)
       ..useCertificateChainBytes(utf8.encode(identity.certificatePem))
       ..usePrivateKeyBytes(utf8.encode(identity.privateKeyPem));
     final bindAddress = address ?? await _privateBindAddress();
-    final server = await HttpServer.bindSecure(bindAddress, port, context, shared: false);
+    // The server asks for a client certificate when the peer offers one. Until
+    // a pairing request trusts the guest certificate, unpaired clients present
+    // none and only reach the handlers that explicitly require it.
+    final server = await HttpServer.bindSecure(
+      bindAddress,
+      port,
+      context,
+      requestClientCertificate: true,
+      shared: false,
+    );
+    server.idleTimeout = const Duration(seconds: 30);
     _server = server;
+    _context = context;
     _address = server.address.address;
     _lastLiveness = true;
     _lastLivenessAt = _clock().toUtc();
@@ -128,6 +148,7 @@ class LanServer {
     // socket can make `close` throw, and the service must never keep believing
     // it is still serving.
     _server = null;
+    _context = null;
     _address = '';
     if (server == null) return;
     try {
@@ -316,6 +337,15 @@ class LanServer {
   }
 
   Future<void> _handle(HttpRequest request) async {
+    if (_activeRequests >= maxConcurrentRequests) {
+      try {
+        await _json(request.response, HttpStatus.serviceUnavailable, {'error': 'busy'});
+      } on Object {
+        // The peer closed before the rejection could be written.
+      }
+      return;
+    }
+    _activeRequests++;
     try {
       final remote = request.connectionInfo?.remoteAddress;
       if (remote != null && !remote.isLoopback && !_isPrivateAddress(remote)) {
@@ -363,6 +393,8 @@ class LanServer {
         // The peer closed the connection (a liveness probe, for example) or the
         // response was already sent; nothing left to write.
       }
+    } finally {
+      _activeRequests--;
     }
   }
 
@@ -395,7 +427,8 @@ class LanServer {
     final now = _clock().toUtc();
     _expireIncoming();
     final active = _incomingRequest;
-    if (active != null && active.status == PairingRequestStatus.pending) {
+    if (active != null &&
+        (active.status == PairingRequestStatus.pending || active.status == PairingRequestStatus.approved)) {
       await _json(request.response, HttpStatus.tooManyRequests, {'error': 'pairing_busy'});
       return;
     }
@@ -412,7 +445,9 @@ class LanServer {
     }
 
     final requestId = decoded['requestId'];
-    final code = decoded['code'];
+    final nonce = decoded['nonce'];
+    final timestamp = decoded['timestamp'];
+    final certificatePem = decoded['certificatePem'];
     final username = decoded['username'];
     final deviceId = decoded['deviceId'];
     final deviceName = decoded['deviceName'];
@@ -422,8 +457,12 @@ class LanServer {
     final hasUserData = decoded['hasUserData'];
     if (requestId is! String ||
         !_validRequestId(requestId) ||
-        code is! String ||
-        !RegExp(r'^\d{6}$').hasMatch(code) ||
+        nonce is! String ||
+        !_validNonce(nonce) ||
+        timestamp is! int ||
+        (now.millisecondsSinceEpoch - timestamp).abs() > pairRequestTtl.inMilliseconds ||
+        certificatePem is! String ||
+        certificatePem.length > 8192 ||
         username is! String ||
         username.trim().isEmpty ||
         username.length > 64 ||
@@ -450,16 +489,30 @@ class LanServer {
       await _json(request.response, HttpStatus.forbidden, {'error': 'username_mismatch'});
       return;
     }
+    // The PEM is public but must actually belong to the claimed device: its
+    // certificate fingerprint is what the user compares in the verification
+    // code, and the same certificate has to be presented over TLS to finish.
+    if (fingerprintOfPemSync(certificatePem) != guestFingerprint ||
+        !certificateMatchesDevice(certificatePem, deviceId: deviceId)) {
+      await _json(request.response, HttpStatus.badRequest, {'error': 'bad_certificate'});
+      return;
+    }
 
     final localDatasetId = await _repository.ensureSyncDatasetId();
     final remoteHost = request.connectionInfo?.remoteAddress.address ?? '';
     final incoming = _IncomingPairingRequest(
       id: requestId,
-      code: code,
+      nonce: nonce,
+      verificationCode: PairingCrypto.verificationCode(
+        hostFingerprint: _fingerprint,
+        guestFingerprint: guestFingerprint,
+        nonce: nonce,
+      ),
       username: username.trim(),
       deviceId: deviceId,
       deviceName: deviceName.trim(),
       certificateFingerprint: guestFingerprint,
+      certificatePem: certificatePem,
       host: remoteHost,
       port: guestPort,
       datasetId: datasetId,
@@ -468,12 +521,22 @@ class LanServer {
       receivedAt: now,
       expiresAt: now.add(pairRequestTtl),
     );
+    // Trust the guest certificate just for this TLS server. The status and
+    // /pair handlers still require that the presented certificate matches the
+    // active request, and a new request replaces the active one.
+    try {
+      _context?.setTrustedCertificatesBytes(utf8.encode(certificatePem));
+    } on Object {
+      await _json(request.response, HttpStatus.badRequest, {'error': 'bad_certificate'});
+      return;
+    }
     _incomingRequest = incoming;
     _incomingRequests.add(_snapshot(incoming));
     await _json(request.response, HttpStatus.ok, {
       'ok': true,
       'requestId': requestId,
       'expiresAt': incoming.expiresAt.toIso8601String(),
+      'verificationCode': incoming.verificationCode,
     });
   }
 
@@ -494,6 +557,10 @@ class LanServer {
     final active = _incomingRequest;
     if (active == null || active.id != id) {
       await _json(request.response, HttpStatus.notFound, {'error': 'unknown_request'});
+      return;
+    }
+    if (!_hasGuestCertificate(request, active.certificateFingerprint)) {
+      await _json(request.response, HttpStatus.forbidden, {'error': 'certificate_required'});
       return;
     }
 
@@ -529,6 +596,10 @@ class LanServer {
         active.approvalToken == null ||
         active.consumed) {
       await _json(request.response, HttpStatus.forbidden, {'error': 'pairing_closed'});
+      return;
+    }
+    if (!_hasGuestCertificate(request, active.certificateFingerprint)) {
+      await _json(request.response, HttpStatus.forbidden, {'error': 'certificate_required'});
       return;
     }
 
@@ -569,16 +640,16 @@ class LanServer {
     }
 
     final pairingKey = await PairingCrypto.derivePairingKey(
-      code: active.code,
       hostFingerprint: _fingerprint,
       guestFingerprint: active.certificateFingerprint,
-      username: identity.username,
+      nonce: active.nonce,
     );
     final message = PairingCrypto.pairRequestMessage(
       hostFingerprint: _fingerprint,
       guestFingerprint: active.certificateFingerprint,
       username: identity.username,
       guestDeviceId: active.deviceId,
+      nonce: active.nonce,
     );
     if (!await PairingCrypto.verifyHmac(pairingKey, message, mac)) {
       await _json(request.response, HttpStatus.forbidden, {'error': 'pairing_rejected'});
@@ -623,6 +694,7 @@ class LanServer {
       PairingCrypto.pairAckMessage(
         hostFingerprint: _fingerprint,
         guestFingerprint: active.certificateFingerprint,
+        nonce: active.nonce,
       ),
     );
     _pairedEvents.add(paired);
@@ -935,7 +1007,10 @@ class LanServer {
 
   void _expireIncoming() {
     final active = _incomingRequest;
-    if (active == null || active.status != PairingRequestStatus.pending) return;
+    if (active == null ||
+        (active.status != PairingRequestStatus.pending && active.status != PairingRequestStatus.approved)) {
+      return;
+    }
     if (_clock().toUtc().isBefore(active.expiresAt)) return;
     active.status = PairingRequestStatus.expired;
     active.approvalToken = null;
@@ -944,7 +1019,8 @@ class LanServer {
 
   PairingRequest _snapshot(_IncomingPairingRequest request) => PairingRequest(
     id: request.id,
-    code: request.code,
+    verificationCode: request.verificationCode,
+    nonce: request.nonce,
     username: request.username,
     deviceId: request.deviceId,
     deviceName: request.deviceName,
@@ -959,6 +1035,16 @@ class LanServer {
     status: request.status,
   );
 
+  static bool _hasGuestCertificate(HttpRequest request, String expectedFingerprint) {
+    final certificate = request.certificate;
+    if (certificate == null) return false;
+    final presented = fingerprintOfDerSync(certificate.der);
+    return PairingCrypto.constantTimeStringEquals(presented, expectedFingerprint);
+  }
+
+  static bool _validNonce(String value) =>
+      value.length >= 16 && value.length <= 64 && RegExp(r'^[A-Za-z0-9_-]+$').hasMatch(value);
+
   static bool _validRequestId(String value) =>
       value.length >= 16 && value.length <= 128 && RegExp(r'^[A-Za-z0-9_\-]+$').hasMatch(value);
 
@@ -966,7 +1052,7 @@ class LanServer {
 
   Future<String> _readBody(HttpRequest request) async {
     final builder = BytesBuilder(copy: false);
-    await for (final chunk in request) {
+    await for (final chunk in request.timeout(_bodyReadTimeout)) {
       builder.add(chunk);
       if (builder.length > 1024 * 1024) {
         throw const LanServerException('Request too large');
@@ -986,11 +1072,13 @@ class LanServer {
 class _IncomingPairingRequest {
   _IncomingPairingRequest({
     required this.id,
-    required this.code,
+    required this.nonce,
+    required this.verificationCode,
     required this.username,
     required this.deviceId,
     required this.deviceName,
     required this.certificateFingerprint,
+    required this.certificatePem,
     required this.host,
     required this.port,
     required this.datasetId,
@@ -1001,11 +1089,13 @@ class _IncomingPairingRequest {
   });
 
   final String id;
-  final String code;
+  final String nonce;
+  final String verificationCode;
   final String username;
   final String deviceId;
   final String deviceName;
   final String certificateFingerprint;
+  final String certificatePem;
   final String host;
   final int port;
   final String datasetId;

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:sundial_core/sundial_core.dart';
@@ -35,9 +36,23 @@ class LanClient implements SyncTransport {
   LanClient(this._repository, {DateTime Function()? clock}) : _clock = clock ?? DateTime.now;
 
   static const _timeout = Duration(seconds: 12);
+  static const _maxSmallResponseBytes = 256 * 1024;
+  static const _maxSyncResponseBytes = 8 * 1024 * 1024;
+  static const _maxMediaResponseBytes = 12 * 1024 * 1024;
 
   final PlannerRepository _repository;
   final DateTime Function() _clock;
+
+  Future<String> _readBody(HttpClientResponse response, {required int maxBytes}) async {
+    final builder = BytesBuilder(copy: false);
+    await for (final chunk in response.timeout(_timeout)) {
+      builder.add(chunk);
+      if (builder.length > maxBytes) {
+        throw const LanClientException('The device sent an oversized response');
+      }
+    }
+    return utf8.decode(builder.takeBytes());
+  }
 
   Future<RemoteInfo> fetchInfo({required String host, required int port}) async {
     final captured = <String>[];
@@ -47,7 +62,7 @@ class LanClient implements SyncTransport {
       if (response.statusCode != HttpStatus.ok) {
         throw LanClientException('The device did not answer (${response.statusCode})');
       }
-      final body = await utf8.decoder.bind(response).join();
+      final body = await _readBody(response, maxBytes: _maxSmallResponseBytes);
       final json = jsonDecode(body);
       if (json is! Map<String, dynamic> || json['app'] != 'sundial') {
         throw const LanClientException('That address is not a Sundial device');
@@ -81,7 +96,7 @@ class LanClient implements SyncTransport {
     final client = _client(allowAny: false, pinnedFingerprint: device.certificateFingerprint);
     try {
       final response = await _get(client, device.host, device.port, '/sundial/v1/info').timeout(_timeout);
-      final body = await utf8.decoder.bind(response).join();
+      final body = await _readBody(response, maxBytes: _maxSmallResponseBytes);
       if (response.statusCode != HttpStatus.ok) {
         throw LanClientException('The device returned ${response.statusCode}');
       }
@@ -116,22 +131,27 @@ class LanClient implements SyncTransport {
     String? displayName,
   }) async {
     final info = await fetchInfo(host: host, port: port);
-    if (info.protocol < 5) {
+    if (info.protocol < 6) {
       throw const LanClientException('The other device needs a Sundial update before it can pair');
     }
 
     final requestId = PairingCrypto.randomBase64Url(24);
-    final code = PairingCrypto.newPairingCode();
     final client = _client(allowAny: false, pinnedFingerprint: info.fingerprint);
     try {
       final request = await client
           .postUrl(Uri(scheme: 'https', host: host, port: port, path: '/sundial/v1/pair/request'))
           .timeout(_timeout);
-      request.headers.contentType = ContentType.json;
+      request
+        ..followRedirects = false
+        ..headers.contentType = ContentType.json;
+      final nonce = PairingCrypto.newPairingNonce();
+      final timestamp = _clock().toUtc().millisecondsSinceEpoch;
       request.write(
         jsonEncode({
           'requestId': requestId,
-          'code': code,
+          'nonce': nonce,
+          'timestamp': timestamp,
+          'certificatePem': identity.certificatePem,
           'username': identity.username,
           'deviceId': identity.deviceId,
           'deviceName': identity.deviceName,
@@ -142,7 +162,7 @@ class LanClient implements SyncTransport {
         }),
       );
       final response = await request.close().timeout(_timeout);
-      final body = await utf8.decoder.bind(response).join();
+      final body = await _readBody(response, maxBytes: _maxSmallResponseBytes);
       Map<String, dynamic>? errorBody;
       try {
         final decoded = jsonDecode(body);
@@ -167,9 +187,19 @@ class LanClient implements SyncTransport {
       if (expiresAt == null) {
         throw const LanClientException('Unexpected answer from the device');
       }
+      final verificationCode = PairingCrypto.verificationCode(
+        hostFingerprint: info.fingerprint,
+        guestFingerprint: myFingerprint,
+        nonce: nonce,
+      );
+      final hostCode = json['verificationCode'];
+      if (hostCode is String && hostCode != verificationCode) {
+        throw const LanClientException('The device could not prove the pairing code');
+      }
       return OutgoingPairingRequest(
         id: requestId,
-        code: code,
+        verificationCode: verificationCode,
+        nonce: nonce,
         displayName: displayName?.trim().isNotEmpty == true ? displayName!.trim() : host,
         host: host,
         port: port,
@@ -187,19 +217,23 @@ class LanClient implements SyncTransport {
     }
   }
 
-  /// Reads the peer's decision for an outgoing request.
+  /// Reads the peer's decision for an outgoing request. The guest certificate
+  /// is presented as a TLS client certificate; the host only answers after
+  /// trusting the certificate from the pairing request.
   Future<PairingStatus> readPairRequest({
     required String requestId,
     required String host,
     required int port,
     required String pinnedFingerprint,
+    required LocalIdentity identity,
   }) async {
-    final client = _client(allowAny: false, pinnedFingerprint: pinnedFingerprint);
+    final client = _client(allowAny: false, pinnedFingerprint: pinnedFingerprint, clientIdentity: identity);
     try {
       final path = '/sundial/v1/pair/request/${Uri.encodeComponent(requestId)}';
       final request = await client.getUrl(Uri(scheme: 'https', host: host, port: port, path: path));
+      request.followRedirects = false;
       final response = await request.close().timeout(_timeout);
-      final body = await utf8.decoder.bind(response).join();
+      final body = await _readBody(response, maxBytes: _maxSmallResponseBytes);
       if (response.statusCode == HttpStatus.notFound) {
         return const PairingStatus(status: PairingRequestStatus.expired);
       }
@@ -248,7 +282,7 @@ class LanClient implements SyncTransport {
     required String myFingerprint,
     required String host,
     required int port,
-    required String code,
+    required String nonce,
     required String requestId,
     required String approvalToken,
     required String expectedFingerprint,
@@ -260,10 +294,9 @@ class LanClient implements SyncTransport {
     }
 
     final pairingKey = await PairingCrypto.derivePairingKey(
-      code: code,
       hostFingerprint: info.fingerprint,
       guestFingerprint: myFingerprint,
-      username: identity.username,
+      nonce: nonce,
     );
     final sharedKey = PairingCrypto.newSharedKey();
     final encrypted = await PairingCrypto.encryptSharedKey(
@@ -275,15 +308,18 @@ class LanClient implements SyncTransport {
       guestFingerprint: myFingerprint,
       username: identity.username,
       guestDeviceId: identity.deviceId,
+      nonce: nonce,
     );
     final mac = await PairingCrypto.hmacBase64(pairingKey, message);
 
-    final client = _client(allowAny: false, pinnedFingerprint: info.fingerprint);
+    final client = _client(allowAny: false, pinnedFingerprint: info.fingerprint, clientIdentity: identity);
     try {
       final request = await client
           .postUrl(Uri(scheme: 'https', host: host, port: port, path: '/sundial/v1/pair'))
           .timeout(_timeout);
-      request.headers.contentType = ContentType.json;
+      request
+        ..followRedirects = false
+        ..headers.contentType = ContentType.json;
       request.write(
         jsonEncode({
           'requestId': requestId,
@@ -298,7 +334,7 @@ class LanClient implements SyncTransport {
         }),
       );
       final response = await request.close().timeout(_timeout);
-      final body = await utf8.decoder.bind(response).join();
+      final body = await _readBody(response, maxBytes: _maxSmallResponseBytes);
       if (response.statusCode == HttpStatus.forbidden) {
         throw const LanClientException('The pairing request was not approved');
       }
@@ -323,7 +359,11 @@ class LanClient implements SyncTransport {
       }
       final expectedAck = await PairingCrypto.hmacBase64(
         sharedKey,
-        PairingCrypto.pairAckMessage(hostFingerprint: info.fingerprint, guestFingerprint: myFingerprint),
+        PairingCrypto.pairAckMessage(
+          hostFingerprint: info.fingerprint,
+          guestFingerprint: myFingerprint,
+          nonce: nonce,
+        ),
       );
       if (!PairingCrypto.constantTimeEquals(base64Decode(expectedAck), base64Decode('${json['mac']}'))) {
         throw const LanClientException('The device could not prove it stored the key');
@@ -422,6 +462,7 @@ class LanClient implements SyncTransport {
       localDeviceId: localDeviceId,
       path: '/sundial/v1/sync/media',
       body: {'ids': ids},
+      maxResponseBytes: _maxMediaResponseBytes,
     );
     try {
       return SyncMediaResponse.fromJson(json);
@@ -437,6 +478,7 @@ class LanClient implements SyncTransport {
     required String localDeviceId,
     required String path,
     required Map<String, Object?> body,
+    int maxResponseBytes = _maxSyncResponseBytes,
   }) async {
     if (device.host.isEmpty || device.port <= 0) {
       throw const LanClientException('No known address for this device');
@@ -458,14 +500,16 @@ class LanClient implements SyncTransport {
       final request = await client
           .postUrl(Uri(scheme: 'https', host: device.host, port: device.port, path: path))
           .timeout(_timeout);
-      request.headers.contentType = ContentType.json;
+      request
+        ..followRedirects = false
+        ..headers.contentType = ContentType.json;
       request.headers.set('x-sundial-device', localDeviceId);
       request.headers.set('x-sundial-timestamp', '$timestamp');
       request.headers.set('x-sundial-nonce', nonce);
       request.headers.set('x-sundial-signature', signature);
       request.write(payload);
       final response = await request.close().timeout(_timeout);
-      final responseBody = await utf8.decoder.bind(response).join();
+      final responseBody = await _readBody(response, maxBytes: maxResponseBytes);
       if (response.statusCode == HttpStatus.unauthorized) {
         throw const LanClientException('The pairing is no longer valid');
       }
@@ -533,12 +577,13 @@ class LanClient implements SyncTransport {
             ),
           )
           .timeout(_timeout);
+      request.followRedirects = false;
       request.headers.set('x-sundial-device', localDeviceId);
       request.headers.set('x-sundial-timestamp', '$timestamp');
       request.headers.set('x-sundial-nonce', nonce);
       request.headers.set('x-sundial-signature', signature);
       final response = await request.close().timeout(_timeout);
-      final body = await utf8.decoder.bind(response).join();
+      final body = await _readBody(response, maxBytes: _maxSyncResponseBytes);
       if (response.statusCode == HttpStatus.unauthorized) {
         throw const LanClientException('The pairing is no longer valid');
       }
@@ -561,8 +606,19 @@ class LanClient implements SyncTransport {
     }
   }
 
-  HttpClient _client({required bool allowAny, List<String>? captured, String? pinnedFingerprint}) {
-    final client = HttpClient()
+  HttpClient _client({
+    required bool allowAny,
+    List<String>? captured,
+    String? pinnedFingerprint,
+    LocalIdentity? clientIdentity,
+  }) {
+    final context = clientIdentity == null
+        ? null
+        : (SecurityContext(withTrustedRoots: false)
+            ..useCertificateChainBytes(utf8.encode(clientIdentity.certificatePem))
+            ..usePrivateKeyBytes(utf8.encode(clientIdentity.privateKeyPem)));
+    final client = context == null ? HttpClient() : HttpClient(context: context);
+    client
       ..connectionTimeout = const Duration(seconds: 8)
       ..idleTimeout = const Duration(seconds: 2);
     client.badCertificateCallback = (certificate, host, port) {
@@ -576,6 +632,7 @@ class LanClient implements SyncTransport {
 
   Future<HttpClientResponse> _get(HttpClient client, String host, int port, String path) async {
     final request = await client.getUrl(Uri(scheme: 'https', host: host, port: port, path: path));
+    request.followRedirects = false;
     return request.close();
   }
 }

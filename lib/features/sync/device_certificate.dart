@@ -47,3 +47,20 @@ Future<String> fingerprintOfDer(List<int> der) async {
   final digest = await Sha256().hash(der);
   return digest.bytes.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join();
 }
+
+/// Synchronous DER fingerprint for a TLS peer certificate already in memory.
+String fingerprintOfDerSync(List<int> der) => sha256.convert(der).toString();
+
+/// Whether [certificatePem] is a Sundial device certificate for [deviceId].
+///
+/// The certificate subject binds the device id (`CN=Sundial <deviceId>`), and
+/// the fingerprint must match the one in the request. A peer cannot claim
+/// another device id without also presenting the matching client certificate.
+bool certificateMatchesDevice(String certificatePem, {required String deviceId}) {
+  try {
+    final certificate = X509Utils.x509CertificateFromPem(certificatePem);
+    return certificate.tbsCertificate?.subject['2.5.4.3'] == 'Sundial $deviceId';
+  } on Object {
+    return false;
+  }
+}

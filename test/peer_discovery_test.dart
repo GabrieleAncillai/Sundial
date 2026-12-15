@@ -22,4 +22,16 @@ void main() {
     final resolved = BonsoirPeerDiscovery.resolvedHost(service(host: '192.168.0.103'));
     expect(resolved, '192.168.0.103');
   });
+
+  test('rejects hostnames, IPv6 and public addresses from discovery', () {
+    expect(
+      BonsoirPeerDiscovery.resolvedHost(service(host: 'attacker.example', attributes: {'ip4': '8.8.8.8'})),
+      isNull,
+    );
+    expect(BonsoirPeerDiscovery.resolvedHost(service(host: 'fe80::1')), isNull);
+    expect(BonsoirPeerDiscovery.resolvedHost(service(host: '10.0.0.5')), '10.0.0.5');
+    expect(BonsoirPeerDiscovery.resolvedHost(service(host: '172.20.1.9')), '172.20.1.9');
+    expect(BonsoirPeerDiscovery.isPrivateIPv4('100.64.0.8'), isTrue);
+    expect(BonsoirPeerDiscovery.isPrivateIPv4('93.184.216.34'), isFalse);
+  });
 }

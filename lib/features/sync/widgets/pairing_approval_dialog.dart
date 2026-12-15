@@ -1,10 +1,12 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/i18n/l10n.dart';
 import '../../../state/providers.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_typography.dart';
+import '../device_certificate.dart';
 import '../identity_service.dart';
 import '../pairing_request.dart';
 
@@ -70,6 +72,8 @@ class _PairingApprovalDialogState extends ConsumerState<PairingApprovalDialog> {
     final l10n = context.l10n;
     final c = context.mc;
     final request = widget.request;
+    final identity = ref.watch(identityProvider).value;
+    final localFingerprint = identity == null ? null : fingerprintOfPemSync(identity.certificatePem);
     if (_step == _Step.done) {
       return AlertDialog(
         icon: Icon(Icons.check_circle_outline, color: c.success, size: 40),
@@ -91,14 +95,21 @@ class _PairingApprovalDialogState extends ConsumerState<PairingApprovalDialog> {
             const SizedBox(height: 14),
             Text(l10n.pairingRequestCode, style: SundialType.label(11, color: c.textTertiary)),
             const SizedBox(height: 4),
-            Text(request.displayCode, style: SundialType.title(30, color: c.text).copyWith(letterSpacing: 4)),
+            Text(request.displayCode, style: SundialType.title(26, color: c.text).copyWith(letterSpacing: 3)),
             const SizedBox(height: 4),
             Text(l10n.pairingRequestCodeHint, style: SundialType.body(12, color: c.textSecondary)),
             const SizedBox(height: 12),
             Text(
-              '${l10n.pairingRequestFingerprint}: ${shortFingerprint(request.certificateFingerprint)}',
+              '${l10n.pairingOtherFingerprint}: ${shortFingerprint(request.certificateFingerprint)}',
               style: SundialType.body(11.5, color: c.textSecondary),
             ),
+            if (localFingerprint != null) ...[
+              const SizedBox(height: 4),
+              Text(
+                '${l10n.pairingLocalFingerprint}: ${shortFingerprint(localFingerprint)}',
+                style: SundialType.body(11.5, color: c.textSecondary),
+              ),
+            ],
             const SizedBox(height: 6),
             Text(
               request.datasetMatches ? l10n.pairingPlanSame : l10n.pairingPlanDifferent,
@@ -111,6 +122,10 @@ class _PairingApprovalDialogState extends ConsumerState<PairingApprovalDialog> {
                 autofocus: true,
                 obscureText: true,
                 keyboardType: TextInputType.number,
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(12),
+                ],
                 decoration: InputDecoration(labelText: l10n.pin, helperText: l10n.pairingApprovePinHint),
                 onChanged: (_) => setState(() {}),
                 onSubmitted: (_) => _busy ? null : _approve(),

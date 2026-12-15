@@ -831,6 +831,30 @@ abstract class AppLocalizations {
   /// **'Notifications are off. Enable them in system settings so reminders can reach you.'**
   String get notificationPermissionDenied;
 
+  /// No description provided for @notificationChannelName.
+  ///
+  /// In en, this message translates to:
+  /// **'Sundial reminders'**
+  String get notificationChannelName;
+
+  /// No description provided for @notificationChannelDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Entry and all-day reminders'**
+  String get notificationChannelDescription;
+
+  /// No description provided for @notificationSnoozeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Snooze 10 minutes'**
+  String get notificationSnoozeAction;
+
+  /// No description provided for @notificationCompleteAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark complete'**
+  String get notificationCompleteAction;
+
   /// No description provided for @couldNotLoadReminders.
   ///
   /// In en, this message translates to:
@@ -992,6 +1016,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'LAN sync'**
   String get syncEnabled;
+
+  /// No description provided for @syncEnabledSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Replicate changes with paired devices on this network.'**
+  String get syncEnabledSubtitle;
 
   /// No description provided for @syncOffInfo.
   ///
@@ -1806,7 +1836,7 @@ abstract class AppLocalizations {
   /// No description provided for @pinHint.
   ///
   /// In en, this message translates to:
-  /// **'At least four digits.'**
+  /// **'6 to 12 digits.'**
   String get pinHint;
 
   /// No description provided for @createIdentity.
@@ -4308,7 +4338,7 @@ abstract class AppLocalizations {
   /// No description provided for @onlineEnableSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'LAN sync and the local MCP endpoint. Off by default; the planner works without them.'**
+  /// **'Master switch for LAN sync, the local MCP endpoint and exchange-rate lookups. Off by default; the planner works without them.'**
   String get onlineEnableSubtitle;
 
   /// No description provided for @devicesAndSync.
@@ -4482,13 +4512,13 @@ abstract class AppLocalizations {
   /// No description provided for @pairingRequestCode.
   ///
   /// In en, this message translates to:
-  /// **'Check this code on both devices'**
+  /// **'Compare this verification code on both devices'**
   String get pairingRequestCode;
 
   /// No description provided for @pairingRequestCodeHint.
   ///
   /// In en, this message translates to:
-  /// **'The codes must match before you approve. The PIN is never sent.'**
+  /// **'Both devices must show the same code. Only approve if you started pairing here. The PIN is never sent.'**
   String get pairingRequestCodeHint;
 
   /// No description provided for @pairingRequestFingerprint.
@@ -4496,6 +4526,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Certificate fingerprint'**
   String get pairingRequestFingerprint;
+
+  /// No description provided for @pairingLocalFingerprint.
+  ///
+  /// In en, this message translates to:
+  /// **'This device\'s certificate fingerprint'**
+  String get pairingLocalFingerprint;
+
+  /// No description provided for @pairingOtherFingerprint.
+  ///
+  /// In en, this message translates to:
+  /// **'Other device\'s certificate fingerprint'**
+  String get pairingOtherFingerprint;
 
   /// No description provided for @pairingPlanSame.
   ///

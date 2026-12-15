@@ -440,6 +440,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'Notifications are off. Enable them in system settings so reminders can reach you.';
 
   @override
+  String get notificationChannelName => 'Sundial reminders';
+
+  @override
+  String get notificationChannelDescription => 'Entry and all-day reminders';
+
+  @override
+  String get notificationSnoozeAction => 'Snooze 10 minutes';
+
+  @override
+  String get notificationCompleteAction => 'Mark complete';
+
+  @override
   String couldNotLoadReminders(String error) {
     return 'Could not load reminders: $error';
   }
@@ -533,6 +545,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncEnabled => 'LAN sync';
+
+  @override
+  String get syncEnabledSubtitle => 'Replicate changes with paired devices on this network.';
 
   @override
   String get syncOffInfo => 'Off by default. Automatic only between paired devices on the same network.';
@@ -963,7 +978,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pin => 'PIN';
 
   @override
-  String get pinHint => 'At least four digits.';
+  String get pinHint => '6 to 12 digits.';
 
   @override
   String get createIdentity => 'Create identity';
@@ -2355,7 +2370,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onlineEnableSubtitle =>
-      'LAN sync and the local MCP endpoint. Off by default; the planner works without them.';
+      'Master switch for LAN sync, the local MCP endpoint and exchange-rate lookups. Off by default; the planner works without them.';
 
   @override
   String get devicesAndSync => 'Devices & Sync';
@@ -2459,13 +2474,20 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get pairingRequestCode => 'Check this code on both devices';
+  String get pairingRequestCode => 'Compare this verification code on both devices';
 
   @override
-  String get pairingRequestCodeHint => 'The codes must match before you approve. The PIN is never sent.';
+  String get pairingRequestCodeHint =>
+      'Both devices must show the same code. Only approve if you started pairing here. The PIN is never sent.';
 
   @override
   String get pairingRequestFingerprint => 'Certificate fingerprint';
+
+  @override
+  String get pairingLocalFingerprint => 'This device\'s certificate fingerprint';
+
+  @override
+  String get pairingOtherFingerprint => 'Other device\'s certificate fingerprint';
 
   @override
   String get pairingPlanSame => 'Both devices use the same plan.';

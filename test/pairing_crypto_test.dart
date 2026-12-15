@@ -46,45 +46,59 @@ void main() {
     expect(first, isNot(second));
   });
 
-  test('creates a six-digit pairing code', () {
-    for (var index = 0; index < 50; index++) {
-      final code = PairingCrypto.newPairingCode();
-      expect(code, matches(RegExp(r'^\d{6}$')));
-    }
+  test('both sides derive the same verification code from certificates and nonce', () {
+    final host = PairingCrypto.verificationCode(
+      hostFingerprint: 'a' * 64,
+      guestFingerprint: 'b' * 64,
+      nonce: 'nonce-1234567890',
+    );
+    final guest = PairingCrypto.verificationCode(
+      hostFingerprint: 'b' * 64,
+      guestFingerprint: 'a' * 64,
+      nonce: 'nonce-1234567890',
+    );
+    expect(host, guest);
+    expect(host, matches(RegExp(r'^[0-9A-F]{12}$')));
+
+    final wrongNonce = PairingCrypto.verificationCode(
+      hostFingerprint: 'a' * 64,
+      guestFingerprint: 'b' * 64,
+      nonce: 'nonce-1234567891',
+    );
+    expect(wrongNonce, isNot(host));
+
+    final wrongCert = PairingCrypto.verificationCode(
+      hostFingerprint: 'a' * 64,
+      guestFingerprint: 'c' * 64,
+      nonce: 'nonce-1234567890',
+    );
+    expect(wrongCert, isNot(host));
   });
 
   test('both sides derive the same pairing key only with the same inputs', () async {
     final host = await PairingCrypto.derivePairingKey(
-      code: '123456',
       hostFingerprint: 'a' * 64,
       guestFingerprint: 'b' * 64,
-      username: 'tester',
-      iterations: 1000,
+      nonce: 'nonce-1234567890',
     );
     final guest = await PairingCrypto.derivePairingKey(
-      code: '123456',
       hostFingerprint: 'a' * 64,
       guestFingerprint: 'b' * 64,
-      username: 'tester',
-      iterations: 1000,
+      nonce: 'nonce-1234567890',
     );
     expect(host, guest);
 
-    final wrongCode = await PairingCrypto.derivePairingKey(
-      code: '123457',
+    final wrongNonce = await PairingCrypto.derivePairingKey(
       hostFingerprint: 'a' * 64,
       guestFingerprint: 'b' * 64,
-      username: 'tester',
-      iterations: 1000,
+      nonce: 'nonce-1234567891',
     );
-    expect(wrongCode, isNot(host));
+    expect(wrongNonce, isNot(host));
 
     final wrongCert = await PairingCrypto.derivePairingKey(
-      code: '123456',
       hostFingerprint: 'a' * 64,
       guestFingerprint: 'c' * 64,
-      username: 'tester',
-      iterations: 1000,
+      nonce: 'nonce-1234567890',
     );
     expect(wrongCert, isNot(host));
   });

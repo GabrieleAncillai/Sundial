@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:uuid/uuid.dart';
 
@@ -31,6 +32,15 @@ class IdentityService {
   final String Function() _deviceId;
   final int certificateKeySize;
 
+  static const minPinLength = 6;
+  static const maxPinLength = 12;
+  static const legacyMinPinLength = 4;
+  static const maxPinAttempts = 5;
+  static const pinLockout = Duration(minutes: 1);
+
+  int _failedPinAttempts = 0;
+  DateTime? _lockedUntil;
+
   Future<LocalIdentity?> read() => _repository.readIdentity();
 
   static String defaultDeviceName() {
@@ -46,21 +56,29 @@ class IdentityService {
     if (await _repository.readIdentity() != null) {
       throw const IdentityException('This device already has an identity');
     }
-    _validate(username, deviceName, pin);
+    _validate(username, deviceName);
+    final normalizedPin = _validateNewPin(pin);
 
     final id = _deviceId();
     final salt = PairingCrypto.newPinSalt();
-    final hash = await PairingCrypto.hashPin(pin, saltBase64: salt);
-    final certificate = await generateDeviceCertificate(deviceId: id, keySize: certificateKeySize);
+    final keySize = certificateKeySize;
+    // RSA key generation and PBKDF2 are CPU-bound; keep them off the UI
+    // isolate so the first frame and dialog stay responsive. Only plain values
+    // cross the isolate boundary (never the repository/database handle).
+    final material = await Isolate.run(() async {
+      final hash = await PairingCrypto.hashPin(normalizedPin, saltBase64: salt);
+      final certificate = await generateDeviceCertificate(deviceId: id, keySize: keySize);
+      return [hash, certificate.certificatePem, certificate.privateKeyPem];
+    });
     final now = _clock().toUtc();
     final identity = LocalIdentity(
       deviceId: id,
       deviceName: deviceName.trim(),
       username: username.trim(),
       pinSalt: salt,
-      pinHash: hash,
-      certificatePem: certificate.certificatePem,
-      privateKeyPem: certificate.privateKeyPem,
+      pinHash: material[0],
+      certificatePem: material[1],
+      privateKeyPem: material[2],
       mcpToken: PairingCrypto.newMcpToken(),
       createdAt: now,
       updatedAt: now,
@@ -69,13 +87,32 @@ class IdentityService {
     return identity;
   }
 
-  Future<bool> verifyPin(LocalIdentity identity, String pin) {
-    if (pin.length < 4) return Future<bool>.value(false);
-    return PairingCrypto.verifyPin(
-      pin: pin,
-      saltBase64: identity.pinSalt,
-      expectedHashBase64: identity.pinHash,
+  Future<bool> verifyPin(LocalIdentity identity, String pin) async {
+    final now = _clock().toUtc();
+    final lockedUntil = _lockedUntil;
+    if (lockedUntil != null) {
+      if (now.isBefore(lockedUntil)) return false;
+      _lockedUntil = null;
+      _failedPinAttempts = 0;
+    }
+    final normalized = pin.trim();
+    if (!_isPinFormat(normalized, minLength: legacyMinPinLength)) return false;
+    final salt = identity.pinSalt;
+    final hash = identity.pinHash;
+    final valid = await Isolate.run(
+      () => PairingCrypto.verifyPin(pin: normalized, saltBase64: salt, expectedHashBase64: hash),
     );
+    if (valid) {
+      _failedPinAttempts = 0;
+      _lockedUntil = null;
+    } else {
+      _failedPinAttempts++;
+      if (_failedPinAttempts >= maxPinAttempts) {
+        _failedPinAttempts = 0;
+        _lockedUntil = now.add(pinLockout);
+      }
+    }
+    return valid;
   }
 
   Future<LocalIdentity> updateProfile(
@@ -83,7 +120,7 @@ class IdentityService {
     required String username,
     required String deviceName,
   }) async {
-    _validate(username, deviceName, '0000', checkPin: false);
+    _validate(username, deviceName);
     final updated = identity.copyWith(
       username: username.trim(),
       deviceName: deviceName.trim(),
@@ -94,9 +131,9 @@ class IdentityService {
   }
 
   Future<LocalIdentity> changePin(LocalIdentity identity, String pin) async {
-    if (pin.trim().length < 4) throw const IdentityException('Use at least four digits');
+    final normalized = _validateNewPin(pin);
     final salt = PairingCrypto.newPinSalt();
-    final hash = await PairingCrypto.hashPin(pin.trim(), saltBase64: salt);
+    final hash = await Isolate.run(() => PairingCrypto.hashPin(normalized, saltBase64: salt));
     final updated = identity.copyWith(pinSalt: salt, pinHash: hash, updatedAt: _clock().toUtc());
     await _repository.saveIdentity(updated);
     return updated;
@@ -108,12 +145,26 @@ class IdentityService {
     return updated;
   }
 
-  void _validate(String username, String deviceName, String pin, {bool checkPin = true}) {
+  void _validate(String username, String deviceName) {
     if (username.trim().isEmpty) throw const IdentityException('Choose a username');
     if (deviceName.trim().isEmpty) throw const IdentityException('Name this device');
-    if (checkPin && pin.trim().length < 4) {
-      throw const IdentityException('The PIN needs at least four digits');
+  }
+
+  static bool _isPinFormat(String value, {required int minLength}) =>
+      value.length >= minLength && value.length <= maxPinLength && RegExp(r'^\d+$').hasMatch(value);
+
+  static String _validateNewPin(String pin) {
+    final normalized = pin.trim();
+    if (normalized.length < minPinLength) {
+      throw const IdentityException('The PIN needs at least six digits');
     }
+    if (normalized.length > maxPinLength) {
+      throw const IdentityException('The PIN cannot be longer than 12 digits');
+    }
+    if (!RegExp(r'^\d+$').hasMatch(normalized)) {
+      throw const IdentityException('The PIN can only contain digits');
+    }
+    return normalized;
   }
 }
 

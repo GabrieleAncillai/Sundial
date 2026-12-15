@@ -112,6 +112,7 @@ void main() {
     host: '127.0.0.1',
     port: server.port,
     pinnedFingerprint: request.certificateFingerprint,
+    identity: guestIdentity,
   );
 
   Future<PairingResult> complete(OutgoingPairingRequest request, {String? approvalToken}) async {
@@ -123,7 +124,7 @@ void main() {
       myFingerprint: fingerprintOfPemSync(guestIdentity.certificatePem),
       host: '127.0.0.1',
       port: server.port,
-      code: request.code,
+      nonce: request.nonce,
       requestId: request.id,
       approvalToken: token,
       expectedFingerprint: request.certificateFingerprint,
@@ -146,7 +147,7 @@ void main() {
       final response = await request.close();
       final body = jsonDecode(await utf8.decoder.bind(response).join()) as Map<String, dynamic>;
       expect(body['app'], 'sundial');
-      expect(body['protocol'], 5);
+      expect(body['protocol'], 6);
       expect(body.containsKey('deviceId'), isFalse);
       expect(body.containsKey('deviceName'), isFalse);
       expect(body.containsKey('username'), isFalse);
@@ -216,6 +217,32 @@ void main() {
     expect(await guestDb.readPairedDevices(), isEmpty);
   });
 
+  test('a pairing status request without the guest certificate is refused', () async {
+    final request = await requestPairing();
+    final raw = HttpClient()..badCertificateCallback = (_, _, _) => true;
+    addTearDown(() => raw.close(force: true));
+    final get = await raw.getUrl(
+      Uri(
+        scheme: 'https',
+        host: '127.0.0.1',
+        port: server.port,
+        path: '/sundial/v1/pair/request/${request.id}',
+      ),
+    );
+    final response = await get.close();
+    await response.drain<void>();
+    expect(response.statusCode, HttpStatus.forbidden);
+  });
+
+  test('approved requests expire after the five minute TTL', () async {
+    final request = await requestPairing(approve: true);
+    now = now.add(const Duration(minutes: 6));
+    final status = await readStatus(request);
+    expect(status.status, PairingRequestStatus.expired);
+    expect(status.approvalToken, isNull);
+    await expectLater(complete(request), throwsA(isA<LanClientException>()));
+  });
+
   test('rejects a pairing request without side effects', () async {
     final request = await requestPairing();
     expect(server.rejectPairingRequest(request.id), isNotNull);
@@ -233,6 +260,73 @@ void main() {
     expect(status.status, PairingRequestStatus.expired);
     expect(server.pendingPairingRequest, isNull);
     await expectLater(complete(request), throwsA(isA<LanClientException>()));
+  });
+
+  test('an active TLS relay cannot pair because the verification codes differ', () async {
+    final attacker = await _identity('attacker', 'Proxy', 'tester');
+    final attackerFp = fingerprintOfPemSync(attacker.certificatePem);
+    final proxyContext = SecurityContext(withTrustedRoots: false)
+      ..useCertificateChainBytes(utf8.encode(attacker.certificatePem))
+      ..usePrivateKeyBytes(utf8.encode(attacker.privateKeyPem));
+    final proxy = await HttpServer.bindSecure(InternetAddress.loopbackIPv4, 0, proxyContext);
+    addTearDown(() => proxy.close(force: true));
+    proxy.listen((request) async {
+      try {
+        if (request.method == 'GET' && request.uri.path == '/sundial/v1/info') {
+          request.response.headers.contentType = ContentType.json;
+          request.response.write(
+            jsonEncode({'app': 'sundial', 'protocol': 6, 'fingerprint': attackerFp, 'port': proxy.port}),
+          );
+          await request.response.close();
+          return;
+        }
+        if (request.method == 'POST' && request.uri.path == '/sundial/v1/pair/request') {
+          final body = await utf8.decoder.bind(request).join();
+          final upstream = HttpClient()
+            ..badCertificateCallback = (certificate, host, port) =>
+                fingerprintOfDerSync(certificate.der) == fingerprintOfPemSync(hostIdentity.certificatePem);
+          try {
+            final forwarded = await upstream.postUrl(
+              Uri(scheme: 'https', host: '127.0.0.1', port: server.port, path: '/sundial/v1/pair/request'),
+            );
+            forwarded.headers.contentType = ContentType.json;
+            forwarded.write(body);
+            final response = await forwarded.close();
+            final text = await utf8.decoder.bind(response).join();
+            request.response.statusCode = response.statusCode;
+            request.response.headers.contentType = ContentType.json;
+            request.response.write(text);
+            await request.response.close();
+          } finally {
+            upstream.close(force: true);
+          }
+          return;
+        }
+        request.response.statusCode = HttpStatus.notFound;
+        await request.response.close();
+      } catch (_) {
+        try {
+          await request.response.close();
+        } catch (_) {}
+      }
+    });
+
+    await expectLater(
+      client.requestPairing(
+        identity: guestIdentity,
+        myFingerprint: fingerprintOfPemSync(guestIdentity.certificatePem),
+        host: '127.0.0.1',
+        port: proxy.port,
+        myServerPort: 0,
+        datasetId: 'dataset-guest',
+        hasUserData: false,
+      ),
+      throwsA(
+        isA<LanClientException>().having((error) => error.message, 'message', contains('pairing code')),
+      ),
+    );
+    expect(await hostDb.readPairedDevices(), isEmpty);
+    expect(await guestDb.readPairedDevices(), isEmpty);
   });
 
   test('holds one pending request at a time', () async {

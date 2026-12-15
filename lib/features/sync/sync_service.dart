@@ -880,7 +880,10 @@ class SyncService {
 
   Future<void> _onPeer(DiscoveredPeer peer) async {
     if (!_running) return;
-    if (!peer.lost && (peer.host.isEmpty || peer.port <= 0)) return;
+    if (!peer.lost) {
+      if (!BonsoirPeerDiscovery.isPrivateIPv4(peer.host)) return;
+      if (peer.port <= 0 || peer.port > 65535) return;
+    }
     _discovered = [
       for (final existing in _discovered)
         if (existing.fingerprint != peer.fingerprint) existing,
@@ -906,6 +909,18 @@ class SyncService {
       _emit();
       return;
     }
+    final discoveredDevice = paired.copyWith(host: peer.host, port: peer.port);
+    // Never persist an address learned from unauthenticated mDNS. Probe the
+    // pinned certificate first; only a successful handshake makes it the
+    // device's stored address. A spoofed record therefore cannot redirect
+    // connections or overwrite a known-good address.
+    try {
+      await _client.probe(discoveredDevice);
+    } catch (_) {
+      // Spoofed or stale advertisement: ignore it and keep the stored address.
+      return;
+    }
+    if (!_running || _stopping) return;
     // A new address is exactly the network-switch case: never let the pull
     // throttle keep dialling the address that just stopped existing.
     final moved = paired.host != peer.host || paired.port != peer.port;
@@ -916,7 +931,7 @@ class SyncService {
       _emit();
       return;
     }
-    await _refreshDevice(paired.copyWith(host: peer.host, port: peer.port));
+    await _refreshDevice(discoveredDevice);
     _emit();
   }
 
@@ -1007,6 +1022,7 @@ class SyncService {
         host: request.host,
         port: request.port,
         pinnedFingerprint: request.certificateFingerprint,
+        identity: identity,
       );
       switch (status.status) {
         case PairingRequestStatus.pending:
@@ -1025,7 +1041,7 @@ class SyncService {
             myFingerprint: myFingerprint,
             host: request.host,
             port: request.port,
-            code: request.code,
+            nonce: request.nonce,
             requestId: request.id,
             approvalToken: token,
             expectedFingerprint: request.certificateFingerprint,
@@ -1074,6 +1090,7 @@ class SyncService {
     await _store.clearPeerState(id);
     _snapshots.remove(id);
     _peers.remove(id);
+    _roster.remove(id);
     _lastQueried.remove(id);
     _emit();
   }

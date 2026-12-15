@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart' as crypto;
 import 'package:cryptography/cryptography.dart';
 
 /// PIN hashing, pairing-key derivation, payload encryption and request
@@ -9,9 +10,11 @@ import 'package:cryptography/cryptography.dart';
 ///
 /// The PIN itself never leaves the device. It is stored as a salted PBKDF2
 /// hash and only checked locally before a pairing or settings action. Pairing
-/// uses a short-lived code shown on the host plus both TLS certificate
-/// fingerprints; the long-lived shared key is random and is transported inside
-/// AES-GCM under a key derived from that code.
+/// follows KDE Connect's verification-key scheme: both devices derive the same
+/// short verification code from both TLS certificate fingerprints and a fresh
+/// nonce, the user compares it on both screens, and the guest proves possession
+/// of its device certificate with mutual TLS. No reusable secret travels in the
+/// pairing request.
 abstract final class PairingCrypto {
   static const pinIterations = 210000;
   static const pairingIterations = 150000;
@@ -29,12 +32,29 @@ abstract final class PairingCrypto {
 
   static String newPinSalt() => randomBase64(16);
 
-  /// A six-digit code, displayed grouped as `123 456`.
-  static String newPairingCode() => _random.nextInt(1000000).toString().padLeft(6, '0');
+  /// A fresh random value mixed into the pairing verification code. It is not
+  /// a secret; it only makes old transcripts unusable for a new pairing.
+  static String newPairingNonce() => randomBase64Url(18);
 
   static String newSharedKey() => randomBase64(32);
 
   static String newMcpToken() => randomBase64(24);
+
+  /// The short code shown on both devices during pairing, derived from both
+  /// certificate fingerprints and the request nonce (the KDE Connect
+  /// verification-key pattern). The sorted order makes both sides compute the
+  /// same value without knowing who is host or guest. 12 hex chars = 48 bits.
+  static String verificationCode({
+    required String hostFingerprint,
+    required String guestFingerprint,
+    required String nonce,
+  }) {
+    final fingerprints = [hostFingerprint, guestFingerprint]..sort();
+    final digest = crypto.sha256.convert(
+      utf8.encode('sundial-verify-v2|${fingerprints[0]}|${fingerprints[1]}|$nonce'),
+    );
+    return digest.toString().substring(0, 12).toUpperCase();
+  }
 
   static Future<String> hashPin(
     String pin, {
@@ -85,22 +105,20 @@ abstract final class PairingCrypto {
     return constantTimeEquals(base64Decode(actual), base64Decode(expectedMacBase64));
   }
 
-  /// Derives the short-lived pairing key from the displayed code and both
-  /// certificate fingerprints. Binding both fingerprints prevents a
-  /// man-in-the-middle from completing the handshake with a different cert.
+  /// Derives the short-lived transport key for the pairing exchange from both
+  /// certificate fingerprints and the fresh nonce. The guest certificate is
+  /// verified by mutual TLS before `/pair` is accepted, and both users match
+  /// the verification code; the key only protects the shared-key payload in
+  /// transit.
   static Future<String> derivePairingKey({
-    required String code,
     required String hostFingerprint,
     required String guestFingerprint,
-    required String username,
-    int iterations = pairingIterations,
+    required String nonce,
   }) async {
-    final salt = utf8.encode('sundial-pair|$hostFingerprint|$guestFingerprint|$username');
-    final key = await Pbkdf2.hmacSha256(
-      iterations: iterations,
-      bits: 256,
-    ).deriveKeyFromPassword(password: code, nonce: salt);
-    return base64Encode(await key.extractBytes());
+    final digest = await Sha256().hash(
+      utf8.encode('sundial-pair-v2|$hostFingerprint|$guestFingerprint|$nonce'),
+    );
+    return base64Encode(digest.bytes);
   }
 
   static String pairRequestMessage({
@@ -108,10 +126,14 @@ abstract final class PairingCrypto {
     required String guestFingerprint,
     required String username,
     required String guestDeviceId,
-  }) => 'pair|$hostFingerprint|$guestFingerprint|$username|$guestDeviceId';
+    required String nonce,
+  }) => 'pair|$hostFingerprint|$guestFingerprint|$username|$guestDeviceId|$nonce';
 
-  static String pairAckMessage({required String hostFingerprint, required String guestFingerprint}) =>
-      'paired|$hostFingerprint|$guestFingerprint';
+  static String pairAckMessage({
+    required String hostFingerprint,
+    required String guestFingerprint,
+    required String nonce,
+  }) => 'paired|$hostFingerprint|$guestFingerprint|$nonce';
 
   static Future<EncryptedPayload> encryptSharedKey({
     required String pairingKeyBase64,

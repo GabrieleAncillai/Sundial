@@ -424,6 +424,37 @@ void main() {
     expect((await guestDb.readPairedDevices()).single.port, hostServer.port);
   });
 
+  test('ignores unauthenticated discovery addresses that fail the pinned probe', () async {
+    await service.start();
+    expect(service.state.value.peers[hostIdentity.deviceId]!.presence, PeerPresence.online);
+    final before = (await guestDb.readPairedDevices()).single;
+
+    // A public address is rejected before any socket is opened.
+    discovery.emit(
+      DiscoveredPeer(
+        deviceName: hostIdentity.deviceName,
+        fingerprint: fingerprintOfPemSync(hostIdentity.certificatePem),
+        host: '8.8.8.8',
+        port: hostServer.port,
+      ),
+    );
+    // A private address pointing at a server without the pinned certificate is
+    // probed and discarded instead of overwriting the stored address.
+    discovery.emit(
+      DiscoveredPeer(
+        deviceName: hostIdentity.deviceName,
+        fingerprint: fingerprintOfPemSync(hostIdentity.certificatePem),
+        host: '127.0.0.1',
+        port: 1,
+      ),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 600));
+
+    final after = (await guestDb.readPairedDevices()).single;
+    expect(after.host, before.host);
+    expect(after.port, before.port);
+  });
+
   test('ignores an incomplete discovery answer without a port', () async {
     await service.start();
     discovery.emit(

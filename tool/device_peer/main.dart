@@ -479,7 +479,8 @@ Future<Map<String, Object?>> _waitForRequest(Map<String, Object?> step) async {
     if (request != null) {
       return {
         'id': request.id,
-        'code': request.code,
+        'verificationCode': request.verificationCode,
+        'nonce': request.nonce,
         'displayCode': request.displayCode,
         'deviceName': request.deviceName,
         'deviceId': request.deviceId,
@@ -502,7 +503,7 @@ Future<Map<String, Object?>> _approveRequest(Map<String, Object?> step) async {
   }
   final approved = server.approvePairingRequest(request.id);
   if (approved == null) throw StateError('Request was no longer pending');
-  return {'id': approved.id, 'code': approved.displayCode, 'status': approved.status.name};
+  return {'id': approved.id, 'verificationCode': approved.displayCode, 'status': approved.status.name};
 }
 
 Future<Map<String, Object?>> _rejectRequest(Map<String, Object?> step) async {
@@ -597,10 +598,9 @@ Future<Map<String, Object?>> _requestPairing(Map<String, Object?> step) async {
   );
   return {
     'id': request.id,
-    'code': request.code,
-    'displayCode': request.code.length == 6
-        ? '${request.code.substring(0, 3)} ${request.code.substring(3)}'
-        : request.code,
+    'verificationCode': request.verificationCode,
+    'nonce': request.nonce,
+    'displayCode': request.displayCode,
     'host': request.host,
     'port': request.port,
     'fingerprint': request.certificateFingerprint,
@@ -618,6 +618,7 @@ Future<Map<String, Object?>> _awaitPairApproval(Map<String, Object?> step) async
       host: pending['host'] as String,
       port: pending['port'] as int,
       pinnedFingerprint: pending['fingerprint'] as String,
+      identity: identity,
     );
     if (status.status == PairingRequestStatus.rejected) {
       throw StateError('The phone rejected the request');
@@ -632,7 +633,7 @@ Future<Map<String, Object?>> _awaitPairApproval(Map<String, Object?> step) async
         myFingerprint: fingerprint,
         host: pending['host'] as String,
         port: pending['port'] as int,
-        code: pending['code'] as String,
+        nonce: pending['nonce'] as String,
         requestId: pending['id'] as String,
         approvalToken: status.approvalToken!,
         expectedFingerprint: pending['fingerprint'] as String,
