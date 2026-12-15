@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 
 import '../../../core/i18n/date_labels.dart';
 import '../../../core/i18n/l10n.dart';
+import '../../../core/i18n/error_text.dart';
 import '../../../core/widgets/ui_kit.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_radii.dart';
@@ -45,7 +46,7 @@ class DevicesPage extends ConsumerWidget {
       ],
       child: identity.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(child: Text('$error')),
+        error: (error, _) => Center(child: Text(localizedErrorText(l10n, error))),
         data: (value) {
           if (value == null) return _IdentitySetup(onCreated: () => ref.invalidate(identityProvider));
           return _DevicesBody(identity: value, devices: paired);
@@ -104,7 +105,7 @@ class _IdentitySetupState extends ConsumerState<_IdentitySetup> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = '$error';
+        _error = localizedErrorText(context.l10n, error);
       });
     }
   }
@@ -400,7 +401,8 @@ class _IdentityCard extends ConsumerWidget {
           ref.invalidate(identityProvider);
         } on IdentityException catch (error) {
           if (context.mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+            ScaffoldMessenger.of(context)
+                .showSnackBar(SnackBar(content: Text(localizedErrorText(l10n, error))));
           }
         }
       } else if (context.mounted) {
@@ -572,7 +574,7 @@ class _PairedDeviceCard extends ConsumerWidget {
       await ref.read(syncServiceProvider).replaceFromPeer(device.id, pin.text);
       messenger.showSnackBar(SnackBar(content: Text(l10n.replaceDone)));
     } catch (error) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.replaceFailed('$error'))));
+      messenger.showSnackBar(SnackBar(content: Text(l10n.replaceFailed(localizedErrorText(l10n, error)))));
     } finally {
       pin.dispose();
     }
@@ -792,7 +794,7 @@ class _NearbyPairingTabState extends ConsumerState<_NearbyPairingTab> {
           .read(syncServiceProvider)
           .requestPairing(host: peer.host, port: peer.port, displayName: peer.deviceName);
     } on Object catch (error) {
-      if (mounted) setState(() => _error = '$error');
+      if (mounted) setState(() => _error = localizedErrorText(context.l10n, error));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -993,7 +995,7 @@ class _ManualPairingTabState extends ConsumerState<_ManualPairingTab> {
     try {
       await ref.read(syncServiceProvider).requestPairing(host: host, port: port, displayName: host);
     } on Object catch (error) {
-      if (mounted) setState(() => _error = '$error');
+      if (mounted) setState(() => _error = localizedErrorText(context.l10n, error));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -1217,6 +1219,6 @@ String pairingErrorText(BuildContext context, String error) {
     case 'pairing_already_completed':
       return l10n.pairingFailedGeneric;
     default:
-      return error;
+      return localizedErrorText(l10n, error);
   }
 }

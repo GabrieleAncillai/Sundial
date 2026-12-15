@@ -4700,4 +4700,103 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get financeNewInvoice => 'Nueva factura';
+
+  @override
+  String get errorPeerNeedsUpdate => 'El otro dispositivo necesita actualizar Sundial antes de emparejarse';
+
+  @override
+  String get errorPairingBusy => 'El otro dispositivo ya está gestionando una solicitud de emparejamiento';
+
+  @override
+  String get errorUsernameMismatch => 'Ambos dispositivos deben usar el mismo nombre de usuario';
+
+  @override
+  String get errorPairingNotAccepted => 'No se aceptó la solicitud de emparejamiento';
+
+  @override
+  String get errorUnexpectedResponse => 'El dispositivo envió una respuesta inesperada';
+
+  @override
+  String get errorPairingCodeMismatch => 'El dispositivo no pudo demostrar el código de emparejamiento';
+
+  @override
+  String get errorDeviceTimeout => 'El dispositivo no respondió a tiempo';
+
+  @override
+  String get errorDeviceUnreachable => 'No se pudo conectar con el dispositivo en esta red';
+
+  @override
+  String get errorDeviceOffline => 'El dispositivo está desconectado';
+
+  @override
+  String get errorCertificateChanged => 'El certificado del dispositivo cambió o no coincide con el fijado';
+
+  @override
+  String get errorNotSundialDevice => 'Esa dirección no corresponde a un dispositivo Sundial';
+
+  @override
+  String get errorPairingNotApproved => 'No se aprobó la solicitud de emparejamiento';
+
+  @override
+  String get errorPairingInvalid => 'El emparejamiento ya no es válido';
+
+  @override
+  String get errorPairingExpired => 'La solicitud de emparejamiento ya no está disponible';
+
+  @override
+  String get errorSelfPair => 'Ese dispositivo es este dispositivo';
+
+  @override
+  String get errorPinIncorrect => 'El PIN no es correcto';
+
+  @override
+  String get errorPinTooShort => 'El PIN debe tener al menos seis dígitos';
+
+  @override
+  String get errorPinTooLong => 'El PIN no puede tener más de 12 dígitos';
+
+  @override
+  String get errorPinDigitsOnly => 'El PIN solo puede contener dígitos';
+
+  @override
+  String get errorChooseUsername => 'Elige un nombre de usuario';
+
+  @override
+  String get errorNameDevice => 'Ponle un nombre a este dispositivo';
+
+  @override
+  String get errorSetupIdentity => 'Configura primero un nombre de usuario y un PIN';
+
+  @override
+  String get errorIdentityExists => 'Este dispositivo ya tiene una identidad';
+
+  @override
+  String get errorResponseTooLarge => 'El dispositivo envió una respuesta demasiado grande';
+
+  @override
+  String get errorInvalidSyncData => 'El dispositivo envió datos de sincronización no válidos';
+
+  @override
+  String get errorSyncRejected => 'El dispositivo rechazó la solicitud de sincronización';
+
+  @override
+  String get errorBackupTooLarge => 'El archivo de copia de seguridad es demasiado grande';
+
+  @override
+  String get errorNotBackup => 'Ese archivo no es una copia de seguridad de Sundial';
+
+  @override
+  String get errorBackupMediaTooLarge => 'Las fotos de la copia de seguridad superan el límite permitido';
+
+  @override
+  String get errorBackupUnsupportedVersion => 'La versión de la copia de seguridad no es compatible';
+
+  @override
+  String get errorBackupNewerVersion => 'La copia de seguridad es de una versión más reciente de Sundial';
+
+  @override
+  String get errorImportTooLarge => 'El archivo de importación es demasiado grande';
+
+  @override
+  String get errorImportTooManyRows => 'El archivo de importación tiene demasiadas filas';
 }

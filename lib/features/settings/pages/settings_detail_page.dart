@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sundial_core/sundial_core.dart';
 
+import '../../../core/i18n/error_text.dart';
 import '../../../core/i18n/l10n.dart';
 import '../../../core/i18n/reminder_label.dart';
 import '../../../core/sound/sound_service.dart';
@@ -668,7 +669,7 @@ class SettingsDetailPage extends ConsumerWidget {
       if (path == null) return;
       messenger.showSnackBar(SnackBar(content: Text(l10n.backupExported(path))));
     } catch (error) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.backupFailed('$error'))));
+      messenger.showSnackBar(SnackBar(content: Text(l10n.backupFailed(localizedErrorText(l10n, error)))));
     }
   }
 
@@ -679,7 +680,7 @@ class SettingsDetailPage extends ConsumerWidget {
     try {
       source = await pickBackupText();
     } catch (error) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.backupFailed('$error'))));
+      messenger.showSnackBar(SnackBar(content: Text(l10n.backupFailed(localizedErrorText(l10n, error)))));
       return;
     }
     if (source == null || !context.mounted) return;
@@ -713,7 +714,7 @@ class SettingsDetailPage extends ConsumerWidget {
     } on BackupFormatException {
       messenger.showSnackBar(SnackBar(content: Text(l10n.backupInvalid)));
     } catch (error) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.backupFailed('$error'))));
+      messenger.showSnackBar(SnackBar(content: Text(l10n.backupFailed(localizedErrorText(l10n, error)))));
     } finally {
       await ref.read(serviceCoordinatorProvider).apply(ref.read(settingsProvider));
     }
@@ -726,7 +727,9 @@ class SettingsDetailPage extends ConsumerWidget {
     try {
       source = await pickIcsText();
     } catch (error) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.importCalendarFailed('$error'))));
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.importCalendarFailed(localizedErrorText(l10n, error)))),
+      );
       return;
     }
     if (source == null || !context.mounted) return;
@@ -752,7 +755,9 @@ class SettingsDetailPage extends ConsumerWidget {
         ),
       );
     } catch (error) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.importCalendarFailed('$error'))));
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.importCalendarFailed(localizedErrorText(l10n, error)))),
+      );
     }
   }
 
@@ -763,7 +768,9 @@ class SettingsDetailPage extends ConsumerWidget {
     try {
       source = await pickGymManeText();
     } catch (error) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.gymmaneImportFailed('$error'))));
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.gymmaneImportFailed(localizedErrorText(l10n, error)))),
+      );
       return;
     }
     if (source == null) return;
@@ -792,9 +799,13 @@ class SettingsDetailPage extends ConsumerWidget {
         ),
       );
     } on GymManeImportException catch (error) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.gymmaneImportFailed('$error'))));
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.gymmaneImportFailed(localizedErrorText(l10n, error)))),
+      );
     } catch (error) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.gymmaneImportFailed('$error'))));
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.gymmaneImportFailed(localizedErrorText(l10n, error)))),
+      );
     }
   }
 
@@ -884,7 +895,7 @@ class SettingsDetailPage extends ConsumerWidget {
       if (path == null) return;
       messenger.showSnackBar(SnackBar(content: Text(l10n.csvExported(path))));
     } catch (error) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.csvExportFailed('$error'))));
+      messenger.showSnackBar(SnackBar(content: Text(l10n.csvExportFailed(localizedErrorText(l10n, error)))));
     }
   }
 
@@ -897,7 +908,7 @@ class SettingsDetailPage extends ConsumerWidget {
       if (path == null) return;
       messenger.showSnackBar(SnackBar(content: Text(l10n.csvExported(path))));
     } catch (error) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.csvExportFailed('$error'))));
+      messenger.showSnackBar(SnackBar(content: Text(l10n.csvExportFailed(localizedErrorText(l10n, error)))));
     }
   }
 
@@ -910,7 +921,7 @@ class SettingsDetailPage extends ConsumerWidget {
       if (path == null) return;
       messenger.showSnackBar(SnackBar(content: Text(l10n.csvExported(path))));
     } catch (error) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.csvExportFailed('$error'))));
+      messenger.showSnackBar(SnackBar(content: Text(l10n.csvExportFailed(localizedErrorText(l10n, error)))));
     }
   }
 
@@ -921,7 +932,7 @@ class SettingsDetailPage extends ConsumerWidget {
     try {
       source = await pickCsvText();
     } catch (error) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.csvExportFailed('$error'))));
+      messenger.showSnackBar(SnackBar(content: Text(l10n.csvExportFailed(localizedErrorText(l10n, error)))));
       return;
     }
     if (source == null) return;
@@ -939,7 +950,7 @@ class SettingsDetailPage extends ConsumerWidget {
         ),
       );
     } catch (error) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.csvExportFailed('$error'))));
+      messenger.showSnackBar(SnackBar(content: Text(l10n.csvExportFailed(localizedErrorText(l10n, error)))));
     }
   }
 
@@ -950,7 +961,7 @@ class SettingsDetailPage extends ConsumerWidget {
     try {
       source = await pickCsvText();
     } catch (error) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.csvExportFailed('$error'))));
+      messenger.showSnackBar(SnackBar(content: Text(l10n.csvExportFailed(localizedErrorText(l10n, error)))));
       return;
     }
     if (source == null) return;
@@ -966,7 +977,7 @@ class SettingsDetailPage extends ConsumerWidget {
         ),
       );
     } catch (error) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.csvExportFailed('$error'))));
+      messenger.showSnackBar(SnackBar(content: Text(l10n.csvExportFailed(localizedErrorText(l10n, error)))));
     }
   }
 
@@ -977,7 +988,7 @@ class SettingsDetailPage extends ConsumerWidget {
     try {
       source = await pickCsvText();
     } catch (error) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.csvExportFailed('$error'))));
+      messenger.showSnackBar(SnackBar(content: Text(l10n.csvExportFailed(localizedErrorText(l10n, error)))));
       return;
     }
     if (source == null) return;
@@ -993,7 +1004,7 @@ class SettingsDetailPage extends ConsumerWidget {
         ),
       );
     } catch (error) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.csvExportFailed('$error'))));
+      messenger.showSnackBar(SnackBar(content: Text(l10n.csvExportFailed(localizedErrorText(l10n, error)))));
     }
   }
 
@@ -1267,7 +1278,9 @@ class SettingsDetailPage extends ConsumerWidget {
     try {
       source = await pickCompanionText();
     } catch (error) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.importCompanionFailed('$error'))));
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.importCompanionFailed(localizedErrorText(l10n, error)))),
+      );
       return;
     }
     if (source == null || !context.mounted) return;
@@ -1289,7 +1302,9 @@ class SettingsDetailPage extends ConsumerWidget {
         ),
       );
     } catch (error) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.importCompanionFailed('$error'))));
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.importCompanionFailed(localizedErrorText(l10n, error)))),
+      );
     }
   }
 
@@ -1305,7 +1320,9 @@ class SettingsDetailPage extends ConsumerWidget {
       if (path == null) return;
       messenger.showSnackBar(SnackBar(content: Text(l10n.calendarExported(path))));
     } catch (error) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.calendarExportFailed('$error'))));
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.calendarExportFailed(localizedErrorText(l10n, error)))),
+      );
     }
   }
 

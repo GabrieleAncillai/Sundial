@@ -8534,6 +8534,204 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'New invoice'**
   String get financeNewInvoice;
+
+  /// No description provided for @errorPeerNeedsUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'The other device needs a Sundial update before it can pair'**
+  String get errorPeerNeedsUpdate;
+
+  /// No description provided for @errorPairingBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'The other device is already handling a pairing request'**
+  String get errorPairingBusy;
+
+  /// No description provided for @errorUsernameMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Both devices must use the same username'**
+  String get errorUsernameMismatch;
+
+  /// No description provided for @errorPairingNotAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'The pairing request was not accepted'**
+  String get errorPairingNotAccepted;
+
+  /// No description provided for @errorUnexpectedResponse.
+  ///
+  /// In en, this message translates to:
+  /// **'The device sent an unexpected response'**
+  String get errorUnexpectedResponse;
+
+  /// No description provided for @errorPairingCodeMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The device could not prove the pairing code'**
+  String get errorPairingCodeMismatch;
+
+  /// No description provided for @errorDeviceTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'The device did not answer in time'**
+  String get errorDeviceTimeout;
+
+  /// No description provided for @errorDeviceUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach the device on this network'**
+  String get errorDeviceUnreachable;
+
+  /// No description provided for @errorDeviceOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'The device is offline'**
+  String get errorDeviceOffline;
+
+  /// No description provided for @errorCertificateChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The device certificate changed or did not match the pinned one'**
+  String get errorCertificateChanged;
+
+  /// No description provided for @errorNotSundialDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'That address is not a Sundial device'**
+  String get errorNotSundialDevice;
+
+  /// No description provided for @errorPairingNotApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'The pairing request was not approved'**
+  String get errorPairingNotApproved;
+
+  /// No description provided for @errorPairingInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The pairing is no longer valid'**
+  String get errorPairingInvalid;
+
+  /// No description provided for @errorPairingExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'The pairing request is no longer available'**
+  String get errorPairingExpired;
+
+  /// No description provided for @errorSelfPair.
+  ///
+  /// In en, this message translates to:
+  /// **'That device is this device'**
+  String get errorSelfPair;
+
+  /// No description provided for @errorPinIncorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'The PIN is not correct'**
+  String get errorPinIncorrect;
+
+  /// No description provided for @errorPinTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'The PIN needs at least six digits'**
+  String get errorPinTooShort;
+
+  /// No description provided for @errorPinTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'The PIN cannot be longer than 12 digits'**
+  String get errorPinTooLong;
+
+  /// No description provided for @errorPinDigitsOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'The PIN can only contain digits'**
+  String get errorPinDigitsOnly;
+
+  /// No description provided for @errorChooseUsername.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a username'**
+  String get errorChooseUsername;
+
+  /// No description provided for @errorNameDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Name this device'**
+  String get errorNameDevice;
+
+  /// No description provided for @errorSetupIdentity.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a username and PIN first'**
+  String get errorSetupIdentity;
+
+  /// No description provided for @errorIdentityExists.
+  ///
+  /// In en, this message translates to:
+  /// **'This device already has an identity'**
+  String get errorIdentityExists;
+
+  /// No description provided for @errorResponseTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The device sent an oversized response'**
+  String get errorResponseTooLarge;
+
+  /// No description provided for @errorInvalidSyncData.
+  ///
+  /// In en, this message translates to:
+  /// **'The device sent invalid sync data'**
+  String get errorInvalidSyncData;
+
+  /// No description provided for @errorSyncRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'The device rejected the sync request'**
+  String get errorSyncRejected;
+
+  /// No description provided for @errorBackupTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup file is too large'**
+  String get errorBackupTooLarge;
+
+  /// No description provided for @errorNotBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'That file is not a Sundial backup'**
+  String get errorNotBackup;
+
+  /// No description provided for @errorBackupMediaTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The photos in the backup exceed the allowed size'**
+  String get errorBackupMediaTooLarge;
+
+  /// No description provided for @errorBackupUnsupportedVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup version is not supported'**
+  String get errorBackupUnsupportedVersion;
+
+  /// No description provided for @errorBackupNewerVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup comes from a newer version of Sundial'**
+  String get errorBackupNewerVersion;
+
+  /// No description provided for @errorImportTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The import file is too large'**
+  String get errorImportTooLarge;
+
+  /// No description provided for @errorImportTooManyRows.
+  ///
+  /// In en, this message translates to:
+  /// **'The import file has too many rows'**
+  String get errorImportTooManyRows;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

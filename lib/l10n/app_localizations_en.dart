@@ -4677,4 +4677,103 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get financeNewInvoice => 'New invoice';
+
+  @override
+  String get errorPeerNeedsUpdate => 'The other device needs a Sundial update before it can pair';
+
+  @override
+  String get errorPairingBusy => 'The other device is already handling a pairing request';
+
+  @override
+  String get errorUsernameMismatch => 'Both devices must use the same username';
+
+  @override
+  String get errorPairingNotAccepted => 'The pairing request was not accepted';
+
+  @override
+  String get errorUnexpectedResponse => 'The device sent an unexpected response';
+
+  @override
+  String get errorPairingCodeMismatch => 'The device could not prove the pairing code';
+
+  @override
+  String get errorDeviceTimeout => 'The device did not answer in time';
+
+  @override
+  String get errorDeviceUnreachable => 'Could not reach the device on this network';
+
+  @override
+  String get errorDeviceOffline => 'The device is offline';
+
+  @override
+  String get errorCertificateChanged => 'The device certificate changed or did not match the pinned one';
+
+  @override
+  String get errorNotSundialDevice => 'That address is not a Sundial device';
+
+  @override
+  String get errorPairingNotApproved => 'The pairing request was not approved';
+
+  @override
+  String get errorPairingInvalid => 'The pairing is no longer valid';
+
+  @override
+  String get errorPairingExpired => 'The pairing request is no longer available';
+
+  @override
+  String get errorSelfPair => 'That device is this device';
+
+  @override
+  String get errorPinIncorrect => 'The PIN is not correct';
+
+  @override
+  String get errorPinTooShort => 'The PIN needs at least six digits';
+
+  @override
+  String get errorPinTooLong => 'The PIN cannot be longer than 12 digits';
+
+  @override
+  String get errorPinDigitsOnly => 'The PIN can only contain digits';
+
+  @override
+  String get errorChooseUsername => 'Choose a username';
+
+  @override
+  String get errorNameDevice => 'Name this device';
+
+  @override
+  String get errorSetupIdentity => 'Set a username and PIN first';
+
+  @override
+  String get errorIdentityExists => 'This device already has an identity';
+
+  @override
+  String get errorResponseTooLarge => 'The device sent an oversized response';
+
+  @override
+  String get errorInvalidSyncData => 'The device sent invalid sync data';
+
+  @override
+  String get errorSyncRejected => 'The device rejected the sync request';
+
+  @override
+  String get errorBackupTooLarge => 'The backup file is too large';
+
+  @override
+  String get errorNotBackup => 'That file is not a Sundial backup';
+
+  @override
+  String get errorBackupMediaTooLarge => 'The photos in the backup exceed the allowed size';
+
+  @override
+  String get errorBackupUnsupportedVersion => 'The backup version is not supported';
+
+  @override
+  String get errorBackupNewerVersion => 'The backup comes from a newer version of Sundial';
+
+  @override
+  String get errorImportTooLarge => 'The import file is too large';
+
+  @override
+  String get errorImportTooManyRows => 'The import file has too many rows';
 }
