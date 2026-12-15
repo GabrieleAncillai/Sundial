@@ -69,6 +69,10 @@ class Entry {
 
   static const _unset = Object();
 
+  /// Largest multi-day span accepted on an entry. Guards expansion loops
+  /// against crafted far-future end dates arriving through sync or import.
+  static const maxSpanDays = 3660;
+
   final String id;
   final String spaceId;
   final String title;
@@ -311,6 +315,13 @@ class Entry {
   }
 
   void _check() {
+    final endDay = endDate;
+    if (date != null && endDay != null) {
+      final span = endDay.differenceInDays(date!);
+      if (span > maxSpanDays) {
+        throw ArgumentError.value(endDate, 'endDate', 'span is too large');
+      }
+    }
     if (repeatAfterCompletionDays != null) {
       if (repeatAfterCompletionDays! <= 0) {
         throw ArgumentError.value(repeatAfterCompletionDays, 'repeatAfterCompletionDays', 'must be positive');
@@ -346,9 +357,15 @@ class Entry {
     final start = startMinute;
     final end = endMinute;
     if (start == null && end == null) {
-      if (timeZone != null) throw ArgumentError('A date-only task cannot carry a timezone');
-      if (endDate != null) throw ArgumentError('A date-only task cannot carry an end date');
-      if (startAt != null || endAt != null) throw ArgumentError('A date-only task cannot carry an instant');
+      if (timeZone != null) {
+        throw ArgumentError('A date-only task cannot carry a timezone');
+      }
+      if (endDate != null) {
+        throw ArgumentError('A date-only task cannot carry an end date');
+      }
+      if (startAt != null || endAt != null) {
+        throw ArgumentError('A date-only task cannot carry an instant');
+      }
       return;
     }
     if (timeZone == null || timeZone!.isEmpty) {
@@ -362,15 +379,27 @@ class Entry {
     }
 
     if (start != null && end == null) {
-      if (endDate != null) throw ArgumentError('A clock-in task cannot carry an end date');
-      if (startAt == null || !startAt!.isUtc) throw ArgumentError('A clock-in task needs a start instant');
-      if (endAt != null) throw ArgumentError('A clock-in task cannot carry an end instant');
+      if (endDate != null) {
+        throw ArgumentError('A clock-in task cannot carry an end date');
+      }
+      if (startAt == null || !startAt!.isUtc) {
+        throw ArgumentError('A clock-in task needs a start instant');
+      }
+      if (endAt != null) {
+        throw ArgumentError('A clock-in task cannot carry an end instant');
+      }
       return;
     }
     if (start == null && end != null) {
-      if (endDate != null) throw ArgumentError('A deadline cannot carry an end date');
-      if (startAt != null) throw ArgumentError('A deadline cannot carry a start instant');
-      if (endAt == null || !endAt!.isUtc) throw ArgumentError('A deadline needs an end instant');
+      if (endDate != null) {
+        throw ArgumentError('A deadline cannot carry an end date');
+      }
+      if (startAt != null) {
+        throw ArgumentError('A deadline cannot carry a start instant');
+      }
+      if (endAt == null || !endAt!.isUtc) {
+        throw ArgumentError('A deadline needs an end instant');
+      }
       return;
     }
 

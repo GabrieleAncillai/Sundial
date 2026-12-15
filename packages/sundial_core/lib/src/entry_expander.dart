@@ -50,6 +50,7 @@ List<EntryOccurrence> expandEntries({
     // still covers it. Lead the expansion by the entry's own span, not just
     // the two-day viewer-timezone padding.
     final spanDays = entry.endDate?.differenceInDays(anchor) ?? 0;
+    if (spanDays < 0 || spanDays > Entry.maxSpanDays) continue;
     final paddedStart = start.addDays(-(spanDays + 2));
 
     final overrides = <LocalDate, RecurrenceOverride>{

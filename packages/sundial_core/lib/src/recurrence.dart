@@ -110,7 +110,9 @@ class RecurrenceOverride {
 
   factory RecurrenceOverride.fromJson(Map<String, Object?> json) {
     final rawDate = json['date'];
-    if (rawDate is! String) throw const FormatException('Override is missing its date');
+    if (rawDate is! String) {
+      throw const FormatException('Override is missing its date');
+    }
     final rawDateOverride = json['dateOverride'];
     final rawStart = json['startMinute'];
     final rawEnd = json['endMinute'];
@@ -171,6 +173,14 @@ class RecurrenceRule {
   }) : assert(interval > 0),
        assert(monthDay == null || (monthDay != 0 && monthDay >= -31 && monthDay <= 31)),
        assert(count == null || count > 0);
+
+  /// Defensive bounds for rules that arrive through sync, backups or imports.
+  /// A personal planner never needs a century of history at once, and these
+  /// caps keep a crafted rule from turning expansion into an unbounded scan.
+  static const maxCount = 10000;
+  static const maxInterval = 1000;
+  static const maxScanDays = 366 * 100;
+  static const maxRangeDays = 366 * 20;
 
   final RecurrenceFrequency frequency;
   final int interval;
@@ -264,8 +274,11 @@ class RecurrenceRule {
   List<LocalDate> occurrencesBetween(LocalDate start, LocalDate end, LocalDate anchor) {
     final from = LocalDate.max(start, anchor);
     final limit = until;
-    final to = limit == null ? end : LocalDate.min(end, limit);
+    var to = limit == null ? end : LocalDate.min(end, limit);
     if (from.isAfter(to)) return const <LocalDate>[];
+    if (to.differenceInDays(from) > maxRangeDays) {
+      to = from.addDays(maxRangeDays);
+    }
     final result = <LocalDate>[];
     var cursor = from;
     while (cursor.isOnOrBefore(to)) {
@@ -281,7 +294,9 @@ class RecurrenceRule {
         return date.differenceInDays(anchor) % interval == 0;
       case RecurrenceFrequency.weekly:
         if (!_periodMatches(date, anchor)) return false;
-        if (setPositions.isNotEmpty) return _matchesSetPosition(date, anchor, weekly: true);
+        if (setPositions.isNotEmpty) {
+          return _matchesSetPosition(date, anchor, weekly: true);
+        }
         final days = weekdays.isEmpty ? <int>{anchor.weekday} : weekdays;
         return days.contains(date.weekday);
       case RecurrenceFrequency.monthly:
@@ -295,7 +310,9 @@ class RecurrenceRule {
                 rule.weekday == date.weekday && rule.dateIn(LocalDate(date.year, anchor.month, 1)) == date,
           );
         }
-        if (setPositions.isNotEmpty) return _matchesSetPosition(date, anchor, weekly: false);
+        if (setPositions.isNotEmpty) {
+          return _matchesSetPosition(date, anchor, weekly: false);
+        }
         if (date.month != anchor.month) return false;
         final targetDay = monthDay ?? anchor.day;
         final resolved = targetDay < 0 ? date.daysInMonth + 1 + targetDay : targetDay;
@@ -319,7 +336,9 @@ class RecurrenceRule {
         (rule) => rule.weekday == date.weekday && rule.dateIn(LocalDate(date.year, date.month, 1)) == date,
       );
     }
-    if (setPositions.isNotEmpty) return _matchesSetPosition(date, anchor, weekly: false);
+    if (setPositions.isNotEmpty) {
+      return _matchesSetPosition(date, anchor, weekly: false);
+    }
     final targetDay = monthDay ?? anchor.day;
     final resolved = targetDay < 0 ? date.daysInMonth + 1 + targetDay : targetDay;
     return date.day == _clampedDay(date, resolved);
@@ -350,7 +369,9 @@ class RecurrenceRule {
     final selected = <LocalDate>{};
     for (final position in setPositions) {
       final index = position > 0 ? position - 1 : candidates.length + position;
-      if (index >= 0 && index < candidates.length) selected.add(candidates[index]);
+      if (index >= 0 && index < candidates.length) {
+        selected.add(candidates[index]);
+      }
     }
     return selected.contains(date);
   }
@@ -367,7 +388,10 @@ class RecurrenceRule {
     if (hasAdvancedRules) {
       var count = 0;
       var cursor = anchor;
+      var scanned = 0;
       while (cursor.isOnOrBefore(date)) {
+        if (scanned >= maxScanDays) return count + 1;
+        scanned++;
         if (_matches(cursor, anchor)) count++;
         cursor = cursor.addDays(1);
       }
@@ -463,13 +487,15 @@ class RecurrenceRule {
     final rawUntil = json['until'];
     final rawInterval = json['interval'];
     final interval = rawInterval is int ? rawInterval : 1;
-    if (interval < 1) throw const FormatException('Recurrence interval must be positive');
+    if (interval < 1 || interval > RecurrenceRule.maxInterval) {
+      throw const FormatException('Recurrence interval must be positive and reasonable');
+    }
     if (rawMonthDay != null &&
         (rawMonthDay is! int || rawMonthDay == 0 || rawMonthDay < -31 || rawMonthDay > 31)) {
       throw const FormatException('monthDay is out of range');
     }
-    if (rawCount != null && (rawCount is! int || rawCount < 1)) {
-      throw const FormatException('count must be positive');
+    if (rawCount != null && (rawCount is! int || rawCount < 1 || rawCount > RecurrenceRule.maxCount)) {
+      throw const FormatException('count must be positive and bounded');
     }
     if (rawUntil != null && rawUntil is! String) {
       throw const FormatException('until is not a date');
@@ -477,6 +503,9 @@ class RecurrenceRule {
     final rawSkipDates = json['skipDates'];
     final skipDates = <LocalDate>{};
     if (rawSkipDates is List) {
+      if (rawSkipDates.length > 1000) {
+        throw const FormatException('Too many skip dates');
+      }
       for (final value in rawSkipDates) {
         if (value is String) skipDates.add(LocalDate.parse(value));
       }
@@ -484,6 +513,9 @@ class RecurrenceRule {
     final rawOverrides = json['overrides'];
     final overrides = <RecurrenceOverride>[];
     if (rawOverrides is List) {
+      if (rawOverrides.length > 1000) {
+        throw const FormatException('Too many overrides');
+      }
       for (final value in rawOverrides) {
         if (value is Map) {
           overrides.add(RecurrenceOverride.fromJson(Map<String, Object?>.from(value)));
@@ -493,6 +525,9 @@ class RecurrenceRule {
     final rawOrdinals = json['ordinalWeekdays'];
     final ordinals = <WeekdayOrdinal>[];
     if (rawOrdinals is List) {
+      if (rawOrdinals.length > 1000) {
+        throw const FormatException('Too many ordinal weekdays');
+      }
       for (final value in rawOrdinals) {
         if (value is Map) {
           ordinals.add(WeekdayOrdinal.fromJson(Map<String, Object?>.from(value)));
@@ -502,6 +537,9 @@ class RecurrenceRule {
     final rawPositions = json['setPositions'];
     final positions = <int>[];
     if (rawPositions is List) {
+      if (rawPositions.length > 1000) {
+        throw const FormatException('Too many set positions');
+      }
       for (final value in rawPositions) {
         if (value is int && value != 0) positions.add(value);
       }
