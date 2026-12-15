@@ -47,8 +47,13 @@ class SyncEntitySpec {
   /// that never change after creation.
   final Set<String> immutableColumns;
 
-  /// Optional row filter, used to sync only `weekStart` from settings.
+  /// Optional row filter. It is applied to outbound reads, inbound upserts and
+  /// inbound delete tombstones so a peer cannot reach rows this device never
+  /// shares (for example device-local settings).
   final bool Function(Map<String, Object?> row)? includeRow;
+
+  /// Whether a row payload may cross the sync boundary.
+  bool includes(Map<String, Object?> row) => includeRow?.call(row) ?? true;
 
   Map<String, GeneratedColumn> get columns => table.columnsByName;
 
@@ -138,8 +143,6 @@ class SyncEntitySpec {
     }
     return changed;
   }
-
-  bool includes(Map<String, Object?> row) => includeRow?.call(row) ?? true;
 
   static bool _same(Object? first, Object? second) {
     if (first is num && second is num) return first.toDouble() == second.toDouble();

@@ -54,4 +54,22 @@ void main() {
     expect(next.compareTo(future), greaterThan(0));
     expect(next.millis, future.millis);
   });
+
+  test('rejects values outside the fixed width and bounds', () {
+    expect(SyncHlc.tryParse('8640000000000000:00000000:node-a'), isNotNull);
+    expect(SyncHlc.tryParse('8640000000000001:00000000:node-a'), isNull);
+    expect(SyncHlc.tryParse('0000000000001000:100000000:node-a'), isNull);
+    expect(SyncHlc.tryParse('0000000000001000:00000000:node-a'), isNotNull);
+    expect(() => SyncHlc.parse('not-a-clock'), throwsA(isA<FormatException>()));
+  });
+
+  test('counter overflow rolls the millisecond instead of emitting nine digits', () {
+    final local = SyncHlcClock(nodeId: 'node-a', millis: 1000, counter: 0);
+    final now = DateTime.fromMillisecondsSinceEpoch(1000, isUtc: true);
+    local.observe(const SyncHlc(millis: 1000, counter: SyncHlc.maxCounter, nodeId: 'node-b'), now);
+    final next = local.next(now);
+    expect(next.counter, lessThanOrEqualTo(SyncHlc.maxCounter));
+    expect(SyncHlc.tryParse(next.encode()), isNotNull);
+    expect(next.millis, greaterThanOrEqualTo(1001));
+  });
 }

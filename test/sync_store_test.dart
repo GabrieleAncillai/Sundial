@@ -6,6 +6,8 @@ import 'package:drift/drift.dart' show Variable, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sundial/features/media/media_store.dart';
+import 'package:sundial/features/finance/capture/receipt_store.dart';
+import 'package:sundial/features/sync/sync_clock.dart';
 import 'package:sundial/features/sync/sync_models.dart';
 import 'package:sundial/features/sync/sync_store.dart';
 import 'package:sundial/models/home_item.dart';
@@ -371,6 +373,174 @@ void main() {
     expect(settings['themeMode'], 'light');
   });
 
+  test('inbound setting rows outside the allowlist are rejected', () async {
+    final state = await second.syncDeviceState();
+    final version = SyncHlc(millis: now.millisecondsSinceEpoch, counter: 1, nodeId: 'peer-node').encode();
+    SyncSnapshotPage page(SyncRowPayload row) => SyncSnapshotPage(
+      datasetId: state.datasetId,
+      epoch: state.epoch,
+      nodeId: 'peer-node',
+      deviceId: 'peer',
+      generatedAt: now,
+      serverHlc: version,
+      nextSince: 1,
+      cursor: null,
+      done: true,
+      knownDevices: const [],
+      rows: [row],
+    );
+
+    await expectLater(
+      SyncStore(second).applySnapshotPage(
+        page(
+          SyncRowPayload(
+            entity: 'setting',
+            key: 'onlineEnabled',
+            row: const {'key': 'onlineEnabled', 'value': 'true'},
+            versions: {'value': version},
+          ),
+        ),
+        peerDeviceId: 'peer',
+      ),
+      throwsA(isA<SyncProtocolException>()),
+    );
+    expect((await second.readSettings()).containsKey('onlineEnabled'), isFalse);
+
+    await expectLater(
+      SyncStore(second).applySnapshotPage(
+        page(
+          SyncRowPayload(
+            entity: 'setting',
+            key: 'onlineEnabled',
+            row: const {'key': 'onlineEnabled'},
+            deleted: version,
+          ),
+        ),
+        peerDeviceId: 'peer',
+      ),
+      throwsA(isA<SyncProtocolException>()),
+    );
+
+    final applied = await SyncStore(second).applySnapshotPage(
+      page(
+        SyncRowPayload(
+          entity: 'setting',
+          key: 'weekStart',
+          row: const {'key': 'weekStart', 'value': '7'},
+          versions: {'value': version},
+        ),
+      ),
+      peerDeviceId: 'peer',
+    );
+    expect(applied.applied, 1);
+    expect((await second.readSettings())['weekStart'], '7');
+  });
+
+  test('semantically invalid rows are skipped without failing the page', () async {
+    final state = await second.syncDeviceState();
+    final version = SyncHlc(millis: now.millisecondsSinceEpoch, counter: 1, nodeId: 'peer-node').encode();
+    final created = now.millisecondsSinceEpoch;
+    final page = SyncSnapshotPage(
+      datasetId: state.datasetId,
+      epoch: state.epoch,
+      nodeId: 'peer-node',
+      deviceId: 'peer',
+      generatedAt: now,
+      serverHlc: version,
+      nextSince: 1,
+      cursor: null,
+      done: true,
+      knownDevices: const [],
+      rows: [
+        SyncRowPayload(
+          entity: 'entry',
+          key: 'bad-entry',
+          row: {
+            'id': 'bad-entry',
+            'space_id': 'personal',
+            'title': 'Bad kind',
+            'kind': 'not-a-kind',
+            'status': 'open',
+            'all_day': true,
+            'created_at': created,
+            'updated_at': created,
+          },
+          versions: {'classification': version},
+        ),
+        SyncRowPayload(
+          entity: 'reminder',
+          key: 'bad-reminder',
+          row: {
+            'id': 'bad-reminder',
+            'entry_id': 'good-entry',
+            'offset_minutes': 5,
+            'time_minute': -5,
+            'enabled': true,
+          },
+          versions: {'schedule': version},
+        ),
+        SyncRowPayload(
+          entity: 'entry',
+          key: 'good-entry',
+          row: {
+            'id': 'good-entry',
+            'space_id': 'personal',
+            'title': 'Good row',
+            'kind': 'task',
+            'status': 'open',
+            'priority': 'none',
+            'all_day': true,
+            'created_at': created,
+            'updated_at': created,
+          },
+          versions: {'title': version, 'classification': version},
+        ),
+      ],
+    );
+
+    final result = await SyncStore(second).applySnapshotPage(page, peerDeviceId: 'peer');
+    expect(result.applied, 1);
+    expect(result.skipped, 2);
+    expect(await second.readEntry('bad-entry'), isNull);
+    expect(await second.readEntry('good-entry'), isNotNull);
+    expect(await second.customSelect('SELECT 1 FROM reminder_records').get(), isEmpty);
+  });
+
+  test('future and malformed peer clocks are rejected before writing', () async {
+    final state = await second.syncDeviceState();
+    final future = SyncHlc(
+      millis: DateTime.utc(2100).millisecondsSinceEpoch,
+      counter: 1,
+      nodeId: 'peer-node',
+    ).encode();
+    final page = SyncSnapshotPage(
+      datasetId: state.datasetId,
+      epoch: state.epoch,
+      nodeId: 'peer-node',
+      deviceId: 'peer',
+      generatedAt: now,
+      serverHlc: future,
+      nextSince: 1,
+      cursor: null,
+      done: true,
+      knownDevices: const [],
+      rows: [
+        SyncRowPayload(
+          entity: 'setting',
+          key: 'weekStart',
+          row: const {'key': 'weekStart', 'value': '7'},
+          versions: {'value': future},
+        ),
+      ],
+    );
+
+    await expectLater(
+      SyncStore(second).applySnapshotPage(page, peerDeviceId: 'peer'),
+      throwsA(isA<SyncProtocolException>()),
+    );
+    expect((await second.readSettings()).containsKey('weekStart'), isFalse);
+  });
+
   test('a snapshot exposes only public device metadata', () async {
     final createdAt = DateTime.utc(2026, 11, 9, 8);
     await first.saveIdentity(
@@ -566,5 +736,36 @@ void main() {
     expect(await first.select(first.mediaCacheRecords).get(), isEmpty);
     expect(File(cached.path).existsSync(), isFalse);
     expect(file.existsSync(), isFalse);
+  });
+
+  test('clearAllData also removes user-created spaces and turns on secure delete', () async {
+    await first
+        .into(first.spaceRecords)
+        .insert(
+          SpaceRecordsCompanion.insert(
+            id: 'side-project',
+            name: 'Side project',
+            color: 0xFF123456,
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+    await first.clearAllData();
+
+    final spaces = await first.watchSpaces().first;
+    expect(spaces.map((space) => space.id), ['personal', 'work', 'home']);
+    final row = await first.customSelect('PRAGMA secure_delete').getSingle();
+    expect(row.data.values.first, 1);
+  });
+
+  test('delete-all clears stored receipt photos', () async {
+    final receiptDir = Directory('${pictures.path}/receipts')..createSync(recursive: true);
+    final store = ReceiptStore(root: () async => receiptDir);
+    final saved = await store.save(tinyPng);
+    expect((await store.usage()).count, 1);
+    await store.deleteAll();
+    expect((await store.usage()).count, 0);
+    expect(receiptDir.listSync(), isEmpty);
+    expect(saved, isNotEmpty);
   });
 }

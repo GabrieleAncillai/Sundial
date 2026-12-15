@@ -13,16 +13,22 @@ class SyncHlc implements Comparable<SyncHlc> {
 
   static final _pattern = RegExp(r'^(\d{16}):(\d{8}):([A-Za-z0-9_-]{1,64})$');
 
+  /// Largest millisecond value Dart's [DateTime] accepts. A peer version above
+  /// this makes `DateTime.fromMillisecondsSinceEpoch` throw.
+  static const maxMillis = 8640000000000000;
+
+  /// Largest counter that still fits the fixed eight-digit encoding.
+  static const maxCounter = 99999999;
+
   String encode() => '${millis.toString().padLeft(16, '0')}:${counter.toString().padLeft(8, '0')}:$nodeId';
 
   static SyncHlc? tryParse(String value) {
     final match = _pattern.firstMatch(value);
     if (match == null) return null;
-    return SyncHlc(
-      millis: int.parse(match.group(1)!),
-      counter: int.parse(match.group(2)!),
-      nodeId: match.group(3)!,
-    );
+    final millis = int.parse(match.group(1)!);
+    final counter = int.parse(match.group(2)!);
+    if (millis < 0 || millis > maxMillis || counter < 0 || counter > maxCounter) return null;
+    return SyncHlc(millis: millis, counter: counter, nodeId: match.group(3)!);
   }
 
   static SyncHlc parse(String value) {
@@ -68,26 +74,38 @@ class SyncHlcClock {
     if (physical > millis) {
       millis = physical;
       counter = 0;
-    } else {
+    } else if (counter < SyncHlc.maxCounter) {
       counter++;
+    } else {
+      // Keep the fixed-width encoding valid instead of emitting a ninth digit.
+      millis = math.min(millis + 1, SyncHlc.maxMillis);
+      counter = 0;
     }
     return current;
   }
 
-  /// Advances the local clock past [remote]. A wildly future peer wins until
-  /// real time catches up; that only affects conflict ordering.
+  /// Advances the local clock past [remote]. A future peer within the accepted
+  /// skew window wins until real time catches up; that only affects conflict
+  /// ordering. SyncStore rejects versions outside that window before applying.
   void observe(SyncHlc remote, DateTime now) {
     final physical = now.toUtc().millisecondsSinceEpoch;
     final highest = math.max(physical, math.max(millis, remote.millis));
+    int bumped;
     if (highest == millis && highest == remote.millis) {
-      counter = math.max(counter, remote.counter) + 1;
+      bumped = math.max(counter, remote.counter) + 1;
     } else if (highest == millis) {
-      counter++;
+      bumped = counter + 1;
     } else if (highest == remote.millis) {
-      counter = remote.counter + 1;
+      bumped = remote.counter + 1;
     } else {
-      counter = 0;
+      bumped = 0;
     }
-    millis = highest;
+    if (bumped > SyncHlc.maxCounter) {
+      millis = math.min(highest + 1, SyncHlc.maxMillis);
+      counter = 0;
+    } else {
+      millis = highest;
+      counter = bumped;
+    }
   }
 }

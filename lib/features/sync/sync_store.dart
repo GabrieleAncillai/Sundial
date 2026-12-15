@@ -12,6 +12,7 @@ import 'sync_clock.dart';
 import 'sync_debug_models.dart';
 import 'sync_field_groups.dart';
 import 'sync_models.dart';
+import 'sync_row_validation.dart';
 
 /// Reads the local replica for a peer and applies a peer's pages into it.
 ///
@@ -29,6 +30,20 @@ class SyncStore {
   static const defaultDebugFieldLimit = 300;
   static const defaultDebugTombstoneLimit = 200;
 
+  // Snapshot paging used to re-read every live row, field version and
+  // tombstone for every page. Keep the fully-built ordered row list in memory
+  // for the lifetime of a paged transfer so a large plan is O(dataset), not
+  // O(dataset * pages). A cursor whose cache was evicted falls back to the
+  // database path below.
+  static const _maxCachedSnapshots = 4;
+  static const _snapshotCacheTtl = Duration(minutes: 5);
+  static const _maxCachedSnapshotRows = 100000;
+  final Map<String, _SnapshotRowsCache> _snapshotCache = {};
+
+  /// Peers may run a few minutes ahead; a version further in the future is a
+  /// poisoned clock, not normal skew, and would dominate LWW indefinitely.
+  static const maxClockSkew = Duration(minutes: 5);
+
   // ---------------------------------------------------------------------------
   // Snapshot and change feed
 
@@ -42,6 +57,29 @@ class SyncStore {
     final state = await _db.syncDeviceState();
     final cap = limit.clamp(1, 2000).toInt();
     final position = cursor == null ? null : _decodeCursor(cursor);
+    final token = position?.snapshotToken;
+    final cached = token == null ? null : _cachedSnapshot(token, state);
+    if (cached != null) {
+      final start = position?.offset ?? 0;
+      final pageRows = cached.rows.skip(start).take(cap).toList();
+      final hasMore = start + pageRows.length < cached.rows.length;
+      final nextCursor = hasMore
+          ? _encodeCursor(pageRows.last, cached.since, snapshotToken: token, offset: start + pageRows.length)
+          : null;
+      return SyncSnapshotPage(
+        datasetId: cached.datasetId,
+        epoch: cached.epoch,
+        nodeId: cached.nodeId,
+        deviceId: cached.deviceId,
+        generatedAt: DateTime.now().toUtc(),
+        serverHlc: cached.serverHlc,
+        nextSince: cached.since,
+        cursor: nextCursor,
+        done: !hasMore,
+        knownDevices: cached.knownDevices,
+        rows: pageRows,
+      );
+    }
     final nextSince = position?.since ?? await _maxChangeSeq();
 
     final specs = [..._db.syncEntities]
@@ -67,22 +105,76 @@ class SyncStore {
 
     final hasMore = rows.length > cap;
     final pageRows = hasMore ? rows.sublist(0, cap) : rows;
-    final nextCursor = hasMore ? _encodeCursor(pageRows.last, nextSince) : null;
+    final deviceId = await _localDeviceId(state.nodeId);
+    final known = await knownDevices();
+    final serverHlc = SyncHlc(
+      millis: state.hlcMillis,
+      counter: state.hlcCounter,
+      nodeId: state.nodeId,
+    ).encode();
+    String? cacheToken;
+    if (hasMore && rows.length <= _maxCachedSnapshotRows) {
+      _pruneSnapshotCache();
+      cacheToken = _newSnapshotToken();
+      _snapshotCache[cacheToken] = _SnapshotRowsCache(
+        datasetId: state.datasetId,
+        epoch: state.epoch,
+        nodeId: state.nodeId,
+        deviceId: deviceId,
+        serverHlc: serverHlc,
+        since: nextSince,
+        knownDevices: known,
+        rows: rows,
+        createdAt: DateTime.now().toUtc(),
+      );
+      while (_snapshotCache.length > _maxCachedSnapshots) {
+        final oldest = _snapshotCache.entries.reduce(
+          (first, second) => first.value.createdAt.isBefore(second.value.createdAt) ? first : second,
+        );
+        _snapshotCache.remove(oldest.key);
+      }
+    }
+    final nextCursor = hasMore
+        ? _encodeCursor(
+            pageRows.last,
+            nextSince,
+            snapshotToken: cacheToken,
+            offset: cacheToken == null ? null : pageRows.length,
+          )
+        : null;
 
     return SyncSnapshotPage(
       datasetId: state.datasetId,
       epoch: state.epoch,
       nodeId: state.nodeId,
-      deviceId: await _localDeviceId(state.nodeId),
+      deviceId: deviceId,
       generatedAt: DateTime.now().toUtc(),
-      serverHlc: SyncHlc(millis: state.hlcMillis, counter: state.hlcCounter, nodeId: state.nodeId).encode(),
+      serverHlc: serverHlc,
       nextSince: nextSince,
       cursor: nextCursor,
       done: !hasMore,
-      knownDevices: await knownDevices(),
+      knownDevices: known,
       rows: pageRows,
     );
   }
+
+  void _pruneSnapshotCache() {
+    final cutoff = DateTime.now().toUtc().subtract(_snapshotCacheTtl);
+    _snapshotCache.removeWhere((_, cache) => cache.createdAt.isBefore(cutoff));
+  }
+
+  _SnapshotRowsCache? _cachedSnapshot(String token, SyncDeviceStateRow state) {
+    _pruneSnapshotCache();
+    final cache = _snapshotCache[token];
+    if (cache == null) return null;
+    if (cache.datasetId != state.datasetId || cache.epoch != state.epoch) {
+      _snapshotCache.remove(token);
+      return null;
+    }
+    return cache;
+  }
+
+  static String _newSnapshotToken() => const Uuid().v4();
 
   /// Returns local changes after [since], in sequence order.
   Future<SyncChangesPage> changesPage({required int since, int limit = defaultChangesLimit}) async {
@@ -261,6 +353,7 @@ class SyncStore {
     if (sourceHlc == null) {
       throw const SyncProtocolException('The source clock is invalid');
     }
+    _validateClock(sourceHlc, label: 'The source clock');
 
     final result = await _db.transaction(() async {
       final specs = [..._db.syncEntities]..sort((a, b) => b.rank.compareTo(a.rank));
@@ -601,6 +694,10 @@ class SyncStore {
       ]);
     }
 
+    final invalid = validateSyncRow(spec.name, merged);
+    if (invalid != null) return false;
+    if (!await _rowFitsParent(spec, merged)) return false;
+
     await _writeRow(spec, payload.key, merged, exists: localRow != null);
     if (accepted.containsKey('image') && (spec.name == 'context' || spec.name == 'project')) {
       final mediaId = merged['image_media_id'];
@@ -630,6 +727,26 @@ class SyncStore {
     return true;
   }
 
+  /// A shift child row is only safe when its day index fits the parent's
+  /// cycle. Cross-row checks live here because the pure validator has no
+  /// database handle.
+  Future<bool> _rowFitsParent(SyncEntitySpec spec, Map<String, Object?> merged) async {
+    if (spec.name != 'shiftSlot' && spec.name != 'shiftChecklistItem') return true;
+    final patternId = merged['pattern_id'];
+    final dayIndex = merged['day_index'];
+    if (patternId is! String || dayIndex is! int) return true;
+    final rows = await _db
+        .customSelect(
+          'SELECT cycle_days FROM shift_pattern_records WHERE id = ?',
+          variables: [Variable.withString(patternId)],
+        )
+        .get();
+    if (rows.isEmpty) return true; // The foreign key decides when the parent arrives.
+    final cycleDays = rows.first.read<int>('cycle_days');
+    if (dayIndex < 0) return false;
+    return dayIndex < cycleDays;
+  }
+
   /// Records the merged image id as pending when its bytes are not cached yet.
   /// The row sync itself is never failed by a missing image.
   Future<void> _collectMissingMedia(SyncApplyResult result, SyncRowPayload payload) async {
@@ -657,20 +774,40 @@ class SyncStore {
         throw SyncProtocolException('Missing key column "$column" on ${spec.name}');
       }
     }
-    final key = spec.rowKey(payload.row);
+    final String key;
+    try {
+      key = spec.rowKey(payload.row);
+    } on StateError {
+      throw SyncProtocolException('Invalid row key on ${spec.name}');
+    }
     if (key != payload.key) {
       throw SyncProtocolException('Row key does not match its key columns on ${spec.name}');
     }
+    if (!spec.includes(payload.row)) {
+      throw SyncProtocolException('Row is not allowed to sync on ${spec.name} ${payload.key}');
+    }
     if (payload.isDeleted) {
-      SyncHlc.parse(payload.deleted!);
-    } else if (payload.versions.isEmpty) {
-      throw SyncProtocolException('Missing field versions on ${spec.name} ${payload.key}');
+      _validateClock(SyncHlc.parse(payload.deleted!), label: 'Tombstone ${spec.name} ${payload.key}');
+    } else {
+      if (payload.versions.isEmpty) {
+        throw SyncProtocolException('Missing field versions on ${spec.name} ${payload.key}');
+      }
+      for (final entry in payload.versions.entries) {
+        _validateClock(SyncHlc.parse(entry.value), label: '${spec.name} ${payload.key} ${entry.key}');
+      }
     }
     if (!payload.isDeleted && _mediaColumnFor(spec.name) != null) {
       final mediaId = payload.row[_mediaColumnFor(spec.name)!];
       if (mediaId != null && (mediaId is! String || !isMediaId(mediaId))) {
         throw SyncProtocolException('Invalid media id on ${spec.name} ${payload.key}');
       }
+    }
+  }
+
+  static void _validateClock(SyncHlc version, {required String label}) {
+    final now = DateTime.now().toUtc().millisecondsSinceEpoch;
+    if (version.millis > now + maxClockSkew.inMilliseconds) {
+      throw SyncProtocolException('Sync clock is too far in the future on $label');
     }
   }
 
@@ -849,10 +986,19 @@ class SyncStore {
     return identity?.deviceId ?? fallback;
   }
 
-  String _encodeCursor(SyncRowPayload row, int since) {
+  String _encodeCursor(SyncRowPayload row, int since, {String? snapshotToken, int? offset}) {
     final spec = _db.syncEntity(row.entity);
     return base64Url.encode(
-      utf8.encode(jsonEncode({'rank': spec.rank, 'entity': spec.name, 'key': row.key, 'since': since})),
+      utf8.encode(
+        jsonEncode({
+          'rank': spec.rank,
+          'entity': spec.name,
+          'key': row.key,
+          'since': since,
+          'snapshot': snapshotToken,
+          'offset': offset,
+        }),
+      ),
     );
   }
 
@@ -860,11 +1006,17 @@ class SyncStore {
     try {
       final decoded = jsonDecode(utf8.decode(base64Url.decode(cursor)));
       if (decoded is! Map) throw const FormatException();
+      final token = decoded['snapshot'];
+      final offset = decoded['offset'];
+      if (token != null && (token is! String || token.isEmpty)) throw const FormatException();
+      if (offset != null && (offset is! int || offset < 0)) throw const FormatException();
       return _SnapshotPosition(
         rank: (decoded['rank'] as num).toInt(),
         entity: decoded['entity'] as String,
         key: decoded['key'] as String,
         since: (decoded['since'] as num).toInt(),
+        snapshotToken: token as String?,
+        offset: offset as int?,
       );
     } catch (_) {
       throw const SyncProtocolException('Invalid snapshot cursor');
@@ -1089,12 +1241,21 @@ class SyncStore {
 }
 
 class _SnapshotPosition {
-  const _SnapshotPosition({required this.rank, required this.entity, required this.key, required this.since});
+  const _SnapshotPosition({
+    required this.rank,
+    required this.entity,
+    required this.key,
+    required this.since,
+    this.snapshotToken,
+    this.offset,
+  });
 
   final int rank;
   final String entity;
   final String key;
   final int since;
+  final String? snapshotToken;
+  final int? offset;
 
   /// True when the row comes after this cursor position.
   bool precedes(int rowRank, String rowEntity, String rowKey) {
@@ -1103,6 +1264,30 @@ class _SnapshotPosition {
     if (byEntity != 0) return byEntity > 0;
     return rowKey.compareTo(key) > 0;
   }
+}
+
+class _SnapshotRowsCache {
+  const _SnapshotRowsCache({
+    required this.datasetId,
+    required this.epoch,
+    required this.nodeId,
+    required this.deviceId,
+    required this.serverHlc,
+    required this.since,
+    required this.knownDevices,
+    required this.rows,
+    required this.createdAt,
+  });
+
+  final String datasetId;
+  final String epoch;
+  final String nodeId;
+  final String deviceId;
+  final String serverHlc;
+  final int since;
+  final List<SyncKnownDevice> knownDevices;
+  final List<SyncRowPayload> rows;
+  final DateTime createdAt;
 }
 
 class _ApplyContext {

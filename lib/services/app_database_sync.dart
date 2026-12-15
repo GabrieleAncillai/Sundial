@@ -437,7 +437,7 @@ extension SyncDatabase on AppDatabase {
       fields: const [
         SyncFieldGroup('value', ['value']),
       ],
-      includeRow: (row) => row['key'] == 'weekStart',
+      includeRow: (row) => AppDatabase.syncableSettingKeys.contains(row['key']),
     ),
     // Finance ranks sit above every existing entity so accounts, categories,
     // templates and the ledger apply after the planner they never reference.
