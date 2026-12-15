@@ -59,7 +59,9 @@ int minorUnitsFor(String currency) {
   final code = currency.toUpperCase();
   final fiat = currencyMinorUnits[code];
   if (fiat != null) return fiat;
-  if (cryptoCurrencyCodes.contains(code)) return cryptoMinorUnits[code] ?? defaultCryptoMinorUnits;
+  if (cryptoCurrencyCodes.contains(code)) {
+    return cryptoMinorUnits[code] ?? defaultCryptoMinorUnits;
+  }
   if (metalCurrencyCodes.contains(code)) return metalMinorUnits;
   return 2;
 }
@@ -105,26 +107,22 @@ class Money implements Comparable<Money> {
     text = text.replaceAll('-', '');
     if (text.isEmpty) throw FormatException('Not an amount', input);
 
-    String? decimalSeparator;
     var decimalIndex = -1;
     final lastDot = text.lastIndexOf('.');
     final lastComma = text.lastIndexOf(',');
     final last = lastDot > lastComma ? lastDot : lastComma;
     if (last >= 0) {
       final tail = text.substring(last + 1);
-      final separator = lastDot > lastComma ? '.' : ',';
       if (RegExp(r'^\d*$').hasMatch(tail)) {
         final tailLength = tail.length;
         if (exponent > 0) {
           if (tailLength <= exponent) {
-            decimalSeparator = separator;
             decimalIndex = last;
           }
         } else if (tailLength > 0 && tailLength <= 2) {
           // Zero-decimal currencies: receipts and pasted values still print
           // cents ("184.300,00"). A 1–2 digit tail is a fraction to round
           // away; a group of three stays a thousands separator.
-          decimalSeparator = separator;
           decimalIndex = last;
         }
       }
@@ -140,7 +138,9 @@ class Money implements Comparable<Money> {
       fraction = '';
     }
     final wholeDigits = whole.replaceAll(RegExp(r'[.,]'), '');
-    if (wholeDigits.isEmpty && fraction.isEmpty) throw FormatException('Not an amount', input);
+    if (wholeDigits.isEmpty && fraction.isEmpty) {
+      throw FormatException('Not an amount', input);
+    }
     if (!RegExp(r'^\d*$').hasMatch(wholeDigits) || !RegExp(r'^\d*$').hasMatch(fraction)) {
       throw FormatException('Not an amount', input);
     }
@@ -155,7 +155,9 @@ class Money implements Comparable<Money> {
         minor += BigInt.parse(padded);
       }
     }
-    if (minor.bitLength > 62) throw FormatException('Amount out of range', input);
+    if (minor.bitLength > 62) {
+      throw FormatException('Amount out of range', input);
+    }
     final value = minor.toInt();
     return Money(negative ? -value : value, code);
   }
