@@ -2092,3 +2092,12 @@ The v1.0 device/accessibility/release items from the earlier program remain in
 - Huawei MAR-LX3A (debug 0.9.0+9, Android 10): the 2026-11-09 result table and
   fixed defects are in git history. The final APK was rebuilt and reinstalled;
   the preserved plan launched normally.
+
+- Finance v2 (2026-12-14): full 200-asset catalog (161 fiat / 35 crypto / 4 metals from
+  Frankfurter v2) with per-asset exponents (COP 0 decimals), live grouped currency
+  inputs, kind-aware account editor (card terms + crypto wallet metadata), credit-card
+  statement summary and Pay card transfer sheet, crypto wallet detail card, hub "+"
+  action chooser, Manage exchange rates page (animated refresh, stored rates, clear,
+  manual rates), fixed Frankfurter single-object response parsing. Schema v23; app
+  tests 921 passed, core 192 passed; device pass recorded in `docs/device-run-2026-12-14.md`.
+

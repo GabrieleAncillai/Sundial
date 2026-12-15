@@ -48,3 +48,23 @@ photographed receipts (part 2).
   in the review screen. Needs the user's receipts.
 - The store-signed v4 install on the test phone was replaced by the debug
   build; reinstall a signed build when the pass is done.
+
+## v2 finance pass (same day, evening)
+
+Device `AGT4C19927008848` (HUAWEI MAR-LX3A, Android 10), debug APK built from the
+v2 tree and installed with `adb install -r` over the existing v22 database, so
+the v22→v23 migration ran on real device data.
+
+| Check | Result | Evidence |
+|---|---|---|
+| Real-device migration to v23 | Pass | Existing 3 accounts (Banco Prueba, Suaaa, Card) and the cached `USD→COP` rate survived; Finance hub opened on the migrated data. Legacy positive card opening balance is flipped to negative debt by the v23 migration (covered by `migration_test`). |
+| Hub "+" menu | Pass | Header now has one "+" button; tapping it opened the chooser with **New account**, **New invoice**, **New recurring payment**. |
+| Crypto wallet creation | Pass | New account → Crypto wallet switched the selector to `BTC · Bitcoin, Asset`; created `Ledger BTC` with 0.0125 BTC, network `Bitcoin`, address `bc1qtestdeviceaddress123456`. Hub card showed `BTC 0.01250000`; account page showed balance, `≈ COP 2,071,372 · rate 165709730 · Dec 15`, network and public address with a Copy action. |
+| Exchange rates page | Pass | Settings → Online shows Exchange rates toggle, Display currency and a single **Manage exchange rates** row. The page shows provider `Frankfurter`, `1 cached`, last-updated date, the stored `USD → COP · 3501.5 · Dec 15 · provider` row, Clear cached rates and Manual rates. Tapping **Refresh rates now** captured the button showing an 18 px spinner, label **Refreshing rates...** and disabled state; afterwards the list remained and no error appeared. |
+| COP → USD conversion (bug #4) | Pass | Switched Display currency from COP to USD: hub headline became `Total · USD USD 12,643.93` and the BTC card converted to `≈ USD 591.5`; no blank `≈ ---` lines. |
+| Credit card terms and statement | Pass | Edited the legacy `Card` (USD) to statement day 15 and payment period 21. Account page rendered **Statement · Closes Dec 15**, **Statement balance USD 10,000.00**, **Payment due USD 10,000.00 · Overdue since Dec 6**, **Unbilled USD 0.00**; bottom bar shows Add transaction + **Pay card**. |
+| Unit/widget gates | Pass | `dart analyze lib test` → No issues found!; `flutter test` → 921 tests passed (before the final migration/flip and wallet-page additions; targeted tests after: migration 21, wallet 2); `sundial_core` 192 passed. |
+
+Not re-checked on device after the last migration flip patch (unit-tested only):
+the APK installed during this pass predates the one-shot card-opening sign flip.
+
