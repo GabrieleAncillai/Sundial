@@ -15,7 +15,7 @@ release-signed v3 build still needs the checks below.
 
 ## Latest verification
 
-2026-12-14: Finance capture on the HUAWEI device — on-device ML Kit OCR, review prefills, save to the ledger and the telemetry wire check (no Google endpoints during OCR) all passed on the debug build; the 20-real-receipt accuracy gate awaits the user's receipts. Details are in [device-run-2026-12-14.md](device-run-2026-12-14.md).
+2026-12-14: Finance capture on the HUAWEI device — on-device ML Kit OCR, review prefills, save to the ledger and the telemetry wire check (no Google endpoints during OCR) all passed on the debug build; the 20-real-receipt accuracy gate awaits the user's receipts. Details are in [device-run-2026-12-14.md](device-run-2026-12-14.md). A same-day v2 pass also verified the v23 migration over existing data, the hub "+" chooser, crypto wallet creation and conversion, Manage exchange rates with the refresh spinner, COP→USD totals, and the credit-card statement summary.
 
 2026-12-10: the full ten-case v4 suite passed on the HUAWEI device (1:00),
 including the new Done-today and finish-decision flows. Details are in
