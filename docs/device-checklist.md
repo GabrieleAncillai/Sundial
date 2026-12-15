@@ -188,8 +188,8 @@ unavailable".
       the phone has the new entry without tapping Refresh. (2026-12-07: the
       queued `Created while the phone was offline` entry appeared on Today.)
 
-The old `/sundial/v1/query` snapshot endpoint and `remote_snapshot_records` are
-kept for one release and are no longer read by the Devices page.
+The old `/sundial/v1/query` snapshot endpoint and `remote_snapshot_records` table
+were removed in schema v24; sync uses replica pages only.
 
 ## Context and project images
 

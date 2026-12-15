@@ -492,10 +492,12 @@ Still shipped transport and discovery:
 - HTTPS with the device's pinned self-signed certificate. The server binds to
   the LAN and uses an ephemeral port; only paired devices with a valid HMAC
   signature can query.
-- Interim read-only resources: `summary` (today's plan and next shifts),
-  `entries`, `shifts`, `spaces`, `tags`, `contexts`, `projects`, `habits`,
-  `home` and `shopping`. Date ranges are capped at 366 days.
-- A single opt-in master switch. When it is on, the app starts the server and
+- Replica sync endpoints `/sundial/v1/sync/snapshot`, `/changes` and `/media`
+  are the only plan-data surface, alongside pairing. The old read-only
+  `/sundial/v1/query` resources and `remote_snapshot_records` cache were removed
+  in schema v24.
+- Online functionalities is the master switch; LAN sync is separately gated
+  by its own opt-in switch. When enabled, the app starts the server and
   discovery on launch, pulls on resume and when mDNS reports a peer, and polls
   every five minutes. Manual refresh is always available.
 - The LAN endpoint follows the device's private IPv4. Resume, every refresh and
@@ -506,9 +508,6 @@ Still shipped transport and discovery:
   advertised as the TXT `ip4`.
 - Peer status is kept in memory and per-peer cursors are persisted. If a device
   is offline, the local plan keeps working and that device shows its own error.
-- The transitional `/sundial/v1/query` resource set still answers for one
-  release and the `remote_snapshot_records` table is no longer written by the
-  UI path; the Devices page uses replica sync status instead.
 - No cloud relay and no background traffic when the devices are not on the same
   network.
 

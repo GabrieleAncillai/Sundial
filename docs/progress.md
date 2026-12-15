@@ -15,15 +15,16 @@ Flathub's offline-source vendoring (deferred).
 
 The sync rework shipped Phase 0 through Phase 5 on 2026-11-21, including
 content-addressed media sync. Its remaining work is the real-device multi-device
-and image pass, removal of the transitional read-only snapshot path, and the
-optional Phase 4 background listener. The 2026-12-07 device pass added live
+and image pass and the optional Phase 4 background listener. The transitional
+read-only snapshot path (`/sundial/v1/query` and `remote_snapshot_records`) was
+removed in schema v24. The 2026-12-07 device pass added live
 connection status and queued-change catch-up, and fixed two real-data sync
 defects; a true SSID A → B switch remains on the checklist.
 
 Aero 2.0 shipped on 2026-11-23 as a first-class, brightness-aware style system;
 see the new entry below and `docs/aero-2.md`. The earlier “stop gate” notes are
 historical. The dated journal shipped on 2026-12-08 (schema v18, protocol 5)
-with eight `journal.*` MCP tools. The current schema is v21, which simplifies a
+with eight `journal.*` MCP tools. The current schema is v24, which simplifies a
 memory to one free-form text plus photos and drops its space/amount fields on top
 of the v20 correction marker and the v19 optional entry due date; both paired
 devices must run the current build before journal rows can cross the LAN.
@@ -2100,4 +2101,12 @@ The v1.0 device/accessibility/release items from the earlier program remain in
   action chooser, Manage exchange rates page (animated refresh, stored rates, clear,
   manual rates), fixed Frankfurter single-object response parsing. Schema v23; app
   tests 921 passed, core 192 passed; device pass recorded in `docs/device-run-2026-12-14.md`.
+
+- Security audit remediation and cleanup (2026-12-15): pairing protocol 6 with
+  verification codes and mutual TLS, inbound sync setting allowlist and row/clock
+  validation, backup/import resource limits with auto-backup plan-only fallback,
+  complete delete-all wipe, private-IPv4 discovery probing, per-feature sync
+  switch, localized notification/sync/import errors, and removal of the legacy
+  `/sundial/v1/query` endpoint and `remote_snapshot_records` table (schema v24).
+  App tests 949 passed, core 192 passed, analyzer/format clean.
 

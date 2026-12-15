@@ -304,26 +304,37 @@ compared on both screens, with mutual TLS proof of the device certificate).
 | M-3 backup atomicity/limits | Fixed | 64 MiB backup / 16 MiB import caps, media count/size/total caps, path containment for restored journal photos under `media/journal`, media cleanup on failure, and all sync bookkeeping inside the restore transaction. Tests cover malformed payloads, media caps and rollback. |
 | M-4 discovery | Fixed | Discovery accepts only private IPv4 literals; a matched fingerprint is probed with pinned TLS before its host/port replace the stored address. Tests cover public/hostname rejection and failed pinned probes. |
 | M-5 setting semantics | Fixed | `syncEnabled` is wired as a per-feature switch under `onlineEnabled`; `ServiceCoordinator` gates LAN sync on both; enabling the master switch does not silently start sync on fresh installs; manifest/docs comments updated. |
-| M-6 resource limits | Fixed | LAN server read/idle timeouts and concurrency cap; client response caps and disabled redirects (including `/query`); FX response cap; CSV/ICS size/row/line/event caps; recurrence and entry-span bounds; image pre-flight checks, bounded preview decode and receipt decode off the UI isolate; snapshot paging caches the ordered rows. |
+| M-6 resource limits | Fixed | LAN server read/idle timeouts and concurrency cap; client response caps and disabled redirects; FX response cap; CSV/ICS size/row/line/event caps; recurrence and entry-span bounds; image pre-flight checks, bounded preview decode and receipt decode off the UI isolate; snapshot paging caches the ordered rows. |
 | M-7 import robustness | Fixed | Companion timezone type-guard; CSV per-row validation (minutes, timezone, finite quantities) and transaction; ICS catch-all per event, duration bound and line-length cap; CSV/ICS/companion imports run in one transaction. |
 | M-8 PIN lifecycle | Fixed | Service-level digits-only 6–12 PIN policy with consistent trimming, five-attempt/one-minute lockout, legacy 4-digit verification, PBKDF2/RSA work on isolates, input length limits and localized hint; approved pairing requests expire. |
 | Low items | Mostly fixed | GitHub Actions pinned to commit SHAs with scoped permissions and `--enforce-lockfile`; notification channel/action labels localized (en/es); manifest/overview docs corrected; journal-image deletion uses real directory containment; unpair clears roster; deterministic notification IDs and bounded `_warned`; AppIconService rejects relative HOME. |
 
 ### Verification (after remediation)
 
-- `flutter test --reporter compact` — **947 tests passed** (baseline 923, +24 new tests).
+- `flutter test --reporter compact` — **949 tests passed** (baseline 923, with new regression tests).
 - `(cd packages/sundial_core && dart test)` — **192 tests passed**.
 - `flutter analyze --fatal-infos` — **No issues found**.
 - `dart analyze --fatal-infos` in `sundial_core` — **No issues found**.
 - Formatting matches the CI command (`dart format --line-length 110 --output=none --set-exit-if-changed`).
 
+### Follow-up cleanup (2026-12-15)
+
+- Removed the legacy `/sundial/v1/query` endpoint, `SyncPayloads`, `RemoteSnapshot`
+  and `remote_snapshot_records`; schema v24 migrates existing installs by dropping
+  the empty cache table. Sync uses only the signed replica endpoints.
+- Automatic backups fall back to a plan-only export when the media caps are hit,
+  so a large photo library no longer silently stops daily backups; manual export
+  still reports the cap.
+- Common pairing, identity, backup and import errors are mapped to localized
+  English/Spanish messages instead of showing raw exception text.
+
 ### Remaining low-priority follow-ups
 
-- The transitional `/sundial/v1/query` endpoint and `remote_snapshot_records` are
-  still present and authenticated by the paired shared key; removing them needs
-  the MCP adapter moved off the shared payload helpers.
-- Raw exception strings from sync/import services are still surfaced in a few
-  dialogs; localizing them is UI polish, not a security boundary.
+- Repository-level secret scanning and dependency review still need enabling in
+  GitHub settings. No extra OSV workflow was added to the build gate because its
+  Dart/Pub lockfile support and third-party action maintenance are unverified;
+  CI actions are already pinned to commit SHAs and dependencies use
+  `--enforce-lockfile`.
 - The pairing-code amendment intentionally changed the LAN protocol version to 6;
   devices on protocol 5 must update both sides before pairing.
 
