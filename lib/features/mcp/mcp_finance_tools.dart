@@ -27,8 +27,8 @@ class McpFinanceTools implements McpToolModule {
   static const _currencyProperty = <String, Object?>{
     'type': 'string',
     'minLength': 3,
-    'maxLength': 3,
-    'description': 'ISO-4217 code, three letters.',
+    'maxLength': 5,
+    'description': 'Currency or asset code: ISO-4217 (USD, COP) or a crypto/metal asset (BTC, ETH, XAU).',
   };
   static const _statusValues = ['upcoming', 'paid', 'skipped', 'auto_posted'];
 
@@ -115,7 +115,7 @@ class McpFinanceTools implements McpToolModule {
         'name': {'type': 'string', 'minLength': 1, 'maxLength': 200},
         'kind': {
           'type': 'string',
-          'enum': ['bank', 'cash', 'savings', 'card', 'other'],
+          'enum': ['bank', 'cash', 'savings', 'card', 'crypto', 'other'],
         },
         'currency': _currencyProperty,
         'openingBalance': {
@@ -126,6 +126,33 @@ class McpFinanceTools implements McpToolModule {
         'openingDate': _dateProperty,
         'institution': {'type': 'string', 'maxLength': 200},
         'notes': {'type': 'string', 'maxLength': 4000},
+        'creditLimit': {
+          'type': ['string', 'null'],
+          'maxLength': 64,
+          'description': 'Credit cards only: credit limit in the account currency; null clears it.',
+        },
+        'statementDay': {
+          'type': ['integer', 'null'],
+          'minimum': 1,
+          'maximum': 31,
+          'description': 'Credit cards only: statement closing day of the month.',
+        },
+        'paymentDays': {
+          'type': ['integer', 'null'],
+          'minimum': 1,
+          'maximum': 60,
+          'description': 'Credit cards only: days after the cut to pay.',
+        },
+        'walletAddress': {
+          'type': ['string', 'null'],
+          'maxLength': 200,
+          'description': 'Crypto wallets only: public watch-only address. Never a private key.',
+        },
+        'walletNetwork': {
+          'type': ['string', 'null'],
+          'maxLength': 80,
+          'description': 'Crypto wallets only: network or chain name.',
+        },
         'archived': {'type': 'boolean'},
       },
       write: true,
@@ -509,6 +536,32 @@ class McpFinanceTools implements McpToolModule {
       final notes = arguments.containsKey('notes')
           ? (McpArguments.nullableString(arguments, 'notes', maxLength: 4000) ?? '')
           : (existing?.notes ?? '');
+      int? creditLimitMinor = existing?.creditLimitMinor;
+      if (arguments.containsKey('creditLimit')) {
+        final raw = arguments['creditLimit'];
+        creditLimitMinor = raw == null
+            ? null
+            : _parseMoney(
+                McpArguments.string(arguments, 'creditLimit', maxLength: 64),
+                currency,
+                'creditLimit',
+              );
+        if (creditLimitMinor != null && creditLimitMinor < 0) {
+          throw const McpException.invalidParams('creditLimit must not be negative');
+        }
+      }
+      final statementDay = arguments.containsKey('statementDay')
+          ? McpArguments.nullableInt(arguments, 'statementDay', min: 1, max: 31)
+          : existing?.statementDay;
+      final paymentDays = arguments.containsKey('paymentDays')
+          ? McpArguments.nullableInt(arguments, 'paymentDays', min: 1, max: 60)
+          : existing?.paymentDays;
+      final walletAddress = arguments.containsKey('walletAddress')
+          ? McpArguments.nullableString(arguments, 'walletAddress', maxLength: 200)
+          : existing?.walletAddress;
+      final walletNetwork = arguments.containsKey('walletNetwork')
+          ? McpArguments.nullableString(arguments, 'walletNetwork', maxLength: 80)
+          : existing?.walletNetwork;
       DateTime? archivedAt;
       if (arguments.containsKey('archived') && arguments['archived'] != null) {
         final archived = McpArguments.boolean(arguments, 'archived');
@@ -529,6 +582,11 @@ class McpFinanceTools implements McpToolModule {
         colorValue: existing?.colorValue,
         position: existing?.position ?? 0,
         notes: notes,
+        creditLimitMinor: creditLimitMinor,
+        statementDay: statementDay,
+        paymentDays: paymentDays,
+        walletAddress: walletAddress,
+        walletNetwork: walletNetwork,
         archivedAt: archivedAt,
         createdAt: existing?.createdAt ?? now,
         updatedAt: now,
@@ -1061,8 +1119,8 @@ class McpFinanceTools implements McpToolModule {
 
   String _parseCurrency(String raw, String name) {
     final value = raw.trim().toUpperCase();
-    if (!RegExp(r'^[A-Z]{3}$').hasMatch(value)) {
-      throw McpException.invalidParams('$name must be a 3-letter ISO-4217 code');
+    if (!RegExp(r'^[A-Z]{3,5}$').hasMatch(value)) {
+      throw McpException.invalidParams('$name must be a currency or asset code');
     }
     return value;
   }
@@ -1098,6 +1156,11 @@ class McpFinanceTools implements McpToolModule {
     'colorValue': account.colorValue,
     'position': account.position,
     'notes': account.notes,
+    'creditLimitMinor': account.creditLimitMinor,
+    'statementDay': account.statementDay,
+    'paymentDays': account.paymentDays,
+    'walletAddress': account.walletAddress,
+    'walletNetwork': account.walletNetwork,
     'archived': account.isArchived,
     'archivedAt': account.archivedAt?.toUtc().toIso8601String(),
     'balanceMinor': balanceMinor,

@@ -119,6 +119,12 @@ final fxRateServiceProvider = Provider<FxRateService>(
   (ref) => FxRateService(ref.watch(databaseProvider), ref.watch(fxRateClientProvider)),
 );
 
+/// Every cached rate row (provider and manual), newest first per pair.
+/// Invalidated after refresh, clear-cache and manual-rate edits.
+final fxRatesProvider = FutureProvider<List<FxRateEntry>>(
+  (ref) => ref.watch(databaseProvider).readAllFxRates(),
+);
+
 /// One conversion lookup for a pair and date.
 typedef FxPairQuery = ({String base, String quote, LocalDate date});
 

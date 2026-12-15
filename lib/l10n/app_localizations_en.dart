@@ -4465,4 +4465,194 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get financeDeleteAllDone => 'Finance data deleted';
+
+  @override
+  String get financeAssetsAll => 'All';
+
+  @override
+  String get financeAssetsFiat => 'Currencies';
+
+  @override
+  String get financeAssetsCrypto => 'Crypto';
+
+  @override
+  String get financeAssetsMetals => 'Metals';
+
+  @override
+  String get financeKindCrypto => 'Crypto wallet';
+
+  @override
+  String get financeOpeningBalanceOwed => 'Current amount owed';
+
+  @override
+  String get financeCreditLimit => 'Credit limit';
+
+  @override
+  String get financeCreditLimitHint => 'Optional';
+
+  @override
+  String get financeStatementDay => 'Statement closing day';
+
+  @override
+  String get financeStatementDayHint => '1–31';
+
+  @override
+  String get financePaymentDays => 'Payment period (days)';
+
+  @override
+  String get financePaymentDaysHint => 'Days after the cut to pay';
+
+  @override
+  String get financeCardTermsInvalid => 'Enter a closing day 1–31 and a payment period 1–60.';
+
+  @override
+  String get financeCardTermsIncomplete => 'Set both the closing day and the payment period.';
+
+  @override
+  String get financeWalletNetwork => 'Network';
+
+  @override
+  String get financeWalletNetworkHint => 'Bitcoin, Ethereum, Solana…';
+
+  @override
+  String get financeWalletAddress => 'Public address (optional)';
+
+  @override
+  String get financeWalletAddressLabel => 'Public address';
+
+  @override
+  String get financeWalletAddressHint => 'Watch-only. Never enter a private key or seed phrase.';
+
+  @override
+  String get financeCryptoQuantity => 'Quantity';
+
+  @override
+  String get financeCryptoAsset => 'Asset';
+
+  @override
+  String get financeOpeningQuantity => 'Opening quantity';
+
+  @override
+  String get financeCardAvailable => 'Available credit';
+
+  @override
+  String financeCardLimitLine(String amount) {
+    return 'Limit $amount';
+  }
+
+  @override
+  String get financeCardStatement => 'Statement';
+
+  @override
+  String get financeCardStatementBalance => 'Statement balance';
+
+  @override
+  String get financeCardRemainingDue => 'Payment due';
+
+  @override
+  String get financeCardUnbilled => 'Unbilled';
+
+  @override
+  String financeCardDueOn(String date) {
+    return 'Due $date';
+  }
+
+  @override
+  String get financeCardPaid => 'Statement paid';
+
+  @override
+  String financeCardOverdue(String date) {
+    return 'Overdue since $date';
+  }
+
+  @override
+  String financeCardClosesOn(String date) {
+    return 'Closes $date';
+  }
+
+  @override
+  String financeCardDueShort(String date) {
+    return 'due $date';
+  }
+
+  @override
+  String get financePayCard => 'Pay card';
+
+  @override
+  String get financeTransferFrom => 'From';
+
+  @override
+  String get financeTransferTo => 'To';
+
+  @override
+  String get financeTransferAmount => 'Amount sent';
+
+  @override
+  String get financeTransferReceived => 'Amount received';
+
+  @override
+  String get financeTransferRate => 'Rate';
+
+  @override
+  String get financeTransferRateRequired => 'Enter a rate to convert between these currencies.';
+
+  @override
+  String get financeTransferSameAccount => 'Choose two different accounts';
+
+  @override
+  String get financeTransferNoTarget => 'Add another account to transfer between.';
+
+  @override
+  String get financeTransferSaved => 'Transfer saved';
+
+  @override
+  String get financeTransferPayCardTitle => 'Pay card';
+
+  @override
+  String get financeManageRates => 'Manage exchange rates';
+
+  @override
+  String get financeManageRatesSubtitle => 'Refresh, stored rates, cache and manual rates';
+
+  @override
+  String get financeRatesProvider => 'Provider';
+
+  @override
+  String financeRatesLastUpdated(String when) {
+    return 'Last updated $when';
+  }
+
+  @override
+  String get financeStoredRates => 'Stored rates';
+
+  @override
+  String get financeStoredRatesEmpty => 'No rates stored yet';
+
+  @override
+  String financeStoredRatesCount(String count) {
+    return '$count cached';
+  }
+
+  @override
+  String get financeRefreshRatesNow => 'Refresh rates now';
+
+  @override
+  String get financeRatesRefreshing => 'Refreshing rates…';
+
+  @override
+  String financeRatesRefreshSummary(String updated, String failed) {
+    return '$updated updated · $failed failed';
+  }
+
+  @override
+  String get financeRateSourceProvider => 'provider';
+
+  @override
+  String get financeClearRatesQuestion => 'Clear all cached rates?';
+
+  @override
+  String get financeAddMenu => 'Add';
+
+  @override
+  String get financeNewInvoice => 'New invoice';
 }

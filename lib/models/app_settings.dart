@@ -402,7 +402,8 @@ class AppSettings {
 
   static String _currencyCode(String? value) {
     final code = value?.trim().toUpperCase() ?? '';
-    return RegExp(r'^[A-Z]{3}$').hasMatch(code) ? code : 'USD';
+    if (RegExp(r'^[A-Z]{3}$').hasMatch(code)) return code;
+    return currencyAssetFor(code) != null ? code : 'USD';
   }
 
   static int _minutes(String? value, int fallback) {

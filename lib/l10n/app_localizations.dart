@@ -8144,6 +8144,354 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Finance data deleted'**
   String get financeDeleteAllDone;
+
+  /// No description provided for @financeAssetsAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get financeAssetsAll;
+
+  /// No description provided for @financeAssetsFiat.
+  ///
+  /// In en, this message translates to:
+  /// **'Currencies'**
+  String get financeAssetsFiat;
+
+  /// No description provided for @financeAssetsCrypto.
+  ///
+  /// In en, this message translates to:
+  /// **'Crypto'**
+  String get financeAssetsCrypto;
+
+  /// No description provided for @financeAssetsMetals.
+  ///
+  /// In en, this message translates to:
+  /// **'Metals'**
+  String get financeAssetsMetals;
+
+  /// No description provided for @financeKindCrypto.
+  ///
+  /// In en, this message translates to:
+  /// **'Crypto wallet'**
+  String get financeKindCrypto;
+
+  /// No description provided for @financeOpeningBalanceOwed.
+  ///
+  /// In en, this message translates to:
+  /// **'Current amount owed'**
+  String get financeOpeningBalanceOwed;
+
+  /// No description provided for @financeCreditLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Credit limit'**
+  String get financeCreditLimit;
+
+  /// No description provided for @financeCreditLimitHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional'**
+  String get financeCreditLimitHint;
+
+  /// No description provided for @financeStatementDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Statement closing day'**
+  String get financeStatementDay;
+
+  /// No description provided for @financeStatementDayHint.
+  ///
+  /// In en, this message translates to:
+  /// **'1–31'**
+  String get financeStatementDayHint;
+
+  /// No description provided for @financePaymentDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment period (days)'**
+  String get financePaymentDays;
+
+  /// No description provided for @financePaymentDaysHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Days after the cut to pay'**
+  String get financePaymentDaysHint;
+
+  /// No description provided for @financeCardTermsInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a closing day 1–31 and a payment period 1–60.'**
+  String get financeCardTermsInvalid;
+
+  /// No description provided for @financeCardTermsIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Set both the closing day and the payment period.'**
+  String get financeCardTermsIncomplete;
+
+  /// No description provided for @financeWalletNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Network'**
+  String get financeWalletNetwork;
+
+  /// No description provided for @financeWalletNetworkHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Bitcoin, Ethereum, Solana…'**
+  String get financeWalletNetworkHint;
+
+  /// No description provided for @financeWalletAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Public address (optional)'**
+  String get financeWalletAddress;
+
+  /// No description provided for @financeWalletAddressLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Public address'**
+  String get financeWalletAddressLabel;
+
+  /// No description provided for @financeWalletAddressHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch-only. Never enter a private key or seed phrase.'**
+  String get financeWalletAddressHint;
+
+  /// No description provided for @financeCryptoQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity'**
+  String get financeCryptoQuantity;
+
+  /// No description provided for @financeCryptoAsset.
+  ///
+  /// In en, this message translates to:
+  /// **'Asset'**
+  String get financeCryptoAsset;
+
+  /// No description provided for @financeOpeningQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening quantity'**
+  String get financeOpeningQuantity;
+
+  /// No description provided for @financeCardAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Available credit'**
+  String get financeCardAvailable;
+
+  /// No description provided for @financeCardLimitLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Limit {amount}'**
+  String financeCardLimitLine(String amount);
+
+  /// No description provided for @financeCardStatement.
+  ///
+  /// In en, this message translates to:
+  /// **'Statement'**
+  String get financeCardStatement;
+
+  /// No description provided for @financeCardStatementBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Statement balance'**
+  String get financeCardStatementBalance;
+
+  /// No description provided for @financeCardRemainingDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment due'**
+  String get financeCardRemainingDue;
+
+  /// No description provided for @financeCardUnbilled.
+  ///
+  /// In en, this message translates to:
+  /// **'Unbilled'**
+  String get financeCardUnbilled;
+
+  /// No description provided for @financeCardDueOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Due {date}'**
+  String financeCardDueOn(String date);
+
+  /// No description provided for @financeCardPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Statement paid'**
+  String get financeCardPaid;
+
+  /// No description provided for @financeCardOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue since {date}'**
+  String financeCardOverdue(String date);
+
+  /// No description provided for @financeCardClosesOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Closes {date}'**
+  String financeCardClosesOn(String date);
+
+  /// No description provided for @financeCardDueShort.
+  ///
+  /// In en, this message translates to:
+  /// **'due {date}'**
+  String financeCardDueShort(String date);
+
+  /// No description provided for @financePayCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay card'**
+  String get financePayCard;
+
+  /// No description provided for @financeTransferFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get financeTransferFrom;
+
+  /// No description provided for @financeTransferTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get financeTransferTo;
+
+  /// No description provided for @financeTransferAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount sent'**
+  String get financeTransferAmount;
+
+  /// No description provided for @financeTransferReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount received'**
+  String get financeTransferReceived;
+
+  /// No description provided for @financeTransferRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate'**
+  String get financeTransferRate;
+
+  /// No description provided for @financeTransferRateRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a rate to convert between these currencies.'**
+  String get financeTransferRateRequired;
+
+  /// No description provided for @financeTransferSameAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose two different accounts'**
+  String get financeTransferSameAccount;
+
+  /// No description provided for @financeTransferNoTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Add another account to transfer between.'**
+  String get financeTransferNoTarget;
+
+  /// No description provided for @financeTransferSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer saved'**
+  String get financeTransferSaved;
+
+  /// No description provided for @financeTransferPayCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay card'**
+  String get financeTransferPayCardTitle;
+
+  /// No description provided for @financeManageRates.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage exchange rates'**
+  String get financeManageRates;
+
+  /// No description provided for @financeManageRatesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh, stored rates, cache and manual rates'**
+  String get financeManageRatesSubtitle;
+
+  /// No description provided for @financeRatesProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider'**
+  String get financeRatesProvider;
+
+  /// No description provided for @financeRatesLastUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Last updated {when}'**
+  String financeRatesLastUpdated(String when);
+
+  /// No description provided for @financeStoredRates.
+  ///
+  /// In en, this message translates to:
+  /// **'Stored rates'**
+  String get financeStoredRates;
+
+  /// No description provided for @financeStoredRatesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No rates stored yet'**
+  String get financeStoredRatesEmpty;
+
+  /// No description provided for @financeStoredRatesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} cached'**
+  String financeStoredRatesCount(String count);
+
+  /// No description provided for @financeRefreshRatesNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh rates now'**
+  String get financeRefreshRatesNow;
+
+  /// No description provided for @financeRatesRefreshing.
+  ///
+  /// In en, this message translates to:
+  /// **'Refreshing rates…'**
+  String get financeRatesRefreshing;
+
+  /// No description provided for @financeRatesRefreshSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{updated} updated · {failed} failed'**
+  String financeRatesRefreshSummary(String updated, String failed);
+
+  /// No description provided for @financeRateSourceProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'provider'**
+  String get financeRateSourceProvider;
+
+  /// No description provided for @financeClearRatesQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all cached rates?'**
+  String get financeClearRatesQuestion;
+
+  /// No description provided for @financeAddMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get financeAddMenu;
+
+  /// No description provided for @financeNewInvoice.
+  ///
+  /// In en, this message translates to:
+  /// **'New invoice'**
+  String get financeNewInvoice;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

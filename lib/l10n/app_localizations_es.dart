@@ -4487,4 +4487,195 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get financeDeleteAllDone => 'Datos de finanzas borrados';
+
+  @override
+  String get financeAssetsAll => 'Todos';
+
+  @override
+  String get financeAssetsFiat => 'Monedas';
+
+  @override
+  String get financeAssetsCrypto => 'Cripto';
+
+  @override
+  String get financeAssetsMetals => 'Metales';
+
+  @override
+  String get financeKindCrypto => 'Monedero cripto';
+
+  @override
+  String get financeOpeningBalanceOwed => 'Deuda actual';
+
+  @override
+  String get financeCreditLimit => 'Límite de crédito';
+
+  @override
+  String get financeCreditLimitHint => 'Opcional';
+
+  @override
+  String get financeStatementDay => 'Día de corte';
+
+  @override
+  String get financeStatementDayHint => '1–31';
+
+  @override
+  String get financePaymentDays => 'Plazo de pago (días)';
+
+  @override
+  String get financePaymentDaysHint => 'Días tras el corte para pagar';
+
+  @override
+  String get financeCardTermsInvalid => 'Introduce un día de corte 1–31 y un plazo de pago 1–60.';
+
+  @override
+  String get financeCardTermsIncomplete => 'Define el día de corte y el plazo de pago.';
+
+  @override
+  String get financeWalletNetwork => 'Red';
+
+  @override
+  String get financeWalletNetworkHint => 'Bitcoin, Ethereum, Solana…';
+
+  @override
+  String get financeWalletAddress => 'Dirección pública (opcional)';
+
+  @override
+  String get financeWalletAddressLabel => 'Dirección pública';
+
+  @override
+  String get financeWalletAddressHint =>
+      'Solo lectura. Nunca introduzcas una clave privada ni frase semilla.';
+
+  @override
+  String get financeCryptoQuantity => 'Cantidad';
+
+  @override
+  String get financeCryptoAsset => 'Activo';
+
+  @override
+  String get financeOpeningQuantity => 'Cantidad inicial';
+
+  @override
+  String get financeCardAvailable => 'Crédito disponible';
+
+  @override
+  String financeCardLimitLine(String amount) {
+    return 'Límite $amount';
+  }
+
+  @override
+  String get financeCardStatement => 'Corte';
+
+  @override
+  String get financeCardStatementBalance => 'Saldo al corte';
+
+  @override
+  String get financeCardRemainingDue => 'Pago pendiente';
+
+  @override
+  String get financeCardUnbilled => 'Por facturar';
+
+  @override
+  String financeCardDueOn(String date) {
+    return 'Vence $date';
+  }
+
+  @override
+  String get financeCardPaid => 'Corte pagado';
+
+  @override
+  String financeCardOverdue(String date) {
+    return 'Vencido desde $date';
+  }
+
+  @override
+  String financeCardClosesOn(String date) {
+    return 'Cierra $date';
+  }
+
+  @override
+  String financeCardDueShort(String date) {
+    return 'vence $date';
+  }
+
+  @override
+  String get financePayCard => 'Pagar tarjeta';
+
+  @override
+  String get financeTransferFrom => 'Desde';
+
+  @override
+  String get financeTransferTo => 'Hasta';
+
+  @override
+  String get financeTransferAmount => 'Importe enviado';
+
+  @override
+  String get financeTransferReceived => 'Importe recibido';
+
+  @override
+  String get financeTransferRate => 'Tipo de cambio';
+
+  @override
+  String get financeTransferRateRequired => 'Introduce un tipo para convertir entre estas monedas.';
+
+  @override
+  String get financeTransferSameAccount => 'Elige dos cuentas distintas';
+
+  @override
+  String get financeTransferNoTarget => 'Añade otra cuenta para transferir.';
+
+  @override
+  String get financeTransferSaved => 'Transferencia guardada';
+
+  @override
+  String get financeTransferPayCardTitle => 'Pagar tarjeta';
+
+  @override
+  String get financeManageRates => 'Gestionar tipos de cambio';
+
+  @override
+  String get financeManageRatesSubtitle => 'Actualizar, tipos guardados, caché y tipos manuales';
+
+  @override
+  String get financeRatesProvider => 'Proveedor';
+
+  @override
+  String financeRatesLastUpdated(String when) {
+    return 'Última actualización $when';
+  }
+
+  @override
+  String get financeStoredRates => 'Tipos guardados';
+
+  @override
+  String get financeStoredRatesEmpty => 'Aún no hay tipos guardados';
+
+  @override
+  String financeStoredRatesCount(String count) {
+    return '$count en caché';
+  }
+
+  @override
+  String get financeRefreshRatesNow => 'Actualizar tipos ahora';
+
+  @override
+  String get financeRatesRefreshing => 'Actualizando tipos…';
+
+  @override
+  String financeRatesRefreshSummary(String updated, String failed) {
+    return '$updated actualizados · $failed fallidos';
+  }
+
+  @override
+  String get financeRateSourceProvider => 'proveedor';
+
+  @override
+  String get financeClearRatesQuestion => '¿Borrar todos los tipos guardados?';
+
+  @override
+  String get financeAddMenu => 'Añadir';
+
+  @override
+  String get financeNewInvoice => 'Nueva factura';
 }

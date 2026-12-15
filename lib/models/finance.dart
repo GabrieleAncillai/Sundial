@@ -9,6 +9,7 @@ enum FinanceAccountKind {
   cash,
   savings,
   card,
+  crypto,
   other;
 
   static FinanceAccountKind parse(String value) {
@@ -90,6 +91,11 @@ class FinanceAccount {
     this.colorValue,
     this.position = 0,
     this.notes = '',
+    this.creditLimitMinor,
+    this.statementDay,
+    this.paymentDays,
+    this.walletAddress,
+    this.walletNetwork,
     this.archivedAt,
     required this.createdAt,
     required this.updatedAt,
@@ -107,12 +113,37 @@ class FinanceAccount {
   final int? colorValue;
   final int position;
   final String notes;
+
+  /// Credit cards only: credit limit in the account currency, when set.
+  final int? creditLimitMinor;
+
+  /// Credit cards only: statement closing day of the month (1–31) and the
+  /// number of days after the cut the issuer allows to pay.
+  final int? statementDay;
+  final int? paymentDays;
+
+  /// Crypto wallets only: optional watch-only metadata. Sundial never stores
+  /// private keys or seed phrases.
+  final String? walletAddress;
+  final String? walletNetwork;
+
   final DateTime? archivedAt;
   final DateTime createdAt;
   final DateTime updatedAt;
   final DateTime? deletedAt;
 
   bool get isCard => kind == FinanceAccountKind.card;
+
+  bool get isCrypto => kind == FinanceAccountKind.crypto;
+
+  /// The card's billing calendar, or null when the card has no cycle set.
+  CreditCardSchedule? get cardSchedule {
+    final day = statementDay;
+    final days = paymentDays;
+    if (!isCard || day == null || days == null) return null;
+    final schedule = CreditCardSchedule(statementDay: day, paymentDays: days);
+    return schedule.isValid ? schedule : null;
+  }
 
   bool get isArchived => archivedAt != null;
 
@@ -129,6 +160,11 @@ class FinanceAccount {
     int? colorValue,
     int? position,
     String? notes,
+    Object? creditLimitMinor = _unset,
+    Object? statementDay = _unset,
+    Object? paymentDays = _unset,
+    Object? walletAddress = _unset,
+    Object? walletNetwork = _unset,
     Object? archivedAt = _unset,
     DateTime? updatedAt,
   }) => FinanceAccount(
@@ -143,6 +179,11 @@ class FinanceAccount {
     colorValue: colorValue ?? this.colorValue,
     position: position ?? this.position,
     notes: notes ?? this.notes,
+    creditLimitMinor: identical(creditLimitMinor, _unset) ? this.creditLimitMinor : creditLimitMinor as int?,
+    statementDay: identical(statementDay, _unset) ? this.statementDay : statementDay as int?,
+    paymentDays: identical(paymentDays, _unset) ? this.paymentDays : paymentDays as int?,
+    walletAddress: identical(walletAddress, _unset) ? this.walletAddress : walletAddress as String?,
+    walletNetwork: identical(walletNetwork, _unset) ? this.walletNetwork : walletNetwork as String?,
     archivedAt: identical(archivedAt, _unset) ? this.archivedAt : archivedAt as DateTime?,
     createdAt: createdAt,
     updatedAt: updatedAt ?? this.updatedAt,

@@ -124,6 +124,19 @@ extension FxDatabase on AppDatabase {
     return row == null ? null : _fxEntryFromRow(row);
   }
 
+  /// Every cached rate row, newest date first within each pair. Used by the
+  /// Manage exchange rates screen; the cache is device-local and reproducible.
+  Future<List<FxRateEntry>> readAllFxRates() async {
+    final rows =
+        await (select(fxRateRecords)..orderBy([
+              (row) => OrderingTerm.asc(row.base),
+              (row) => OrderingTerm.asc(row.quote),
+              (row) => OrderingTerm.desc(row.rateDateKey),
+            ]))
+            .get();
+    return [for (final row in rows) _fxEntryFromRow(row)];
+  }
+
   /// Writes a rate. A manual row always wins; a provider refresh returns false
   /// instead of overwriting one.
   Future<bool> writeFxRate(FxRateEntry entry) async {

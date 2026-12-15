@@ -12,6 +12,7 @@ import '../../../state/providers.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_radii.dart';
 import '../../../theme/app_typography.dart';
+import 'currency_amount_field.dart';
 
 /// Amount copy for a template row: the fixed figure or the variable label.
 String financeTemplateAmountLabel(BuildContext context, FinanceRecurring template) {
@@ -183,12 +184,13 @@ class _RecordPaymentSheetState extends ConsumerState<RecordPaymentSheet> {
                 ],
               ),
               const SizedBox(height: 14),
-              SundialTextField(
+              CurrencyAmountField(
                 key: const ValueKey('financePaymentAmount'),
                 label: '${l10n.financeAmount} · ${widget.template.currency}',
                 controller: _amount,
+                currency: widget.template.currency,
+                allowNegative: false,
                 autofocus: true,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 validator: _validateAmount,
                 helperText: hintText,
               ),

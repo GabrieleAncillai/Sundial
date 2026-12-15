@@ -13,6 +13,7 @@ import '../../../state/providers.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_radii.dart';
 import '../../../theme/app_typography.dart';
+import 'currency_amount_field.dart';
 
 /// Opens F-05. Returns `true` after a save so callers can refresh if needed.
 Future<bool?> showRecurringEditor(BuildContext context, {FinanceRecurring? template}) {
@@ -200,7 +201,12 @@ class _RecurringEditorSheetState extends ConsumerState<RecurringEditorSheet> {
         children: [SundialNotice(text: l10n.financeRecurringNoAccounts)],
       );
     }
-    final currency = selectedAccount.currency;
+    // Editing keeps the template's asset until the account is changed; a new
+    // template follows the selected account. When no account is loaded there
+    // is no amount field to format, and saving is blocked by the notice above.
+    final currency = existing != null && existing.accountId == selectedAccount.id
+        ? existing.currency
+        : selectedAccount.currency;
     final categories = ref.watch(financeCategoriesProvider).value ?? const <FinanceCategory>[];
     final matching = [
       for (final category in categories)
@@ -288,11 +294,12 @@ class _RecurringEditorSheetState extends ConsumerState<RecurringEditorSheet> {
               ),
               if (_amountMode == FinanceAmountMode.fixed) ...[
                 const SizedBox(height: 12),
-                SundialTextField(
+                CurrencyAmountField(
                   key: const ValueKey('financeRecurringFixedAmount'),
                   label: l10n.financeAmount,
                   controller: _amount,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  currency: currency,
+                  allowNegative: false,
                   validator: (value) => _validateAmount(value, currency),
                 ),
               ] else ...[
@@ -508,20 +515,23 @@ class _RecurringEditorSheetState extends ConsumerState<RecurringEditorSheet> {
     final accounts = ref.read(financeAccountsProvider).value ?? const <FinanceAccount>[];
     final account = _resolveAccount(accounts);
     if (account == null) return;
+    final existing = widget.template;
+    final currency = existing != null && existing.accountId == account.id
+        ? existing.currency
+        : account.currency;
     final rule = _currentRule();
     final window = _currentWindow();
     if (rule == null || window == null) return;
     int? fixedMinor;
     if (_amountMode == FinanceAmountMode.fixed) {
       try {
-        fixedMinor = Money.parse(_amount.text.trim(), currency: account.currency).minor;
+        fixedMinor = Money.parse(_amount.text.trim(), currency: currency).minor;
       } on FormatException {
         return;
       }
       if (fixedMinor <= 0) return;
     }
     setState(() => _saving = true);
-    final existing = widget.template;
     final now = DateTime.now().toUtc();
     final template = FinanceRecurring(
       id: existing?.id ?? const Uuid().v4(),

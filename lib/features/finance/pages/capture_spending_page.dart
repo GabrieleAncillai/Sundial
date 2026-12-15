@@ -22,6 +22,7 @@ import '../capture/receipt_image_processor.dart';
 import '../capture/receipt_ocr_service.dart';
 import '../capture/receipt_store.dart';
 import '../widgets/account_visuals.dart';
+import '../widgets/currency_amount_field.dart';
 
 /// Returns the bytes of a picked photo, or null when the user cancelled.
 typedef ReceiptPhotoPicker = Future<Uint8List?> Function({required bool camera});
@@ -186,11 +187,6 @@ class _CaptureSpendingPageState extends ConsumerState<CaptureSpendingPage> {
       _receiptId = receiptId;
       _busy = false;
       if (parsed != null) {
-        final total = parsed.totalMinor;
-        final currency = parsed.currency;
-        if (total != null && currency != null) {
-          _amount.text = Money(total, currency).format(withCode: false);
-        }
         _merchant.text = parsed.merchant ?? '';
         final parsedDate = parsed.date;
         if (parsedDate != null) _date = parsedDate;
@@ -205,6 +201,19 @@ class _CaptureSpendingPageState extends ConsumerState<CaptureSpendingPage> {
         }
       }
       if (_accountId == null && accounts.isNotEmpty) _accountId = accounts.first.id;
+      if (parsed != null) {
+        final total = parsed.totalMinor;
+        final currency = parsed.currency;
+        if (total != null && currency != null) {
+          final raw = Money(total, currency).format(withCode: false);
+          final targetCurrency = _currencyForAccount(accounts, _accountId);
+          // The review field speaks the selected account's currency; keep the
+          // OCR figure in that asset's exponent when they differ.
+          _amount.text = targetCurrency == null
+              ? raw
+              : reformatCurrencyAmount(raw, fromCurrency: currency, toCurrency: targetCurrency);
+        }
+      }
       if (!_canRead) {
         _notice = l10n.financeCaptureUnavailable;
       } else if (text == null) {
@@ -213,6 +222,13 @@ class _CaptureSpendingPageState extends ConsumerState<CaptureSpendingPage> {
         _notice = l10n.financeCaptureFailed;
       }
     });
+  }
+
+  String? _currencyForAccount(List<FinanceAccount> accounts, String? accountId) {
+    for (final account in accounts) {
+      if (account.id == accountId) return account.currency;
+    }
+    return null;
   }
 
   void _startManual() {
@@ -456,11 +472,12 @@ class _CaptureSpendingPageState extends ConsumerState<CaptureSpendingPage> {
         ],
         if (_notice != null) ...[SundialNotice(text: _notice!), const SizedBox(height: 10)],
         if (accounts.isEmpty) ...[SundialNotice(text: l10n.financeEmptyMessage), const SizedBox(height: 10)],
-        SundialTextField(
+        CurrencyAmountField(
           key: const ValueKey('financeCaptureAmount'),
           label: l10n.financeCaptureTotal,
           controller: _amount,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          currency: selected?.currency ?? (accounts.isNotEmpty ? accounts.first.currency : 'USD'),
+          allowNegative: false,
         ),
         if (_saveError != null) ...[
           const SizedBox(height: 6),

@@ -722,6 +722,11 @@ class FinanceAccountRecords extends Table {
   IntColumn get color => integer().nullable()();
   IntColumn get position => integer().withDefault(const Constant(0))();
   TextColumn get notes => text().withDefault(const Constant(''))();
+  IntColumn get creditLimitMinor => integer().nullable()();
+  IntColumn get statementDay => integer().nullable()();
+  IntColumn get paymentDays => integer().nullable()();
+  TextColumn get walletAddress => text().nullable()();
+  TextColumn get walletNetwork => text().nullable()();
   DateTimeColumn get archivedAt => dateTime().nullable()();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
@@ -944,7 +949,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 22;
+  int get schemaVersion => 23;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -1011,6 +1016,7 @@ class AppDatabase extends _$AppDatabase {
       // v22 adds the finance module: accounts, categories, recurring
       // templates, materialised occurrences, the ledger and the rate cache.
       if (from < 22) await _migrateToV22(m);
+      if (from < 23) await _migrateToV23(m);
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -5296,6 +5302,40 @@ class AppDatabase extends _$AppDatabase {
     if (!tables.contains('finance_transaction_records')) await m.createTable(financeTransactionRecords);
     if (!tables.contains('fx_rate_records')) await m.createTable(fxRateRecords);
     await _ensureFinanceIndexes();
+  }
+
+  /// v23: credit-card terms and crypto-wallet metadata live on the account.
+  /// Every column is nullable so existing rows keep their meaning (a card
+  /// without terms stays a plain card; a non-crypto account carries no wallet).
+  Future<void> _migrateToV23(Migrator m) async {
+    final columns = (await customSelect(
+      'PRAGMA table_info(finance_account_records)',
+    ).get()).map((row) => row.read<String>('name')).toSet();
+    final upgradingFromV22 = !columns.contains('credit_limit_minor');
+    if (upgradingFromV22) {
+      await m.addColumn(financeAccountRecords, financeAccountRecords.creditLimitMinor);
+    }
+    if (!columns.contains('statement_day')) {
+      await m.addColumn(financeAccountRecords, financeAccountRecords.statementDay);
+    }
+    if (!columns.contains('payment_days')) {
+      await m.addColumn(financeAccountRecords, financeAccountRecords.paymentDays);
+    }
+    if (!columns.contains('wallet_address')) {
+      await m.addColumn(financeAccountRecords, financeAccountRecords.walletAddress);
+    }
+    if (!columns.contains('wallet_network')) {
+      await m.addColumn(financeAccountRecords, financeAccountRecords.walletNetwork);
+    }
+    if (upgradingFromV22) {
+      // Before v23 a card was edited like a bank account: money owed was typed
+      // positive and only flipped for display. The ledger now stores card debt
+      // as a negative balance, so flip legacy card openings once. Banks and
+      // other kinds keep their sign; a card already negative stays untouched.
+      await customStatement(
+        "UPDATE finance_account_records SET opening_balance_minor = -opening_balance_minor WHERE kind = 'card' AND opening_balance_minor > 0",
+      );
+    }
   }
 
   Future<void> _ensureFinanceIndexes() async {

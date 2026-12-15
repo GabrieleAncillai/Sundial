@@ -211,7 +211,7 @@ void main() {
   test('convertMinor rounds like the live COP example', () async {
     client.quotes['COP/USD@latest'] = FxQuote(base: 'COP', quote: 'USD', date: today, rateText: '0.0002851');
     final usd = await service.convertMinor(
-      amountMinor: 128400000,
+      amountMinor: 1284000,
       from: 'COP',
       to: 'USD',
       date: today,
@@ -227,7 +227,7 @@ void main() {
       date: today,
       allowNetwork: true,
     );
-    expect(cop, 104946000);
+    expect(cop, 1049460);
   });
 
   test('settings default exchange rates off and the display currency to USD', () {
@@ -246,6 +246,29 @@ void main() {
     expect(invalid.financeDisplayCurrency, 'USD');
   });
 
+  test('refreshAll updates independent pairs and counts failures', () async {
+    client.quotes['USD/COP@latest'] = FxQuote(base: 'USD', quote: 'COP', date: today, rateText: '3507.56');
+    client.quotes['EUR/USD@latest'] = FxQuote(base: 'EUR', quote: 'USD', date: today, rateText: '1.0842');
+    // BTC/COP is missing from the fake client -> counts as failed, no throw.
+    final summary = await service.refreshAll([
+      (base: 'USD', quote: 'COP'),
+      (base: 'EUR', quote: 'USD'),
+      (base: 'BTC', quote: 'COP'),
+      (base: 'usd', quote: 'cop'), // duplicate ignored
+    ]);
+    expect(summary.updated, 2);
+    expect(summary.failed, 1);
+    expect((await database.readFxRate('USD', 'COP', today))?.rateText, '3507.56');
+    expect(await database.readFxRate('BTC', 'COP', today), isNull);
+  });
+
+  test('refreshAll counts unsupported pairs as failed instead of throwing', () async {
+    client.failWith = const FxUnsupportedPairException('XYZ', 'USD');
+    final summary = await service.refreshAll([(base: 'XYZ', quote: 'USD')]);
+    expect(summary.updated, 0);
+    expect(summary.failed, 1);
+  });
+
   group('FrankfurterFxClient', () {
     late HttpServer server;
     late Map<String, int> hits;
@@ -259,8 +282,13 @@ void main() {
         hits[key] = (hits[key] ?? 0) + 1;
         final response = request.response;
         if (request.uri.path == '/v2/rate/USD/COP') {
+          // The real `/v2/rate/{base}/{quote}` endpoint returns a single object.
           response.headers.contentType = ContentType.json;
-          response.write('[{"date":"2026-12-13","base":"USD","quote":"COP","rate":3507.56}]');
+          response.write('{"date":"2026-12-13","base":"USD","quote":"COP","rate":3507.56}');
+        } else if (request.uri.path == '/v2/rate/LEGACY/PAIR') {
+          // Batch/legacy shape: an array of rows.
+          response.headers.contentType = ContentType.json;
+          response.write('[{"date":"2026-12-13","base":"LEGACY","quote":"PAIR","rate":1.25}]');
         } else if (request.uri.path == '/v2/rate/EMPTY/PAIR') {
           response.headers.contentType = ContentType.json;
           response.write('[]');
@@ -273,7 +301,7 @@ void main() {
             response.write('boom');
           } else {
             response.headers.contentType = ContentType.json;
-            response.write('[{"date":"2026-12-13","base":"FLAKY","quote":"PAIR","rate":2.5}]');
+            response.write('{"date":"2026-12-13","base":"FLAKY","quote":"PAIR","rate":2.5}');
           }
         } else if (request.uri.path == '/v2/rate/DEAD/PAIR') {
           response.statusCode = 500;
@@ -295,12 +323,17 @@ void main() {
 
     tearDown(() => server.close(force: true));
 
-    test('parses the v2 array', () async {
+    test('parses the v2 single-object response', () async {
       final quote = await httpClient.latest('usd', 'cop');
       expect(quote?.base, 'USD');
       expect(quote?.quote, 'COP');
       expect(quote?.date, LocalDate.parse('2026-12-13'));
       expect(quote?.rateText, '3507.56');
+    });
+
+    test('still accepts the array shape used by batch endpoints', () async {
+      final quote = await httpClient.latest('legacy', 'pair');
+      expect(quote?.rateText, '1.25');
     });
 
     test('sends the requested date as a query parameter', () async {

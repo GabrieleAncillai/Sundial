@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sundial/core/i18n/l10n.dart';
+import 'package:sundial/features/finance/pages/exchange_rates_page.dart';
 import 'package:sundial/features/finance/pages/manual_rates_page.dart';
 import 'package:sundial/features/settings/pages/settings_page.dart';
 import 'package:sundial/models/app_settings.dart';
@@ -304,8 +305,10 @@ void main() {
     });
   });
 
-  group('settings manual rates row', () {
-    testWidgets('is shown when online and exchange rates are enabled and opens the page', (tester) async {
+  group('settings exchange rates rows', () {
+    testWidgets('shows only the manage row when exchange rates are enabled and opens the page', (
+      tester,
+    ) async {
       await pumpTall(
         tester,
         host(const SettingsPage(), settings: const AppSettings(onlineEnabled: true, financeFxEnabled: true)),
@@ -313,12 +316,16 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Manual rates'), findsOneWidget);
-      expect(find.text('Add a rate for pairs the provider does not cover'), findsOneWidget);
+      expect(find.text('Manage exchange rates'), findsOneWidget);
+      expect(find.text('Refresh, stored rates, cache and manual rates'), findsOneWidget);
+      expect(find.text('Manual rates'), findsNothing);
+      expect(find.text('Refresh rates now'), findsNothing);
+      expect(find.text('Clear cached rates'), findsNothing);
 
-      await tester.tap(find.text('Manual rates'));
+      await tester.tap(find.text('Manage exchange rates'));
       await tester.pumpAndSettle();
-      expect(find.text('No manual rates'), findsOneWidget);
+      expect(find.byType(ExchangeRatesPage), findsOneWidget);
+      expect(find.byType(ManualRatesPage), findsNothing);
       expect(tester.takeException(), isNull);
 
       await settleAndDispose(tester);
@@ -333,6 +340,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Exchange rates'), findsOneWidget);
+      expect(find.text('Manage exchange rates'), findsNothing);
       expect(find.text('Manual rates'), findsNothing);
       expect(tester.takeException(), isNull);
 
@@ -347,6 +355,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      expect(find.text('Manage exchange rates'), findsNothing);
       expect(find.text('Manual rates'), findsNothing);
       expect(tester.takeException(), isNull);
 

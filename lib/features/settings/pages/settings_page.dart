@@ -4,13 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/i18n/l10n.dart';
 import '../../../core/widgets/ui_kit.dart';
 import '../../../models/app_settings.dart';
-import '../../../services/app_database.dart';
 import '../../../services/app_icon_service.dart';
 import '../../../state/providers.dart';
 import '../../../state/settings_controller.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_typography.dart';
-import '../../finance/pages/manual_rates_page.dart';
+import '../../finance/pages/exchange_rates_page.dart';
 import '../../finance/widgets/currency_picker_sheet.dart';
 import '../../mcp/pages/mcp_page.dart';
 import '../../sync/pages/devices_page.dart';
@@ -299,44 +298,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               },
             ),
             SettingsNavRow(
-              icon: Icons.refresh,
-              title: l10n.financeRefreshRates,
-              subtitle: l10n.financeRefreshRatesSubtitle,
-              onTap: () async {
-                final accounts = await ref.read(financeRepositoryProvider).readAccounts();
-                final service = ref.read(fxRateServiceProvider);
-                final currencies = <String>{
-                  for (final account in accounts)
-                    if (account.currency != settings.financeDisplayCurrency) account.currency,
-                };
-                for (final currency in currencies) {
-                  try {
-                    await service.refreshLatest(currency, settings.financeDisplayCurrency);
-                  } catch (_) {
-                    // One unsupported pair must not stop the others.
-                  }
-                }
-                ref.invalidate(fxResolutionProvider);
-                if (context.mounted) _notice(context, l10n.financeRatesRefreshed);
-              },
-            ),
-            SettingsNavRow(
-              icon: Icons.delete_outline,
-              title: l10n.financeClearRates,
-              subtitle: l10n.financeClearRatesSubtitle,
-              onTap: () async {
-                await ref.read(databaseProvider).clearFxRates();
-                ref.invalidate(fxResolutionProvider);
-                if (context.mounted) _notice(context, l10n.financeRatesCleared);
-              },
-            ),
-            SettingsNavRow(
-              icon: Icons.edit_note,
-              title: l10n.financeManualRates,
-              subtitle: l10n.financeManualRatesSubtitle,
+              icon: Icons.tune,
+              title: l10n.financeManageRates,
+              subtitle: l10n.financeManageRatesSubtitle,
               onTap: () =>
                   Navigator.of(context)
-                      .push(MaterialPageRoute<void>(builder: (_) => const ManualRatesPage())),
+                      .push(MaterialPageRoute<void>(builder: (_) => const ExchangeRatesPage())),
             ),
           ],
         ],

@@ -6,14 +6,20 @@
 /// COP, yen for JPY, fils for KWD).
 library;
 
-/// Minor units for the currencies Sundial can carry.
+import 'currencies.dart';
+
+/// Minor units for fiat currencies Sundial can carry.
 ///
-/// ISO-4217 exponents: 0 for JPY/KRW/CLP, 3 for KWD/BHD/OMR, 2 for most others.
-/// An unknown code falls back to 2, which is correct for the overwhelming
-/// majority and is never silent in the UI: the code is always displayed.
+/// ISO-4217 exponents: 0 for JPY/KRW/CLP and the other zero-decimal list,
+/// 3 for KWD/BHD/OMR, 2 for most others. COP is deliberately 0: Colombian
+/// pesos are not used with cents in practice and the editor must not invent
+/// them. An unknown code falls back to 2, which is correct for the
+/// overwhelming majority and is never silent in the UI: the code is always
+/// displayed.
 const Map<String, int> currencyMinorUnits = {
   'BIF': 0,
   'CLP': 0,
+  'COP': 0,
   'DJF': 0,
   'GNF': 0,
   'ISK': 0,
@@ -38,8 +44,25 @@ const Map<String, int> currencyMinorUnits = {
   'TND': 3,
 };
 
+/// Ledger decimals used for crypto assets. Eight decimals covers satoshis and
+/// keeps every amount well inside a 62-bit minor value; assets that are
+/// normally quoted with fewer decimals override it.
+const Map<String, int> cryptoMinorUnits = {'ADA': 6, 'ALGO': 6, 'USDC': 6, 'USDT': 6, 'XLM': 7, 'XRP': 6};
+
+const int defaultCryptoMinorUnits = 8;
+
+/// Troy-ounce metals from the provider are quoted with four decimals.
+const int metalMinorUnits = 4;
+
 /// Number of decimal places [currency] uses.
-int minorUnitsFor(String currency) => currencyMinorUnits[currency.toUpperCase()] ?? 2;
+int minorUnitsFor(String currency) {
+  final code = currency.toUpperCase();
+  final fiat = currencyMinorUnits[code];
+  if (fiat != null) return fiat;
+  if (cryptoCurrencyCodes.contains(code)) return cryptoMinorUnits[code] ?? defaultCryptoMinorUnits;
+  if (metalCurrencyCodes.contains(code)) return metalMinorUnits;
+  return 2;
+}
 
 int _pow10(int exponent) {
   var value = 1;
@@ -83,25 +106,35 @@ class Money implements Comparable<Money> {
     if (text.isEmpty) throw FormatException('Not an amount', input);
 
     String? decimalSeparator;
-    if (exponent > 0) {
-      final lastDot = text.lastIndexOf('.');
-      final lastComma = text.lastIndexOf(',');
-      final last = lastDot > lastComma ? lastDot : lastComma;
-      if (last >= 0) {
-        final tail = text.substring(last + 1);
-        final separator = lastDot > lastComma ? '.' : ',';
-        if (tail.isNotEmpty && tail.length <= exponent && RegExp(r'^\d+$').hasMatch(tail)) {
+    var decimalIndex = -1;
+    final lastDot = text.lastIndexOf('.');
+    final lastComma = text.lastIndexOf(',');
+    final last = lastDot > lastComma ? lastDot : lastComma;
+    if (last >= 0) {
+      final tail = text.substring(last + 1);
+      final separator = lastDot > lastComma ? '.' : ',';
+      if (RegExp(r'^\d*$').hasMatch(tail)) {
+        final tailLength = tail.length;
+        if (exponent > 0) {
+          if (tailLength <= exponent) {
+            decimalSeparator = separator;
+            decimalIndex = last;
+          }
+        } else if (tailLength > 0 && tailLength <= 2) {
+          // Zero-decimal currencies: receipts and pasted values still print
+          // cents ("184.300,00"). A 1–2 digit tail is a fraction to round
+          // away; a group of three stays a thousands separator.
           decimalSeparator = separator;
+          decimalIndex = last;
         }
       }
     }
 
     String whole;
     String fraction;
-    if (decimalSeparator != null) {
-      final index = text.lastIndexOf(decimalSeparator);
-      whole = text.substring(0, index);
-      fraction = text.substring(index + 1);
+    if (decimalIndex >= 0) {
+      whole = text.substring(0, decimalIndex);
+      fraction = text.substring(decimalIndex + 1);
     } else {
       whole = text;
       fraction = '';
@@ -113,9 +146,14 @@ class Money implements Comparable<Money> {
     }
 
     var minor = BigInt.parse(wholeDigits.isEmpty ? '0' : wholeDigits) * BigInt.from(_pow10(exponent));
-    if (exponent > 0 && fraction.isNotEmpty) {
-      final padded = fraction.padRight(exponent, '0').substring(0, exponent);
-      minor += BigInt.parse(padded);
+    if (fraction.isNotEmpty) {
+      if (exponent == 0) {
+        // Half away from zero, so 0.50 COP rounds up to 1 COP.
+        if (int.parse(fraction[0]) >= 5) minor += BigInt.one;
+      } else {
+        final padded = fraction.padRight(exponent, '0').substring(0, exponent);
+        minor += BigInt.parse(padded);
+      }
     }
     if (minor.bitLength > 62) throw FormatException('Amount out of range', input);
     final value = minor.toInt();

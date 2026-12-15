@@ -7,6 +7,8 @@ library;
 export 'src/context.dart';
 export 'src/entry.dart';
 export 'src/entry_expander.dart';
+export 'src/finance/currencies.dart';
+export 'src/finance/credit_card.dart';
 export 'src/finance/exchange_rate.dart';
 export 'src/finance/finance_schedule.dart';
 export 'src/finance/finance_window.dart';

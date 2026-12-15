@@ -18,7 +18,7 @@ COP
       final receipt = parseReceipt(text, defaultCurrency: 'COP');
       expect(receipt.merchant, 'SUPERMERCADO ÉXITO');
       expect(receipt.merchantConfidence, ReceiptConfidence.medium);
-      expect(receipt.totalMinor, 18430000);
+      expect(receipt.totalMinor, 184300);
       expect(receipt.totalConfidence, ReceiptConfidence.high);
       expect(receipt.currency, 'COP');
       expect(receipt.currencyConfidence, ReceiptConfidence.high);
@@ -30,13 +30,13 @@ COP
     test('the total is not confused with the item count', () {
       const withCount = 'Panadería\nTotal artículos 3\nTOTAL 184.300,00\nCOP';
       final receipt = parseReceipt(withCount, defaultCurrency: 'COP');
-      expect(receipt.totalMinor, 18430000);
+      expect(receipt.totalMinor, 184300);
     });
 
     test('total a pagar outranks a plain subtotal-free total line', () {
       const withDiscount = 'Tienda\nTotal descuento 5.000\nTotal a pagar 179.300,00\nCOP';
       final receipt = parseReceipt(withDiscount, defaultCurrency: 'COP');
-      expect(receipt.totalMinor, 17930000);
+      expect(receipt.totalMinor, 179300);
       expect(receipt.totalConfidence, ReceiptConfidence.high);
     });
   });
@@ -81,7 +81,7 @@ Total \$1,284.00
     );
     expect(receipt.date, LocalDate.parse('2025-09-03'));
     expect(receipt.dateConfidence, ReceiptConfidence.high);
-    expect(receipt.totalMinor, 1200000);
+    expect(receipt.totalMinor, 12000);
   });
 
   test('the ISO date form is preferred over the numeric one', () {
@@ -92,7 +92,7 @@ Total \$1,284.00
 
   test('without a total keyword the largest number is proposed with low confidence', () {
     final receipt = parseReceipt('Panadería\nCafé 12.000\nJugo 8.000', defaultCurrency: 'COP');
-    expect(receipt.totalMinor, 1200000);
+    expect(receipt.totalMinor, 12000);
     expect(receipt.totalConfidence, ReceiptConfidence.low);
     expect(receipt.date, isNull);
     expect(receipt.currency, 'COP');
@@ -131,7 +131,7 @@ Total \$1,284.00
       'SUPERMERCADO LA CANASTA\nNIT 900.123.456-7\nTOTAL\n184.300,00\nCOP',
       defaultCurrency: 'COP',
     );
-    expect(receipt.totalMinor, 18430000);
+    expect(receipt.totalMinor, 184300);
     expect(receipt.merchant, 'SUPERMERCADO LA CANASTA');
     expect(receipt.totalConfidence, ReceiptConfidence.medium);
   });
@@ -139,13 +139,13 @@ Total \$1,284.00
   test('a label-only line never borrows an amount from a wordy next line', () {
     final receipt = parseReceipt('Shop\nTOTAL\nCliente frecuente 99\nCOP', defaultCurrency: 'COP');
     // No keyword line yields a total; the low-confidence fallback takes 99.
-    expect(receipt.totalMinor, 9900);
+    expect(receipt.totalMinor, 99);
     expect(receipt.totalConfidence, ReceiptConfidence.low);
   });
 
   test('a keyword line directly below stops the look-ahead', () {
     final receipt = parseReceipt('Shop\nTOTAL\nSUBTOTAL 50.00\nCOP', defaultCurrency: 'COP');
-    expect(receipt.totalMinor, 5000);
+    expect(receipt.totalMinor, 50);
   });
 
   test('a two-column OCR dump still yields the total, not the NIT', () {
@@ -154,7 +154,7 @@ Total \$1,284.00
       '14/12/2026 15:31\nArroz\nLeche\nPan\nTOTAL\nCOP\n12.000\n8.500\n4.200\n184.300,00',
       defaultCurrency: 'COP',
     );
-    expect(receipt.totalMinor, 18430000);
+    expect(receipt.totalMinor, 184300);
     expect(receipt.totalConfidence, ReceiptConfidence.medium);
     expect(receipt.merchant, 'SUPERMERCADO LA CANASTA');
     expect(receipt.date, LocalDate.parse('2026-12-14'));

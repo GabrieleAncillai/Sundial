@@ -75,6 +75,18 @@ extension FinanceDatabase on AppDatabase {
   Future<void> saveFinanceAccount(FinanceAccount account) async {
     _validateFinanceCurrency(account.currency);
     if (account.name.trim().isEmpty) throw ArgumentError.value(account.name, 'name', 'Empty account name');
+    final statementDay = account.statementDay;
+    if (statementDay != null && (statementDay < 1 || statementDay > 31)) {
+      throw ArgumentError.value(statementDay, 'statementDay', 'Expected a day between 1 and 31');
+    }
+    final paymentDays = account.paymentDays;
+    if (paymentDays != null && (paymentDays < 1 || paymentDays > 60)) {
+      throw ArgumentError.value(paymentDays, 'paymentDays', 'Expected days between 1 and 60');
+    }
+    final creditLimit = account.creditLimitMinor;
+    if (creditLimit != null && creditLimit < 0) {
+      throw ArgumentError.value(creditLimit, 'creditLimitMinor', 'Credit limit cannot be negative');
+    }
     final now = DateTime.now();
     await into(financeAccountRecords).insertOnConflictUpdate(
       FinanceAccountRecordsCompanion.insert(
@@ -89,6 +101,11 @@ extension FinanceDatabase on AppDatabase {
         color: Value(account.colorValue),
         position: Value(account.position),
         notes: Value(account.notes),
+        creditLimitMinor: Value(account.creditLimitMinor),
+        statementDay: Value(account.statementDay),
+        paymentDays: Value(account.paymentDays),
+        walletAddress: Value(account.walletAddress),
+        walletNetwork: Value(account.walletNetwork),
         archivedAt: Value(account.archivedAt),
         createdAt: account.createdAt,
         updatedAt: now,
@@ -865,8 +882,10 @@ extension FinanceDatabase on AppDatabase {
 }
 
 void _validateFinanceCurrency(String currency) {
-  if (!RegExp(r'^[A-Z]{3}$').hasMatch(currency.toUpperCase())) {
-    throw ArgumentError.value(currency, 'currency', 'Expected an ISO-4217 code');
+  // Three-letter ISO codes plus the four-letter crypto assets (USDC, USDT,
+  // AAVE...). The catalog is the source of names; this only blocks junk.
+  if (!RegExp(r'^[A-Z]{3,5}$').hasMatch(currency.toUpperCase())) {
+    throw ArgumentError.value(currency, 'currency', 'Expected a currency or asset code');
   }
 }
 
@@ -902,6 +921,11 @@ FinanceAccount _financeAccountFromRow(FinanceAccountRow row) => FinanceAccount(
   colorValue: row.color,
   position: row.position,
   notes: row.notes,
+  creditLimitMinor: row.creditLimitMinor,
+  statementDay: row.statementDay,
+  paymentDays: row.paymentDays,
+  walletAddress: row.walletAddress,
+  walletNetwork: row.walletNetwork,
   archivedAt: row.archivedAt,
   createdAt: row.createdAt,
   updatedAt: row.updatedAt,

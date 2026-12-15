@@ -155,7 +155,7 @@ void main() {
 
     await tapThenIo(tester, find.byKey(const ValueKey('financeCaptureChooseImage')));
 
-    expect(find.text('184,300.00'), findsOneWidget);
+    expect(find.text('184,300'), findsOneWidget);
     expect(find.text('SUPERMERCADO ÉXITO'), findsOneWidget);
     expect(find.text('December 12, 2026'), findsOneWidget);
 
@@ -163,7 +163,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final saved = (await repository.readTransactions()).single;
-    expect(saved.amountMinor, 18430000);
+    expect(saved.amountMinor, 184300);
     expect(saved.currency, 'COP');
     expect(saved.payee, 'SUPERMERCADO ÉXITO');
     expect(saved.date, LocalDate.parse('2026-12-12'));
@@ -192,12 +192,12 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('financeCaptureManual')));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const ValueKey('financeCaptureAmount')), '12.50');
+    await tester.enterText(find.byKey(const ValueKey('financeCaptureAmount')), '12500');
     await tester.tap(find.byKey(const ValueKey('financeCaptureSave')));
     await tester.pumpAndSettle();
 
     final saved = (await repository.readTransactions()).single;
-    expect(saved.amountMinor, 1250);
+    expect(saved.amountMinor, 12500);
     expect(saved.attachmentMediaId, isNull);
 
     await settleAndDispose(tester);
@@ -231,7 +231,7 @@ void main() {
     await tester.enterText(find.byKey(const ValueKey('financeCaptureAmount')), '5000');
     await tester.tap(find.byKey(const ValueKey('financeCaptureSave')));
     await tester.pumpAndSettle();
-    expect((await repository.readTransactions()).single.amountMinor, 500000);
+    expect((await repository.readTransactions()).single.amountMinor, 5000);
 
     await settleAndDispose(tester);
   });
@@ -269,7 +269,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.textContaining('366.07'), findsNothing);
+    expect(find.textContaining('36,606.84'), findsNothing);
 
     // Riverpod keeps its container while the same ProviderScope element stays
     // mounted, so tear the first tree down before applying different overrides.
@@ -298,7 +298,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.textContaining('USD 366.07'), findsOneWidget);
+    expect(find.textContaining('USD 36,606.84'), findsOneWidget);
     expect(find.textContaining('0.0002851'), findsOneWidget);
 
     await settleAndDispose(tester);

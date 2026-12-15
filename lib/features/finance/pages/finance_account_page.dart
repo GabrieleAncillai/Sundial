@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sundial_core/sundial_core.dart';
@@ -11,10 +12,12 @@ import '../../../theme/app_colors.dart';
 import '../../../theme/app_typography.dart';
 import '../widgets/account_editor_sheet.dart';
 import '../widgets/account_visuals.dart';
+import '../widgets/card_summary.dart';
 import '../widgets/converted_amount.dart';
 import '../widgets/ledger_row.dart';
 import '../widgets/sensitive_amount.dart';
 import '../widgets/transaction_editor_sheet.dart';
+import '../widgets/transfer_sheet.dart';
 import 'transaction_detail_page.dart';
 
 /// Point lookup used only when the shared balance map has no row for the
@@ -73,6 +76,13 @@ class FinanceAccountPage extends ConsumerWidget {
       subtitle: l10n.financeAccountMeta(kindLabel, activeAccount.currency),
       actions: [
         GlassIconButton(
+          key: const ValueKey('financeAccountTransfer'),
+          icon: Icons.swap_horiz,
+          tooltip: l10n.financeTransfer,
+          size: 40,
+          onTap: () => showTransferSheet(context, fromAccountId: activeAccount.id),
+        ),
+        GlassIconButton(
           icon: Icons.edit_outlined,
           tooltip: l10n.financeEditAccount,
           size: 40,
@@ -84,14 +94,39 @@ class FinanceAccountPage extends ConsumerWidget {
           },
         ),
       ],
-      bottomBar: SizedBox(
-        width: double.infinity,
-        child: FilledButton.icon(
-          onPressed: () => showTransactionEditor(context, account: activeAccount),
-          icon: const Icon(Icons.add, size: 19),
-          label: Text(l10n.financeAddTransaction),
-        ),
-      ),
+      bottomBar: activeAccount.isCard
+          ? Row(
+              children: [
+                Expanded(
+                  child: FilledButton.icon(
+                    onPressed: () => showTransactionEditor(context, account: activeAccount),
+                    icon: const Icon(Icons.add, size: 19),
+                    label: Text(l10n.financeAddTransaction),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: FilledButton.tonalIcon(
+                    key: const ValueKey('financePayCard'),
+                    onPressed: () => showTransferSheet(
+                      context,
+                      toAccountId: activeAccount.id,
+                      title: l10n.financeTransferPayCardTitle,
+                    ),
+                    icon: const Icon(Icons.credit_card, size: 19),
+                    label: Text(l10n.financePayCard),
+                  ),
+                ),
+              ],
+            )
+          : SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: () => showTransactionEditor(context, account: activeAccount),
+                icon: const Icon(Icons.add, size: 19),
+                label: Text(l10n.financeAddTransaction),
+              ),
+            ),
       child: ListView(
         padding: const EdgeInsets.only(bottom: 12),
         children: [
@@ -112,6 +147,19 @@ class FinanceAccountPage extends ConsumerWidget {
                 const SizedBox(height: 4),
                 Text(activeAccount.currency, style: SundialType.body(12, color: c.textSecondary)),
                 FinanceConvertedLine(amountMinor: shownBalance ?? 0, fromCurrency: activeAccount.currency),
+                if (activeAccount.isCrypto &&
+                    (activeAccount.walletNetwork != null || activeAccount.walletAddress != null)) ...[
+                  const SizedBox(height: 14),
+                  Divider(height: 1, color: c.border),
+                  const SizedBox(height: 10),
+                  _WalletDetails(account: activeAccount),
+                ],
+                if (activeAccount.isCard && activeAccount.cardSchedule != null) ...[
+                  const SizedBox(height: 14),
+                  Divider(height: 1, color: c.border),
+                  const SizedBox(height: 10),
+                  CardSummaryCard(account: activeAccount),
+                ],
               ],
             ),
           ),
@@ -195,5 +243,55 @@ class FinanceAccountPage extends ConsumerWidget {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(l10n.financeCouldNotDelete('$error'))));
     }
+  }
+}
+
+class _WalletDetails extends StatelessWidget {
+  const _WalletDetails({required this.account});
+
+  final FinanceAccount account;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final c = context.mc;
+    final network = account.walletNetwork;
+    final address = account.walletAddress;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (network != null) ...[
+          Text(l10n.financeWalletNetwork, style: SundialType.label(11.5, color: c.textTertiary)),
+          const SizedBox(height: 2),
+          Text(network, style: SundialType.body(14, color: c.text)),
+        ],
+        if (network != null && address != null) const SizedBox(height: 10),
+        if (address != null) ...[
+          Text(l10n.financeWalletAddressLabel, style: SundialType.label(11.5, color: c.textTertiary)),
+          const SizedBox(height: 2),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  address,
+                  key: const ValueKey('walletAddress'),
+                  style: SundialType.body(13, color: c.text),
+                ),
+              ),
+              IconButton(
+                key: const ValueKey('walletAddressCopy'),
+                tooltip: l10n.copy,
+                icon: const Icon(Icons.copy_rounded, size: 18),
+                onPressed: () async {
+                  await Clipboard.setData(ClipboardData(text: address));
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.copied)));
+                },
+              ),
+            ],
+          ),
+        ],
+      ],
+    );
   }
 }

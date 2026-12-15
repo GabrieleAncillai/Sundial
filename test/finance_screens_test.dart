@@ -62,7 +62,8 @@ void main() {
 
     expect(find.text('Finance'), findsOneWidget);
     expect(find.text('No accounts yet.'), findsOneWidget);
-    expect(find.byTooltip('Add account'), findsOneWidget);
+    expect(find.byTooltip('Add'), findsOneWidget);
+    expect(find.text('Add account'), findsOneWidget);
 
     await tester.tap(find.text('Add account'));
     await tester.pumpAndSettle();
@@ -110,7 +111,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byKey(const ValueKey('financeAccountName')), 'Cash');
-    await tester.enterText(find.byKey(const ValueKey('financeOpeningBalance')), 'abc');
+    await tester.enterText(find.byKey(const ValueKey('financeOpeningBalance')), '-');
     await tester.pump();
     await tester.ensureVisible(find.text('Create account'));
     await tester.pumpAndSettle();
@@ -159,7 +160,7 @@ void main() {
 
     expect(find.text('Banco Atlántida'), findsOneWidget);
     // One figure in the currency total card, one on the account card.
-    expect(find.text('COP 8,100,000.00'), findsNWidgets(2));
+    expect(find.text('COP 810,000,000'), findsNWidgets(2));
 
     await tester.tap(find.text('Banco Atlántida'));
     await tester.pumpAndSettle();
@@ -167,8 +168,8 @@ void main() {
     expect(find.text('MOVEMENTS'), findsOneWidget);
     expect(find.text('Supermercado Éxito'), findsOneWidget);
     expect(find.textContaining('Food'), findsOneWidget);
-    expect(find.text('-320,000.00'), findsOneWidget);
-    expect(find.text('COP 8,100,000.00'), findsOneWidget);
+    expect(find.text('-32,000,000'), findsOneWidget);
+    expect(find.text('COP 810,000,000'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await settleAndDispose(tester);

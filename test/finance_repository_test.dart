@@ -151,7 +151,7 @@ void main() {
         toAccountId: 'acc',
         date: LocalDate.parse('2026-12-13'),
         fromAmountMinor: 30000,
-        toAmountMinor: 104946000,
+        toAmountMinor: 1049460,
       ),
       throwsArgumentError,
     );
@@ -163,7 +163,7 @@ void main() {
         toAccountId: 'acc',
         date: LocalDate.parse('2026-12-13'),
         fromAmountMinor: 30000,
-        toAmountMinor: 104946000,
+        toAmountMinor: 1049460,
         rateText: '3000.00',
       ),
       throwsArgumentError,
@@ -175,11 +175,11 @@ void main() {
       toAccountId: 'acc',
       date: LocalDate.parse('2026-12-13'),
       fromAmountMinor: 30000,
-      toAmountMinor: 104946000,
+      toAmountMinor: 1049460,
       rateText: '3498.20',
     );
     expect(await repository.accountBalance('usd'), 0);
-    expect(await repository.accountBalance('acc'), 104946000);
+    expect(await repository.accountBalance('acc'), 1049460);
   });
 
   test('a retried transfer fails instead of moving money twice', () async {
@@ -198,5 +198,80 @@ void main() {
     await run();
     await expectLater(run(), throwsA(isA<SqliteException>()));
     expect(await repository.accountBalance('cash'), 100000);
+  });
+
+  test('readCardSummary derives the statement from the ledger', () async {
+    final created = DateTime.utc(2026, 11, 1, 9);
+    await repository.saveAccount(
+      FinanceAccount(
+        id: 'visa',
+        name: 'Visa Platinum',
+        kind: FinanceAccountKind.card,
+        currency: 'COP',
+        openingBalanceMinor: 0,
+        openingDate: LocalDate.parse('2026-11-01'),
+        creditLimitMinor: 5000000,
+        statementDay: 15,
+        paymentDays: 21,
+        createdAt: created,
+        updatedAt: created,
+      ),
+    );
+    Future<void> spend(
+      String id,
+      int day,
+      int amount, {
+      FinanceDirection direction = FinanceDirection.expense,
+    }) => repository.saveTransaction(
+      FinanceTransaction(
+        id: id,
+        accountId: 'visa',
+        date: LocalDate(2026, 12, day),
+        direction: direction,
+        amountMinor: amount,
+        currency: 'COP',
+        createdAt: created,
+        updatedAt: created,
+      ),
+    );
+    await spend('dec-1', 1, 200000);
+    await spend('dec-10', 10, 100000);
+    await spend('dec-17', 17, 50000); // unbilled
+    await spend('dec-18', 18, 80000, direction: FinanceDirection.income); // payment after cut
+
+    final account = (await repository.readAccount('visa'))!;
+    final summary = (await repository.readCardSummary(account, today: LocalDate(2026, 12, 20)))!;
+    expect(summary.lastCut, LocalDate.parse('2026-12-15'));
+    expect(summary.statementBalanceMinor, 300000);
+    expect(summary.remainingStatementMinor, 220000);
+    expect(summary.owedMinor, 270000);
+    expect(summary.unbilledMinor, 50000);
+    expect(summary.dueDate, LocalDate.parse('2027-01-05'));
+    expect(summary.isOverdue, isFalse);
+
+    final plain = account.copyWith(statementDay: null);
+    expect(await repository.readCardSummary(plain, today: LocalDate(2026, 12, 20)), isNull);
+  });
+
+  test('account saves reject out-of-range card terms', () async {
+    final created = DateTime.utc(2026, 11, 1, 9);
+    FinanceAccount card({int? day, int? days, int? limit}) => FinanceAccount(
+      id: 'bad-card',
+      name: 'Bad card',
+      kind: FinanceAccountKind.card,
+      currency: 'USD',
+      openingBalanceMinor: 0,
+      openingDate: LocalDate.parse('2026-11-01'),
+      statementDay: day,
+      paymentDays: days,
+      creditLimitMinor: limit,
+      createdAt: created,
+      updatedAt: created,
+    );
+    await expectLater(repository.saveAccount(card(day: 0, days: 21)), throwsArgumentError);
+    await expectLater(repository.saveAccount(card(day: 15, days: 61)), throwsArgumentError);
+    await expectLater(repository.saveAccount(card(day: 15, days: 21, limit: -1)), throwsArgumentError);
+    await repository.saveAccount(card(day: 15, days: 21, limit: 0));
+    expect((await repository.readAccount('bad-card'))?.statementDay, 15);
   });
 }

@@ -208,7 +208,7 @@ void main() {
 
     expect(find.text('Transaction'), findsOneWidget);
     expect(find.text('Ferretería El Tornillo'), findsOneWidget);
-    expect(find.text('-COP 250,000.00'), findsOneWidget);
+    expect(find.text('-COP 25,000,000'), findsOneWidget);
     expect(find.text('≈ -USD 56.64'), findsOneWidget);
     expect(find.textContaining('4414.16'), findsOneWidget);
     expect(find.textContaining('saved with the entry'), findsOneWidget);
@@ -257,8 +257,8 @@ void main() {
     await openPage(tester);
 
     expect(find.text('Supermercado Éxito'), findsOneWidget);
-    expect(find.text('-COP 250,000.00'), findsOneWidget);
-    expect(find.text('≈ -USD 71.28'), findsOneWidget);
+    expect(find.text('-COP 25,000,000'), findsOneWidget);
+    expect(find.text('≈ -USD 7,127.50'), findsOneWidget);
     expect(find.textContaining('0.0002851'), findsOneWidget);
     expect(find.textContaining('looked up later'), findsOneWidget);
     expect(find.textContaining('saved with the entry'), findsNothing);
@@ -337,7 +337,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Edit transaction'), findsOneWidget);
 
-    await tester.enterText(find.byKey(const ValueKey('financeTransactionAmount')), '99.50');
+    await tester.enterText(find.byKey(const ValueKey('financeTransactionAmount')), '99');
     await tester.enterText(find.byKey(const ValueKey('financeTransactionPayee')), 'Coffee Shop');
     await tester.pump();
     await tapAndWrite(tester, find.text('Save transaction'));
@@ -348,12 +348,12 @@ void main() {
     expect(rows, hasLength(1));
     final row = rows!.single;
     expect(row.id, 'editme');
-    expect(row.amountMinor, 9950);
+    expect(row.amountMinor, 99);
     expect(row.payee, 'Coffee Shop');
     expect(row.notes, 'Original note');
     expect(row.categoryId, 'finance-cat-food');
     expect(row.createdAt.toUtc(), created);
-    expect(find.text('-COP 99.50'), findsOneWidget);
+    expect(find.text('-COP 99'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await settleAndDispose(tester);
@@ -462,7 +462,7 @@ void main() {
     await openPage(tester);
 
     expect(find.text('≈ -USD 56.64'), findsOneWidget);
-    expect(find.text('≈ -USD 28.51 · looked up'), findsOneWidget);
+    expect(find.text('≈ -USD 2,851.00 · looked up'), findsOneWidget);
     expect(find.textContaining('looked up'), findsOneWidget);
 
     await tester.tap(find.text('Snapshot Pay'));

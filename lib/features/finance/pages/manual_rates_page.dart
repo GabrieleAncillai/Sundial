@@ -198,6 +198,7 @@ class _ManualRateCard extends ConsumerWidget {
       return;
     }
     ref.invalidate(manualFxRatesProvider);
+    ref.invalidate(fxRatesProvider);
     ref.invalidate(fxResolutionProvider);
     if (!context.mounted) return;
     playUiSound(context, UiSound.remove);
@@ -405,6 +406,7 @@ class _ManualRateEditorSheetState extends ConsumerState<ManualRateEditorSheet> {
     }
     if (!mounted) return;
     ref.invalidate(manualFxRatesProvider);
+    ref.invalidate(fxRatesProvider);
     ref.invalidate(fxResolutionProvider);
     playUiSound(context, UiSound.confirm);
     Navigator.of(context).pop(true);

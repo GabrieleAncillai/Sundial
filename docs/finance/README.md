@@ -390,3 +390,73 @@ charts beyond the month summary, calendar markers.
 4. Whether P1 ships before FX and capture, or all three are one release.
 5. Seeded account names/currencies to use in the first-run example (the wireframes use
    Banco Atlántida · COP, Wise · USD, Efectivo · COP).
+
+## 18. v2 decisions (2026-12-14)
+
+Follow-up pass after first on-device use. These extend v1 without replacing it.
+
+### Assets and decimals
+
+- The picker carries the full Frankfurter v2 asset list offline: 161 fiat
+  currencies, 35 crypto assets and 4 metals (generated in
+  `sundial_core/lib/src/finance/currencies.dart` from
+  `https://api.frankfurter.dev/v2/currencies`; search plus manual code entry
+  remains). Provider rates cover crypto pairs too (e.g. `BTC→USD`, `ETH→COP`).
+- **COP has no decimal part** in the ledger (0 minor units), matching how the
+  peso is used; receipts printing `184.300,00` parse to `184300` and copied
+  values with a `,00` round. ISO-4217 zero/three-decimal rules apply to the
+  rest. Crypto assets use ledger decimals capped at 8 (USDC/USDT/XRP/ADA/ALGO
+  6, XLM 7) and metals 4. The editor never lets you type decimals a currency
+  does not have.
+- Money inputs are live currency fields: digits group every three with commas,
+  the decimal separator is a dot, the fraction length follows the selected
+  asset, and signs are only kept where the field allows them.
+
+### Credit cards
+
+- A card is not a bank account. It has, in its own currency: current amount
+  owed (the ledger balance, negative), an optional **credit limit**, a
+  **statement closing day** (1–31, clamped to short months) and a **payment
+  period in days** after the cut (grace period).
+- From those and the ledger the card screen derives: statement balance at the
+  last cut, payments since the cut, the remaining statement due and its due
+  date, unbilled spending since the cut, and available credit. Paying the card
+  is a transfer from another account into the card; the terms are reminders,
+  not interest calculations.
+- The hub card shows owed plus the next due date when the terms are set.
+
+### Crypto wallets
+
+- New account kind `crypto`: an asset (BTC, ETH, USDC…), a quantity, an
+  optional network and an optional public watch-only address. No private keys,
+  no seed phrases, no chain syncing — Sundial tracks the holdings locally and
+  values them through the same optional exchange rates (Frankfurter quotes
+  crypto).
+- Buying or selling is a transfer between a fiat account and the wallet; the
+  recorded rate keeps both legs consistent.
+
+### Transfers and card payments
+
+- New transfer sheet: pick source and destination, amount, date and note. Same
+  currency moves the same number; cross-currency needs a rate (prefilled from
+  the rate service or manual) and derives the received amount from it. The
+  sheet is reachable from an account page and as **Pay card** on cards.
+
+### Exchange rates settings
+
+- Settings → Online keeps the master switch and the display currency, and has
+  one **Manage exchange rates** entry. The page has: provider status with last
+  refresh, an animated **Refresh rates now** (refreshes every cached pair and
+  every account-currency → display-currency pair), the stored rates list
+  (pair, rate, date, source, freshness), **Clear cached rates**, and the manual
+  rates entry.
+- The Frankfurter v2 client accepts both shapes the service can answer with:
+  the single rate object from `/v2/rate/{base}/{quote}` and the array used by
+  bundle endpoints. The single-object parse is the live path.
+
+### Finance "+" menu
+
+- The hub has a single "+" action that opens a chooser: new account, new
+  invoice (capture) or new recurring payment. The separate camera button is
+  gone.
+

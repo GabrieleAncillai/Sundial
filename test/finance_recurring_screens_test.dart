@@ -120,7 +120,7 @@ void main() {
     expect(find.text('Recurring'), findsOneWidget);
     expect(find.text('Condominio Oasis 6-III'), findsOneWidget);
     expect(find.text('Monthly · day 1 · window 1 → 11'), findsOneWidget);
-    expect(find.text('COP 300,000.00'), findsOneWidget);
+    expect(find.text('COP 30,000,000'), findsOneWidget);
     expect(find.text('Manual'), findsOneWidget);
     expect(find.textContaining('Next:'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -182,7 +182,7 @@ void main() {
     expect(saved, hasLength(1));
     expect(saved.single.name, 'Internet Datalink');
     expect(saved.single.amountMode, FinanceAmountMode.fixed);
-    expect(saved.single.fixedAmountMinor, 18990000);
+    expect(saved.single.fixedAmountMinor, 189900);
     expect(saved.single.posting, FinancePosting.manual);
     expect(saved.single.schedule.recurrence.frequency, RecurrenceFrequency.monthly);
     expect(saved.single.schedule.recurrence.monthDay, 1);
@@ -213,7 +213,7 @@ void main() {
     expect(find.text('COMING UP'), findsOneWidget);
     expect(find.text('Internet Datalink'), findsWidgets);
     expect(find.text('Dec 14 → Dec 18'), findsOneWidget);
-    expect(find.text('COP 300,000.00'), findsWidgets);
+    expect(find.text('COP 30,000,000'), findsWidgets);
     expect(find.text('Manual'), findsWidgets);
 
     await tester.ensureVisible(find.text('Internet Datalink').first);
@@ -232,10 +232,10 @@ void main() {
     final paidOccurrence = (await repository.readOccurrences()).singleWhere(
       (item) => item.dueDate == today && item.status == FinanceOccurrenceStatus.paid,
     );
-    expect(paidOccurrence.amountMinor, 128400000);
+    expect(paidOccurrence.amountMinor, 1284000);
     final transactions = await repository.readTransactions();
     expect(transactions, hasLength(1));
-    expect(transactions.single.amountMinor, 128400000);
+    expect(transactions.single.amountMinor, 1284000);
     expect(transactions.single.date, today);
     expect(transactions.single.recurringId, 'rec');
     expect(tester.takeException(), isNull);
@@ -262,7 +262,7 @@ void main() {
     expect(find.text('FINANCE'), findsOneWidget);
     expect(find.text('Condominio Oasis 6-III'), findsOneWidget);
     expect(find.text('closes Dec 18'), findsOneWidget);
-    expect(find.text('COP 300,000.00'), findsOneWidget);
+    expect(find.text('COP 30,000,000'), findsOneWidget);
     expect(find.text('Mark paid'), findsOneWidget);
 
     await tester.ensureVisible(find.text('Mark paid'));

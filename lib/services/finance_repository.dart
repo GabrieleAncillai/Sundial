@@ -71,6 +71,30 @@ class FinanceRepository {
 
   Future<int> accountBalance(String accountId) => _database.financeAccountBalance(accountId);
 
+  /// Statement summary for a card account, or null when the card has no
+  /// closing day/payment period configured. Reads the same non-deleted ledger
+  /// rows the balance query uses, so both figures always agree.
+  Future<CreditCardSummary?> readCardSummary(FinanceAccount account, {required LocalDate today}) async {
+    final schedule = account.cardSchedule;
+    if (schedule == null) return null;
+    final transactions = await _database.readFinanceTransactions(accountId: account.id);
+    final entries = <CardLedgerEntry>[
+      for (final transaction in transactions)
+        CardLedgerEntry(
+          date: transaction.date,
+          deltaMinor: transaction.direction == FinanceDirection.income
+              ? transaction.amountMinor
+              : -transaction.amountMinor,
+        ),
+    ];
+    return CreditCardSummary.compute(
+      openingBalanceMinor: account.openingBalanceMinor,
+      schedule: schedule,
+      entries: entries,
+      today: today,
+    );
+  }
+
   Stream<Map<String, int>> watchBalances() => _database.watchFinanceBalances();
 
   /// Per-currency income/outflow totals for one inclusive month range,

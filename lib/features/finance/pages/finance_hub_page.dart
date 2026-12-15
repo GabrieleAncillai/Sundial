@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sundial_core/sundial_core.dart';
 
+import '../../../core/i18n/date_labels.dart';
 import '../../../core/i18n/l10n.dart';
 import '../../../core/sound/sound_service.dart';
 import '../../../core/widgets/ui_kit.dart';
@@ -18,6 +19,7 @@ import '../widgets/converted_amount.dart';
 import '../widgets/month_summary_sheet.dart';
 import '../widgets/sensitive_amount.dart';
 import '../widgets/record_payment_sheet.dart';
+import '../widgets/recurring_editor_sheet.dart';
 import 'finance_account_page.dart';
 import 'finance_recurring_page.dart';
 import 'capture_spending_page.dart';
@@ -81,21 +83,12 @@ class FinanceHubPage extends ConsumerWidget {
                   ],
                 ),
               ),
-              GlassIconButton(
-                icon: Icons.camera_alt_outlined,
-                tooltip: l10n.financeCapture,
-                size: 46,
-                onTap: () {
-                  playUiSound(context, UiSound.open);
-                  Navigator.of(context)
-                      .push(MaterialPageRoute<void>(builder: (_) => const CaptureSpendingPage()));
-                },
-              ),
-              const SizedBox(width: 8),
               SundialAddButton(
-                tooltip: l10n.financeAddAccount,
+                key: const ValueKey('financeAddMenu'),
+                icon: Icons.add,
+                tooltip: l10n.financeAddMenu,
                 size: 46,
-                onTap: () => showAccountEditor(context),
+                onTap: () => _openAddMenu(context),
               ),
             ],
           ),
@@ -128,6 +121,7 @@ class FinanceHubPage extends ConsumerWidget {
               _AccountCard(
                 account: accounts[index],
                 balance: balances[accounts[index].id] ?? accounts[index].openingBalanceMinor,
+                today: today,
                 onTap: () {
                   playUiSound(context, UiSound.open);
                   Navigator.of(context).push(
@@ -180,6 +174,48 @@ class FinanceHubPage extends ConsumerWidget {
         ],
       ),
     );
+  }
+}
+
+enum _HubAddAction { account, invoice, recurring }
+
+Future<void> _openAddMenu(BuildContext context) async {
+  final l10n = context.l10n;
+  final action = await showAppSheet<_HubAddAction>(
+    context: context,
+    builder: (sheetContext) => AppSheet(
+      title: l10n.financeAddMenu,
+      scroll: false,
+      children: [
+        SheetAction(
+          key: const ValueKey('hubAddAccount'),
+          icon: Icons.account_balance_wallet_outlined,
+          label: l10n.financeNewAccount,
+          onTap: () => Navigator.of(sheetContext).pop(_HubAddAction.account),
+        ),
+        SheetAction(
+          key: const ValueKey('hubAddInvoice'),
+          icon: Icons.receipt_long_outlined,
+          label: l10n.financeNewInvoice,
+          onTap: () => Navigator.of(sheetContext).pop(_HubAddAction.invoice),
+        ),
+        SheetAction(
+          key: const ValueKey('hubAddRecurring'),
+          icon: Icons.event_repeat_outlined,
+          label: l10n.financeRecurringNew,
+          onTap: () => Navigator.of(sheetContext).pop(_HubAddAction.recurring),
+        ),
+      ],
+    ),
+  );
+  if (action == null || !context.mounted) return;
+  playUiSound(context, UiSound.open);
+  if (action == _HubAddAction.account) {
+    await showAccountEditor(context);
+  } else if (action == _HubAddAction.invoice) {
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CaptureSpendingPage()));
+  } else {
+    await showRecurringEditor(context);
   }
 }
 
@@ -567,10 +603,16 @@ class _MonthRow extends StatelessWidget {
 }
 
 class _AccountCard extends ConsumerWidget {
-  const _AccountCard({required this.account, required this.balance, required this.onTap});
+  const _AccountCard({
+    required this.account,
+    required this.balance,
+    required this.today,
+    required this.onTap,
+  });
 
   final FinanceAccount account;
   final int balance;
+  final LocalDate today;
   final VoidCallback onTap;
 
   @override
@@ -578,10 +620,26 @@ class _AccountCard extends ConsumerWidget {
     final l10n = context.l10n;
     final c = context.mc;
     final kindLabel = financeKindLabel(context, account.kind);
-    final meta = account.isCard
+    var meta = account.isCard
         ? l10n.financeAccountMetaOwed(kindLabel, account.currency)
         : l10n.financeAccountMeta(kindLabel, account.currency);
+    final schedule = account.cardSchedule;
+    if (schedule != null) {
+      var due = schedule.dueDateForCut(schedule.lastCutOnOrBefore(today));
+      if (today.isAfter(due)) {
+        due = schedule.dueDateForCut(schedule.nextCutAfter(today));
+      }
+      meta = '$meta · ${l10n.financeCardDueShort(formatShortDate(context, due.toDateTime()))}';
+    }
     final shown = financeDisplayBalance(account, balance);
+    final limit = account.creditLimitMinor;
+    String? availableLine;
+    if (limit != null) {
+      final owed = balance < 0 ? -balance : 0;
+      var available = limit - owed;
+      if (available < 0) available = 0;
+      availableLine = '${l10n.financeCardAvailable} · ${Money(available, account.currency).format()}';
+    }
     return SoftCard(
       padding: EdgeInsets.zero,
       clip: true,
@@ -618,6 +676,10 @@ class _AccountCard extends ConsumerWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(meta, style: SundialType.body(11.5, color: c.textTertiary)),
+                    if (availableLine != null) ...[
+                      const SizedBox(height: 2),
+                      FinanceAmountText(availableLine, style: SundialType.body(11.5, color: c.textSecondary)),
+                    ],
                     FinanceConvertedLine(amountMinor: shown, fromCurrency: account.currency),
                   ],
                 ),

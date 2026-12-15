@@ -19845,6 +19845,61 @@ class $FinanceAccountRecordsTable extends FinanceAccountRecords
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
+  static const VerificationMeta _creditLimitMinorMeta = const VerificationMeta(
+    'creditLimitMinor',
+  );
+  @override
+  late final GeneratedColumn<int> creditLimitMinor = GeneratedColumn<int>(
+    'credit_limit_minor',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _statementDayMeta = const VerificationMeta(
+    'statementDay',
+  );
+  @override
+  late final GeneratedColumn<int> statementDay = GeneratedColumn<int>(
+    'statement_day',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _paymentDaysMeta = const VerificationMeta(
+    'paymentDays',
+  );
+  @override
+  late final GeneratedColumn<int> paymentDays = GeneratedColumn<int>(
+    'payment_days',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _walletAddressMeta = const VerificationMeta(
+    'walletAddress',
+  );
+  @override
+  late final GeneratedColumn<String> walletAddress = GeneratedColumn<String>(
+    'wallet_address',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _walletNetworkMeta = const VerificationMeta(
+    'walletNetwork',
+  );
+  @override
+  late final GeneratedColumn<String> walletNetwork = GeneratedColumn<String>(
+    'wallet_network',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _archivedAtMeta = const VerificationMeta(
     'archivedAt',
   );
@@ -19902,6 +19957,11 @@ class $FinanceAccountRecordsTable extends FinanceAccountRecords
     color,
     position,
     notes,
+    creditLimitMinor,
+    statementDay,
+    paymentDays,
+    walletAddress,
+    walletNetwork,
     archivedAt,
     createdAt,
     updatedAt,
@@ -19999,6 +20059,51 @@ class $FinanceAccountRecordsTable extends FinanceAccountRecords
         notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
       );
     }
+    if (data.containsKey('credit_limit_minor')) {
+      context.handle(
+        _creditLimitMinorMeta,
+        creditLimitMinor.isAcceptableOrUnknown(
+          data['credit_limit_minor']!,
+          _creditLimitMinorMeta,
+        ),
+      );
+    }
+    if (data.containsKey('statement_day')) {
+      context.handle(
+        _statementDayMeta,
+        statementDay.isAcceptableOrUnknown(
+          data['statement_day']!,
+          _statementDayMeta,
+        ),
+      );
+    }
+    if (data.containsKey('payment_days')) {
+      context.handle(
+        _paymentDaysMeta,
+        paymentDays.isAcceptableOrUnknown(
+          data['payment_days']!,
+          _paymentDaysMeta,
+        ),
+      );
+    }
+    if (data.containsKey('wallet_address')) {
+      context.handle(
+        _walletAddressMeta,
+        walletAddress.isAcceptableOrUnknown(
+          data['wallet_address']!,
+          _walletAddressMeta,
+        ),
+      );
+    }
+    if (data.containsKey('wallet_network')) {
+      context.handle(
+        _walletNetworkMeta,
+        walletNetwork.isAcceptableOrUnknown(
+          data['wallet_network']!,
+          _walletNetworkMeta,
+        ),
+      );
+    }
     if (data.containsKey('archived_at')) {
       context.handle(
         _archivedAtMeta,
@@ -20080,6 +20185,26 @@ class $FinanceAccountRecordsTable extends FinanceAccountRecords
         DriftSqlType.string,
         data['${effectivePrefix}notes'],
       )!,
+      creditLimitMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}credit_limit_minor'],
+      ),
+      statementDay: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}statement_day'],
+      ),
+      paymentDays: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}payment_days'],
+      ),
+      walletAddress: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}wallet_address'],
+      ),
+      walletNetwork: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}wallet_network'],
+      ),
       archivedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}archived_at'],
@@ -20118,6 +20243,11 @@ class FinanceAccountRow extends DataClass
   final int? color;
   final int position;
   final String notes;
+  final int? creditLimitMinor;
+  final int? statementDay;
+  final int? paymentDays;
+  final String? walletAddress;
+  final String? walletNetwork;
   final DateTime? archivedAt;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -20134,6 +20264,11 @@ class FinanceAccountRow extends DataClass
     this.color,
     required this.position,
     required this.notes,
+    this.creditLimitMinor,
+    this.statementDay,
+    this.paymentDays,
+    this.walletAddress,
+    this.walletNetwork,
     this.archivedAt,
     required this.createdAt,
     required this.updatedAt,
@@ -20155,6 +20290,21 @@ class FinanceAccountRow extends DataClass
     }
     map['position'] = Variable<int>(position);
     map['notes'] = Variable<String>(notes);
+    if (!nullToAbsent || creditLimitMinor != null) {
+      map['credit_limit_minor'] = Variable<int>(creditLimitMinor);
+    }
+    if (!nullToAbsent || statementDay != null) {
+      map['statement_day'] = Variable<int>(statementDay);
+    }
+    if (!nullToAbsent || paymentDays != null) {
+      map['payment_days'] = Variable<int>(paymentDays);
+    }
+    if (!nullToAbsent || walletAddress != null) {
+      map['wallet_address'] = Variable<String>(walletAddress);
+    }
+    if (!nullToAbsent || walletNetwork != null) {
+      map['wallet_network'] = Variable<String>(walletNetwork);
+    }
     if (!nullToAbsent || archivedAt != null) {
       map['archived_at'] = Variable<DateTime>(archivedAt);
     }
@@ -20181,6 +20331,21 @@ class FinanceAccountRow extends DataClass
           : Value(color),
       position: Value(position),
       notes: Value(notes),
+      creditLimitMinor: creditLimitMinor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(creditLimitMinor),
+      statementDay: statementDay == null && nullToAbsent
+          ? const Value.absent()
+          : Value(statementDay),
+      paymentDays: paymentDays == null && nullToAbsent
+          ? const Value.absent()
+          : Value(paymentDays),
+      walletAddress: walletAddress == null && nullToAbsent
+          ? const Value.absent()
+          : Value(walletAddress),
+      walletNetwork: walletNetwork == null && nullToAbsent
+          ? const Value.absent()
+          : Value(walletNetwork),
       archivedAt: archivedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(archivedAt),
@@ -20211,6 +20376,11 @@ class FinanceAccountRow extends DataClass
       color: serializer.fromJson<int?>(json['color']),
       position: serializer.fromJson<int>(json['position']),
       notes: serializer.fromJson<String>(json['notes']),
+      creditLimitMinor: serializer.fromJson<int?>(json['creditLimitMinor']),
+      statementDay: serializer.fromJson<int?>(json['statementDay']),
+      paymentDays: serializer.fromJson<int?>(json['paymentDays']),
+      walletAddress: serializer.fromJson<String?>(json['walletAddress']),
+      walletNetwork: serializer.fromJson<String?>(json['walletNetwork']),
       archivedAt: serializer.fromJson<DateTime?>(json['archivedAt']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
@@ -20232,6 +20402,11 @@ class FinanceAccountRow extends DataClass
       'color': serializer.toJson<int?>(color),
       'position': serializer.toJson<int>(position),
       'notes': serializer.toJson<String>(notes),
+      'creditLimitMinor': serializer.toJson<int?>(creditLimitMinor),
+      'statementDay': serializer.toJson<int?>(statementDay),
+      'paymentDays': serializer.toJson<int?>(paymentDays),
+      'walletAddress': serializer.toJson<String?>(walletAddress),
+      'walletNetwork': serializer.toJson<String?>(walletNetwork),
       'archivedAt': serializer.toJson<DateTime?>(archivedAt),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
@@ -20251,6 +20426,11 @@ class FinanceAccountRow extends DataClass
     Value<int?> color = const Value.absent(),
     int? position,
     String? notes,
+    Value<int?> creditLimitMinor = const Value.absent(),
+    Value<int?> statementDay = const Value.absent(),
+    Value<int?> paymentDays = const Value.absent(),
+    Value<String?> walletAddress = const Value.absent(),
+    Value<String?> walletNetwork = const Value.absent(),
     Value<DateTime?> archivedAt = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -20267,6 +20447,17 @@ class FinanceAccountRow extends DataClass
     color: color.present ? color.value : this.color,
     position: position ?? this.position,
     notes: notes ?? this.notes,
+    creditLimitMinor: creditLimitMinor.present
+        ? creditLimitMinor.value
+        : this.creditLimitMinor,
+    statementDay: statementDay.present ? statementDay.value : this.statementDay,
+    paymentDays: paymentDays.present ? paymentDays.value : this.paymentDays,
+    walletAddress: walletAddress.present
+        ? walletAddress.value
+        : this.walletAddress,
+    walletNetwork: walletNetwork.present
+        ? walletNetwork.value
+        : this.walletNetwork,
     archivedAt: archivedAt.present ? archivedAt.value : this.archivedAt,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -20291,6 +20482,21 @@ class FinanceAccountRow extends DataClass
       color: data.color.present ? data.color.value : this.color,
       position: data.position.present ? data.position.value : this.position,
       notes: data.notes.present ? data.notes.value : this.notes,
+      creditLimitMinor: data.creditLimitMinor.present
+          ? data.creditLimitMinor.value
+          : this.creditLimitMinor,
+      statementDay: data.statementDay.present
+          ? data.statementDay.value
+          : this.statementDay,
+      paymentDays: data.paymentDays.present
+          ? data.paymentDays.value
+          : this.paymentDays,
+      walletAddress: data.walletAddress.present
+          ? data.walletAddress.value
+          : this.walletAddress,
+      walletNetwork: data.walletNetwork.present
+          ? data.walletNetwork.value
+          : this.walletNetwork,
       archivedAt: data.archivedAt.present
           ? data.archivedAt.value
           : this.archivedAt,
@@ -20314,6 +20520,11 @@ class FinanceAccountRow extends DataClass
           ..write('color: $color, ')
           ..write('position: $position, ')
           ..write('notes: $notes, ')
+          ..write('creditLimitMinor: $creditLimitMinor, ')
+          ..write('statementDay: $statementDay, ')
+          ..write('paymentDays: $paymentDays, ')
+          ..write('walletAddress: $walletAddress, ')
+          ..write('walletNetwork: $walletNetwork, ')
           ..write('archivedAt: $archivedAt, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -20335,6 +20546,11 @@ class FinanceAccountRow extends DataClass
     color,
     position,
     notes,
+    creditLimitMinor,
+    statementDay,
+    paymentDays,
+    walletAddress,
+    walletNetwork,
     archivedAt,
     createdAt,
     updatedAt,
@@ -20355,6 +20571,11 @@ class FinanceAccountRow extends DataClass
           other.color == this.color &&
           other.position == this.position &&
           other.notes == this.notes &&
+          other.creditLimitMinor == this.creditLimitMinor &&
+          other.statementDay == this.statementDay &&
+          other.paymentDays == this.paymentDays &&
+          other.walletAddress == this.walletAddress &&
+          other.walletNetwork == this.walletNetwork &&
           other.archivedAt == this.archivedAt &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
@@ -20374,6 +20595,11 @@ class FinanceAccountRecordsCompanion
   final Value<int?> color;
   final Value<int> position;
   final Value<String> notes;
+  final Value<int?> creditLimitMinor;
+  final Value<int?> statementDay;
+  final Value<int?> paymentDays;
+  final Value<String?> walletAddress;
+  final Value<String?> walletNetwork;
   final Value<DateTime?> archivedAt;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
@@ -20391,6 +20617,11 @@ class FinanceAccountRecordsCompanion
     this.color = const Value.absent(),
     this.position = const Value.absent(),
     this.notes = const Value.absent(),
+    this.creditLimitMinor = const Value.absent(),
+    this.statementDay = const Value.absent(),
+    this.paymentDays = const Value.absent(),
+    this.walletAddress = const Value.absent(),
+    this.walletNetwork = const Value.absent(),
     this.archivedAt = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -20409,6 +20640,11 @@ class FinanceAccountRecordsCompanion
     this.color = const Value.absent(),
     this.position = const Value.absent(),
     this.notes = const Value.absent(),
+    this.creditLimitMinor = const Value.absent(),
+    this.statementDay = const Value.absent(),
+    this.paymentDays = const Value.absent(),
+    this.walletAddress = const Value.absent(),
+    this.walletNetwork = const Value.absent(),
     this.archivedAt = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
@@ -20432,6 +20668,11 @@ class FinanceAccountRecordsCompanion
     Expression<int>? color,
     Expression<int>? position,
     Expression<String>? notes,
+    Expression<int>? creditLimitMinor,
+    Expression<int>? statementDay,
+    Expression<int>? paymentDays,
+    Expression<String>? walletAddress,
+    Expression<String>? walletNetwork,
     Expression<DateTime>? archivedAt,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
@@ -20451,6 +20692,11 @@ class FinanceAccountRecordsCompanion
       if (color != null) 'color': color,
       if (position != null) 'position': position,
       if (notes != null) 'notes': notes,
+      if (creditLimitMinor != null) 'credit_limit_minor': creditLimitMinor,
+      if (statementDay != null) 'statement_day': statementDay,
+      if (paymentDays != null) 'payment_days': paymentDays,
+      if (walletAddress != null) 'wallet_address': walletAddress,
+      if (walletNetwork != null) 'wallet_network': walletNetwork,
       if (archivedAt != null) 'archived_at': archivedAt,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -20471,6 +20717,11 @@ class FinanceAccountRecordsCompanion
     Value<int?>? color,
     Value<int>? position,
     Value<String>? notes,
+    Value<int?>? creditLimitMinor,
+    Value<int?>? statementDay,
+    Value<int?>? paymentDays,
+    Value<String?>? walletAddress,
+    Value<String?>? walletNetwork,
     Value<DateTime?>? archivedAt,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
@@ -20489,6 +20740,11 @@ class FinanceAccountRecordsCompanion
       color: color ?? this.color,
       position: position ?? this.position,
       notes: notes ?? this.notes,
+      creditLimitMinor: creditLimitMinor ?? this.creditLimitMinor,
+      statementDay: statementDay ?? this.statementDay,
+      paymentDays: paymentDays ?? this.paymentDays,
+      walletAddress: walletAddress ?? this.walletAddress,
+      walletNetwork: walletNetwork ?? this.walletNetwork,
       archivedAt: archivedAt ?? this.archivedAt,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -20533,6 +20789,21 @@ class FinanceAccountRecordsCompanion
     if (notes.present) {
       map['notes'] = Variable<String>(notes.value);
     }
+    if (creditLimitMinor.present) {
+      map['credit_limit_minor'] = Variable<int>(creditLimitMinor.value);
+    }
+    if (statementDay.present) {
+      map['statement_day'] = Variable<int>(statementDay.value);
+    }
+    if (paymentDays.present) {
+      map['payment_days'] = Variable<int>(paymentDays.value);
+    }
+    if (walletAddress.present) {
+      map['wallet_address'] = Variable<String>(walletAddress.value);
+    }
+    if (walletNetwork.present) {
+      map['wallet_network'] = Variable<String>(walletNetwork.value);
+    }
     if (archivedAt.present) {
       map['archived_at'] = Variable<DateTime>(archivedAt.value);
     }
@@ -20565,6 +20836,11 @@ class FinanceAccountRecordsCompanion
           ..write('color: $color, ')
           ..write('position: $position, ')
           ..write('notes: $notes, ')
+          ..write('creditLimitMinor: $creditLimitMinor, ')
+          ..write('statementDay: $statementDay, ')
+          ..write('paymentDays: $paymentDays, ')
+          ..write('walletAddress: $walletAddress, ')
+          ..write('walletNetwork: $walletNetwork, ')
           ..write('archivedAt: $archivedAt, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -43308,6 +43584,11 @@ typedef $$FinanceAccountRecordsTableCreateCompanionBuilder =
       Value<int?> color,
       Value<int> position,
       Value<String> notes,
+      Value<int?> creditLimitMinor,
+      Value<int?> statementDay,
+      Value<int?> paymentDays,
+      Value<String?> walletAddress,
+      Value<String?> walletNetwork,
       Value<DateTime?> archivedAt,
       required DateTime createdAt,
       required DateTime updatedAt,
@@ -43327,6 +43608,11 @@ typedef $$FinanceAccountRecordsTableUpdateCompanionBuilder =
       Value<int?> color,
       Value<int> position,
       Value<String> notes,
+      Value<int?> creditLimitMinor,
+      Value<int?> statementDay,
+      Value<int?> paymentDays,
+      Value<String?> walletAddress,
+      Value<String?> walletNetwork,
       Value<DateTime?> archivedAt,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
@@ -43468,6 +43754,31 @@ class $$FinanceAccountRecordsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<int> get creditLimitMinor => $composableBuilder(
+    column: $table.creditLimitMinor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get statementDay => $composableBuilder(
+    column: $table.statementDay,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get paymentDays => $composableBuilder(
+    column: $table.paymentDays,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get walletAddress => $composableBuilder(
+    column: $table.walletAddress,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get walletNetwork => $composableBuilder(
+    column: $table.walletNetwork,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<DateTime> get archivedAt => $composableBuilder(
     column: $table.archivedAt,
     builder: (column) => ColumnFilters(column),
@@ -43606,6 +43917,31 @@ class $$FinanceAccountRecordsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get creditLimitMinor => $composableBuilder(
+    column: $table.creditLimitMinor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get statementDay => $composableBuilder(
+    column: $table.statementDay,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get paymentDays => $composableBuilder(
+    column: $table.paymentDays,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get walletAddress => $composableBuilder(
+    column: $table.walletAddress,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get walletNetwork => $composableBuilder(
+    column: $table.walletNetwork,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get archivedAt => $composableBuilder(
     column: $table.archivedAt,
     builder: (column) => ColumnOrderings(column),
@@ -43674,6 +44010,31 @@ class $$FinanceAccountRecordsTableAnnotationComposer
 
   GeneratedColumn<String> get notes =>
       $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<int> get creditLimitMinor => $composableBuilder(
+    column: $table.creditLimitMinor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get statementDay => $composableBuilder(
+    column: $table.statementDay,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get paymentDays => $composableBuilder(
+    column: $table.paymentDays,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get walletAddress => $composableBuilder(
+    column: $table.walletAddress,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get walletNetwork => $composableBuilder(
+    column: $table.walletNetwork,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<DateTime> get archivedAt => $composableBuilder(
     column: $table.archivedAt,
@@ -43797,6 +44158,11 @@ class $$FinanceAccountRecordsTableTableManager
                 Value<int?> color = const Value.absent(),
                 Value<int> position = const Value.absent(),
                 Value<String> notes = const Value.absent(),
+                Value<int?> creditLimitMinor = const Value.absent(),
+                Value<int?> statementDay = const Value.absent(),
+                Value<int?> paymentDays = const Value.absent(),
+                Value<String?> walletAddress = const Value.absent(),
+                Value<String?> walletNetwork = const Value.absent(),
                 Value<DateTime?> archivedAt = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -43814,6 +44180,11 @@ class $$FinanceAccountRecordsTableTableManager
                 color: color,
                 position: position,
                 notes: notes,
+                creditLimitMinor: creditLimitMinor,
+                statementDay: statementDay,
+                paymentDays: paymentDays,
+                walletAddress: walletAddress,
+                walletNetwork: walletNetwork,
                 archivedAt: archivedAt,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -43833,6 +44204,11 @@ class $$FinanceAccountRecordsTableTableManager
                 Value<int?> color = const Value.absent(),
                 Value<int> position = const Value.absent(),
                 Value<String> notes = const Value.absent(),
+                Value<int?> creditLimitMinor = const Value.absent(),
+                Value<int?> statementDay = const Value.absent(),
+                Value<int?> paymentDays = const Value.absent(),
+                Value<String?> walletAddress = const Value.absent(),
+                Value<String?> walletNetwork = const Value.absent(),
                 Value<DateTime?> archivedAt = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
@@ -43850,6 +44226,11 @@ class $$FinanceAccountRecordsTableTableManager
                 color: color,
                 position: position,
                 notes: notes,
+                creditLimitMinor: creditLimitMinor,
+                statementDay: statementDay,
+                paymentDays: paymentDays,
+                walletAddress: walletAddress,
+                walletNetwork: walletNetwork,
                 archivedAt: archivedAt,
                 createdAt: createdAt,
                 updatedAt: updatedAt,

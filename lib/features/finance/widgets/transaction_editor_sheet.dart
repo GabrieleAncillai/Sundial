@@ -9,6 +9,7 @@ import '../../../core/sound/sound_service.dart';
 import '../../../core/widgets/ui_kit.dart';
 import '../../../models/finance.dart';
 import '../../../state/providers.dart';
+import 'currency_amount_field.dart';
 
 /// Opens the ledger transaction editor for one account.
 ///
@@ -46,6 +47,8 @@ class _TransactionEditorSheetState extends ConsumerState<TransactionEditorSheet>
   String? _categoryId;
   bool _saving = false;
 
+  String get _currency => widget.transaction?.currency ?? widget.account.currency;
+
   @override
   void initState() {
     super.initState();
@@ -73,7 +76,7 @@ class _TransactionEditorSheetState extends ConsumerState<TransactionEditorSheet>
     final text = (value ?? '').trim();
     if (text.isEmpty) return l10n.financeAmountInvalid;
     try {
-      final parsed = Money.parse(text, currency: widget.account.currency);
+      final parsed = Money.parse(text, currency: _currency);
       if (parsed.minor <= 0) return l10n.financeAmountPositive;
     } on FormatException {
       return l10n.financeAmountInvalid;
@@ -118,12 +121,13 @@ class _TransactionEditorSheetState extends ConsumerState<TransactionEditorSheet>
                 compact: true,
               ),
               const SizedBox(height: 14),
-              SundialTextField(
+              CurrencyAmountField(
                 key: const ValueKey('financeTransactionAmount'),
                 label: l10n.financeAmount,
                 controller: _amount,
+                currency: _currency,
+                allowNegative: false,
                 autofocus: existing == null,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 validator: _validateAmount,
               ),
               const SizedBox(height: 12),
@@ -205,7 +209,7 @@ class _TransactionEditorSheetState extends ConsumerState<TransactionEditorSheet>
     if (!_formKey.currentState!.validate()) return;
     int amountMinor;
     try {
-      amountMinor = Money.parse(_amount.text, currency: widget.account.currency).minor;
+      amountMinor = Money.parse(_amount.text, currency: _currency).minor;
     } on FormatException {
       // Validation should have caught it already; never throw out of a form.
       return;

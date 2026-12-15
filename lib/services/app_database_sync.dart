@@ -454,6 +454,8 @@ extension SyncDatabase on AppDatabase {
         SyncFieldGroup('appearance', ['icon', 'color']),
         SyncFieldGroup('placement', ['position']),
         SyncFieldGroup('notes', ['notes']),
+        SyncFieldGroup('card', ['credit_limit_minor', 'statement_day', 'payment_days']),
+        SyncFieldGroup('wallet', ['wallet_address', 'wallet_network']),
         SyncFieldGroup('archived', ['archived_at']),
       ],
       immutableColumns: const {'created_at', 'updated_at', 'deleted_at'},

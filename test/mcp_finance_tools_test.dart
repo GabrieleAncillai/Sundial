@@ -364,8 +364,8 @@ void main() {
     final account = mapOf(created['account']);
     expect(account['name'], 'Banco Atlántida');
     expect(account['currency'], 'COP');
-    expect(account['openingBalanceMinor'], 128400000);
-    expect(account['balanceMinor'], 128400000);
+    expect(account['openingBalanceMinor'], 1284000);
+    expect(account['balanceMinor'], 1284000);
     expect(account['institution'], 'BAC');
     expect(account['notes'], 'Main account');
     expect(afterWriteCount, 1);
@@ -373,7 +373,7 @@ void main() {
     final listed = await call('finance.accounts');
     expect(listOf(listed['accounts']).single['id'], accountId);
     final balance = await call('finance.account.balance', {'accountId': accountId});
-    expect(balance['balanceMinor'], 128400000);
+    expect(balance['balanceMinor'], 1284000);
     expect(balance['currency'], 'COP');
 
     final patched = await call('finance.account.save', {
@@ -386,7 +386,7 @@ void main() {
     expect(archived['name'], 'Banco');
     expect(archived['kind'], 'bank');
     expect(archived['currency'], 'COP');
-    expect(archived['openingBalanceMinor'], 128400000);
+    expect(archived['openingBalanceMinor'], 1284000);
     expect(archived['archived'], true);
     expect(archived['archivedAt'], isNotNull);
     expect(afterWriteCount, 2);
@@ -418,14 +418,14 @@ void main() {
     final transaction = mapOf(created['transaction']);
     expect(transaction['accountId'], accountId);
     expect(transaction['direction'], 'expense');
-    expect(transaction['amountMinor'], 123450);
+    expect(transaction['amountMinor'], 1235);
     expect(transaction['currency'], 'COP');
     expect(transaction['date'], today.iso);
     expect(transaction['categoryId'], 'finance-cat-food');
     expect(transaction['payee'], 'Supermercado');
     expect(transaction['notes'], 'Groceries');
     expect(transaction['transferGroupId'], isNull);
-    expect(created['balanceMinor'], 100000000 - 123450);
+    expect(created['balanceMinor'], 1000000 - 1235);
     expect(created['currency'], 'COP');
     expect(afterWriteCount, 1);
 
@@ -433,7 +433,7 @@ void main() {
     expect(listed['total'], 1);
     expect(listOf(listed['transactions']).single['id'], transactionId);
     final balance = await call('finance.account.balance', {'accountId': accountId});
-    expect(balance['balanceMinor'], 100000000 - 123450);
+    expect(balance['balanceMinor'], 1000000 - 1235);
 
     final deleted = await call('finance.transaction.delete', {'transactionId': transactionId});
     expect(deleted['deleted'], true);
@@ -441,7 +441,7 @@ void main() {
     expect(mapOf(deleted['transaction'])['id'], transactionId);
     expect(afterWriteCount, 2);
     expect((await call('finance.transactions'))['total'], 0);
-    expect((await call('finance.account.balance', {'accountId': accountId}))['balanceMinor'], 100000000);
+    expect((await call('finance.account.balance', {'accountId': accountId}))['balanceMinor'], 1000000);
     await expectLater(
       call('finance.transaction.delete', {'transactionId': transactionId}),
       invalidParams('Unknown transactionId: $transactionId'),
@@ -457,7 +457,7 @@ void main() {
     );
     await expectLater(
       call('finance.account.save', {'name': 'Bad', 'currency': 'US'}),
-      invalidParams('currency must be a 3-letter ISO-4217 code'),
+      invalidParams('currency must be a currency or asset code'),
     );
     await expectLater(
       call('finance.transaction.create', {'accountId': accountId, 'direction': 'expense', 'amount': '0'}),
@@ -582,7 +582,7 @@ void main() {
     expect(template['id'], templateId);
     expect(template['name'], 'Condominio');
     expect(template['amountMode'], 'fixed');
-    expect(template['amountMinor'], 30000000);
+    expect(template['amountMinor'], 300000);
     expect(template['currency'], 'COP');
     expect(template['posting'], 'auto');
     expect(template['active'], true);
@@ -608,7 +608,7 @@ void main() {
     expect(occurrence['dueDate'], '2027-01-01');
     expect(occurrence['windowEnd'], '2027-01-11');
     expect(occurrence['status'], 'upcoming');
-    expect(occurrence['amountMinor'], 30000000);
+    expect(occurrence['amountMinor'], 300000);
     final occurrenceId = occurrence['id']! as String;
 
     final paid = await call('finance.obligation.pay', {
@@ -623,19 +623,19 @@ void main() {
     final transactionId = paid['transactionId']! as String;
     final paidOccurrence = mapOf(paid['occurrence']);
     expect(paidOccurrence['status'], 'paid');
-    expect(paidOccurrence['amountMinor'], 35000000);
+    expect(paidOccurrence['amountMinor'], 350000);
     expect(paidOccurrence['transactionId'], transactionId);
     expect(paidOccurrence['paidAt'], isNotNull);
     final transaction = mapOf(paid['transaction']);
     expect(transaction['id'], transactionId);
     expect(transaction['accountId'], accountId);
     expect(transaction['direction'], 'expense');
-    expect(transaction['amountMinor'], 35000000);
+    expect(transaction['amountMinor'], 350000);
     expect(transaction['date'], '2027-01-03');
     expect(transaction['recurringId'], templateId);
     expect(transaction['occurrenceDate'], '2027-01-01');
     expect(transaction['notes'], 'Pagado por transferencia');
-    expect(paid['balanceMinor'], 100000000 - 35000000);
+    expect(paid['balanceMinor'], 1000000 - 350000);
     expect(afterWriteCount, 2);
 
     final paidFilter = await call('finance.obligations', {'recurringId': templateId, 'status': 'paid'});
@@ -753,11 +753,11 @@ void main() {
     });
     expect(paid['paid'], true);
     final transaction = mapOf(paid['transaction']);
-    expect(transaction['amountMinor'], 4500050);
+    expect(transaction['amountMinor'], 45001);
     expect(transaction['date'], '2027-01-05');
     expect(transaction['notes'], 'Variable amount');
     expect(mapOf(paid['occurrence'])['status'], 'paid');
-    expect(paid['balanceMinor'], 100000000 - 4500050);
+    expect(paid['balanceMinor'], 1000000 - 45001);
   });
 
   test('recurring.save accepts stored recurrence JSON directly', () async {
@@ -782,5 +782,62 @@ void main() {
       'until': '2027-12-31',
     });
     expect(mapOf(template['schedule'])['window'], {'mode': 'none', 'day': null, 'days': null});
+  });
+
+  test('card terms and crypto wallet metadata round-trip through account.save', () async {
+    final card = await call('finance.account.save', {
+      'name': 'Visa Platinum',
+      'kind': 'card',
+      'currency': 'COP',
+      'openingBalance': '1.500.000',
+      'creditLimit': '5.000.000',
+      'statementDay': 15,
+      'paymentDays': 21,
+    });
+    final cardJson = mapOf(card['account']);
+    expect(cardJson['kind'], 'card');
+    expect(cardJson['openingBalanceMinor'], 1500000);
+    expect(cardJson['creditLimitMinor'], 5000000);
+    expect(cardJson['statementDay'], 15);
+    expect(cardJson['paymentDays'], 21);
+
+    final cleared = await call('finance.account.save', {'accountId': card['id'], 'creditLimit': null});
+    expect(mapOf(cleared['account'])['creditLimitMinor'], isNull);
+    expect(mapOf(cleared['account'])['statementDay'], 15);
+
+    final wallet = await call('finance.account.save', {
+      'name': 'Ledger BTC',
+      'kind': 'crypto',
+      'currency': 'BTC',
+      'openingBalance': '0.0125',
+      'walletNetwork': 'Bitcoin',
+      'walletAddress': 'bc1qexampleaddress',
+    });
+    final walletJson = mapOf(wallet['account']);
+    expect(walletJson['kind'], 'crypto');
+    expect(walletJson['currency'], 'BTC');
+    expect(walletJson['openingBalanceMinor'], 1250000);
+    expect(walletJson['walletNetwork'], 'Bitcoin');
+    expect(walletJson['walletAddress'], 'bc1qexampleaddress');
+    expect(walletJson['creditLimitMinor'], isNull);
+
+    await expectLater(
+      call('finance.account.save', {
+        'name': 'Bad day',
+        'kind': 'card',
+        'currency': 'USD',
+        'statementDay': 32,
+      }),
+      throwsA(isA<McpException>()),
+    );
+    await expectLater(
+      call('finance.account.save', {
+        'name': 'Bad period',
+        'kind': 'card',
+        'currency': 'USD',
+        'paymentDays': 0,
+      }),
+      throwsA(isA<McpException>()),
+    );
   });
 }

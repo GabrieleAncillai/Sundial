@@ -12,6 +12,7 @@ String financeKindLabel(BuildContext context, FinanceAccountKind kind) => switch
   FinanceAccountKind.cash => context.l10n.financeKindCash,
   FinanceAccountKind.savings => context.l10n.financeKindSavings,
   FinanceAccountKind.card => context.l10n.financeKindCard,
+  FinanceAccountKind.crypto => context.l10n.financeKindCrypto,
   FinanceAccountKind.other => context.l10n.financeKindOther,
 };
 
@@ -20,12 +21,15 @@ IconData financeKindIcon(FinanceAccountKind kind) => switch (kind) {
   FinanceAccountKind.cash => Icons.payments_outlined,
   FinanceAccountKind.savings => Icons.savings_outlined,
   FinanceAccountKind.card => Icons.credit_card,
+  FinanceAccountKind.crypto => Icons.currency_bitcoin,
   FinanceAccountKind.other => Icons.wallet_outlined,
 };
 
-/// A card's balance is money owed. Show it negative even if the ledger happens
-/// to land on a positive figure, so the "owed" copy never contradicts the sign.
-int financeDisplayBalance(FinanceAccount account, int balance) => account.isCard ? -balance.abs() : balance;
+/// A card's balance is money owed. A negative ledger balance displays as
+/// negative owed; a positive balance means the card is overpaid, so nothing is
+/// owed (the statement card shows the credit separately).
+int financeDisplayBalance(FinanceAccount account, int balance) =>
+    account.isCard ? (balance < 0 ? balance : 0) : balance;
 
 /// The rounded kind tile used on account cards and rows. Every colour comes
 /// from the context palette, so light, dark and Aero stay in step.
@@ -43,6 +47,7 @@ class FinanceAccountAvatar extends StatelessWidget {
       FinanceAccountKind.cash => (c.success, c.successSoft),
       FinanceAccountKind.savings => (c.info, c.workSoft),
       FinanceAccountKind.card => (c.warning, c.warningSoft),
+      FinanceAccountKind.crypto => (c.info, c.workSoft),
       FinanceAccountKind.other => (c.textSecondary, c.surfaceAlt),
     };
     return Container(

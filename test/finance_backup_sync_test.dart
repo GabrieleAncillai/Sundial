@@ -171,7 +171,7 @@ void main() {
     ]);
   }
 
-  test('backup schema 22 carries finance rows and never the rate cache', () async {
+  test('backup schema 23 carries finance rows and never the rate cache', () async {
     await seedFinance(source);
     await source
         .into(source.fxRateRecords)
@@ -189,8 +189,8 @@ void main() {
     final exported = await BackupService(source).exportJson();
     final payload = jsonDecode(exported) as Map<String, Object?>;
 
-    expect(BackupService.currentSchemaVersion, 22);
-    expect(payload['schemaVersion'], 22);
+    expect(BackupService.currentSchemaVersion, 23);
+    expect(payload['schemaVersion'], 23);
     expect(
       payload.keys.where((key) => key.startsWith('finance')),
       unorderedEquals([
@@ -221,6 +221,11 @@ void main() {
       'color',
       'position',
       'notes',
+      'creditLimitMinor',
+      'statementDay',
+      'paymentDays',
+      'walletAddress',
+      'walletNetwork',
       'archivedAt',
       'createdAt',
       'updatedAt',
@@ -649,5 +654,61 @@ void main() {
       expect(await source.select(source.financeAccountRecords).get(), hasLength(1));
       expect(await source.select(source.financeTransactionRecords).get(), hasLength(2));
     }
+  });
+
+  test('backup restores card terms and crypto wallet metadata', () async {
+    await seedFinance(source);
+    await source
+        .into(source.financeAccountRecords)
+        .insert(
+          FinanceAccountRecordsCompanion.insert(
+            id: 'fin-acc-card',
+            name: 'Visa Platinum',
+            kind: const Value('card'),
+            currency: 'COP',
+            openingBalanceMinor: const Value(-1500000),
+            openingDateKey: accountStart.key,
+            creditLimitMinor: const Value(5000000),
+            statementDay: const Value(15),
+            paymentDays: const Value(21),
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+    await source
+        .into(source.financeAccountRecords)
+        .insert(
+          FinanceAccountRecordsCompanion.insert(
+            id: 'fin-acc-btc',
+            name: 'Ledger BTC',
+            kind: const Value('crypto'),
+            currency: 'BTC',
+            openingBalanceMinor: const Value(1250000),
+            openingDateKey: accountStart.key,
+            walletNetwork: const Value('Bitcoin'),
+            walletAddress: const Value('bc1qexampleaddress'),
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+
+    final exported = await BackupService(source).exportJson();
+    final target = AppDatabase(NativeDatabase.memory(), defaultTimeZone: 'Europe/Madrid');
+    addTearDown(target.close);
+    await BackupService(target).importJson(exported);
+
+    final card = (await target.select(target.financeAccountRecords).get()).firstWhere(
+      (row) => row.id == 'fin-acc-card',
+    );
+    expect(card.creditLimitMinor, 5000000);
+    expect(card.statementDay, 15);
+    expect(card.paymentDays, 21);
+    final wallet = (await target.select(target.financeAccountRecords).get()).firstWhere(
+      (row) => row.id == 'fin-acc-btc',
+    );
+    expect(wallet.kind, 'crypto');
+    expect(wallet.currency, 'BTC');
+    expect(wallet.walletNetwork, 'Bitcoin');
+    expect(wallet.walletAddress, 'bc1qexampleaddress');
   });
 }

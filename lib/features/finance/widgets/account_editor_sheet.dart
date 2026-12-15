@@ -12,6 +12,7 @@ import '../../../models/finance.dart';
 import '../../../state/providers.dart';
 import '../../../theme/app_colors.dart';
 import 'account_visuals.dart';
+import 'currency_amount_field.dart';
 import 'currency_picker_sheet.dart';
 
 /// Opens the account editor. Returns `true` when the account was archived or
@@ -36,6 +37,11 @@ class _AccountEditorSheetState extends ConsumerState<AccountEditorSheet> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _name;
   late final TextEditingController _balance;
+  late final TextEditingController _creditLimit;
+  late final TextEditingController _statementDay;
+  late final TextEditingController _paymentDays;
+  late final TextEditingController _walletNetwork;
+  late final TextEditingController _walletAddress;
   late final TextEditingController _institution;
   late final TextEditingController _notes;
   late FinanceAccountKind _kind;
@@ -48,16 +54,28 @@ class _AccountEditorSheetState extends ConsumerState<AccountEditorSheet> {
     super.initState();
     final existing = widget.account;
     final today = localDateAt(ref.read(nowProvider), ref.read(deviceTimeZoneProvider));
+    _kind = existing?.kind ?? FinanceAccountKind.bank;
+    _currency = existing?.currency ?? 'USD';
     _name = TextEditingController(text: existing?.name ?? '');
     _institution = TextEditingController(text: existing?.institution ?? '');
     _notes = TextEditingController(text: existing?.notes ?? '');
+    final openingMinor = existing == null
+        ? null
+        : (_kind == FinanceAccountKind.card
+              ? existing.openingBalanceMinor.abs()
+              : existing.openingBalanceMinor);
     _balance = TextEditingController(
-      text: existing == null
-          ? ''
-          : Money(existing.openingBalanceMinor, existing.currency).format(withCode: false),
+      text: openingMinor == null ? '' : Money(openingMinor, existing!.currency).format(withCode: false),
     );
-    _kind = existing?.kind ?? FinanceAccountKind.bank;
-    _currency = existing?.currency ?? 'USD';
+    _creditLimit = TextEditingController(
+      text: existing?.creditLimitMinor == null
+          ? ''
+          : Money(existing!.creditLimitMinor!, existing.currency).format(withCode: false),
+    );
+    _statementDay = TextEditingController(text: existing?.statementDay?.toString() ?? '');
+    _paymentDays = TextEditingController(text: existing?.paymentDays?.toString() ?? '');
+    _walletNetwork = TextEditingController(text: existing?.walletNetwork ?? '');
+    _walletAddress = TextEditingController(text: existing?.walletAddress ?? '');
     _openingDate = existing?.openingDate ?? today;
   }
 
@@ -65,6 +83,11 @@ class _AccountEditorSheetState extends ConsumerState<AccountEditorSheet> {
   void dispose() {
     _name.dispose();
     _balance.dispose();
+    _creditLimit.dispose();
+    _statementDay.dispose();
+    _paymentDays.dispose();
+    _walletNetwork.dispose();
+    _walletAddress.dispose();
     _institution.dispose();
     _notes.dispose();
     super.dispose();
@@ -75,15 +98,92 @@ class _AccountEditorSheetState extends ConsumerState<AccountEditorSheet> {
     return info == null ? _currency : '${info.code} · ${info.name}';
   }
 
-  String? _validateBalance(String? value) {
+  String _zeroHint(String currency) {
+    final exponent = minorUnitsFor(currency);
+    return exponent == 0 ? '0' : '0.${'0' * exponent}';
+  }
+
+  String _openingLabel(AppLocalizations l10n) => switch (_kind) {
+    FinanceAccountKind.card => l10n.financeOpeningBalanceOwed,
+    FinanceAccountKind.crypto => l10n.financeOpeningQuantity,
+    _ => l10n.financeOpeningBalance,
+  };
+
+  String? _validateOpening(String? value) {
+    final l10n = context.l10n;
     final text = (value ?? '').trim();
     if (text.isEmpty) return null;
     try {
-      Money.parse(text, currency: _currency);
+      final parsed = Money.parse(text, currency: _currency);
+      if ((_kind == FinanceAccountKind.card || _kind == FinanceAccountKind.crypto) && parsed.minor < 0) {
+        return l10n.financeAmountInvalid;
+      }
     } on FormatException {
-      return context.l10n.financeAmountInvalid;
+      return l10n.financeAmountInvalid;
     }
     return null;
+  }
+
+  String? _validateCreditLimit(String? value) {
+    final l10n = context.l10n;
+    final text = (value ?? '').trim();
+    if (text.isEmpty) return null;
+    try {
+      final parsed = Money.parse(text, currency: _currency);
+      if (parsed.minor < 0) return l10n.financeAmountInvalid;
+    } on FormatException {
+      return l10n.financeAmountInvalid;
+    }
+    return null;
+  }
+
+  String? _validateStatementDay(String? value) {
+    if (_kind != FinanceAccountKind.card) return null;
+    final l10n = context.l10n;
+    final text = (value ?? '').trim();
+    final other = _paymentDays.text.trim();
+    if (text.isEmpty) {
+      if (other.isNotEmpty) {
+        final otherDays = int.tryParse(other);
+        if (otherDays != null && otherDays >= 1 && otherDays <= 60) {
+          return l10n.financeCardTermsIncomplete;
+        }
+      }
+      return null;
+    }
+    final day = int.tryParse(text);
+    if (day == null || day < 1 || day > 31) return l10n.financeCardTermsInvalid;
+    return null;
+  }
+
+  String? _validatePaymentDays(String? value) {
+    if (_kind != FinanceAccountKind.card) return null;
+    final l10n = context.l10n;
+    final text = (value ?? '').trim();
+    final other = _statementDay.text.trim();
+    if (text.isEmpty) {
+      if (other.isNotEmpty) {
+        final otherDay = int.tryParse(other);
+        if (otherDay != null && otherDay >= 1 && otherDay <= 31) {
+          return l10n.financeCardTermsIncomplete;
+        }
+      }
+      return null;
+    }
+    final days = int.tryParse(text);
+    if (days == null || days < 1 || days > 60) return l10n.financeCardTermsInvalid;
+    return null;
+  }
+
+  void _selectKind(FinanceAccountKind kind) {
+    setState(() {
+      _kind = kind;
+      if (kind == FinanceAccountKind.crypto) {
+        if (!isCryptoCurrency(_currency)) _currency = 'BTC';
+      } else if (isCryptoCurrency(_currency)) {
+        _currency = 'USD';
+      }
+    });
   }
 
   @override
@@ -91,6 +191,7 @@ class _AccountEditorSheetState extends ConsumerState<AccountEditorSheet> {
     final l10n = context.l10n;
     final c = context.mc;
     final existing = widget.account;
+    final nonNegativeOpening = _kind == FinanceAccountKind.card || _kind == FinanceAccountKind.crypto;
     return AppSheet(
       title: existing == null ? l10n.financeNewAccount : l10n.financeEditAccount,
       children: [
@@ -117,27 +218,81 @@ class _AccountEditorSheetState extends ConsumerState<AccountEditorSheet> {
                       SundialSegment(value: kind, label: financeKindLabel(context, kind)),
                   ],
                   selected: _kind,
-                  onChanged: (value) => setState(() => _kind = value),
+                  onChanged: _selectKind,
                   compact: true,
                 ),
               ),
               const SizedBox(height: 14),
               SundialSelectField(
                 key: const ValueKey('financeCurrencySelect'),
-                label: l10n.financeCurrency,
+                label: _kind == FinanceAccountKind.crypto ? l10n.financeCryptoAsset : l10n.financeCurrency,
                 valueLabel: _currencyLabel,
                 leading: const Icon(Icons.currency_exchange),
                 onTap: _pickCurrency,
               ),
               const SizedBox(height: 14),
-              SundialTextField(
+              CurrencyAmountField(
                 key: const ValueKey('financeOpeningBalance'),
-                label: l10n.financeOpeningBalance,
+                label: _openingLabel(l10n),
                 controller: _balance,
-                hintText: '0.00',
-                keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
-                validator: _validateBalance,
+                currency: _currency,
+                allowNegative: !nonNegativeOpening,
+                hintText: _zeroHint(_currency),
+                validator: _validateOpening,
               ),
+              if (_kind == FinanceAccountKind.card) ...[
+                const SizedBox(height: 12),
+                CurrencyAmountField(
+                  key: const ValueKey('financeCreditLimit'),
+                  label: l10n.financeCreditLimit,
+                  controller: _creditLimit,
+                  currency: _currency,
+                  allowNegative: false,
+                  hintText: l10n.financeCreditLimitHint,
+                  validator: _validateCreditLimit,
+                ),
+                const SizedBox(height: 12),
+                SundialTextField(
+                  key: const ValueKey('financeStatementDay'),
+                  label: l10n.financeStatementDay,
+                  controller: _statementDay,
+                  hintText: l10n.financeStatementDayHint,
+                  keyboardType: TextInputType.number,
+                  validator: _validateStatementDay,
+                ),
+                const SizedBox(height: 12),
+                SundialTextField(
+                  key: const ValueKey('financePaymentDays'),
+                  label: l10n.financePaymentDays,
+                  controller: _paymentDays,
+                  hintText: l10n.financePaymentDaysHint,
+                  keyboardType: TextInputType.number,
+                  validator: _validatePaymentDays,
+                ),
+              ],
+              if (_kind == FinanceAccountKind.crypto) ...[
+                const SizedBox(height: 12),
+                SundialTextField(
+                  key: const ValueKey('financeWalletNetwork'),
+                  label: l10n.financeWalletNetwork,
+                  hintText: l10n.financeWalletNetworkHint,
+                  controller: _walletNetwork,
+                  textCapitalization: TextCapitalization.words,
+                ),
+                const SizedBox(height: 12),
+                SundialFieldLabel(l10n.financeWalletAddress),
+                Semantics(
+                  label: l10n.financeWalletAddress,
+                  child: TextField(
+                    key: const ValueKey('financeWalletAddress'),
+                    controller: _walletAddress,
+                    autocorrect: false,
+                    enableSuggestions: false,
+                    textInputAction: TextInputAction.done,
+                    decoration: InputDecoration(hintText: l10n.financeWalletAddressHint),
+                  ),
+                ),
+              ],
               const SizedBox(height: 12),
               SundialDateField(
                 label: l10n.financeOpeningDate,
@@ -197,7 +352,10 @@ class _AccountEditorSheetState extends ConsumerState<AccountEditorSheet> {
   }
 
   Future<void> _pickCurrency() async {
-    final picked = await showCurrencyPicker(context, selected: _currency);
+    final kinds = _kind == FinanceAccountKind.crypto
+        ? const {CurrencyKind.crypto}
+        : const {CurrencyKind.fiat, CurrencyKind.metal};
+    final picked = await showCurrencyPicker(context, selected: _currency, kinds: kinds);
     if (picked == null || !mounted) return;
     setState(() => _currency = picked.toUpperCase());
   }
@@ -216,13 +374,53 @@ class _AccountEditorSheetState extends ConsumerState<AccountEditorSheet> {
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
     final l10n = context.l10n;
+    final currency = _currency.toUpperCase();
     final openingText = _balance.text.trim();
-    int openingMinor;
+    int openingValue;
     try {
-      openingMinor = openingText.isEmpty ? 0 : Money.parse(openingText, currency: _currency).minor;
+      openingValue = openingText.isEmpty ? 0 : Money.parse(openingText, currency: currency).minor;
     } on FormatException {
       // The validator already covers this, but never let a bad string escape.
       return;
+    }
+    if ((_kind == FinanceAccountKind.card || _kind == FinanceAccountKind.crypto) && openingValue < 0) {
+      return;
+    }
+    // A card starts owed: the editor asks for the positive amount owed and the
+    // ledger stores it as a negative balance anchor.
+    final openingMinor = _kind == FinanceAccountKind.card ? -openingValue : openingValue;
+    int? creditLimitMinor;
+    int? statementDay;
+    int? paymentDays;
+    if (_kind == FinanceAccountKind.card) {
+      final limitText = _creditLimit.text.trim();
+      if (limitText.isNotEmpty) {
+        try {
+          final parsed = Money.parse(limitText, currency: currency).minor;
+          if (parsed < 0) return;
+          creditLimitMinor = parsed;
+        } on FormatException {
+          return;
+        }
+      }
+      final dayText = _statementDay.text.trim();
+      final daysText = _paymentDays.text.trim();
+      if (dayText.isNotEmpty || daysText.isNotEmpty) {
+        if (dayText.isEmpty || daysText.isEmpty) return;
+        final day = int.tryParse(dayText);
+        final days = int.tryParse(daysText);
+        if (day == null || day < 1 || day > 31 || days == null || days < 1 || days > 60) return;
+        statementDay = day;
+        paymentDays = days;
+      }
+    }
+    String? walletNetwork;
+    String? walletAddress;
+    if (_kind == FinanceAccountKind.crypto) {
+      final network = _walletNetwork.text.trim();
+      if (network.isNotEmpty) walletNetwork = network;
+      final address = _walletAddress.text.trim();
+      if (address.isNotEmpty) walletAddress = address;
     }
     setState(() => _saving = true);
     final existing = widget.account;
@@ -231,7 +429,7 @@ class _AccountEditorSheetState extends ConsumerState<AccountEditorSheet> {
       id: existing?.id ?? const Uuid().v4(),
       name: _name.text.trim(),
       kind: _kind,
-      currency: _currency.toUpperCase(),
+      currency: currency,
       openingBalanceMinor: openingMinor,
       openingDate: _openingDate,
       institution: _institution.text.trim(),
@@ -239,6 +437,11 @@ class _AccountEditorSheetState extends ConsumerState<AccountEditorSheet> {
       colorValue: existing?.colorValue,
       position: existing?.position ?? 0,
       notes: _notes.text.trim(),
+      creditLimitMinor: _kind == FinanceAccountKind.card ? creditLimitMinor : null,
+      statementDay: _kind == FinanceAccountKind.card ? statementDay : null,
+      paymentDays: _kind == FinanceAccountKind.card ? paymentDays : null,
+      walletAddress: _kind == FinanceAccountKind.crypto ? walletAddress : null,
+      walletNetwork: _kind == FinanceAccountKind.crypto ? walletNetwork : null,
       archivedAt: existing?.archivedAt,
       createdAt: existing?.createdAt ?? now,
       updatedAt: now,

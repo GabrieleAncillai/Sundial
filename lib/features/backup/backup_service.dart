@@ -38,7 +38,7 @@ class BackupService {
   BackupService(this._database, {this._mediaDirectory});
 
   static const appTag = 'sundial';
-  static const currentSchemaVersion = 22;
+  static const currentSchemaVersion = 23;
 
   /// The oldest payload this build still upgrades. v1 and v2 are excluded on
   /// purpose: they predate timezone-aware entries and cannot be mapped safely.
@@ -627,6 +627,11 @@ class BackupService {
             'color': row.color,
             'position': row.position,
             'notes': row.notes,
+            'creditLimitMinor': row.creditLimitMinor,
+            'statementDay': row.statementDay,
+            'paymentDays': row.paymentDays,
+            'walletAddress': row.walletAddress,
+            'walletNetwork': row.walletNetwork,
             'archivedAt': _nullableDate(row.archivedAt),
             'createdAt': _date(row.createdAt),
             'updatedAt': _date(row.updatedAt),
@@ -958,6 +963,11 @@ class BackupService {
                 color: Value(_optionalInteger(row, 'color')),
                 position: Value(_optionalInteger(row, 'position') ?? 0),
                 notes: Value(_optionalString(row, 'notes') ?? ''),
+                creditLimitMinor: Value(_optionalInteger(row, 'creditLimitMinor')),
+                statementDay: Value(_optionalInteger(row, 'statementDay')),
+                paymentDays: Value(_optionalInteger(row, 'paymentDays')),
+                walletAddress: Value(_optionalString(row, 'walletAddress')),
+                walletNetwork: Value(_optionalString(row, 'walletNetwork')),
                 archivedAt: Value(_optionalDateTime(row, 'archivedAt')),
                 createdAt: Value(_dateTime(row, 'createdAt')),
                 updatedAt: Value(_dateTime(row, 'updatedAt')),

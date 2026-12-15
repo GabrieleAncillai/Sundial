@@ -95,8 +95,9 @@ class SettingsController extends Notifier<AppSettings> {
 
   Future<void> setFinanceDisplayCurrency(String value) async {
     final code = value.trim().toUpperCase();
-    if (!RegExp(r'^[A-Z]{3}$').hasMatch(code)) {
-      throw ArgumentError.value(value, 'value', 'Expected a 3-letter currency code');
+    final knownAsset = currencyAssetFor(code) != null;
+    if (!RegExp(r'^[A-Z]{3}$').hasMatch(code) && !knownAsset) {
+      throw ArgumentError.value(value, 'value', 'Expected a currency or asset code');
     }
     state = state.copyWith(financeDisplayCurrency: code);
     await _repository.writeSetting(SettingsKeys.financeDisplayCurrency, code);

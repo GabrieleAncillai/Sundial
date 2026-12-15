@@ -6,6 +6,14 @@ import 'package:sundial_core/sundial_core.dart';
 
 import 'app_database.dart';
 
+/// Outcome of a bulk refresh: how many pairs refreshed and how many failed.
+class FxRefreshSummary {
+  const FxRefreshSummary({required this.updated, required this.failed});
+
+  final int updated;
+  final int failed;
+}
+
 /// One published rate for a pair on a date.
 class FxQuote {
   const FxQuote({required this.base, required this.quote, required this.date, required this.rateText});
@@ -105,10 +113,20 @@ class FrankfurterFxClient implements FxRateClient {
         throw FxNetworkException('HTTP ${response.statusCode}');
       }
       final decoded = jsonDecode(body);
-      if (decoded is! List) throw const FxNetworkException('Unexpected response shape');
-      if (decoded.isEmpty) return null;
-      final row = decoded.first;
-      if (row is! Map) throw const FxNetworkException('Unexpected rate row');
+      // `/v2/rate/{base}/{quote}` answers with a single object; the batch
+      // `/v2/rates` endpoint answers with an array. Accept both so a provider
+      // change or a shared fixture never turns into "Unexpected response shape".
+      Map<Object?, Object?>? row;
+      if (decoded is Map) {
+        row = decoded;
+      } else if (decoded is List) {
+        if (decoded.isEmpty) return null;
+        final first = decoded.first;
+        if (first is! Map) throw const FxNetworkException('Unexpected rate row');
+        row = first;
+      } else {
+        throw const FxNetworkException('Unexpected response shape');
+      }
       final rate = row['rate'];
       final dateText = row['date'];
       if (rate is! num || dateText is! String) throw const FxNetworkException('Malformed rate row');
@@ -225,6 +243,38 @@ class FxRateService {
     final resolution = await resolve(base: from, quote: to, date: date, allowNetwork: allowNetwork);
     if (resolution == null) return null;
     return ExchangeRate.parse(resolution.rateText).convert(amountMinor, fromCurrency: from, toCurrency: to);
+  }
+
+  /// Refreshes every distinct pair in [pairs] once, ignoring the six-hour TTL.
+  /// Used by "Manage exchange rates": each pair is independent, so an
+  /// unsupported or offline pair fails without blocking the rest.
+  Future<FxRefreshSummary> refreshAll(Iterable<({String base, String quote})> pairs) async {
+    final now = _clock();
+    final today = LocalDate.fromDateTime(now);
+    final seen = <String>{};
+    var updated = 0;
+    var failed = 0;
+    for (final pair in pairs) {
+      final base = pair.base.toUpperCase();
+      final quote = pair.quote.toUpperCase();
+      if (base == quote) continue;
+      if (!seen.add('$base>$quote')) continue;
+      try {
+        final fresh = await _fetchAndStore(base, quote, null, today, now);
+        if (fresh == null) {
+          failed++;
+        } else {
+          updated++;
+        }
+      } on FxUnsupportedPairException {
+        failed++;
+      } on FxNetworkException {
+        failed++;
+      } catch (_) {
+        failed++;
+      }
+    }
+    return FxRefreshSummary(updated: updated, failed: failed);
   }
 
   /// Fetches the latest quote now, ignoring the six-hour TTL, for the settings
