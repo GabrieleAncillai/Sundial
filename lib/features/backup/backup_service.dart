@@ -10,6 +10,7 @@ import 'package:uuid/uuid.dart';
 import '../../models/finance.dart';
 import '../../services/app_database.dart';
 import '../media/media_store.dart';
+import 'backup_files.dart';
 
 class BackupFormatException implements Exception {
   const BackupFormatException(this.message);
@@ -44,6 +45,12 @@ class BackupService {
   /// purpose: they predate timezone-aware entries and cannot be mapped safely.
   static const minimumSchemaVersion = 3;
 
+  /// Bounds for media embedded in a backup. Without these a crafted payload
+  /// could decode an unbounded number or size of files into memory and disk.
+  static const maxBackupMediaFiles = 300;
+  static const maxBackupMediaEntryBytes = 12 * 1024 * 1024;
+  static const maxBackupMediaBytes = 64 * 1024 * 1024;
+
   /// Secrets belong to this device. A backup must never carry pairing
   /// material to another install. The app-lock keys are legacy: the feature is
   /// gone, but older databases may still hold its hash, so keep stripping it.
@@ -56,6 +63,15 @@ class BackupService {
     'syncDatasetId',
     'appIconStyle',
     'syncServerPort',
+    // Network and automation switches must be chosen on this device. Restoring
+    // a crafted backup must not start the LAN server, MCP endpoint or FX calls.
+    'onlineEnabled',
+    'syncEnabled',
+    'mcpEnabled',
+    'mcpWritesEnabled',
+    'financeFxEnabled',
+    'mcpPort',
+    'developerOptions',
   };
 
   /// The stored literals for the finance string columns. They mirror the
@@ -181,6 +197,30 @@ class BackupService {
     settings.sort((a, b) => a.key.compareTo(b.key));
 
     final media = <String, String>{};
+    var mediaBytesTotal = 0;
+    Future<Uint8List?> addMediaFile(String path) async {
+      if (media.containsKey(path)) return null;
+      final file = File(path);
+      if (!await file.exists()) return null;
+      if (media.length >= maxBackupMediaFiles) {
+        throw const BackupFormatException('Backup contains too many media files');
+      }
+      final size = await file.length();
+      if (size > maxBackupMediaEntryBytes) {
+        throw const BackupFormatException('A media file is too large for a backup');
+      }
+      if (mediaBytesTotal + size > maxBackupMediaBytes) {
+        throw const BackupFormatException('Backup media is too large');
+      }
+      final bytes = await file.readAsBytes();
+      if (bytes.length > maxBackupMediaEntryBytes || mediaBytesTotal + bytes.length > maxBackupMediaBytes) {
+        throw const BackupFormatException('Backup media is too large');
+      }
+      mediaBytesTotal += bytes.length;
+      media[path] = base64Encode(bytes);
+      return bytes;
+    }
+
     Directory? mediaDirectory;
     final journalImages = await _database.select(_database.journalImageRecords).get();
     final mediaIds = <String>{};
@@ -213,11 +253,10 @@ class BackupService {
       for (final row in journalImages) row.path,
     ]) {
       if (path == null || path.isEmpty || media.containsKey(path)) continue;
-      final file = File(path);
-      if (!await file.exists()) continue;
-      final bytes = await file.readAsBytes();
-      media[path] = base64Encode(bytes);
-      if (mediaIdByPath[path] == MediaStore.hashBytes(bytes)) coveredIds.add(mediaIdByPath[path]!);
+      final bytes = await addMediaFile(path);
+      if (bytes != null && mediaIdByPath[path] == MediaStore.hashBytes(bytes)) {
+        coveredIds.add(mediaIdByPath[path]!);
+      }
     }
     // A row whose display copy is gone still needs its cache bytes in the
     // backup. The content-addressed cache is included under its own path; the
@@ -228,10 +267,7 @@ class BackupService {
         _database.mediaCacheRecords,
       )..where((row) => row.mediaId.equals(mediaId))).getSingleOrNull();
       if (indexed != null && await File(indexed.path).exists()) {
-        final path = indexed.path;
-        if (!media.containsKey(path)) {
-          media[path] = base64Encode(await File(path).readAsBytes());
-        }
+        await addMediaFile(indexed.path);
         continue;
       }
       mediaDirectory ??= await _mediaDir();
@@ -246,10 +282,7 @@ class BackupService {
       ];
       for (final path in candidates) {
         if (media.containsKey(path)) continue;
-        final file = File(path);
-        if (!await file.exists()) continue;
-        media[path] = base64Encode(await file.readAsBytes());
-        break;
+        if (await addMediaFile(path) != null) break;
       }
     }
 
@@ -733,6 +766,9 @@ class BackupService {
   }
 
   Future<void> importJson(String source) async {
+    if (source.length > maxBackupTextBytes) {
+      throw const BackupFormatException('Backup file is too large');
+    }
     final Object? decoded;
     try {
       decoded = jsonDecode(source);
@@ -799,28 +835,83 @@ class BackupService {
       occurrences: financeOccurrences,
       transactions: financeTransactions,
     );
+    _validatePlan(
+      spaces: spaces,
+      contexts: contexts,
+      projects: projects,
+      tags: tags,
+      habits: habits,
+      habitCompletions: habitCompletions,
+      timeEntries: timeEntries,
+      entries: entries,
+      entryTags: entryTags,
+      journalEntries: journalEntries,
+      journalEntryTags: journalEntryTags,
+      completions: completions,
+      reminders: reminders,
+      shiftPatterns: patterns,
+      shiftSlots: slots,
+      shiftExceptions: exceptions,
+      shiftPatternTags: patternTags,
+      shiftChecklistItems: checklistItems,
+      shiftChecklistCompletions: checklistCompletions,
+      homeCategories: homeCategories,
+      homeLocations: homeLocations,
+      homeUnits: homeUnits,
+      homeItems: homeItems,
+      homeItemLocations: homeItemLocations,
+      shoppingItems: shoppingItems,
+      homePurchases: homePurchases,
+      maintenanceLogs: maintenanceLogs,
+    );
+    if (media.length > maxBackupMediaFiles) {
+      throw const BackupFormatException('Backup contains too many media files');
+    }
     Directory? mediaDirectory;
     MediaStore? mediaStore;
     final mediaTargets = <String, String>{};
     final mediaBytes = <String, Uint8List>{};
     final mediaHashes = <String, String>{};
     final cachedMedia = <String, MediaCacheEntry>{};
+    final mediaStamp = DateTime.now().toUtc().microsecondsSinceEpoch;
     var mediaIndex = 0;
+    var mediaBytesTotal = 0;
+    final journalMediaKeys = {
+      for (final row in journalImages)
+        if (_optionalString(row, 'path') case final path? when path.isNotEmpty) path,
+    };
     for (final entry in media.entries) {
       final encoded = entry.value;
       if (encoded is! String || encoded.isEmpty) continue;
+      final maxEncodedLength = (maxBackupMediaEntryBytes * 4 ~/ 3) + 8;
+      if (encoded.length > maxEncodedLength) {
+        throw const BackupFormatException('A media file is too large for a backup');
+      }
       final Uint8List bytes;
       try {
         bytes = base64Decode(encoded);
       } on FormatException {
         throw BackupFormatException('media contains invalid base64');
       }
-      final name = p.basename(entry.key).isEmpty
-          ? 'sticker-${mediaIndex++}.png'
-          : 'backup-${mediaIndex++}-${p.basename(entry.key)}';
+      if (bytes.length > maxBackupMediaEntryBytes) {
+        throw const BackupFormatException('A media file is too large for a backup');
+      }
+      mediaBytesTotal += bytes.length;
+      if (mediaBytesTotal > maxBackupMediaBytes) {
+        throw const BackupFormatException('Backup media is too large');
+      }
+      final stem = p.basename(entry.key);
+      final name = stem.isEmpty
+          ? 'sticker-$mediaStamp-${mediaIndex++}.png'
+          : 'backup-$mediaStamp-${mediaIndex++}-$stem';
       mediaDirectory ??= await _mediaDir();
       mediaStore ??= MediaStore(directory: mediaDirectory);
-      final target = p.join(mediaDirectory.path, name);
+      // Journal photos live in media/journal so deleting a memory can still
+      // recognise and remove its photo after a restore.
+      final targetDirectory = journalMediaKeys.contains(entry.key)
+          ? Directory(p.join(mediaDirectory.path, 'journal'))
+          : mediaDirectory;
+      final target = p.join(targetDirectory.path, name);
       mediaTargets[entry.key] = target;
       mediaBytes[target] = bytes;
       mediaHashes[target] = MediaStore.hashBytes(bytes);
@@ -829,17 +920,6 @@ class BackupService {
       if (bytes.length <= MediaStore.maxBytes && MediaStore.mimeOf(bytes) != null) {
         final cached = await mediaStore.cacheBytes(bytes);
         if (cached != null) cachedMedia[cached.id] = cached;
-      }
-    }
-
-    // Write media before the database transaction. A write failure then leaves
-    // the existing plan untouched, and a later transaction failure only leaves
-    // unreferenced files behind for the prune below.
-    if (mediaBytes.isNotEmpty) {
-      mediaDirectory ??= await _mediaDir();
-      if (!mediaDirectory.existsSync()) await mediaDirectory.create(recursive: true);
-      for (final entry in mediaBytes.entries) {
-        await File(entry.key).writeAsBytes(entry.value, flush: true);
       }
     }
 
@@ -854,725 +934,758 @@ class BackupService {
         if (deviceLocalSettingKeys.contains(row.key)) row.key: row.value,
     };
 
-    await _database.transaction(() async {
-      // Children first. fx_rate_records is deliberately untouched: it is a
-      // device-local, reproducible cache (docs/finance §6.2), and restoring a
-      // plan must not wipe this device's offline rates.
-      await _database.delete(_database.financeTransactionRecords).go();
-      await _database.delete(_database.financeOccurrenceRecords).go();
-      await _database.delete(_database.financeRecurringRecords).go();
-      await _database.delete(_database.financeCategoryRecords).go();
-      await _database.delete(_database.financeAccountRecords).go();
-      await _database.delete(_database.habitCompletionRecords).go();
-      await _database.delete(_database.timeEntryRecords).go();
-      await _database.delete(_database.shiftChecklistCompletionRecords).go();
-      await _database.delete(_database.shiftChecklistItemRecords).go();
-      await _database.delete(_database.maintenanceLogRecords).go();
-      await _database.delete(_database.homePurchaseRecords).go();
-      await _database.delete(_database.homeItemLocationRecords).go();
-      await _database.delete(_database.shoppingItemRecords).go();
-      await _database.delete(_database.homeItemRecords).go();
-      await _database.delete(_database.homeCategoryRecords).go();
-      await _database.delete(_database.homeLocationRecords).go();
-      await _database.delete(_database.homeUnitRecords).go();
-      await _database.delete(_database.entryTagRecords).go();
-      await _database.delete(_database.journalEntryTagRecords).go();
-      await _database.delete(_database.journalImageRecords).go();
-      await _database.delete(_database.journalEntryRecords).go();
-      await _database.delete(_database.completionRecords).go();
-      await _database.delete(_database.reminderRecords).go();
-      await _database.delete(_database.shiftSlotRecords).go();
-      await _database.delete(_database.shiftPatternTagRecords).go();
-      await _database.delete(_database.shiftExceptionRecords).go();
-      await _database.delete(_database.entryRecords).go();
-      await _database.delete(_database.shiftPatternRecords).go();
-      await _database.delete(_database.habitRecords).go();
-      await _database.delete(_database.projectRecords).go();
-      await _database.delete(_database.contextRecords).go();
-      await _database.delete(_database.tagRecords).go();
-      await _database.delete(_database.spaceRecords).go();
-      await _database.delete(_database.settingRecords).go();
-      await _database.delete(_database.mediaCacheRecords).go();
-      await _database.delete(_database.remoteSnapshotRecords).go();
-
-      for (final cached in cachedMedia.values) {
-        await _database
-            .into(_database.mediaCacheRecords)
-            .insertOnConflictUpdate(
-              MediaCacheRecordsCompanion(
-                mediaId: Value(cached.id),
-                path: Value(cached.path),
-                mime: Value(cached.mime),
-                byteSize: Value(cached.byteSize),
-                createdAt: Value(DateTime.now().toUtc()),
-              ),
-            );
+    // New media uses timestamped names so a failed restore can never overwrite
+    // a file the outgoing plan still references. On any failure below the new
+    // display files are removed again before the error is rethrown.
+    var mediaWritten = false;
+    try {
+      if (mediaBytes.isNotEmpty) {
+        mediaDirectory ??= await _mediaDir();
+        if (!mediaDirectory.existsSync()) await mediaDirectory.create(recursive: true);
+        mediaWritten = true;
+        for (final entry in mediaBytes.entries) {
+          final parent = File(entry.key).parent;
+          if (!parent.existsSync()) await parent.create(recursive: true);
+          await File(entry.key).writeAsBytes(entry.value, flush: true);
+        }
       }
 
-      for (final row in spaces) {
-        await _database
-            .into(_database.spaceRecords)
-            .insert(
-              SpaceRecordsCompanion(
-                id: Value(_string(row, 'id')),
-                name: Value(_string(row, 'name')),
-                color: Value(_integer(row, 'color')),
-                position: Value(_integer(row, 'position')),
-                createdAt: Value(_dateTime(row, 'createdAt')),
-                updatedAt: Value(_dateTime(row, 'updatedAt')),
-                deletedAt: Value(_optionalDateTime(row, 'deletedAt')),
-              ),
-            );
-      }
+      await _database.transaction(() async {
+        // Children first. fx_rate_records is deliberately untouched: it is a
+        // device-local, reproducible cache (docs/finance §6.2), and restoring a
+        // plan must not wipe this device's offline rates.
+        await _database.delete(_database.financeTransactionRecords).go();
+        await _database.delete(_database.financeOccurrenceRecords).go();
+        await _database.delete(_database.financeRecurringRecords).go();
+        await _database.delete(_database.financeCategoryRecords).go();
+        await _database.delete(_database.financeAccountRecords).go();
+        await _database.delete(_database.habitCompletionRecords).go();
+        await _database.delete(_database.timeEntryRecords).go();
+        await _database.delete(_database.shiftChecklistCompletionRecords).go();
+        await _database.delete(_database.shiftChecklistItemRecords).go();
+        await _database.delete(_database.maintenanceLogRecords).go();
+        await _database.delete(_database.homePurchaseRecords).go();
+        await _database.delete(_database.homeItemLocationRecords).go();
+        await _database.delete(_database.shoppingItemRecords).go();
+        await _database.delete(_database.homeItemRecords).go();
+        await _database.delete(_database.homeCategoryRecords).go();
+        await _database.delete(_database.homeLocationRecords).go();
+        await _database.delete(_database.homeUnitRecords).go();
+        await _database.delete(_database.entryTagRecords).go();
+        await _database.delete(_database.journalEntryTagRecords).go();
+        await _database.delete(_database.journalImageRecords).go();
+        await _database.delete(_database.journalEntryRecords).go();
+        await _database.delete(_database.completionRecords).go();
+        await _database.delete(_database.reminderRecords).go();
+        await _database.delete(_database.shiftSlotRecords).go();
+        await _database.delete(_database.shiftPatternTagRecords).go();
+        await _database.delete(_database.shiftExceptionRecords).go();
+        await _database.delete(_database.entryRecords).go();
+        await _database.delete(_database.shiftPatternRecords).go();
+        await _database.delete(_database.habitRecords).go();
+        await _database.delete(_database.projectRecords).go();
+        await _database.delete(_database.contextRecords).go();
+        await _database.delete(_database.tagRecords).go();
+        await _database.delete(_database.spaceRecords).go();
+        await _database.delete(_database.settingRecords).go();
+        await _database.delete(_database.mediaCacheRecords).go();
+        await _database.delete(_database.remoteSnapshotRecords).go();
 
-      // Finance rows go in dependency order: categories and accounts, then
-      // templates, then occurrences and transactions. Nothing here references a
-      // space, an entry or a journal row.
-      for (final row in financeCategories) {
-        await _database
-            .into(_database.financeCategoryRecords)
-            .insert(
-              FinanceCategoryRecordsCompanion(
-                id: Value(_string(row, 'id')),
-                name: Value(_string(row, 'name')),
-                direction: Value(_financeDirection(row)),
-                icon: Value(_optionalString(row, 'icon') ?? 'category'),
-                color: Value(_optionalInteger(row, 'color')),
-                position: Value(_optionalInteger(row, 'position') ?? 0),
-                archivedAt: Value(_optionalDateTime(row, 'archivedAt')),
-                createdAt: Value(_dateTime(row, 'createdAt')),
-                updatedAt: Value(_dateTime(row, 'updatedAt')),
-                deletedAt: Value(_optionalDateTime(row, 'deletedAt')),
-              ),
-            );
-      }
+        for (final cached in cachedMedia.values) {
+          await _database
+              .into(_database.mediaCacheRecords)
+              .insertOnConflictUpdate(
+                MediaCacheRecordsCompanion(
+                  mediaId: Value(cached.id),
+                  path: Value(cached.path),
+                  mime: Value(cached.mime),
+                  byteSize: Value(cached.byteSize),
+                  createdAt: Value(DateTime.now().toUtc()),
+                ),
+              );
+        }
 
-      for (final row in financeAccounts) {
-        await _database
-            .into(_database.financeAccountRecords)
-            .insert(
-              FinanceAccountRecordsCompanion(
-                id: Value(_string(row, 'id')),
-                name: Value(_string(row, 'name')),
-                kind: Value(_financeAccountKind(row)),
-                currency: Value(_string(row, 'currency')),
-                openingBalanceMinor: Value(_optionalInteger(row, 'openingBalanceMinor') ?? 0),
-                openingDateKey: Value(_dateKey(row, 'openingDateKey')),
-                institution: Value(_optionalString(row, 'institution') ?? ''),
-                icon: Value(_optionalString(row, 'icon') ?? 'bank'),
-                color: Value(_optionalInteger(row, 'color')),
-                position: Value(_optionalInteger(row, 'position') ?? 0),
-                notes: Value(_optionalString(row, 'notes') ?? ''),
-                creditLimitMinor: Value(_optionalInteger(row, 'creditLimitMinor')),
-                statementDay: Value(_optionalInteger(row, 'statementDay')),
-                paymentDays: Value(_optionalInteger(row, 'paymentDays')),
-                walletAddress: Value(_optionalString(row, 'walletAddress')),
-                walletNetwork: Value(_optionalString(row, 'walletNetwork')),
-                archivedAt: Value(_optionalDateTime(row, 'archivedAt')),
-                createdAt: Value(_dateTime(row, 'createdAt')),
-                updatedAt: Value(_dateTime(row, 'updatedAt')),
-                deletedAt: Value(_optionalDateTime(row, 'deletedAt')),
-              ),
-            );
-      }
+        for (final row in spaces) {
+          await _database
+              .into(_database.spaceRecords)
+              .insert(
+                SpaceRecordsCompanion(
+                  id: Value(_string(row, 'id')),
+                  name: Value(_string(row, 'name')),
+                  color: Value(_integer(row, 'color')),
+                  position: Value(_integer(row, 'position')),
+                  createdAt: Value(_dateTime(row, 'createdAt')),
+                  updatedAt: Value(_dateTime(row, 'updatedAt')),
+                  deletedAt: Value(_optionalDateTime(row, 'deletedAt')),
+                ),
+              );
+        }
 
-      for (final row in financeRecurring) {
-        await _database
-            .into(_database.financeRecurringRecords)
-            .insert(
-              FinanceRecurringRecordsCompanion(
-                id: Value(_string(row, 'id')),
-                name: Value(_string(row, 'name')),
-                direction: Value(_financeDirection(row)),
-                accountId: Value(_string(row, 'accountId')),
-                currency: Value(_string(row, 'currency')),
-                amountMode: Value(_financeEnum(row, 'amountMode', _amountModes, 'finance template')),
-                fixedAmountMinor: Value(_optionalInteger(row, 'fixedAmountMinor')),
-                categoryId: Value(_optionalString(row, 'categoryId')),
-                payee: Value(_optionalString(row, 'payee') ?? ''),
-                recurrenceJson: Value(_string(row, 'recurrenceJson')),
-                windowMode: Value(_financeEnum(row, 'windowMode', _windowModes, 'finance template')),
-                payByDay: Value(_optionalInteger(row, 'payByDay')),
-                windowDays: Value(_optionalInteger(row, 'windowDays')),
-                posting: Value(_financeEnum(row, 'posting', _postingModes, 'finance template')),
-                reminderOffsetsJson: Value(_optionalString(row, 'reminderOffsetsJson') ?? '[]'),
-                startDateKey: Value(_dateKey(row, 'startDateKey')),
-                active: Value(_optionalBoolean(row, 'active') ?? true),
-                notes: Value(_optionalString(row, 'notes') ?? ''),
-                createdAt: Value(_dateTime(row, 'createdAt')),
-                updatedAt: Value(_dateTime(row, 'updatedAt')),
-                deletedAt: Value(_optionalDateTime(row, 'deletedAt')),
-              ),
-            );
-      }
+        // Finance rows go in dependency order: categories and accounts, then
+        // templates, then occurrences and transactions. Nothing here references a
+        // space, an entry or a journal row.
+        for (final row in financeCategories) {
+          await _database
+              .into(_database.financeCategoryRecords)
+              .insert(
+                FinanceCategoryRecordsCompanion(
+                  id: Value(_string(row, 'id')),
+                  name: Value(_string(row, 'name')),
+                  direction: Value(_financeDirection(row)),
+                  icon: Value(_optionalString(row, 'icon') ?? 'category'),
+                  color: Value(_optionalInteger(row, 'color')),
+                  position: Value(_optionalInteger(row, 'position') ?? 0),
+                  archivedAt: Value(_optionalDateTime(row, 'archivedAt')),
+                  createdAt: Value(_dateTime(row, 'createdAt')),
+                  updatedAt: Value(_dateTime(row, 'updatedAt')),
+                  deletedAt: Value(_optionalDateTime(row, 'deletedAt')),
+                ),
+              );
+        }
 
-      for (final row in financeOccurrences) {
-        await _database
-            .into(_database.financeOccurrenceRecords)
-            .insert(
-              FinanceOccurrenceRecordsCompanion(
-                id: Value(_string(row, 'id')),
-                recurringId: Value(_string(row, 'recurringId')),
-                occurrenceDateKey: Value(_dateKey(row, 'occurrenceDateKey')),
-                dueDateKey: Value(_dateKey(row, 'dueDateKey')),
-                windowEndKey: Value(_dateKey(row, 'windowEndKey')),
-                status: Value(_financeEnum(row, 'status', _occurrenceStatuses, 'finance occurrence')),
-                amountMinor: Value(_optionalInteger(row, 'amountMinor')),
-                paidAt: Value(_optionalDateTime(row, 'paidAt')),
-                transactionId: Value(_optionalString(row, 'transactionId')),
-                note: Value(_optionalString(row, 'note') ?? ''),
-                createdAt: Value(_dateTime(row, 'createdAt')),
-                updatedAt: Value(_dateTime(row, 'updatedAt')),
-              ),
-            );
-      }
+        for (final row in financeAccounts) {
+          await _database
+              .into(_database.financeAccountRecords)
+              .insert(
+                FinanceAccountRecordsCompanion(
+                  id: Value(_string(row, 'id')),
+                  name: Value(_string(row, 'name')),
+                  kind: Value(_financeAccountKind(row)),
+                  currency: Value(_string(row, 'currency')),
+                  openingBalanceMinor: Value(_optionalInteger(row, 'openingBalanceMinor') ?? 0),
+                  openingDateKey: Value(_dateKey(row, 'openingDateKey')),
+                  institution: Value(_optionalString(row, 'institution') ?? ''),
+                  icon: Value(_optionalString(row, 'icon') ?? 'bank'),
+                  color: Value(_optionalInteger(row, 'color')),
+                  position: Value(_optionalInteger(row, 'position') ?? 0),
+                  notes: Value(_optionalString(row, 'notes') ?? ''),
+                  creditLimitMinor: Value(_optionalInteger(row, 'creditLimitMinor')),
+                  statementDay: Value(_optionalInteger(row, 'statementDay')),
+                  paymentDays: Value(_optionalInteger(row, 'paymentDays')),
+                  walletAddress: Value(_optionalString(row, 'walletAddress')),
+                  walletNetwork: Value(_optionalString(row, 'walletNetwork')),
+                  archivedAt: Value(_optionalDateTime(row, 'archivedAt')),
+                  createdAt: Value(_dateTime(row, 'createdAt')),
+                  updatedAt: Value(_dateTime(row, 'updatedAt')),
+                  deletedAt: Value(_optionalDateTime(row, 'deletedAt')),
+                ),
+              );
+        }
 
-      for (final row in financeTransactions) {
-        await _database
-            .into(_database.financeTransactionRecords)
-            .insert(
-              FinanceTransactionRecordsCompanion(
-                id: Value(_string(row, 'id')),
-                accountId: Value(_string(row, 'accountId')),
-                dateKey: Value(_dateKey(row, 'dateKey')),
-                direction: Value(_financeDirection(row)),
-                amountMinor: Value(_integer(row, 'amountMinor')),
-                currency: Value(_string(row, 'currency')),
-                categoryId: Value(_optionalString(row, 'categoryId')),
-                payee: Value(_optionalString(row, 'payee') ?? ''),
-                notes: Value(_optionalString(row, 'notes') ?? ''),
-                recurringId: Value(_optionalString(row, 'recurringId')),
-                occurrenceDateKey: Value(_optionalDateKey(row, 'occurrenceDateKey')),
-                transferGroupId: Value(_optionalString(row, 'transferGroupId')),
-                attachmentMediaId: Value(_optionalString(row, 'attachmentMediaId')),
-                fxRate: Value(_optionalString(row, 'fxRate')),
-                fxRateDateKey: Value(_optionalDateKey(row, 'fxRateDateKey')),
-                fxSource: Value(_optionalString(row, 'fxSource')),
-                fxConvertedMinor: Value(_optionalInteger(row, 'fxConvertedMinor')),
-                fxDisplayCurrency: Value(_optionalString(row, 'fxDisplayCurrency')),
-                postedLate: Value(_optionalBoolean(row, 'postedLate') ?? false),
-                createdAt: Value(_dateTime(row, 'createdAt')),
-                updatedAt: Value(_dateTime(row, 'updatedAt')),
-                deletedAt: Value(_optionalDateTime(row, 'deletedAt')),
-              ),
-            );
-      }
+        for (final row in financeRecurring) {
+          await _database
+              .into(_database.financeRecurringRecords)
+              .insert(
+                FinanceRecurringRecordsCompanion(
+                  id: Value(_string(row, 'id')),
+                  name: Value(_string(row, 'name')),
+                  direction: Value(_financeDirection(row)),
+                  accountId: Value(_string(row, 'accountId')),
+                  currency: Value(_string(row, 'currency')),
+                  amountMode: Value(_financeEnum(row, 'amountMode', _amountModes, 'finance template')),
+                  fixedAmountMinor: Value(_optionalInteger(row, 'fixedAmountMinor')),
+                  categoryId: Value(_optionalString(row, 'categoryId')),
+                  payee: Value(_optionalString(row, 'payee') ?? ''),
+                  recurrenceJson: Value(_string(row, 'recurrenceJson')),
+                  windowMode: Value(_financeEnum(row, 'windowMode', _windowModes, 'finance template')),
+                  payByDay: Value(_optionalInteger(row, 'payByDay')),
+                  windowDays: Value(_optionalInteger(row, 'windowDays')),
+                  posting: Value(_financeEnum(row, 'posting', _postingModes, 'finance template')),
+                  reminderOffsetsJson: Value(_optionalString(row, 'reminderOffsetsJson') ?? '[]'),
+                  startDateKey: Value(_dateKey(row, 'startDateKey')),
+                  active: Value(_optionalBoolean(row, 'active') ?? true),
+                  notes: Value(_optionalString(row, 'notes') ?? ''),
+                  createdAt: Value(_dateTime(row, 'createdAt')),
+                  updatedAt: Value(_dateTime(row, 'updatedAt')),
+                  deletedAt: Value(_optionalDateTime(row, 'deletedAt')),
+                ),
+              );
+        }
 
-      for (final row in contexts) {
-        final image = _importImage(row, mediaTargets, mediaHashes, cachedMedia);
-        await _database
-            .into(_database.contextRecords)
-            .insert(
-              ContextRecordsCompanion(
-                id: Value(_string(row, 'id')),
-                spaceId: Value(_string(row, 'spaceId')),
-                name: Value(_string(row, 'name')),
-                description: Value(_optionalString(row, 'description') ?? ''),
-                color: Value(_integer(row, 'color')),
-                icon: Value(_optionalString(row, 'icon') ?? 'folder'),
-                imagePath: Value(image.path),
-                imageMediaId: Value(image.id),
-                position: Value(_optionalInteger(row, 'position') ?? 0),
-                createdAt: Value(_dateTime(row, 'createdAt')),
-                updatedAt: Value(_dateTime(row, 'updatedAt')),
-                deletedAt: Value(_optionalDateTime(row, 'deletedAt')),
-              ),
-            );
-      }
+        for (final row in financeOccurrences) {
+          await _database
+              .into(_database.financeOccurrenceRecords)
+              .insert(
+                FinanceOccurrenceRecordsCompanion(
+                  id: Value(_string(row, 'id')),
+                  recurringId: Value(_string(row, 'recurringId')),
+                  occurrenceDateKey: Value(_dateKey(row, 'occurrenceDateKey')),
+                  dueDateKey: Value(_dateKey(row, 'dueDateKey')),
+                  windowEndKey: Value(_dateKey(row, 'windowEndKey')),
+                  status: Value(_financeEnum(row, 'status', _occurrenceStatuses, 'finance occurrence')),
+                  amountMinor: Value(_optionalInteger(row, 'amountMinor')),
+                  paidAt: Value(_optionalDateTime(row, 'paidAt')),
+                  transactionId: Value(_optionalString(row, 'transactionId')),
+                  note: Value(_optionalString(row, 'note') ?? ''),
+                  createdAt: Value(_dateTime(row, 'createdAt')),
+                  updatedAt: Value(_dateTime(row, 'updatedAt')),
+                ),
+              );
+        }
 
-      for (final row in projects) {
-        final image = _importImage(row, mediaTargets, mediaHashes, cachedMedia);
-        await _database
-            .into(_database.projectRecords)
-            .insert(
-              ProjectRecordsCompanion(
-                id: Value(_string(row, 'id')),
-                spaceId: Value(_string(row, 'spaceId')),
-                contextId: Value(_optionalString(row, 'contextId')),
-                name: Value(_string(row, 'name')),
-                description: Value(_optionalString(row, 'description') ?? ''),
-                color: Value(_integer(row, 'color')),
-                icon: Value(_optionalString(row, 'icon') ?? 'folder'),
-                imagePath: Value(image.path),
-                imageMediaId: Value(image.id),
-                position: Value(_optionalInteger(row, 'position') ?? 0),
-                createdAt: Value(_dateTime(row, 'createdAt')),
-                updatedAt: Value(_dateTime(row, 'updatedAt')),
-                deletedAt: Value(_optionalDateTime(row, 'deletedAt')),
-              ),
-            );
-      }
+        for (final row in financeTransactions) {
+          await _database
+              .into(_database.financeTransactionRecords)
+              .insert(
+                FinanceTransactionRecordsCompanion(
+                  id: Value(_string(row, 'id')),
+                  accountId: Value(_string(row, 'accountId')),
+                  dateKey: Value(_dateKey(row, 'dateKey')),
+                  direction: Value(_financeDirection(row)),
+                  amountMinor: Value(_integer(row, 'amountMinor')),
+                  currency: Value(_string(row, 'currency')),
+                  categoryId: Value(_optionalString(row, 'categoryId')),
+                  payee: Value(_optionalString(row, 'payee') ?? ''),
+                  notes: Value(_optionalString(row, 'notes') ?? ''),
+                  recurringId: Value(_optionalString(row, 'recurringId')),
+                  occurrenceDateKey: Value(_optionalDateKey(row, 'occurrenceDateKey')),
+                  transferGroupId: Value(_optionalString(row, 'transferGroupId')),
+                  attachmentMediaId: Value(_optionalString(row, 'attachmentMediaId')),
+                  fxRate: Value(_optionalString(row, 'fxRate')),
+                  fxRateDateKey: Value(_optionalDateKey(row, 'fxRateDateKey')),
+                  fxSource: Value(_optionalString(row, 'fxSource')),
+                  fxConvertedMinor: Value(_optionalInteger(row, 'fxConvertedMinor')),
+                  fxDisplayCurrency: Value(_optionalString(row, 'fxDisplayCurrency')),
+                  postedLate: Value(_optionalBoolean(row, 'postedLate') ?? false),
+                  createdAt: Value(_dateTime(row, 'createdAt')),
+                  updatedAt: Value(_dateTime(row, 'updatedAt')),
+                  deletedAt: Value(_optionalDateTime(row, 'deletedAt')),
+                ),
+              );
+        }
 
-      for (final row in habits) {
-        final targetPeriod = _habitTargetPeriod(row);
-        final rawTarget = _optionalInteger(row, 'targetCount') ?? _optionalInteger(row, 'targetPerWeek') ?? 7;
-        final target = targetPeriod == HabitTargetPeriod.week
-            ? rawTarget.clamp(1, 7)
-            : rawTarget.clamp(1, 31);
-        await _database
-            .into(_database.habitRecords)
-            .insert(
-              HabitRecordsCompanion(
-                id: Value(_string(row, 'id')),
-                spaceId: Value(_string(row, 'spaceId')),
-                contextId: Value(_optionalString(row, 'contextId')),
-                name: Value(_string(row, 'name')),
-                description: Value(_optionalString(row, 'description') ?? ''),
-                color: Value(_integer(row, 'color')),
-                icon: Value(_optionalString(row, 'icon') ?? 'star'),
-                targetPerWeek: Value(target),
-                targetPeriod: Value(targetPeriod.name),
-                weekdays: Value(_optionalString(row, 'weekdays') ?? '1,2,3,4,5,6,7'),
-                position: Value(_optionalInteger(row, 'position') ?? 0),
-                archived: Value(_optionalBoolean(row, 'archived') ?? false),
-                createdAt: Value(_dateTime(row, 'createdAt')),
-                updatedAt: Value(_dateTime(row, 'updatedAt')),
-                deletedAt: Value(_optionalDateTime(row, 'deletedAt')),
-              ),
-            );
-      }
+        for (final row in contexts) {
+          final image = _importImage(row, mediaTargets, mediaHashes, cachedMedia);
+          await _database
+              .into(_database.contextRecords)
+              .insert(
+                ContextRecordsCompanion(
+                  id: Value(_string(row, 'id')),
+                  spaceId: Value(_string(row, 'spaceId')),
+                  name: Value(_string(row, 'name')),
+                  description: Value(_optionalString(row, 'description') ?? ''),
+                  color: Value(_integer(row, 'color')),
+                  icon: Value(_optionalString(row, 'icon') ?? 'folder'),
+                  imagePath: Value(image.path),
+                  imageMediaId: Value(image.id),
+                  position: Value(_optionalInteger(row, 'position') ?? 0),
+                  createdAt: Value(_dateTime(row, 'createdAt')),
+                  updatedAt: Value(_dateTime(row, 'updatedAt')),
+                  deletedAt: Value(_optionalDateTime(row, 'deletedAt')),
+                ),
+              );
+        }
 
-      for (final row in tags) {
-        await _database
-            .into(_database.tagRecords)
-            .insert(
-              TagRecordsCompanion(
-                id: Value(_string(row, 'id')),
-                spaceId: Value(_optionalString(row, 'spaceId')),
-                name: Value(_string(row, 'name')),
-                color: Value(_integer(row, 'color')),
-                icon: Value(_optionalString(row, 'icon') ?? 'folder'),
-                position: Value(_integer(row, 'position')),
-                createdAt: Value(_dateTime(row, 'createdAt')),
-                updatedAt: Value(_dateTime(row, 'updatedAt')),
-                deletedAt: Value(_optionalDateTime(row, 'deletedAt')),
-              ),
-            );
-      }
+        for (final row in projects) {
+          final image = _importImage(row, mediaTargets, mediaHashes, cachedMedia);
+          await _database
+              .into(_database.projectRecords)
+              .insert(
+                ProjectRecordsCompanion(
+                  id: Value(_string(row, 'id')),
+                  spaceId: Value(_string(row, 'spaceId')),
+                  contextId: Value(_optionalString(row, 'contextId')),
+                  name: Value(_string(row, 'name')),
+                  description: Value(_optionalString(row, 'description') ?? ''),
+                  color: Value(_integer(row, 'color')),
+                  icon: Value(_optionalString(row, 'icon') ?? 'folder'),
+                  imagePath: Value(image.path),
+                  imageMediaId: Value(image.id),
+                  position: Value(_optionalInteger(row, 'position') ?? 0),
+                  createdAt: Value(_dateTime(row, 'createdAt')),
+                  updatedAt: Value(_dateTime(row, 'updatedAt')),
+                  deletedAt: Value(_optionalDateTime(row, 'deletedAt')),
+                ),
+              );
+        }
 
-      for (final row in homeCategories) {
-        await _database
-            .into(_database.homeCategoryRecords)
-            .insert(
-              HomeCategoryRecordsCompanion(
-                id: Value(_string(row, 'id')),
-                name: Value(_string(row, 'name')),
-                icon: Value(_optionalString(row, 'icon') ?? 'category'),
-                color: Value(_integer(row, 'color')),
-                position: Value(_optionalInteger(row, 'position') ?? 0),
-                createdAt: Value(_dateTime(row, 'createdAt')),
-                updatedAt: Value(_dateTime(row, 'updatedAt')),
-                deletedAt: Value(_optionalDateTime(row, 'deletedAt')),
-              ),
-            );
-      }
+        for (final row in habits) {
+          final targetPeriod = _habitTargetPeriod(row);
+          final rawTarget =
+              _optionalInteger(row, 'targetCount') ?? _optionalInteger(row, 'targetPerWeek') ?? 7;
+          final target = targetPeriod == HabitTargetPeriod.week
+              ? rawTarget.clamp(1, 7)
+              : rawTarget.clamp(1, 31);
+          await _database
+              .into(_database.habitRecords)
+              .insert(
+                HabitRecordsCompanion(
+                  id: Value(_string(row, 'id')),
+                  spaceId: Value(_string(row, 'spaceId')),
+                  contextId: Value(_optionalString(row, 'contextId')),
+                  name: Value(_string(row, 'name')),
+                  description: Value(_optionalString(row, 'description') ?? ''),
+                  color: Value(_integer(row, 'color')),
+                  icon: Value(_optionalString(row, 'icon') ?? 'star'),
+                  targetPerWeek: Value(target),
+                  targetPeriod: Value(targetPeriod.name),
+                  weekdays: Value(_optionalString(row, 'weekdays') ?? '1,2,3,4,5,6,7'),
+                  position: Value(_optionalInteger(row, 'position') ?? 0),
+                  archived: Value(_optionalBoolean(row, 'archived') ?? false),
+                  createdAt: Value(_dateTime(row, 'createdAt')),
+                  updatedAt: Value(_dateTime(row, 'updatedAt')),
+                  deletedAt: Value(_optionalDateTime(row, 'deletedAt')),
+                ),
+              );
+        }
 
-      for (final row in homeLocations) {
-        await _database
-            .into(_database.homeLocationRecords)
-            .insert(
-              HomeLocationRecordsCompanion(
-                id: Value(_string(row, 'id')),
-                name: Value(_string(row, 'name')),
-                icon: Value(_optionalString(row, 'icon') ?? 'place'),
-                color: Value(_integer(row, 'color')),
-                position: Value(_optionalInteger(row, 'position') ?? 0),
-                createdAt: Value(_dateTime(row, 'createdAt')),
-                updatedAt: Value(_dateTime(row, 'updatedAt')),
-                deletedAt: Value(_optionalDateTime(row, 'deletedAt')),
-              ),
-            );
-      }
+        for (final row in tags) {
+          await _database
+              .into(_database.tagRecords)
+              .insert(
+                TagRecordsCompanion(
+                  id: Value(_string(row, 'id')),
+                  spaceId: Value(_optionalString(row, 'spaceId')),
+                  name: Value(_string(row, 'name')),
+                  color: Value(_integer(row, 'color')),
+                  icon: Value(_optionalString(row, 'icon') ?? 'folder'),
+                  position: Value(_integer(row, 'position')),
+                  createdAt: Value(_dateTime(row, 'createdAt')),
+                  updatedAt: Value(_dateTime(row, 'updatedAt')),
+                  deletedAt: Value(_optionalDateTime(row, 'deletedAt')),
+                ),
+              );
+        }
 
-      for (final row in homeUnits) {
-        await _database
-            .into(_database.homeUnitRecords)
-            .insert(
-              HomeUnitRecordsCompanion(
-                id: Value(_string(row, 'id')),
-                name: Value(_string(row, 'name')),
-                symbol: Value(_optionalString(row, 'symbol') ?? ''),
-                kind: Value(_optionalString(row, 'kind') ?? 'count'),
-                position: Value(_optionalInteger(row, 'position') ?? 0),
-                createdAt: Value(_dateTime(row, 'createdAt')),
-                updatedAt: Value(_dateTime(row, 'updatedAt')),
-                deletedAt: Value(_optionalDateTime(row, 'deletedAt')),
-              ),
-            );
-      }
+        for (final row in homeCategories) {
+          await _database
+              .into(_database.homeCategoryRecords)
+              .insert(
+                HomeCategoryRecordsCompanion(
+                  id: Value(_string(row, 'id')),
+                  name: Value(_string(row, 'name')),
+                  icon: Value(_optionalString(row, 'icon') ?? 'category'),
+                  color: Value(_integer(row, 'color')),
+                  position: Value(_optionalInteger(row, 'position') ?? 0),
+                  createdAt: Value(_dateTime(row, 'createdAt')),
+                  updatedAt: Value(_dateTime(row, 'updatedAt')),
+                  deletedAt: Value(_optionalDateTime(row, 'deletedAt')),
+                ),
+              );
+        }
 
-      for (final row in homeItems) {
-        await _database
-            .into(_database.homeItemRecords)
-            .insert(
-              HomeItemRecordsCompanion(
-                id: Value(_string(row, 'id')),
-                contextId: Value(_optionalString(row, 'contextId')),
-                groupId: Value(_optionalString(row, 'groupId')),
-                name: Value(_string(row, 'name')),
-                description: Value(_optionalString(row, 'description') ?? ''),
-                icon: Value(_optionalString(row, 'icon') ?? 'inventory'),
-                color: Value(_optionalInteger(row, 'color')),
-                catalogId: Value(_optionalString(row, 'catalogId')),
-                category: Value(_optionalString(row, 'category') ?? ''),
-                categoryId: Value(_optionalString(row, 'categoryId')),
-                location: Value(_optionalString(row, 'location') ?? ''),
-                quantity: Value(_number(row, 'quantity')),
-                minQuantity: Value(_optionalNumber(row, 'minQuantity')),
-                reorderLevel: Value(_optionalNumber(row, 'reorderLevel')),
-                unit: Value(_optionalString(row, 'unit') ?? ''),
-                unitId: Value(_optionalString(row, 'unitId')),
-                packSize: Value(_optionalString(row, 'packSize') ?? ''),
-                expiresDateKey: Value(_optionalDateKey(row, 'expiresAt')),
-                notes: Value(_optionalString(row, 'notes') ?? ''),
-                lastPurchasedAt: Value(_optionalDateTime(row, 'lastPurchasedAt')),
-                createdAt: Value(_dateTime(row, 'createdAt')),
-                updatedAt: Value(_dateTime(row, 'updatedAt')),
-                deletedAt: Value(_optionalDateTime(row, 'deletedAt')),
-              ),
-            );
-      }
+        for (final row in homeLocations) {
+          await _database
+              .into(_database.homeLocationRecords)
+              .insert(
+                HomeLocationRecordsCompanion(
+                  id: Value(_string(row, 'id')),
+                  name: Value(_string(row, 'name')),
+                  icon: Value(_optionalString(row, 'icon') ?? 'place'),
+                  color: Value(_integer(row, 'color')),
+                  position: Value(_optionalInteger(row, 'position') ?? 0),
+                  createdAt: Value(_dateTime(row, 'createdAt')),
+                  updatedAt: Value(_dateTime(row, 'updatedAt')),
+                  deletedAt: Value(_optionalDateTime(row, 'deletedAt')),
+                ),
+              );
+        }
 
-      for (final row in homeItemLocations) {
-        await _database
-            .into(_database.homeItemLocationRecords)
-            .insert(
-              HomeItemLocationRecordsCompanion.insert(
-                homeItemId: _string(row, 'homeItemId'),
-                locationId: _string(row, 'locationId'),
-              ),
-              mode: InsertMode.insertOrIgnore,
-            );
-      }
+        for (final row in homeUnits) {
+          await _database
+              .into(_database.homeUnitRecords)
+              .insert(
+                HomeUnitRecordsCompanion(
+                  id: Value(_string(row, 'id')),
+                  name: Value(_string(row, 'name')),
+                  symbol: Value(_optionalString(row, 'symbol') ?? ''),
+                  kind: Value(_optionalString(row, 'kind') ?? 'count'),
+                  position: Value(_optionalInteger(row, 'position') ?? 0),
+                  createdAt: Value(_dateTime(row, 'createdAt')),
+                  updatedAt: Value(_dateTime(row, 'updatedAt')),
+                  deletedAt: Value(_optionalDateTime(row, 'deletedAt')),
+                ),
+              );
+        }
 
-      for (final row in shoppingItems) {
-        await _database
-            .into(_database.shoppingItemRecords)
-            .insert(
-              ShoppingItemRecordsCompanion(
-                id: Value(_string(row, 'id')),
-                contextId: Value(_optionalString(row, 'contextId')),
-                name: Value(_string(row, 'name')),
-                quantity: Value(_number(row, 'quantity')),
-                unit: Value(_optionalString(row, 'unit') ?? ''),
-                packSize: Value(_optionalString(row, 'packSize') ?? ''),
-                checked: Value(_boolean(row, 'checked')),
-                note: Value(_optionalString(row, 'note') ?? ''),
-                homeItemId: Value(_optionalString(row, 'homeItemId')),
-                catalogId: Value(_optionalString(row, 'catalogId')),
-                category: Value(_optionalString(row, 'category') ?? ''),
-                categoryId: Value(_optionalString(row, 'categoryId')),
-                icon: Value(_optionalString(row, 'icon') ?? 'shopping_basket'),
-                color: Value(_optionalInteger(row, 'color')),
-                position: Value(_optionalInteger(row, 'position') ?? 0),
-                createdAt: Value(_dateTime(row, 'createdAt')),
-                updatedAt: Value(_dateTime(row, 'updatedAt')),
-                deletedAt: Value(_optionalDateTime(row, 'deletedAt')),
-              ),
-            );
-      }
+        for (final row in homeItems) {
+          await _database
+              .into(_database.homeItemRecords)
+              .insert(
+                HomeItemRecordsCompanion(
+                  id: Value(_string(row, 'id')),
+                  contextId: Value(_optionalString(row, 'contextId')),
+                  groupId: Value(_optionalString(row, 'groupId')),
+                  name: Value(_string(row, 'name')),
+                  description: Value(_optionalString(row, 'description') ?? ''),
+                  icon: Value(_optionalString(row, 'icon') ?? 'inventory'),
+                  color: Value(_optionalInteger(row, 'color')),
+                  catalogId: Value(_optionalString(row, 'catalogId')),
+                  category: Value(_optionalString(row, 'category') ?? ''),
+                  categoryId: Value(_optionalString(row, 'categoryId')),
+                  location: Value(_optionalString(row, 'location') ?? ''),
+                  quantity: Value(_number(row, 'quantity')),
+                  minQuantity: Value(_optionalNumber(row, 'minQuantity')),
+                  reorderLevel: Value(_optionalNumber(row, 'reorderLevel')),
+                  unit: Value(_optionalString(row, 'unit') ?? ''),
+                  unitId: Value(_optionalString(row, 'unitId')),
+                  packSize: Value(_optionalString(row, 'packSize') ?? ''),
+                  expiresDateKey: Value(_optionalDateKey(row, 'expiresAt')),
+                  notes: Value(_optionalString(row, 'notes') ?? ''),
+                  lastPurchasedAt: Value(_optionalDateTime(row, 'lastPurchasedAt')),
+                  createdAt: Value(_dateTime(row, 'createdAt')),
+                  updatedAt: Value(_dateTime(row, 'updatedAt')),
+                  deletedAt: Value(_optionalDateTime(row, 'deletedAt')),
+                ),
+              );
+        }
 
-      for (final row in homePurchases) {
-        await _database
-            .into(_database.homePurchaseRecords)
-            .insert(
-              HomePurchaseRecordsCompanion.insert(
-                id: _string(row, 'id'),
-                homeItemId: _string(row, 'homeItemId'),
-                shoppingItemId: Value(_optionalString(row, 'shoppingItemId')),
-                quantity: _number(row, 'quantity'),
-                note: Value(_optionalString(row, 'note') ?? ''),
-                purchasedAt: _dateTime(row, 'purchasedAt'),
-              ),
-            );
-      }
+        for (final row in homeItemLocations) {
+          await _database
+              .into(_database.homeItemLocationRecords)
+              .insert(
+                HomeItemLocationRecordsCompanion.insert(
+                  homeItemId: _string(row, 'homeItemId'),
+                  locationId: _string(row, 'locationId'),
+                ),
+                mode: InsertMode.insertOrIgnore,
+              );
+        }
 
-      for (final row in entries) {
-        await _database
-            .into(_database.entryRecords)
-            .insert(
-              EntryRecordsCompanion(
-                id: Value(_string(row, 'id')),
-                spaceId: Value(_string(row, 'spaceId')),
-                title: Value(_string(row, 'title')),
-                notes: Value(_string(row, 'notes')),
-                kind: Value(_string(row, 'kind')),
-                dateKey: Value(_optionalInteger(row, 'dateKey')),
-                endDateKey: Value(_optionalInteger(row, 'endDateKey')),
-                dueDateKey: Value(_optionalInteger(row, 'dueDateKey')),
-                startMinute: Value(_optionalInteger(row, 'startMinute')),
-                endMinute: Value(_optionalInteger(row, 'endMinute')),
-                timeZone: Value(_optionalString(row, 'timeZone')),
-                contextId: Value(_optionalString(row, 'contextId')),
-                projectId: Value(_optionalString(row, 'projectId')),
-                icon: Value(_optionalString(row, 'icon') ?? ''),
-                priority: Value(_optionalString(row, 'priority') ?? 'none'),
-                startAt: Value(_optionalDateTime(row, 'startAt')),
-                endAt: Value(_optionalDateTime(row, 'endAt')),
-                allDay: Value(_boolean(row, 'allDay')),
-                status: Value(_string(row, 'status')),
-                recurrenceJson: Value(_optionalString(row, 'recurrenceJson')),
-                source: Value(_optionalString(row, 'source')),
-                externalId: Value(_optionalString(row, 'externalId')),
-                readOnly: Value(_optionalBoolean(row, 'readOnly') ?? false),
-                lastCompletedAt: Value(_optionalDateTime(row, 'lastCompletedAt')),
-                repeatAfterCompletionDays: Value(_optionalInteger(row, 'repeatAfterCompletionDays')),
-                completedAt: Value(_optionalDateTime(row, 'completedAt')),
-                createdAt: Value(_dateTime(row, 'createdAt')),
-                updatedAt: Value(_dateTime(row, 'updatedAt')),
-                deletedAt: Value(_optionalDateTime(row, 'deletedAt')),
-              ),
-            );
-      }
+        for (final row in shoppingItems) {
+          await _database
+              .into(_database.shoppingItemRecords)
+              .insert(
+                ShoppingItemRecordsCompanion(
+                  id: Value(_string(row, 'id')),
+                  contextId: Value(_optionalString(row, 'contextId')),
+                  name: Value(_string(row, 'name')),
+                  quantity: Value(_number(row, 'quantity')),
+                  unit: Value(_optionalString(row, 'unit') ?? ''),
+                  packSize: Value(_optionalString(row, 'packSize') ?? ''),
+                  checked: Value(_boolean(row, 'checked')),
+                  note: Value(_optionalString(row, 'note') ?? ''),
+                  homeItemId: Value(_optionalString(row, 'homeItemId')),
+                  catalogId: Value(_optionalString(row, 'catalogId')),
+                  category: Value(_optionalString(row, 'category') ?? ''),
+                  categoryId: Value(_optionalString(row, 'categoryId')),
+                  icon: Value(_optionalString(row, 'icon') ?? 'shopping_basket'),
+                  color: Value(_optionalInteger(row, 'color')),
+                  position: Value(_optionalInteger(row, 'position') ?? 0),
+                  createdAt: Value(_dateTime(row, 'createdAt')),
+                  updatedAt: Value(_dateTime(row, 'updatedAt')),
+                  deletedAt: Value(_optionalDateTime(row, 'deletedAt')),
+                ),
+              );
+        }
 
-      for (final row in maintenanceLogs) {
-        await _database
-            .into(_database.maintenanceLogRecords)
-            .insert(
-              MaintenanceLogRecordsCompanion.insert(
-                id: _string(row, 'id'),
-                entryId: _string(row, 'entryId'),
-                performedDateKey: _dateKey(row, 'performedOn'),
-                nextDueDateKey: _dateKey(row, 'nextDue'),
-                note: Value(_optionalString(row, 'note') ?? ''),
-                durationMinutes: Value(_optionalInteger(row, 'durationMinutes')),
-                createdAt: _dateTime(row, 'createdAt'),
-              ),
-            );
-      }
+        for (final row in homePurchases) {
+          await _database
+              .into(_database.homePurchaseRecords)
+              .insert(
+                HomePurchaseRecordsCompanion.insert(
+                  id: _string(row, 'id'),
+                  homeItemId: _string(row, 'homeItemId'),
+                  shoppingItemId: Value(_optionalString(row, 'shoppingItemId')),
+                  quantity: _number(row, 'quantity'),
+                  note: Value(_optionalString(row, 'note') ?? ''),
+                  purchasedAt: _dateTime(row, 'purchasedAt'),
+                ),
+              );
+        }
 
-      for (final row in entryTags) {
-        await _database
-            .into(_database.entryTagRecords)
-            .insert(
-              EntryTagRecordsCompanion.insert(entryId: _string(row, 'entryId'), tagId: _string(row, 'tagId')),
-              mode: InsertMode.insertOrIgnore,
-            );
-      }
+        for (final row in entries) {
+          await _database
+              .into(_database.entryRecords)
+              .insert(
+                EntryRecordsCompanion(
+                  id: Value(_string(row, 'id')),
+                  spaceId: Value(_string(row, 'spaceId')),
+                  title: Value(_string(row, 'title')),
+                  notes: Value(_string(row, 'notes')),
+                  kind: Value(_string(row, 'kind')),
+                  dateKey: Value(_optionalInteger(row, 'dateKey')),
+                  endDateKey: Value(_optionalInteger(row, 'endDateKey')),
+                  dueDateKey: Value(_optionalInteger(row, 'dueDateKey')),
+                  startMinute: Value(_optionalInteger(row, 'startMinute')),
+                  endMinute: Value(_optionalInteger(row, 'endMinute')),
+                  timeZone: Value(_optionalString(row, 'timeZone')),
+                  contextId: Value(_optionalString(row, 'contextId')),
+                  projectId: Value(_optionalString(row, 'projectId')),
+                  icon: Value(_optionalString(row, 'icon') ?? ''),
+                  priority: Value(_optionalString(row, 'priority') ?? 'none'),
+                  startAt: Value(_optionalDateTime(row, 'startAt')),
+                  endAt: Value(_optionalDateTime(row, 'endAt')),
+                  allDay: Value(_boolean(row, 'allDay')),
+                  status: Value(_string(row, 'status')),
+                  recurrenceJson: Value(_optionalString(row, 'recurrenceJson')),
+                  source: Value(_optionalString(row, 'source')),
+                  externalId: Value(_optionalString(row, 'externalId')),
+                  readOnly: Value(_optionalBoolean(row, 'readOnly') ?? false),
+                  lastCompletedAt: Value(_optionalDateTime(row, 'lastCompletedAt')),
+                  repeatAfterCompletionDays: Value(_optionalInteger(row, 'repeatAfterCompletionDays')),
+                  completedAt: Value(_optionalDateTime(row, 'completedAt')),
+                  createdAt: Value(_dateTime(row, 'createdAt')),
+                  updatedAt: Value(_dateTime(row, 'updatedAt')),
+                  deletedAt: Value(_optionalDateTime(row, 'deletedAt')),
+                ),
+              );
+        }
 
-      for (final row in journalEntries) {
-        await _database
-            .into(_database.journalEntryRecords)
-            .insert(
-              JournalEntryRecordsCompanion(
-                id: Value(_string(row, 'id')),
-                dateKey: Value(_dateKey(row, 'date')),
-                memoryText: Value(_journalText(row)),
-                createdAt: Value(_dateTime(row, 'createdAt')),
-                updatedAt: Value(_dateTime(row, 'updatedAt')),
-                deletedAt: Value(_optionalDateTime(row, 'deletedAt')),
-              ),
-            );
-      }
+        for (final row in maintenanceLogs) {
+          await _database
+              .into(_database.maintenanceLogRecords)
+              .insert(
+                MaintenanceLogRecordsCompanion.insert(
+                  id: _string(row, 'id'),
+                  entryId: _string(row, 'entryId'),
+                  performedDateKey: _dateKey(row, 'performedOn'),
+                  nextDueDateKey: _dateKey(row, 'nextDue'),
+                  note: Value(_optionalString(row, 'note') ?? ''),
+                  durationMinutes: Value(_optionalInteger(row, 'durationMinutes')),
+                  createdAt: _dateTime(row, 'createdAt'),
+                ),
+              );
+        }
 
-      for (final row in journalImages) {
-        final path = _backupMediaPath(_optionalString(row, 'path'), mediaTargets);
-        if (path == null) continue;
-        await _database
-            .into(_database.journalImageRecords)
-            .insert(
-              JournalImageRecordsCompanion.insert(
-                entryId: _string(row, 'entryId'),
-                path: path,
-                position: Value(_optionalInteger(row, 'position') ?? 0),
-              ),
-              mode: InsertMode.insertOrIgnore,
-            );
-      }
+        for (final row in entryTags) {
+          await _database
+              .into(_database.entryTagRecords)
+              .insert(
+                EntryTagRecordsCompanion.insert(
+                  entryId: _string(row, 'entryId'),
+                  tagId: _string(row, 'tagId'),
+                ),
+                mode: InsertMode.insertOrIgnore,
+              );
+        }
 
-      for (final row in journalEntryTags) {
-        await _database
-            .into(_database.journalEntryTagRecords)
-            .insert(
-              JournalEntryTagRecordsCompanion.insert(
-                entryId: _string(row, 'entryId'),
-                tagId: _string(row, 'tagId'),
-              ),
-              mode: InsertMode.insertOrIgnore,
-            );
-      }
+        for (final row in journalEntries) {
+          await _database
+              .into(_database.journalEntryRecords)
+              .insert(
+                JournalEntryRecordsCompanion(
+                  id: Value(_string(row, 'id')),
+                  dateKey: Value(_dateKey(row, 'date')),
+                  memoryText: Value(_journalText(row)),
+                  createdAt: Value(_dateTime(row, 'createdAt')),
+                  updatedAt: Value(_dateTime(row, 'updatedAt')),
+                  deletedAt: Value(_optionalDateTime(row, 'deletedAt')),
+                ),
+              );
+        }
 
-      for (final row in completions) {
-        await _database
-            .into(_database.completionRecords)
-            .insert(
-              CompletionRecordsCompanion.insert(
-                entryId: _string(row, 'entryId'),
-                dateKey: _integer(row, 'dateKey'),
-                createdAt: _dateTime(row, 'createdAt'),
-              ),
-            );
-      }
+        for (final row in journalImages) {
+          final path = _backupMediaPath(_optionalString(row, 'path'), mediaTargets);
+          if (path == null) continue;
+          await _database
+              .into(_database.journalImageRecords)
+              .insert(
+                JournalImageRecordsCompanion.insert(
+                  entryId: _string(row, 'entryId'),
+                  path: path,
+                  position: Value(_optionalInteger(row, 'position') ?? 0),
+                ),
+                mode: InsertMode.insertOrIgnore,
+              );
+        }
 
-      for (final row in habitCompletions) {
-        final count = _optionalInteger(row, 'checkInCount') ?? 1;
-        await _database
-            .into(_database.habitCompletionRecords)
-            .insert(
-              HabitCompletionRecordsCompanion.insert(
-                habitId: _string(row, 'habitId'),
-                dateKey: _integer(row, 'dateKey'),
-                checkInCount: Value(count < 1 ? 1 : count),
-                createdAt: _dateTime(row, 'createdAt'),
-              ),
-            );
-      }
+        for (final row in journalEntryTags) {
+          await _database
+              .into(_database.journalEntryTagRecords)
+              .insert(
+                JournalEntryTagRecordsCompanion.insert(
+                  entryId: _string(row, 'entryId'),
+                  tagId: _string(row, 'tagId'),
+                ),
+                mode: InsertMode.insertOrIgnore,
+              );
+        }
 
-      for (final row in timeEntries) {
-        await _database
-            .into(_database.timeEntryRecords)
-            .insert(
-              TimeEntryRecordsCompanion.insert(
-                id: _string(row, 'id'),
-                entryId: _string(row, 'entryId'),
-                occurrenceDateKey: Value(_optionalInteger(row, 'occurrenceDateKey')),
-                startedAt: _dateTime(row, 'startedAt'),
-                endedAt: Value(_optionalDateTime(row, 'endedAt')),
-                note: Value(_optionalString(row, 'note') ?? ''),
-                createdAt: _dateTime(row, 'createdAt'),
-                editedAt: Value(_optionalDateTime(row, 'editedAt')),
-              ),
-            );
-      }
+        for (final row in completions) {
+          await _database
+              .into(_database.completionRecords)
+              .insert(
+                CompletionRecordsCompanion.insert(
+                  entryId: _string(row, 'entryId'),
+                  dateKey: _integer(row, 'dateKey'),
+                  createdAt: _dateTime(row, 'createdAt'),
+                ),
+              );
+        }
 
-      for (final row in reminders) {
-        await _database
-            .into(_database.reminderRecords)
-            .insert(
-              ReminderRecordsCompanion.insert(
-                id: _string(row, 'id'),
-                entryId: _string(row, 'entryId'),
-                offsetMinutes: _integer(row, 'offsetMinutes'),
-                timeMinute: Value(_optionalInteger(row, 'timeMinute')),
-                enabled: Value(_boolean(row, 'enabled')),
-              ),
-            );
-      }
+        for (final row in habitCompletions) {
+          final count = _optionalInteger(row, 'checkInCount') ?? 1;
+          await _database
+              .into(_database.habitCompletionRecords)
+              .insert(
+                HabitCompletionRecordsCompanion.insert(
+                  habitId: _string(row, 'habitId'),
+                  dateKey: _integer(row, 'dateKey'),
+                  checkInCount: Value(count < 1 ? 1 : count),
+                  createdAt: _dateTime(row, 'createdAt'),
+                ),
+              );
+        }
 
-      for (final row in patterns) {
-        await _database
-            .into(_database.shiftPatternRecords)
-            .insert(
-              ShiftPatternRecordsCompanion(
-                id: Value(_string(row, 'id')),
-                // Shifts are Work-only; a restored legacy row is repaired here
-                // instead of being stored invisible to every query.
-                spaceId: const Value('work'),
-                name: Value(_string(row, 'name')),
-                contextId: Value(_optionalString(row, 'contextId')),
-                timeZone: Value(_string(row, 'timeZone')),
-                cycleDays: Value(_integer(row, 'cycleDays')),
-                anchorDateKey: Value(_integer(row, 'anchorDateKey')),
-                commuteMinutes: Value(_optionalInteger(row, 'commuteMinutes')),
-                windDownMinutes: Value(_optionalInteger(row, 'windDownMinutes')),
-                enabled: Value(_boolean(row, 'enabled')),
-                createdAt: Value(_dateTime(row, 'createdAt')),
-                updatedAt: Value(_dateTime(row, 'updatedAt')),
-                deletedAt: Value(_optionalDateTime(row, 'deletedAt')),
-              ),
-            );
-      }
+        for (final row in timeEntries) {
+          await _database
+              .into(_database.timeEntryRecords)
+              .insert(
+                TimeEntryRecordsCompanion.insert(
+                  id: _string(row, 'id'),
+                  entryId: _string(row, 'entryId'),
+                  occurrenceDateKey: Value(_optionalInteger(row, 'occurrenceDateKey')),
+                  startedAt: _dateTime(row, 'startedAt'),
+                  endedAt: Value(_optionalDateTime(row, 'endedAt')),
+                  note: Value(_optionalString(row, 'note') ?? ''),
+                  createdAt: _dateTime(row, 'createdAt'),
+                  editedAt: Value(_optionalDateTime(row, 'editedAt')),
+                ),
+              );
+        }
 
-      for (final row in slots) {
-        await _database
-            .into(_database.shiftSlotRecords)
-            .insert(
-              ShiftSlotRecordsCompanion(
-                id: Value(_integer(row, 'id')),
-                syncId: Value(_optionalString(row, 'syncId') ?? const Uuid().v4()),
-                patternId: Value(_string(row, 'patternId')),
-                dayIndex: Value(_integer(row, 'dayIndex')),
-                label: Value(_string(row, 'label')),
-                startMinute: Value(_integer(row, 'startMinute')),
-                endMinute: Value(_integer(row, 'endMinute')),
-              ),
-            );
-      }
+        for (final row in reminders) {
+          await _database
+              .into(_database.reminderRecords)
+              .insert(
+                ReminderRecordsCompanion.insert(
+                  id: _string(row, 'id'),
+                  entryId: _string(row, 'entryId'),
+                  offsetMinutes: _integer(row, 'offsetMinutes'),
+                  timeMinute: Value(_optionalInteger(row, 'timeMinute')),
+                  enabled: Value(_boolean(row, 'enabled')),
+                ),
+              );
+        }
 
-      for (final row in exceptions) {
-        await _database
-            .into(_database.shiftExceptionRecords)
-            .insert(
-              ShiftExceptionRecordsCompanion(
-                id: Value(_integer(row, 'id')),
-                syncId: Value(_optionalString(row, 'syncId') ?? const Uuid().v4()),
-                patternId: Value(_string(row, 'patternId')),
-                dateKey: Value(_integer(row, 'dateKey')),
-                type: Value(_string(row, 'type')),
-                startMinute: Value(_optionalInteger(row, 'startMinute')),
-                endMinute: Value(_optionalInteger(row, 'endMinute')),
-                note: Value(_string(row, 'note')),
-              ),
-            );
-      }
+        for (final row in patterns) {
+          await _database
+              .into(_database.shiftPatternRecords)
+              .insert(
+                ShiftPatternRecordsCompanion(
+                  id: Value(_string(row, 'id')),
+                  // Shifts are Work-only; a restored legacy row is repaired here
+                  // instead of being stored invisible to every query.
+                  spaceId: const Value('work'),
+                  name: Value(_string(row, 'name')),
+                  contextId: Value(_optionalString(row, 'contextId')),
+                  timeZone: Value(_string(row, 'timeZone')),
+                  cycleDays: Value(_integer(row, 'cycleDays')),
+                  anchorDateKey: Value(_integer(row, 'anchorDateKey')),
+                  commuteMinutes: Value(_optionalInteger(row, 'commuteMinutes')),
+                  windDownMinutes: Value(_optionalInteger(row, 'windDownMinutes')),
+                  enabled: Value(_boolean(row, 'enabled')),
+                  createdAt: Value(_dateTime(row, 'createdAt')),
+                  updatedAt: Value(_dateTime(row, 'updatedAt')),
+                  deletedAt: Value(_optionalDateTime(row, 'deletedAt')),
+                ),
+              );
+        }
 
-      for (final row in patternTags) {
-        await _database
-            .into(_database.shiftPatternTagRecords)
-            .insert(
-              ShiftPatternTagRecordsCompanion.insert(
-                patternId: _string(row, 'patternId'),
-                tagId: _string(row, 'tagId'),
-              ),
-              mode: InsertMode.insertOrIgnore,
-            );
-      }
+        for (final row in slots) {
+          await _database
+              .into(_database.shiftSlotRecords)
+              .insert(
+                ShiftSlotRecordsCompanion(
+                  id: Value(_integer(row, 'id')),
+                  syncId: Value(_optionalString(row, 'syncId') ?? const Uuid().v4()),
+                  patternId: Value(_string(row, 'patternId')),
+                  dayIndex: Value(_integer(row, 'dayIndex')),
+                  label: Value(_string(row, 'label')),
+                  startMinute: Value(_integer(row, 'startMinute')),
+                  endMinute: Value(_integer(row, 'endMinute')),
+                ),
+              );
+        }
 
-      for (final row in checklistItems) {
-        await _database
-            .into(_database.shiftChecklistItemRecords)
-            .insert(
-              ShiftChecklistItemRecordsCompanion(
-                id: Value(_string(row, 'id')),
-                patternId: Value(_string(row, 'patternId')),
-                label: Value(_string(row, 'label')),
-                dayIndex: Value(_optionalInteger(row, 'dayIndex')),
-                position: Value(_integer(row, 'position')),
-              ),
-            );
-      }
+        for (final row in exceptions) {
+          await _database
+              .into(_database.shiftExceptionRecords)
+              .insert(
+                ShiftExceptionRecordsCompanion(
+                  id: Value(_integer(row, 'id')),
+                  syncId: Value(_optionalString(row, 'syncId') ?? const Uuid().v4()),
+                  patternId: Value(_string(row, 'patternId')),
+                  dateKey: Value(_integer(row, 'dateKey')),
+                  type: Value(_string(row, 'type')),
+                  startMinute: Value(_optionalInteger(row, 'startMinute')),
+                  endMinute: Value(_optionalInteger(row, 'endMinute')),
+                  note: Value(_string(row, 'note')),
+                ),
+              );
+        }
 
-      for (final row in checklistCompletions) {
-        await _database
-            .into(_database.shiftChecklistCompletionRecords)
-            .insert(
-              ShiftChecklistCompletionRecordsCompanion.insert(
-                itemId: _string(row, 'itemId'),
-                dateKey: _integer(row, 'dateKey'),
-                slotKey: Value(_optionalString(row, 'slotKey') ?? ''),
-                createdAt: _dateTime(row, 'createdAt'),
-              ),
-            );
-      }
+        for (final row in patternTags) {
+          await _database
+              .into(_database.shiftPatternTagRecords)
+              .insert(
+                ShiftPatternTagRecordsCompanion.insert(
+                  patternId: _string(row, 'patternId'),
+                  tagId: _string(row, 'tagId'),
+                ),
+                mode: InsertMode.insertOrIgnore,
+              );
+        }
 
-      for (final entry in settings.entries) {
-        // A crafted or stale backup must not be able to install a lock hash.
-        if (deviceLocalSettingKeys.contains(entry.key)) continue;
-        await _database
-            .into(_database.settingRecords)
-            .insert(SettingRecordsCompanion.insert(key: entry.key, value: '${entry.value}'));
-      }
-      for (final entry in localSettings.entries) {
-        await _database
-            .into(_database.settingRecords)
-            .insert(
-              SettingRecordsCompanion.insert(key: entry.key, value: entry.value),
-              mode: InsertMode.insertOrIgnore,
-            );
-      }
-    });
+        for (final row in checklistItems) {
+          await _database
+              .into(_database.shiftChecklistItemRecords)
+              .insert(
+                ShiftChecklistItemRecordsCompanion(
+                  id: Value(_string(row, 'id')),
+                  patternId: Value(_string(row, 'patternId')),
+                  label: Value(_string(row, 'label')),
+                  dayIndex: Value(_optionalInteger(row, 'dayIndex')),
+                  position: Value(_integer(row, 'position')),
+                ),
+              );
+        }
 
-    // Older payloads carry category, location and unit text but no reference
-    // rows. Seed the household vocabulary and map those strings after the
-    // plan is safely in place.
-    await _database.seedHomeReferenceDefaults();
-    await _database.repairHomeItemReferences();
+        for (final row in checklistCompletions) {
+          await _database
+              .into(_database.shiftChecklistCompletionRecords)
+              .insert(
+                ShiftChecklistCompletionRecordsCompanion.insert(
+                  itemId: _string(row, 'itemId'),
+                  dateKey: _integer(row, 'dateKey'),
+                  slotKey: Value(_optionalString(row, 'slotKey') ?? ''),
+                  createdAt: _dateTime(row, 'createdAt'),
+                ),
+              );
+        }
 
-    // The restore replaced the plan. Start a new sync incarnation so no peer
-    // cursor can skip restored rows, then give every restored row a base
-    // version. The caller stops sync before this point.
-    await _database.resetSyncState(newDataset: true);
-    await _database.seedSyncFieldVersionsForAll();
+        for (final entry in settings.entries) {
+          // A crafted or stale backup must not be able to install a lock hash.
+          if (deviceLocalSettingKeys.contains(entry.key)) continue;
+          await _database
+              .into(_database.settingRecords)
+              .insert(SettingRecordsCompanion.insert(key: entry.key, value: '${entry.value}'));
+        }
+        for (final entry in localSettings.entries) {
+          await _database
+              .into(_database.settingRecords)
+              .insert(
+                SettingRecordsCompanion.insert(key: entry.key, value: entry.value),
+                mode: InsertMode.insertOrIgnore,
+              );
+        }
+
+        // Older payloads carry category, location and unit text but no reference
+        // rows. Seed the household vocabulary and map those strings inside the
+        // same transaction so a failure cannot leave half the bookkeeping done.
+        await _database.seedHomeReferenceDefaults();
+        await _database.repairHomeItemReferences();
+
+        // The restore replaced the plan. Start a new sync incarnation so no peer
+        // cursor can skip restored rows, then give every restored row a base
+        // version. The caller stops sync before this point.
+        await _database.resetSyncState(newDataset: true);
+        await _database.seedSyncFieldVersionsForAll();
+      });
+    } on Object {
+      if (mediaWritten) {
+        for (final path in mediaBytes.keys) {
+          try {
+            final file = File(path);
+            if (await file.exists()) await file.delete();
+          } on Object {
+            // Best effort; the original restore error is more useful.
+          }
+        }
+      }
+      rethrow;
+    }
 
     // The restore replaced the plan, so media that belonged to the old one is
     // no longer reachable. Best effort: a failure here only leaves unused files.
@@ -1743,6 +1856,325 @@ class BackupService {
       if (position != null && position is! int) {
         throw BackupFormatException('journal image has an invalid position');
       }
+    }
+  }
+
+  /// Validates the remaining plan tables before the old plan is cleared. These
+  /// rows are inserted directly, so a malformed reminder, shift, habit, home
+  /// item or reference would otherwise be committed and throw on every later
+  /// read or widget build.
+  static void _validatePlan({
+    required List<Map<String, Object?>> spaces,
+    required List<Map<String, Object?>> contexts,
+    required List<Map<String, Object?>> projects,
+    required List<Map<String, Object?>> tags,
+    required List<Map<String, Object?>> habits,
+    required List<Map<String, Object?>> habitCompletions,
+    required List<Map<String, Object?>> timeEntries,
+    required List<Map<String, Object?>> entries,
+    required List<Map<String, Object?>> entryTags,
+    required List<Map<String, Object?>> journalEntries,
+    required List<Map<String, Object?>> journalEntryTags,
+    required List<Map<String, Object?>> completions,
+    required List<Map<String, Object?>> reminders,
+    required List<Map<String, Object?>> shiftPatterns,
+    required List<Map<String, Object?>> shiftSlots,
+    required List<Map<String, Object?>> shiftExceptions,
+    required List<Map<String, Object?>> shiftPatternTags,
+    required List<Map<String, Object?>> shiftChecklistItems,
+    required List<Map<String, Object?>> shiftChecklistCompletions,
+    required List<Map<String, Object?>> homeCategories,
+    required List<Map<String, Object?>> homeLocations,
+    required List<Map<String, Object?>> homeUnits,
+    required List<Map<String, Object?>> homeItems,
+    required List<Map<String, Object?>> homeItemLocations,
+    required List<Map<String, Object?>> shoppingItems,
+    required List<Map<String, Object?>> homePurchases,
+    required List<Map<String, Object?>> maintenanceLogs,
+  }) {
+    final spaceIds = <String>{};
+    for (final row in spaces) {
+      final id = _nonEmpty(row, 'id', 'space');
+      spaceIds.add(id);
+      _nonEmpty(row, 'name', 'space $id');
+      _integer(row, 'color');
+      _validateRowTimestamps(row, 'space $id');
+    }
+    for (final row in contexts) {
+      final id = _nonEmpty(row, 'id', 'context');
+      _nonEmpty(row, 'spaceId', 'context $id');
+      _nonEmpty(row, 'name', 'context $id');
+      _integer(row, 'color');
+      _validateRowTimestamps(row, 'context $id');
+    }
+    for (final row in projects) {
+      final id = _nonEmpty(row, 'id', 'project');
+      _nonEmpty(row, 'spaceId', 'project $id');
+      _nonEmpty(row, 'name', 'project $id');
+      _integer(row, 'color');
+      _validateRowTimestamps(row, 'project $id');
+    }
+
+    final entryIds = {for (final row in entries) _optionalString(row, 'id')};
+    final tagIds = <String>{};
+    for (final row in tags) {
+      final id = _nonEmpty(row, 'id', 'tag');
+      tagIds.add(id);
+      _nonEmpty(row, 'name', 'tag $id');
+      _integer(row, 'color');
+      _validateRowTimestamps(row, 'tag $id');
+    }
+
+    final habitIds = <String>{};
+    for (final row in habits) {
+      final id = _nonEmpty(row, 'id', 'habit');
+      habitIds.add(id);
+      _nonEmpty(row, 'spaceId', 'habit $id');
+      _nonEmpty(row, 'name', 'habit $id');
+      _integer(row, 'color');
+      _habitTargetPeriod(row);
+      final target = _optionalInteger(row, 'targetCount') ?? _optionalInteger(row, 'targetPerWeek');
+      if (target != null && (target < 1 || target > 100)) {
+        throw BackupFormatException('habit $id has an invalid target count');
+      }
+      final weekdays = _optionalString(row, 'weekdays');
+      if (weekdays != null && weekdays.trim().isNotEmpty) {
+        for (final part in weekdays.split(',')) {
+          final day = int.tryParse(part.trim());
+          if (day == null || day < 1 || day > 7) {
+            throw BackupFormatException('habit $id has invalid weekdays');
+          }
+        }
+      }
+      _validateRowTimestamps(row, 'habit $id');
+    }
+    for (final row in habitCompletions) {
+      final habitId = _nonEmpty(row, 'habitId', 'habit completion');
+      if (!habitIds.contains(habitId)) {
+        throw BackupFormatException('habit completion points at an unknown habit');
+      }
+      _validatedDateKey(_integer(row, 'dateKey'), 'dateKey');
+      final count = _optionalInteger(row, 'checkInCount') ?? 1;
+      if (count < 1 || count > 1000) throw BackupFormatException('habit completion has an invalid count');
+      _dateTime(row, 'createdAt');
+    }
+
+    for (final row in timeEntries) {
+      final id = _nonEmpty(row, 'id', 'time entry');
+      final entryId = _nonEmpty(row, 'entryId', 'time entry $id');
+      if (!entryIds.contains(entryId)) {
+        throw BackupFormatException('time entry $id points at an unknown entry');
+      }
+      _optionalDateKey(row, 'occurrenceDateKey');
+      final started = _dateTime(row, 'startedAt');
+      final ended = _optionalDateTime(row, 'endedAt');
+      if (ended != null && ended.isBefore(started)) {
+        throw BackupFormatException('time entry $id ends before it starts');
+      }
+      _optionalDateTime(row, 'editedAt');
+      _optionalString(row, 'note');
+      _dateTime(row, 'createdAt');
+    }
+    for (final row in entryTags) {
+      final entryId = _nonEmpty(row, 'entryId', 'entry tag');
+      final tagId = _nonEmpty(row, 'tagId', 'entry tag');
+      if (!entryIds.contains(entryId) || !tagIds.contains(tagId)) {
+        throw BackupFormatException('entry tag points at an unknown row');
+      }
+    }
+    final journalIds = {for (final row in journalEntries) _optionalString(row, 'id')};
+    for (final row in journalEntryTags) {
+      final entryId = _nonEmpty(row, 'entryId', 'journal tag');
+      final tagId = _nonEmpty(row, 'tagId', 'journal tag');
+      if (!journalIds.contains(entryId) || !tagIds.contains(tagId)) {
+        throw BackupFormatException('journal tag points at an unknown row');
+      }
+    }
+    for (final row in completions) {
+      final entryId = _nonEmpty(row, 'entryId', 'completion');
+      if (!entryIds.contains(entryId)) throw BackupFormatException('completion points at an unknown entry');
+      _validatedDateKey(_integer(row, 'dateKey'), 'dateKey');
+      _dateTime(row, 'createdAt');
+    }
+    for (final row in reminders) {
+      final id = _nonEmpty(row, 'id', 'reminder');
+      final entryId = _nonEmpty(row, 'entryId', 'reminder $id');
+      if (!entryIds.contains(entryId)) throw BackupFormatException('reminder $id points at an unknown entry');
+      final offset = _integer(row, 'offsetMinutes');
+      if (offset.abs() > 525600) throw BackupFormatException('reminder $id has an invalid offset');
+      final time = _optionalInteger(row, 'timeMinute');
+      if (time != null && (time < 0 || time >= 1440)) {
+        throw BackupFormatException('reminder $id has an invalid time');
+      }
+      _boolean(row, 'enabled');
+    }
+
+    final patternCycles = <String, int>{};
+    for (final row in shiftPatterns) {
+      final id = _nonEmpty(row, 'id', 'shift pattern');
+      _nonEmpty(row, 'name', 'shift pattern $id');
+      final zone = _nonEmpty(row, 'timeZone', 'shift pattern $id');
+      if (!isKnownTimeZone(zone)) throw BackupFormatException('shift pattern $id has an unknown timezone');
+      final cycle = _integer(row, 'cycleDays');
+      if (cycle < 1 || cycle > 3660) throw BackupFormatException('shift pattern $id has an invalid cycle');
+      patternCycles[id] = cycle;
+      _validatedDateKey(_integer(row, 'anchorDateKey'), 'anchorDateKey');
+      for (final field in const ['commuteMinutes', 'windDownMinutes']) {
+        final value = _optionalInteger(row, field);
+        if (value != null && (value < 0 || value > 1440)) {
+          throw BackupFormatException('shift pattern $id has an invalid $field');
+        }
+      }
+      _boolean(row, 'enabled');
+      _validateRowTimestamps(row, 'shift pattern $id');
+    }
+    for (final row in shiftSlots) {
+      final patternId = _nonEmpty(row, 'patternId', 'shift slot');
+      final cycle = patternCycles[patternId];
+      if (cycle == null) throw BackupFormatException('shift slot points at an unknown pattern');
+      final day = _integer(row, 'dayIndex');
+      if (day < 0 || day >= cycle) throw BackupFormatException('shift slot has an invalid day index');
+      final start = _integer(row, 'startMinute');
+      final end = _integer(row, 'endMinute');
+      if (start < 0 || start >= 1440 || end <= start || end > 2880) {
+        throw BackupFormatException('shift slot has an invalid time range');
+      }
+      _string(row, 'label');
+    }
+    for (final row in shiftExceptions) {
+      final patternId = _nonEmpty(row, 'patternId', 'shift exception');
+      if (!patternCycles.containsKey(patternId)) {
+        throw BackupFormatException('shift exception points at an unknown pattern');
+      }
+      _validatedDateKey(_integer(row, 'dateKey'), 'dateKey');
+      final type = _nonEmpty(row, 'type', 'shift exception');
+      if (!ShiftExceptionType.values.any((value) => value.name == type)) {
+        throw BackupFormatException('shift exception has an unknown type');
+      }
+      final start = _optionalInteger(row, 'startMinute');
+      final end = _optionalInteger(row, 'endMinute');
+      if (start != null && (start < 0 || start >= 1440)) {
+        throw BackupFormatException('shift exception has an invalid start');
+      }
+      if (end != null && (end <= 0 || end > 2880)) {
+        throw BackupFormatException('shift exception has an invalid end');
+      }
+      if (start != null && end != null && end <= start) {
+        throw BackupFormatException('shift exception has an invalid range');
+      }
+    }
+    for (final row in shiftPatternTags) {
+      final patternId = _nonEmpty(row, 'patternId', 'shift pattern tag');
+      final tagId = _nonEmpty(row, 'tagId', 'shift pattern tag');
+      if (!patternCycles.containsKey(patternId) || !tagIds.contains(tagId)) {
+        throw BackupFormatException('shift pattern tag points at an unknown row');
+      }
+    }
+    final checklistItemIds = <String>{};
+    for (final row in shiftChecklistItems) {
+      final id = _nonEmpty(row, 'id', 'shift checklist item');
+      checklistItemIds.add(id);
+      final patternId = _nonEmpty(row, 'patternId', 'shift checklist item $id');
+      final cycle = patternCycles[patternId];
+      if (cycle == null) throw BackupFormatException('shift checklist item points at an unknown pattern');
+      _nonEmpty(row, 'label', 'shift checklist item $id');
+      final day = _optionalInteger(row, 'dayIndex');
+      if (day != null && (day < 0 || day >= cycle)) {
+        throw BackupFormatException('shift checklist item $id has an invalid day index');
+      }
+      _integer(row, 'position');
+    }
+    for (final row in shiftChecklistCompletions) {
+      final itemId = _nonEmpty(row, 'itemId', 'shift checklist completion');
+      if (!checklistItemIds.contains(itemId)) {
+        throw BackupFormatException('shift checklist completion points at an unknown item');
+      }
+      _validatedDateKey(_integer(row, 'dateKey'), 'dateKey');
+      _optionalString(row, 'slotKey');
+      _dateTime(row, 'createdAt');
+    }
+
+    for (final row in homeCategories) {
+      final id = _nonEmpty(row, 'id', 'home category');
+      _nonEmpty(row, 'name', 'home category $id');
+      _integer(row, 'color');
+      _validateRowTimestamps(row, 'home category $id');
+    }
+    for (final row in homeLocations) {
+      final id = _nonEmpty(row, 'id', 'home location');
+      _nonEmpty(row, 'name', 'home location $id');
+      _integer(row, 'color');
+      _validateRowTimestamps(row, 'home location $id');
+    }
+    for (final row in homeUnits) {
+      final id = _nonEmpty(row, 'id', 'home unit');
+      _nonEmpty(row, 'name', 'home unit $id');
+      // Older/newer payloads may carry a unit kind this build does not know;
+      // the importer maps it to HomeUnitKind.other, so only require a string.
+      _optionalString(row, 'kind');
+      _validateRowTimestamps(row, 'home unit $id');
+    }
+    final homeItemIds = <String>{};
+    for (final row in homeItems) {
+      final id = _nonEmpty(row, 'id', 'home item');
+      homeItemIds.add(id);
+      _nonEmpty(row, 'name', 'home item $id');
+      for (final field in const ['quantity', 'minQuantity', 'reorderLevel']) {
+        final value = _optionalNumber(row, field);
+        if (value != null && (!value.isFinite || value < 0)) {
+          throw BackupFormatException('home item $id has an invalid $field');
+        }
+      }
+      if (row['quantity'] == null) throw BackupFormatException('home item $id is missing quantity');
+      _optionalDateKey(row, 'expiresAt');
+      _validateRowTimestamps(row, 'home item $id');
+    }
+    final shoppingItemIds = <String>{};
+    for (final row in shoppingItems) {
+      final id = _nonEmpty(row, 'id', 'shopping item');
+      shoppingItemIds.add(id);
+      _nonEmpty(row, 'name', 'shopping item $id');
+      final quantity = _number(row, 'quantity');
+      if (!quantity.isFinite || quantity < 0) {
+        throw BackupFormatException('shopping item $id has an invalid quantity');
+      }
+      _boolean(row, 'checked');
+      _optionalInteger(row, 'position');
+      _validateRowTimestamps(row, 'shopping item $id');
+    }
+    for (final row in homeItemLocations) {
+      _nonEmpty(row, 'homeItemId', 'home item location');
+      _nonEmpty(row, 'locationId', 'home item location');
+    }
+    for (final row in homePurchases) {
+      final id = _nonEmpty(row, 'id', 'home purchase');
+      final homeItemId = _nonEmpty(row, 'homeItemId', 'home purchase $id');
+      if (!homeItemIds.contains(homeItemId)) {
+        throw BackupFormatException('home purchase $id points at an unknown item');
+      }
+      final shoppingId = _optionalString(row, 'shoppingItemId');
+      if (shoppingId != null && shoppingId.isNotEmpty && !shoppingItemIds.contains(shoppingId)) {
+        throw BackupFormatException('home purchase $id points at an unknown shopping line');
+      }
+      final quantity = _number(row, 'quantity');
+      if (!quantity.isFinite || quantity <= 0) {
+        throw BackupFormatException('home purchase $id has an invalid quantity');
+      }
+      _dateTime(row, 'purchasedAt');
+    }
+    for (final row in maintenanceLogs) {
+      final id = _nonEmpty(row, 'id', 'maintenance log');
+      final entryId = _nonEmpty(row, 'entryId', 'maintenance log $id');
+      if (!entryIds.contains(entryId)) {
+        throw BackupFormatException('maintenance log $id points at an unknown entry');
+      }
+      _dateKey(row, 'performedOn');
+      _dateKey(row, 'nextDue');
+      final duration = _optionalInteger(row, 'durationMinutes');
+      if (duration != null && (duration < 0 || duration > 100000)) {
+        throw BackupFormatException('maintenance log $id has an invalid duration');
+      }
+      _dateTime(row, 'createdAt');
     }
   }
 

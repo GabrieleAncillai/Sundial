@@ -5,6 +5,8 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 
+import 'image_guard.dart';
+
 /// Photos attached to a journal memory.
 ///
 /// They live in `.../media/journal/` as ordinary files: a camera image is far
@@ -14,15 +16,6 @@ import 'package:uuid/uuid.dart';
 Future<Directory> journalImageDirectory() async {
   final support = await getApplicationSupportDirectory();
   return Directory(p.join(support.path, 'media', 'journal'));
-}
-
-/// True when [path] belongs to the app's own journal photo folder.
-bool isJournalImagePath(String path) {
-  final segments = p.split(p.normalize(path));
-  for (var index = 1; index < segments.length; index++) {
-    if (segments[index - 1] == 'media' && segments[index] == 'journal') return true;
-  }
-  return false;
 }
 
 /// Opens the platform picker and returns the chosen files, or an empty list.
@@ -44,22 +37,36 @@ Future<List<String>> pickJournalImages() async {
 /// lets a test use a temporary folder instead of the platform app directory.
 Future<String> copyJournalImage(String sourcePath, {Directory? targetDirectory}) async {
   final source = File(sourcePath);
-  if (isJournalImagePath(source.path)) return source.path;
   final directory = targetDirectory ?? await journalImageDirectory();
+  final root = p.normalize(directory.absolute.path);
+  if (p.isWithin(root, p.normalize(source.absolute.path))) return source.path;
+  if (await source.length() > maxEncodedImageBytes) {
+    throw const FormatException('Image is too large');
+  }
+  // Validate the bytes as an image before copying, so a picker entry with a
+  // misleading extension or a decompression bomb never reaches the journal.
+  inspectEncodedImage(await source.readAsBytes());
   if (!directory.existsSync()) await directory.create(recursive: true);
   final extension = p.extension(source.path).toLowerCase();
-  final safeExtension = extension.isEmpty || extension.length > 8 ? '.img' : extension;
+  final safeExtension = const {'.jpg', '.jpeg', '.png', '.webp', '.gif'}.contains(extension)
+      ? extension
+      : '.img';
   final target = File(p.join(directory.path, '${const Uuid().v4()}$safeExtension'));
   await source.copy(target.path);
   return target.path;
 }
 
 /// Deletes a photo this app copied into its journal folder. Files outside the
-/// folder (a picker path the user has not saved yet) are never removed.
-Future<void> deleteJournalImageFile(String path) async {
-  if (!isJournalImagePath(path)) return;
+/// managed journal folder (a picker path the user has not saved yet, or an
+/// unrelated path that merely contains a media/journal segment) are never
+/// removed.
+Future<void> deleteJournalImageFile(String path, {Directory? targetDirectory}) async {
+  final directory = targetDirectory ?? await journalImageDirectory();
+  final root = p.normalize(directory.absolute.path);
+  final candidate = p.normalize(File(path).absolute.path);
+  if (!p.isWithin(root, candidate)) return;
   try {
-    final file = File(path);
+    final file = File(candidate);
     if (await file.exists()) await file.delete();
   } on FileSystemException {
     // A leftover photo is harmless; deleting the row is what matters.

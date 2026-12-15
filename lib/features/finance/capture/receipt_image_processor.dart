@@ -3,6 +3,8 @@ import 'dart:typed_data';
 
 import 'package:image/image.dart' as img;
 
+import '../../media/image_guard.dart';
+
 /// Turns a phone photo into something OCR reads reliably.
 ///
 /// Thermal receipts are low-contrast, skewed and far larger than OCR needs.
@@ -10,15 +12,7 @@ import 'package:image/image.dart' as img;
 /// levels and adds a little contrast, then re-encodes as JPEG. It is pure and
 /// deterministic so its tests need no camera.
 Uint8List prepareReceiptImage(Uint8List bytes, {int maxEdge = 2000}) {
-  img.Image? decoded;
-  try {
-    decoded = img.decodeImage(bytes);
-  } catch (_) {
-    // The decoder throws on some junk inputs instead of returning null; the
-    // caller only cares that these bytes are not an image.
-    decoded = null;
-  }
-  if (decoded == null) throw const FormatException('Not an image');
+  final decoded = decodeCheckedImage(bytes);
   var image = img.bakeOrientation(decoded);
 
   final longest = math.max(image.width, image.height);
@@ -38,18 +32,19 @@ Uint8List prepareReceiptImage(Uint8List bytes, {int maxEdge = 2000}) {
   return img.encodeJpg(processed, quality: 85);
 }
 
+/// Top-level entry point for [compute] so receipt decoding stays off the UI
+/// isolate while [prepareReceiptForStorage] remains a pure synchronous helper.
+Uint8List prepareReceiptForStorageTask(Uint8List bytes) => prepareReceiptForStorage(bytes);
+
+/// Top-level entry point for OCR preparation in a background isolate.
+Uint8List prepareReceiptImageTask(Uint8List bytes) => prepareReceiptImage(bytes);
+
 /// Re-encodes a receipt photo for storage: bakes EXIF orientation, caps the
 /// long edge at [maxEdge] and encodes a colour JPEG (quality 85). The stored
 /// copy keeps the colours the user photographed while staying inside the media
 /// store's dimension and byte limits (docs/finance §7).
 Uint8List prepareReceiptForStorage(Uint8List bytes, {int maxEdge = 2048}) {
-  img.Image? decoded;
-  try {
-    decoded = img.decodeImage(bytes);
-  } catch (_) {
-    decoded = null;
-  }
-  if (decoded == null) throw const FormatException('Not an image');
+  final decoded = decodeCheckedImage(bytes);
   var image = img.bakeOrientation(decoded);
   final longest = math.max(image.width, image.height);
   if (longest > maxEdge) {

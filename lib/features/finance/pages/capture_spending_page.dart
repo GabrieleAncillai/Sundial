@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
@@ -135,8 +136,8 @@ class _CaptureSpendingPageState extends ConsumerState<CaptureSpendingPage> {
     // photos fit the media store's byte limit and still travel in backup/sync.
     Uint8List storedBytes;
     try {
-      storedBytes = prepareReceiptForStorage(bytes);
-    } on FormatException {
+      storedBytes = await compute(prepareReceiptForStorageTask, bytes);
+    } on Object {
       storedBytes = bytes;
     }
 
@@ -154,7 +155,7 @@ class _CaptureSpendingPageState extends ConsumerState<CaptureSpendingPage> {
     String? text;
     if (_canRead) {
       try {
-        final prepared = prepareReceiptImage(bytes);
+        final prepared = await compute(prepareReceiptImageTask, bytes);
         final temp = await Directory.systemTemp.createTemp('sundial_receipt_');
         try {
           final file = File('${temp.path}/receipt.jpg');

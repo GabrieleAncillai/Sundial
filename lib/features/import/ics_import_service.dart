@@ -44,65 +44,67 @@ class IcsImportService {
     var updated = 0;
     var duplicates = 0;
 
-    for (final event in parsed.events) {
-      final externalId = event.uid.trim().isNotEmpty
-          ? 'uid:${event.uid.trim()}'
-          : 'fallback:${event.date.key}:${event.startMinute ?? -1}:${event.summary}';
-      final now = _clock().toUtc();
-      final candidate = Entry(
-        id: const Uuid().v4(),
-        spaceId: spaceId,
-        title: event.summary.trim().isEmpty ? fallbackTitle : event.summary.trim(),
-        notes: event.description,
-        kind: EntryKind.event,
-        date: event.date,
-        endDate: event.endDate,
-        startMinute: event.startMinute,
-        endMinute: event.endMinute,
-        timeZone: event.timeZone,
-        allDay: event.allDay,
-        source: source,
-        externalId: externalId,
-        readOnly: true,
-        recurrence: event.recurrence,
-        createdAt: now,
-        updatedAt: now,
-        startAt: event.startAt,
-        endAt: event.endAt,
-      );
-
-      final existing = await _repository.readImportedEntry(source, externalId);
-      if (existing == null) {
-        await _repository.saveImportedEntry(candidate);
-        imported++;
-        continue;
-      }
-      if (_sameShape(existing, candidate)) {
-        duplicates++;
-        continue;
-      }
-
-      await _repository.saveImportedEntry(
-        existing.copyWith(
+    await _repository.runInTransaction(() async {
+      for (final event in parsed.events) {
+        final externalId = event.uid.trim().isNotEmpty
+            ? 'uid:${event.uid.trim()}'
+            : 'fallback:${event.date.key}:${event.startMinute ?? -1}:${event.summary}';
+        final now = _clock().toUtc();
+        final candidate = Entry(
+          id: const Uuid().v4(),
           spaceId: spaceId,
-          title: candidate.title,
-          notes: candidate.notes,
+          title: event.summary.trim().isEmpty ? fallbackTitle : event.summary.trim(),
+          notes: event.description,
           kind: EntryKind.event,
-          date: candidate.date,
-          endDate: candidate.endDate,
-          startMinute: candidate.startMinute,
-          endMinute: candidate.endMinute,
-          timeZone: candidate.timeZone,
-          allDay: candidate.allDay,
+          date: event.date,
+          endDate: event.endDate,
+          startMinute: event.startMinute,
+          endMinute: event.endMinute,
+          timeZone: event.timeZone,
+          allDay: event.allDay,
           source: source,
           externalId: externalId,
           readOnly: true,
-          recurrence: candidate.recurrence,
+          recurrence: event.recurrence,
+          createdAt: now,
           updatedAt: now,
-        ),
-      );
-      updated++;
-    }
+          startAt: event.startAt,
+          endAt: event.endAt,
+        );
+
+        final existing = await _repository.readImportedEntry(source, externalId);
+        if (existing == null) {
+          await _repository.saveImportedEntry(candidate);
+          imported++;
+          continue;
+        }
+        if (_sameShape(existing, candidate)) {
+          duplicates++;
+          continue;
+        }
+
+        await _repository.saveImportedEntry(
+          existing.copyWith(
+            spaceId: spaceId,
+            title: candidate.title,
+            notes: candidate.notes,
+            kind: EntryKind.event,
+            date: candidate.date,
+            endDate: candidate.endDate,
+            startMinute: candidate.startMinute,
+            endMinute: candidate.endMinute,
+            timeZone: candidate.timeZone,
+            allDay: candidate.allDay,
+            source: source,
+            externalId: externalId,
+            readOnly: true,
+            recurrence: candidate.recurrence,
+            updatedAt: now,
+          ),
+        );
+        updated++;
+      }
+    });
 
     return IcsImportReport(
       imported: imported,

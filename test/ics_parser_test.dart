@@ -113,4 +113,19 @@ void main() {
     expect(result.events.where((event) => event.summary == 'Cancelled meeting'), isEmpty);
     expect(result.skipped.where((skip) => skip.summary == 'Cancelled meeting'), isEmpty);
   });
+
+  test('skips an oversized DURATION instead of overflowing the import', () {
+    const source =
+        'BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:huge\r\nSUMMARY:Huge\r\n'
+        'DTSTART:20261109T090000Z\r\nDURATION:P999999999999D\r\n'
+        'END:VEVENT\r\nEND:VCALENDAR\r\n';
+    final parsed = parseIcs(source, defaultTimeZone: 'Europe/Madrid');
+    expect(parsed.events, isEmpty);
+    expect(parsed.skipped.single.summary, 'Huge');
+  });
+
+  test('rejects a calendar line beyond the size cap', () {
+    final source = 'BEGIN:VEVENT\nSUMMARY:${'a' * (maxIcsLineLength + 1)}\nEND:VEVENT';
+    expect(() => parseIcs(source, defaultTimeZone: 'Europe/Madrid'), throwsA(isA<FormatException>()));
+  });
 }

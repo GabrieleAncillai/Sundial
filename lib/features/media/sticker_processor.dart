@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'image_guard.dart';
+
 /// Edge length, in pixels, of the PNG produced by [buildStickerPng].
 const int stickerOutputSize = 512;
 
@@ -50,7 +52,18 @@ Future<Uint8List> buildStickerPng({
 
 /// Decodes encoded image [bytes] for preview or processing.
 Future<ui.Image> decodeStickerImage(Uint8List bytes) async {
-  final codec = await ui.instantiateImageCodec(bytes);
+  final info = inspectEncodedImage(bytes);
+  final longest = math.max(info.width, info.height);
+  // A sticker is 512px; keeping the preview decode bounded avoids decoding a
+  // full multi-megapixel bitmap for a picker photo.
+  const previewEdge = 2048;
+  final targetWidth = longest > previewEdge
+      ? math.max(1, (info.width * previewEdge / longest).round())
+      : null;
+  final targetHeight = longest > previewEdge
+      ? math.max(1, (info.height * previewEdge / longest).round())
+      : null;
+  final codec = await ui.instantiateImageCodec(bytes, targetWidth: targetWidth, targetHeight: targetHeight);
   try {
     final frame = await codec.getNextFrame();
     return frame.image;

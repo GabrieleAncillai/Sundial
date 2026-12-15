@@ -297,6 +297,10 @@ class PlannerRepository {
   /// [saveEntry] and are rejected for those rows.
   Future<void> saveImportedEntry(Entry entry) => _database.saveEntry(entry, allowReadOnly: true);
 
+  /// Runs multi-row imports and other batch edits atomically. Nested work that
+  /// calls [saveEntry] is part of the same transaction.
+  Future<T> runInTransaction<T>(Future<T> Function() action) => _database.transaction(action);
+
   Future<Entry?> readEntry(String id) => _database.readEntry(id);
 
   Future<Map<String, Entry>> readEntriesByIds(Set<String> ids) => _database.readEntriesByIds(ids);

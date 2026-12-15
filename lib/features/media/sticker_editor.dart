@@ -9,6 +9,7 @@ import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/app_radii.dart';
+import 'image_guard.dart';
 import 'sticker_processor.dart';
 
 export 'sticker_processor.dart';
@@ -71,11 +72,23 @@ Future<Uint8List?> _pickImageBytes() async {
   final result = await FilePicker.platform.pickFiles(type: FileType.image, withData: true);
   if (result == null || result.files.isEmpty) return null;
   final file = result.files.single;
+  if (file.size > maxEncodedImageBytes) {
+    throw StateError('The picked image is too large.');
+  }
   final bytes = file.bytes;
-  if (bytes != null && bytes.isNotEmpty) return bytes;
+  if (bytes != null && bytes.isNotEmpty) {
+    if (bytes.length > maxEncodedImageBytes) {
+      throw StateError('The picked image is too large.');
+    }
+    return bytes;
+  }
   final path = file.path;
   if (path == null) throw StateError('The picked image has no bytes or path.');
-  return File(path).readAsBytes();
+  final source = File(path);
+  if (await source.length() > maxEncodedImageBytes) {
+    throw StateError('The picked image is too large.');
+  }
+  return source.readAsBytes();
 }
 
 /// Full-screen square cropper and sticker controls.

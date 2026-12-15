@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:sundial_core/sundial_core.dart';
 
@@ -101,7 +102,15 @@ class FrankfurterFxClient implements FxRateClient {
       final request = await client.getUrl(uri).timeout(timeout);
       request.headers.set(HttpHeaders.acceptHeader, 'application/json');
       final response = await request.close().timeout(timeout);
-      final body = await response.transform(utf8.decoder).join().timeout(timeout);
+      const maxResponseBytes = 64 * 1024;
+      final builder = BytesBuilder(copy: false);
+      await for (final chunk in response.timeout(timeout)) {
+        builder.add(chunk);
+        if (builder.length > maxResponseBytes) {
+          throw const FxNetworkException('Response too large');
+        }
+      }
+      final body = utf8.decode(builder.takeBytes(), allowMalformed: true);
       if (response.statusCode == 422 || response.statusCode == 404) {
         final segments = uri.pathSegments;
         throw FxUnsupportedPairException(

@@ -3,6 +3,9 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 
+/// Largest calendar/companion/CSV file the importer will read into memory.
+const maxImportFileBytes = 16 * 1024 * 1024;
+
 /// Reads a local text file chosen by the user, or null when cancelled.
 ///
 /// No network access is involved: the file picker returns bytes or a path.
@@ -18,11 +21,23 @@ Future<String?> pickTextFile(List<String> extensions, {List<String> androidMimeT
   );
   final file = result?.files.single;
   if (file == null) return null;
+  if (file.size > maxImportFileBytes) {
+    throw const FormatException('Import file is too large');
+  }
   final bytes = file.bytes;
-  if (bytes != null) return utf8.decode(bytes, allowMalformed: true);
+  if (bytes != null) {
+    if (bytes.length > maxImportFileBytes) {
+      throw const FormatException('Import file is too large');
+    }
+    return utf8.decode(bytes, allowMalformed: true);
+  }
   final path = file.path;
   if (path == null) return null;
-  return File(path).readAsString();
+  final source = File(path);
+  if (await source.length() > maxImportFileBytes) {
+    throw const FormatException('Import file is too large');
+  }
+  return source.readAsString();
 }
 
 Future<String?> pickIcsText() =>

@@ -1075,4 +1075,64 @@ void main() {
       throwsA(isA<BackupFormatException>()),
     );
   });
+
+  test('rejects a malformed reminder or shift before clearing the old plan', () async {
+    await source.saveEntry(
+      Entry(
+        id: 'shift',
+        spaceId: 'work',
+        title: 'Shift',
+        date: LocalDate.parse('2026-11-09'),
+        allDay: true,
+        createdAt: DateTime.utc(2026, 11, 1),
+        updatedAt: DateTime.utc(2026, 11, 1),
+      ),
+    );
+    await source.saveRemindersForEntry('shift', const [
+      Reminder(id: 'shift:15', entryId: 'shift', offsetMinutes: 15),
+    ]);
+    final payload = jsonDecode(await BackupService(source).exportJson()) as Map<String, Object?>;
+    (payload['reminders']! as List<Object?>).cast<Map<String, Object?>>().single['timeMinute'] = -5;
+
+    await expectLater(
+      BackupService(source).importJson(jsonEncode(payload)),
+      throwsA(isA<BackupFormatException>()),
+    );
+    final loaded = await source.readEntry('shift');
+    expect(loaded, isNotNull);
+    final reminders = await source.readRemindersForEntry('shift');
+    expect(reminders.single.offsetMinutes, 15);
+  });
+
+  test('rejects a backup with too many embedded media files', () async {
+    final payload = jsonDecode(await BackupService(source).exportJson()) as Map<String, Object?>;
+    payload['media'] = {
+      for (var index = 0; index <= BackupService.maxBackupMediaFiles; index++) 'k$index': 'AQ==',
+    };
+    await expectLater(
+      BackupService(source).importJson(jsonEncode(payload)),
+      throwsA(isA<BackupFormatException>()),
+    );
+  });
+
+  test('strips network and automation switches from backup payloads', () async {
+    await source.writeSetting(SettingsKeys.onlineEnabled, 'true');
+    await source.writeSetting(SettingsKeys.syncEnabled, 'true');
+    await source.writeSetting(SettingsKeys.mcpEnabled, 'true');
+    await source.writeSetting(SettingsKeys.mcpWritesEnabled, 'true');
+    await source.writeSetting(SettingsKeys.financeFxEnabled, 'true');
+    await source.writeSetting(SettingsKeys.mcpPort, '9999');
+    await source.writeSetting(SettingsKeys.developerOptions, 'true');
+
+    final exported = await BackupService(source).exportJson();
+    final payload = jsonDecode(exported) as Map<String, Object?>;
+    final keys = (payload['settings']! as Map).keys.cast<String>().toSet();
+    expect(keys, isNot(contains(SettingsKeys.onlineEnabled)));
+    expect(keys, isNot(contains(SettingsKeys.syncEnabled)));
+    expect(keys, isNot(contains(SettingsKeys.mcpEnabled)));
+    expect(keys, isNot(contains(SettingsKeys.mcpWritesEnabled)));
+    expect(keys, isNot(contains(SettingsKeys.financeFxEnabled)));
+    expect(keys, isNot(contains(SettingsKeys.mcpPort)));
+    expect(keys, isNot(contains(SettingsKeys.developerOptions)));
+  });
 }

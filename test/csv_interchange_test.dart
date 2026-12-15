@@ -40,6 +40,33 @@ void main() {
     ]);
   });
 
+  test('CSV import skips invalid rows instead of aborting the file', () async {
+    final csv = [
+      'title,date,start,end,timeZone,allDay',
+      'Bad time,2026-11-09,99:99,10:00,Europe/Madrid,false',
+      'Bad zone,2026-11-09,10:00,11:00,Mars/Olympus,false',
+      'Good row,2026-11-09,10:00,11:00,Europe/Madrid,false',
+    ].join('\n');
+    final report = await CsvInterchangeService(repository)
+        .importEntries(csv, defaultTimeZone: 'Europe/Madrid');
+    expect(report.imported, 1);
+    expect(report.skipped, 2);
+    final entries = await database
+        .watchEntriesBetween(LocalDate.parse('2026-11-09'), LocalDate.parse('2026-11-09'), 'Europe/Madrid')
+        .first;
+    expect(entries.single.entry.title, 'Good row');
+  });
+
+  test('CSV inventory import skips NaN and infinite quantities', () async {
+    const csv = 'name,quantity,reorderLevel,minQuantity\nRice,NaN,1,1\nBeans,2,1,1\nSalt,Infinity,1,1\n';
+    final report = await CsvInterchangeService(repository).importInventory(csv);
+    expect(report.imported, 1);
+    expect(report.skipped, 2);
+    final items = await database.watchHomeItems().first;
+    expect(items.single.name, 'Beans');
+    expect(items.single.quantity, 2);
+  });
+
   test('entry export and import keeps dates, times and tags', () async {
     final now = DateTime.utc(2026, 11, 1, 8);
     await database.saveTag(const Tag(id: 'job', spaceId: 'work', name: 'Job A', colorValue: 0xFF4A6FA5));

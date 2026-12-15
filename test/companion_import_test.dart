@@ -96,4 +96,15 @@ void main() {
     expect(result.events, isEmpty);
     expect(result.skipped.single.reason, 'Unknown timezone');
   });
+
+  test('skips a non-string timezone instead of throwing', () {
+    const text =
+        '{"events":[{"title":"Gym","date":"2026-11-09","startMinute":600,'
+        '"endMinute":660,"timeZone":42},'
+        '{"title":"Walk","date":"2026-11-09","startMinute":660,'
+        '"endMinute":720,"timeZone":"Europe/Madrid"}]}';
+    final result = parseCompanionExport(text, defaultTimeZone: 'Europe/Madrid');
+    expect(result.events.single.title, 'Walk');
+    expect(result.skipped.single.reason, 'Unknown timezone');
+  });
 }

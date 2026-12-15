@@ -4,6 +4,10 @@ import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 
+/// Largest JSON backup the picker will read into memory. Larger files are
+/// rejected before decoding, so a crafted backup cannot exhaust the process.
+const maxBackupTextBytes = 64 * 1024 * 1024;
+
 /// Writes [json] through the platform save dialog.
 ///
 /// Returns the chosen path, or null when the user cancelled or no file picker
@@ -36,9 +40,21 @@ Future<String?> pickBackupText() async {
   );
   final file = result?.files.single;
   if (file == null) return null;
+  if (file.size > maxBackupTextBytes) {
+    throw const FormatException('Backup file is too large');
+  }
   final bytes = file.bytes;
-  if (bytes != null) return utf8.decode(bytes);
+  if (bytes != null) {
+    if (bytes.length > maxBackupTextBytes) {
+      throw const FormatException('Backup file is too large');
+    }
+    return utf8.decode(bytes);
+  }
   final path = file.path;
   if (path == null) return null;
-  return File(path).readAsString();
+  final source = File(path);
+  if (await source.length() > maxBackupTextBytes) {
+    throw const FormatException('Backup file is too large');
+  }
+  return source.readAsString();
 }

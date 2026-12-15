@@ -8,6 +8,10 @@ import '../../models/home_item.dart';
 import '../../models/shopping_item.dart';
 import '../../services/planner_repository.dart';
 
+/// Bounds for an untrusted CSV file. The picker already caps the file size;
+/// this caps row count so a small file of many tiny rows stays responsive.
+const maxCsvRows = 20000;
+
 class CsvImportReport {
   const CsvImportReport({required this.imported, required this.duplicates, required this.skipped});
 
@@ -162,6 +166,9 @@ class CsvInterchangeService {
 
   Future<CsvImportReport> importEntries(String csv, {required String defaultTimeZone}) async {
     final table = decodeCsv(csv);
+    if (table.length > maxCsvRows + 1) {
+      throw const FormatException('CSV file has too many rows');
+    }
     if (table.isEmpty) return const CsvImportReport(imported: 0, duplicates: 0, skipped: 0);
     final header = _header(table.first);
     final spaces = await _repository.watchSpaces().first;
@@ -173,93 +180,117 @@ class CsvInterchangeService {
     var imported = 0;
     var duplicates = 0;
     var skipped = 0;
-    for (final row in table.skip(1)) {
-      final values = _rowMap(header, row);
-      final title = values['title']?.trim() ?? '';
-      final dateValue = values['date']?.trim() ?? '';
-      if (title.isEmpty || dateValue.isEmpty) {
-        skipped++;
-        continue;
-      }
-      final date = _parseDate(dateValue);
-      if (date == null) {
-        skipped++;
-        continue;
-      }
-      final allDayValue = values['allday']?.toLowerCase() == 'true';
-      final spaceName = (values['space'] ?? '').trim().toLowerCase();
-      final space = spacesByName[spaceName];
-      final spaceId = space?.id ?? fallbackSpace;
-      final startMinute = _parseMinute(values['start']);
-      final rawEnd = _parseMinute(values['end']);
-      final endDate = _parseDate(values['enddate']?.trim() ?? '');
-      final dueDate = _parseDate(values['duedate']?.trim() ?? '');
-      // Preserve the row's shape. A start-only row is a clock-in task, an
-      // end-only row is a deadline and a row with neither is an anytime task.
-      final allDay = allDayValue;
-      var endMinute = rawEnd;
-      if (!allDay && startMinute != null && endMinute != null) {
-        final dayOffset = endDate == null ? 0 : endDate.differenceInDays(date);
-        if (dayOffset > 0) endMinute += dayOffset * 24 * 60;
-        if (endMinute <= startMinute) endMinute = startMinute + 60;
-      }
-      final kind = _enumByName(EntryKind.values, values['kind']) ?? EntryKind.task;
-      final status = _enumByName(EntryStatus.values, values['status']) ?? EntryStatus.open;
-      final timeZone = (values['timezone'] ?? '').trim();
-      final recurrence = _parseRecurrence(values['recurrence'] ?? '');
-      final tagIds = {
-        for (final name in (values['tags'] ?? '').split(';'))
-          if (tagsByName[name.trim().toLowerCase()] != null) tagsByName[name.trim().toLowerCase()]!.id,
-      };
+    await _repository.runInTransaction(() async {
+      for (final row in table.skip(1)) {
+        try {
+          final values = _rowMap(header, row);
+          final title = values['title']?.trim() ?? '';
+          final dateValue = values['date']?.trim() ?? '';
+          if (title.isEmpty || dateValue.isEmpty) {
+            skipped++;
+            continue;
+          }
+          final date = _parseDate(dateValue);
+          if (date == null) {
+            skipped++;
+            continue;
+          }
+          final allDayValue = values['allday']?.toLowerCase() == 'true';
+          final spaceName = (values['space'] ?? '').trim().toLowerCase();
+          final space = spacesByName[spaceName];
+          final spaceId = space?.id ?? fallbackSpace;
+          final startText = values['start']?.trim() ?? '';
+          final endText = values['end']?.trim() ?? '';
+          final startMinute = _parseMinute(startText);
+          final rawEnd = _parseMinute(endText);
+          final endDate = _parseDate(values['enddate']?.trim() ?? '');
+          final dueDate = _parseDate(values['duedate']?.trim() ?? '');
+          if (!allDayValue &&
+              ((startText.isNotEmpty && startMinute == null) || (endText.isNotEmpty && rawEnd == null))) {
+            skipped++;
+            continue;
+          }
+          // Preserve the row's shape. A start-only row is a clock-in task, an
+          // end-only row is a deadline and a row with neither is an anytime task.
+          final allDay = allDayValue;
+          var endMinute = rawEnd;
+          if (!allDay && startMinute != null && endMinute != null) {
+            final dayOffset = endDate == null ? 0 : endDate.differenceInDays(date);
+            if (dayOffset > 0) endMinute += dayOffset * 24 * 60;
+            if (endMinute <= startMinute) endMinute = startMinute + 60;
+          }
+          final kind = _enumByName(EntryKind.values, values['kind']) ?? EntryKind.task;
+          final status = _enumByName(EntryStatus.values, values['status']) ?? EntryStatus.open;
+          final timeZone = (values['timezone'] ?? '').trim();
+          if (!allDay && (startMinute != null || endMinute != null)) {
+            final zone = timeZone.isEmpty ? defaultTimeZone : timeZone;
+            if (!isKnownTimeZone(zone)) {
+              skipped++;
+              continue;
+            }
+          }
+          final recurrence = _parseRecurrence(values['recurrence'] ?? '');
+          final tagIds = {
+            for (final name in (values['tags'] ?? '').split(';'))
+              if (tagsByName[name.trim().toLowerCase()] != null) tagsByName[name.trim().toLowerCase()]!.id,
+          };
 
-      final externalId = _entryFingerprint(
-        title: title,
-        spaceId: spaceId,
-        date: date,
-        allDay: allDay,
-        startMinute: startMinute,
-        endMinute: endMinute,
-      );
-      final storedStart = allDay ? null : startMinute;
-      final storedEnd = allDay ? null : endMinute;
-      if (await _repository.hasEntryLike(
-        title: title,
-        spaceId: spaceId,
-        date: date,
-        allDay: allDay,
-        startMinute: storedStart,
-        endMinute: storedEnd,
-      )) {
-        duplicates++;
-        continue;
-      }
+          final externalId = _entryFingerprint(
+            title: title,
+            spaceId: spaceId,
+            date: date,
+            allDay: allDay,
+            startMinute: startMinute,
+            endMinute: endMinute,
+          );
+          final storedStart = allDay ? null : startMinute;
+          final storedEnd = allDay ? null : endMinute;
+          if (await _repository.hasEntryLike(
+            title: title,
+            spaceId: spaceId,
+            date: date,
+            allDay: allDay,
+            startMinute: storedStart,
+            endMinute: storedEnd,
+          )) {
+            duplicates++;
+            continue;
+          }
 
-      final now = DateTime.now();
-      final timed = !allDay && (startMinute != null || endMinute != null);
-      final entry = Entry(
-        id: const Uuid().v4(),
-        spaceId: spaceId,
-        title: title,
-        notes: values['notes'] ?? '',
-        kind: kind,
-        date: date,
-        endDate: allDay ? endDate : null,
-        dueDate: dueDate,
-        startMinute: allDay ? null : startMinute,
-        endMinute: allDay ? null : endMinute,
-        timeZone: timed ? (timeZone.isEmpty ? defaultTimeZone : timeZone) : null,
-        tagIds: tagIds,
-        allDay: allDay,
-        status: status,
-        recurrence: recurrence,
-        source: 'csv',
-        externalId: externalId,
-        createdAt: now,
-        updatedAt: now,
-      );
-      await _repository.saveEntry(entry);
-      imported++;
-    }
+          final now = DateTime.now();
+          final timed = !allDay && (startMinute != null || endMinute != null);
+          final entry = Entry(
+            id: const Uuid().v4(),
+            spaceId: spaceId,
+            title: title,
+            notes: values['notes'] ?? '',
+            kind: kind,
+            date: date,
+            endDate: allDay ? endDate : null,
+            dueDate: dueDate,
+            startMinute: allDay ? null : startMinute,
+            endMinute: allDay ? null : endMinute,
+            timeZone: timed ? (timeZone.isEmpty ? defaultTimeZone : timeZone) : null,
+            tagIds: tagIds,
+            allDay: allDay,
+            status: status,
+            recurrence: recurrence,
+            source: 'csv',
+            externalId: externalId,
+            createdAt: now,
+            updatedAt: now,
+          );
+          await _repository.saveEntry(entry);
+          imported++;
+        } on FormatException {
+          skipped++;
+        } on ArgumentError {
+          skipped++;
+        } on Object {
+          skipped++;
+        }
+      }
+    });
     return CsvImportReport(imported: imported, duplicates: duplicates, skipped: skipped);
   }
 
@@ -279,47 +310,55 @@ class CsvInterchangeService {
     var duplicates = 0;
     var skipped = 0;
     var position = existing.length;
-    for (final row in table.skip(1)) {
-      final values = _rowMap(header, row);
-      final name = values['name']?.trim() ?? '';
-      if (name.isEmpty) {
-        skipped++;
-        continue;
+    await _repository.runInTransaction(() async {
+      for (final row in table.skip(1)) {
+        final values = _rowMap(header, row);
+        final name = values['name']?.trim() ?? '';
+        if (name.isEmpty) {
+          skipped++;
+          continue;
+        }
+        final packSize = values['packsize']?.trim() ?? '';
+        final unit = values['unit']?.trim() ?? '';
+        if (!seen.add(_shoppingKey(name, packSize, unit))) {
+          duplicates++;
+          continue;
+        }
+        final quantityValue = (values['quantity'] ?? '').trim();
+        final parsedQuantity = _parseFiniteNonNegative(quantityValue);
+        if (quantityValue.isNotEmpty && parsedQuantity == null) {
+          skipped++;
+          continue;
+        }
+        final quantity = parsedQuantity == null || parsedQuantity <= 0 ? 1.0 : parsedQuantity;
+        final homeName = (values['homeitem'] ?? '').trim().toLowerCase();
+        final homePack = (values['homeitempack'] ?? '').trim();
+        final homeId = homeName.isEmpty
+            ? null
+            : (homeByKey[_homeItemKey(homeName, homePack)] ??
+                  (homeByName[homeName]?.length == 1 ? homeByName[homeName]!.single.id : null));
+        final linked = homeId == null ? null : homeItems.firstWhere((item) => item.id == homeId);
+        await _repository.saveShoppingItem(
+          ShoppingItem(
+            id: const Uuid().v4(),
+            name: name,
+            quantity: quantity <= 0 ? 1 : quantity,
+            unit: unit,
+            packSize: packSize,
+            catalogId: _optionalText(values['catalogid']),
+            category: linked?.category ?? (values['category'] ?? ''),
+            categoryId: linked?.categoryId,
+            icon: linked?.icon ?? _optionalText(values['icon']) ?? 'shopping_basket',
+            colorValue: linked?.colorValue ?? _optionalInt(values['color']),
+            checked: (values['checked'] ?? '').toLowerCase() == 'true',
+            note: values['note'] ?? '',
+            homeItemId: homeId,
+            position: position++,
+          ),
+        );
+        imported++;
       }
-      final packSize = values['packsize']?.trim() ?? '';
-      final unit = values['unit']?.trim() ?? '';
-      if (!seen.add(_shoppingKey(name, packSize, unit))) {
-        duplicates++;
-        continue;
-      }
-      final quantity = double.tryParse((values['quantity'] ?? '').trim()) ?? 1;
-      final homeName = (values['homeitem'] ?? '').trim().toLowerCase();
-      final homePack = (values['homeitempack'] ?? '').trim();
-      final homeId = homeName.isEmpty
-          ? null
-          : (homeByKey[_homeItemKey(homeName, homePack)] ??
-                (homeByName[homeName]?.length == 1 ? homeByName[homeName]!.single.id : null));
-      final linked = homeId == null ? null : homeItems.firstWhere((item) => item.id == homeId);
-      await _repository.saveShoppingItem(
-        ShoppingItem(
-          id: const Uuid().v4(),
-          name: name,
-          quantity: quantity <= 0 ? 1 : quantity,
-          unit: unit,
-          packSize: packSize,
-          catalogId: _optionalText(values['catalogid']),
-          category: linked?.category ?? (values['category'] ?? ''),
-          categoryId: linked?.categoryId,
-          icon: linked?.icon ?? _optionalText(values['icon']) ?? 'shopping_basket',
-          colorValue: linked?.colorValue ?? _optionalInt(values['color']),
-          checked: (values['checked'] ?? '').toLowerCase() == 'true',
-          note: values['note'] ?? '',
-          homeItemId: homeId,
-          position: position++,
-        ),
-      );
-      imported++;
-    }
+    });
     return CsvImportReport(imported: imported, duplicates: duplicates, skipped: skipped);
   }
 
@@ -332,46 +371,65 @@ class CsvInterchangeService {
     var imported = 0;
     var duplicates = 0;
     var skipped = 0;
-    for (final row in table.skip(1)) {
-      final values = _rowMap(header, row);
-      final name = values['name']?.trim() ?? '';
-      if (name.isEmpty) {
-        skipped++;
-        continue;
+    await _repository.runInTransaction(() async {
+      for (final row in table.skip(1)) {
+        final values = _rowMap(header, row);
+        final name = values['name']?.trim() ?? '';
+        if (name.isEmpty) {
+          skipped++;
+          continue;
+        }
+        final packSize = values['packsize']?.trim() ?? '';
+        final unit = values['unit']?.trim() ?? '';
+        if (!seen.add(_shoppingKey(name, packSize, unit))) {
+          duplicates++;
+          continue;
+        }
+        final reorderValue = (values['reorderlevel'] ?? '').trim();
+        final minimumValue = (values['minquantity'] ?? '').trim();
+        final reorder = _parseFiniteNonNegative(reorderValue);
+        if (reorderValue.isNotEmpty && reorder == null) {
+          skipped++;
+          continue;
+        }
+        final minimumParsed = _parseFiniteNonNegative(minimumValue);
+        if (minimumValue.isNotEmpty && minimumParsed == null) {
+          skipped++;
+          continue;
+        }
+        final minimum = minimumParsed ?? reorder;
+        final quantityValue = (values['quantity'] ?? '').trim();
+        final quantity = _parseFiniteNonNegative(quantityValue);
+        if (quantityValue.isNotEmpty && quantity == null) {
+          skipped++;
+          continue;
+        }
+        await _repository.saveHomeItem(
+          HomeItem(
+            id: const Uuid().v4(),
+            groupId: _optionalText(values['groupid']),
+            catalogId: _optionalText(values['catalogid']),
+            name: name,
+            description: values['description'] ?? '',
+            icon: _optionalText(values['icon']) ?? 'inventory',
+            colorValue: _optionalInt(values['color']),
+            category: values['category'] ?? '',
+            categoryId: _optionalText(values['categoryid']),
+            location: values['location'] ?? '',
+            quantity: quantity ?? 0,
+            unit: unit,
+            unitId: _optionalText(values['unitid']),
+            packSize: packSize,
+            minQuantity: minimum,
+            reorderLevel: reorder,
+            expiresAt: _parseDate((values['expiresat'] ?? '').trim()),
+            notes: values['notes'] ?? '',
+            lastPurchasedAt: DateTime.tryParse((values['lastpurchased'] ?? '').trim()),
+          ),
+        );
+        imported++;
       }
-      final packSize = values['packsize']?.trim() ?? '';
-      final unit = values['unit']?.trim() ?? '';
-      if (!seen.add(_shoppingKey(name, packSize, unit))) {
-        duplicates++;
-        continue;
-      }
-      final reorder = double.tryParse((values['reorderlevel'] ?? '').trim());
-      final minimum = double.tryParse((values['minquantity'] ?? '').trim()) ?? reorder;
-      await _repository.saveHomeItem(
-        HomeItem(
-          id: const Uuid().v4(),
-          groupId: _optionalText(values['groupid']),
-          catalogId: _optionalText(values['catalogid']),
-          name: name,
-          description: values['description'] ?? '',
-          icon: _optionalText(values['icon']) ?? 'inventory',
-          colorValue: _optionalInt(values['color']),
-          category: values['category'] ?? '',
-          categoryId: _optionalText(values['categoryid']),
-          location: values['location'] ?? '',
-          quantity: double.tryParse((values['quantity'] ?? '').trim()) ?? 0,
-          unit: unit,
-          unitId: _optionalText(values['unitid']),
-          packSize: packSize,
-          minQuantity: minimum,
-          reorderLevel: reorder,
-          expiresAt: _parseDate((values['expiresat'] ?? '').trim()),
-          notes: values['notes'] ?? '',
-          lastPurchasedAt: DateTime.tryParse((values['lastpurchased'] ?? '').trim()),
-        ),
-      );
-      imported++;
-    }
+    });
     if (imported > 0) await _repository.repairHomeItemReferences();
     return CsvImportReport(imported: imported, duplicates: duplicates, skipped: skipped);
   }
@@ -413,7 +471,10 @@ class CsvInterchangeService {
       } else if (char == '\n') {
         row.add(field.toString());
         field.clear();
-        if (row.any((value) => value.isNotEmpty)) rows.add(List.of(row));
+        if (row.any((value) => value.isNotEmpty)) {
+          if (rows.length >= maxCsvRows) throw const FormatException('CSV file has too many rows');
+          rows.add(List.of(row));
+        }
         row.clear();
       } else if (char != '\r') {
         field.write(char);
@@ -456,7 +517,17 @@ class CsvInterchangeService {
     final hour = int.tryParse(parts[0]);
     final minute = int.tryParse(parts[1]);
     if (hour == null || minute == null) return null;
+    if (minute < 0 || minute > 59 || hour < 0) return null;
+    if (hour == 24) return minute == 0 ? 1440 : null;
+    if (hour > 23) return null;
     return hour * 60 + minute;
+  }
+
+  static double? _parseFiniteNonNegative(String value) {
+    if (value.isEmpty) return null;
+    final parsed = double.tryParse(value);
+    if (parsed == null || !parsed.isFinite || parsed < 0) return null;
+    return parsed;
   }
 
   static String _formatMinute(int value) {

@@ -69,6 +69,12 @@ class _UnsupportedEvent implements Exception {
   final String reason;
 }
 
+/// Bounds for untrusted calendar files. A huge folded line or a file with
+/// hundreds of thousands of tiny events cannot be allowed to consume unbounded
+/// memory/time before the import loop even starts.
+const maxIcsLineLength = 1024 * 1024;
+const maxIcsEvents = 20000;
+
 /// Parses the documented iCalendar subset.
 ///
 /// Supported: multiple `VEVENT`s, `UID`, `SUMMARY`, `DESCRIPTION`, `DTSTART`,
@@ -96,6 +102,9 @@ IcsParseResult parseIcs(String source, {required String defaultTimeZone}) {
     }
     if (upper == 'END:VEVENT') {
       if (block == null) continue;
+      if (events.length + skipped.length >= maxIcsEvents) {
+        throw const FormatException('Calendar file has too many events');
+      }
       try {
         final parsed = _parseEvent(block, defaultTimeZone);
         if (parsed != null) events.add(parsed);
@@ -103,6 +112,8 @@ IcsParseResult parseIcs(String source, {required String defaultTimeZone}) {
         skipped.add(IcsSkip(summary: _summaryOf(block), reason: error.reason));
       } on FormatException catch (error) {
         skipped.add(IcsSkip(summary: _summaryOf(block), reason: error.message));
+      } on Object catch (error) {
+        skipped.add(IcsSkip(summary: _summaryOf(block), reason: '$error'));
       }
       block = null;
       continue;
@@ -649,7 +660,7 @@ LocalDate? _date(String value) {
 
 Duration _duration(String value) {
   final match = RegExp(
-    r'^P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$',
+    r'^P(?:(\d{1,6})W)?(?:(\d{1,6})D)?(?:T(?:(\d{1,6})H)?(?:(\d{1,6})M)?(?:(\d{1,6})S)?)?$',
     caseSensitive: false,
   ).firstMatch(value.trim());
   if (match == null) throw FormatException('Invalid DURATION value: $value');
@@ -658,7 +669,11 @@ Duration _duration(String value) {
   final hours = int.tryParse(match.group(3) ?? '') ?? 0;
   final minutes = int.tryParse(match.group(4) ?? '') ?? 0;
   final seconds = int.tryParse(match.group(5) ?? '') ?? 0;
-  return Duration(days: days + weeks * 7, hours: hours, minutes: minutes, seconds: seconds);
+  final totalDays = days + weeks * 7;
+  if (totalDays > Entry.maxSpanDays) {
+    throw const FormatException('DURATION is too large');
+  }
+  return Duration(days: totalDays, hours: hours, minutes: minutes, seconds: seconds);
 }
 
 class _Property {
@@ -716,8 +731,15 @@ List<String> _unfold(String source) {
   final normalized = source.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
   final result = <String>[];
   for (final line in normalized.split('\n')) {
+    if (line.length > maxIcsLineLength) {
+      throw const FormatException('Calendar line is too long');
+    }
     if (line.isNotEmpty && (line.startsWith(' ') || line.startsWith('\t')) && result.isNotEmpty) {
-      result[result.length - 1] += line.substring(1);
+      final unfolded = result.last + line.substring(1);
+      if (unfolded.length > maxIcsLineLength) {
+        throw const FormatException('Calendar line is too long');
+      }
+      result[result.length - 1] = unfolded;
     } else {
       result.add(line);
     }

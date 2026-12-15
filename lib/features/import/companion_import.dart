@@ -99,10 +99,21 @@ CompanionParseResult parseCompanionExport(String source, {required String defaul
     }
 
     final allDay = raw['allDay'] == true;
-    final zone = allDay ? null : (raw['timeZone'] as String? ?? defaultTimeZone);
-    if (zone != null && !isKnownTimeZone(zone)) {
-      skipped.add(CompanionSkip(title: title, reason: 'Unknown timezone'));
-      continue;
+    String? zone;
+    if (!allDay) {
+      final rawZone = raw['timeZone'];
+      if (rawZone == null || (rawZone is String && rawZone.trim().isEmpty)) {
+        zone = defaultTimeZone;
+      } else if (rawZone is! String) {
+        skipped.add(CompanionSkip(title: title, reason: 'Unknown timezone'));
+        continue;
+      } else {
+        zone = rawZone.trim();
+      }
+      if (!isKnownTimeZone(zone)) {
+        skipped.add(CompanionSkip(title: title, reason: 'Unknown timezone'));
+        continue;
+      }
     }
     final startMinute = allDay ? null : raw['startMinute'];
     final endMinute = allDay ? null : raw['endMinute'];
@@ -165,33 +176,35 @@ class CompanionImportService {
     final parsed = parseCompanionExport(text, defaultTimeZone: defaultTimeZone);
     var imported = 0;
     var duplicates = 0;
-    for (final event in parsed.events) {
-      if (await _repository.hasImportedEntry(source, event.externalId)) {
-        duplicates++;
-        continue;
+    await _repository.runInTransaction(() async {
+      for (final event in parsed.events) {
+        if (await _repository.hasImportedEntry(source, event.externalId)) {
+          duplicates++;
+          continue;
+        }
+        final now = _clock().toUtc();
+        await _repository.saveEntry(
+          Entry(
+            id: _idFactory(),
+            spaceId: spaceId,
+            title: event.title,
+            notes: event.notes,
+            kind: EntryKind.event,
+            date: event.date,
+            allDay: event.allDay,
+            startMinute: event.startMinute,
+            endMinute: event.endMinute,
+            timeZone: event.timeZone,
+            source: source,
+            externalId: event.externalId,
+            readOnly: true,
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+        imported++;
       }
-      final now = _clock().toUtc();
-      await _repository.saveEntry(
-        Entry(
-          id: _idFactory(),
-          spaceId: spaceId,
-          title: event.title,
-          notes: event.notes,
-          kind: EntryKind.event,
-          date: event.date,
-          allDay: event.allDay,
-          startMinute: event.startMinute,
-          endMinute: event.endMinute,
-          timeZone: event.timeZone,
-          source: source,
-          externalId: event.externalId,
-          readOnly: true,
-          createdAt: now,
-          updatedAt: now,
-        ),
-      );
-      imported++;
-    }
+    });
     return CompanionImportReport(imported: imported, duplicates: duplicates, skipped: parsed.skipped);
   }
 }

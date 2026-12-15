@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sundial/features/media/journal_images.dart';
 
+import 'support/media_fixture.dart';
+
 void main() {
   late Directory root;
   late Directory journalFolder;
@@ -18,33 +20,40 @@ void main() {
   });
 
   test('copies a picked photo into the journal folder and keeps its extension', () async {
-    final picked = File('${root.path}/IMG_0001.JPG')..writeAsBytesSync([1, 2, 3]);
+    final picked = File('${root.path}/IMG_0001.JPG')..writeAsBytesSync(tinyPng);
     final stored = await copyJournalImage(picked.path, targetDirectory: journalFolder);
 
     expect(stored, startsWith(journalFolder.path));
     expect(stored, endsWith('.jpg'));
-    expect(File(stored).readAsBytesSync(), [1, 2, 3]);
+    expect(File(stored).readAsBytesSync(), tinyPng);
     expect(File(picked.path).existsSync(), isTrue, reason: 'the picked original is left alone');
   });
 
+  test('rejects a picked file that is not an image', () async {
+    final picked = File('${root.path}/fake.png')..writeAsBytesSync([1, 2, 3]);
+    await expectLater(
+      copyJournalImage(picked.path, targetDirectory: journalFolder),
+      throwsA(isA<FormatException>()),
+    );
+  });
+
   test('returns a file already inside the journal folder untouched', () async {
-    final inside = File('${journalFolder.path}/existing.png')..writeAsBytesSync([4, 5]);
+    final inside = File('${journalFolder.path}/existing.png')..writeAsBytesSync(tinyPng);
     expect(await copyJournalImage(inside.path, targetDirectory: journalFolder), inside.path);
   });
 
   test('only deletes files the app copied into its journal folder', () async {
     final outside = File('${root.path}/outside.png')..writeAsBytesSync([6]);
-    await deleteJournalImageFile(outside.path);
+    await deleteJournalImageFile(outside.path, targetDirectory: journalFolder);
     expect(outside.existsSync(), isTrue);
 
-    final inside = File('${journalFolder.path}/inside.png')..writeAsBytesSync([7]);
-    await deleteJournalImageFile(inside.path);
-    expect(inside.existsSync(), isFalse);
-  });
+    final decoyFolder = Directory('${root.path}/other/media/journal')..createSync(recursive: true);
+    final decoy = File('${decoyFolder.path}/decoy.png')..writeAsBytesSync([8]);
+    await deleteJournalImageFile(decoy.path, targetDirectory: journalFolder);
+    expect(decoy.existsSync(), isTrue, reason: 'path segments alone do not grant deletion');
 
-  test('recognises the journal folder by its media/journal segment', () {
-    expect(isJournalImagePath('/home/u/.local/share/app/media/journal/a.png'), isTrue);
-    expect(isJournalImagePath('/home/u/media/photos/journalish/a.png'), isFalse);
-    expect(isJournalImagePath('/home/u/Pictures/a.png'), isFalse);
+    final inside = File('${journalFolder.path}/inside.png')..writeAsBytesSync([7]);
+    await deleteJournalImageFile(inside.path, targetDirectory: journalFolder);
+    expect(inside.existsSync(), isFalse);
   });
 }
