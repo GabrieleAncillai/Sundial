@@ -66,4 +66,25 @@ class HomeWidgetService {
       return;
     }
   }
+
+  /// Clears the widget payload on delete-all so the last plan text cannot stay
+  /// visible on the home screen after its entries are gone.
+  Future<void> clear() async {
+    if (!Platform.isAndroid) return;
+    try {
+      for (final key in const [
+        'sundial_widget_title',
+        'sundial_widget_plan',
+        'sundial_widget_next',
+        'sundial_widget_updated',
+      ]) {
+        await HomeWidget.saveWidgetData<String>(key, '');
+      }
+      await HomeWidget.updateWidget(androidName: androidProvider);
+    } on MissingPluginException {
+      return;
+    } on PlatformException {
+      return;
+    }
+  }
 }

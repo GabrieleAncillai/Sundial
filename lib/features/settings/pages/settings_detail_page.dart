@@ -1176,11 +1176,28 @@ class SettingsDetailPage extends ConsumerWidget {
       // The database no longer contains these reminders; leaving the OS queue
       // alone would let deleted entries keep notifying.
       await ref.read(reminderCoordinatorProvider).cancelAll();
+      filesCleared = true;
       try {
         await ref.read(autoBackupServiceProvider).deleteAll();
+      } on Object {
+        filesCleared = false;
+      }
+      try {
         await deleteAllStickerImages();
-        filesCleared = true;
-      } catch (_) {}
+      } on Object {
+        filesCleared = false;
+      }
+      try {
+        await ref.read(receiptStoreProvider).deleteAll();
+      } on Object {
+        filesCleared = false;
+      }
+      try {
+        await ref.read(homeWidgetServiceProvider).clear();
+      } on Object {
+        filesCleared = false;
+      }
+      ref.invalidate(receiptUsageProvider);
     }
     await ref.read(settingsProvider.notifier).reload();
     ref.invalidate(spacesProvider);

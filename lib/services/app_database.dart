@@ -1020,6 +1020,9 @@ class AppDatabase extends _$AppDatabase {
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
+      // Overwrite deleted cells instead of leaving recoverable data in free
+      // pages. clearAllData additionally VACUUMs after its transaction.
+      await customStatement('PRAGMA secure_delete = ON');
     },
   );
 
@@ -1841,6 +1844,11 @@ class AppDatabase extends _$AppDatabase {
   }
 
   static const syncDatasetSettingKey = 'syncDatasetId';
+
+  /// The only setting allowed to cross the sync boundary. Everything else is
+  /// device-local (network, MCP, app lock, appearance) or deliberately not a
+  /// setting; inbound sync enforces this in addition to outbound filtering.
+  static const syncableSettingKeys = {'weekStart'};
 
   /// The logical plan shared by paired devices. It is created once and kept
   /// device-local; backups never carry it, so a restore starts a new plan.
@@ -4090,6 +4098,9 @@ class AppDatabase extends _$AppDatabase {
       await delete(habitRecords).go();
       await delete(contextRecords).go();
       await delete(tagRecords).go();
+      // User-created spaces are part of the plan too; seedDefaults below puts
+      // the three built-in spaces back so the app is ready after a wipe.
+      await delete(spaceRecords).go();
       await delete(settingRecords).go();
       await delete(mediaCacheRecords).go();
       await delete(remoteSnapshotRecords).go();
@@ -4103,6 +4114,16 @@ class AppDatabase extends _$AppDatabase {
       await delete(identityRecords).go();
       await seedDefaults();
     });
+    // A plain DELETE leaves old row content in SQLite free pages. Rebuild the
+    // file so a delete-all really removes it from disk; secure_delete above
+    // also protects ordinary deletes.
+    try {
+      await customStatement('PRAGMA secure_delete = ON');
+      await customStatement('VACUUM');
+    } on Object {
+      // VACUUM can fail on a read-only or memory handle; the table wipe above
+      // still completed.
+    }
     await mediaStore.clearCacheIfConfigured();
     for (final path in imagePaths) {
       if (MediaStore.isCachePath(path)) continue;
