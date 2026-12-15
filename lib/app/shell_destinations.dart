@@ -44,8 +44,7 @@ const IconData spacesTabIcon = Icons.layers_outlined;
 const IconData spacesTabSelectedIcon = Icons.layers;
 
 /// Index into [phoneSlots] for a destination, or -1 when unmapped.
-int phoneSlotFor(ShellDestination destination) =>
-    phoneSlots.indexWhere((slot) => slot.contains(destination));
+int phoneSlotFor(ShellDestination destination) => phoneSlots.indexWhere((slot) => slot.contains(destination));
 
 /// The destination that renders a space's overview page.
 ShellDestination spaceDestination(String spaceId) => switch (spaceId) {

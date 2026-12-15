@@ -50,12 +50,7 @@ Color shelfEdgeColor(BuildContext context) {
 /// Both bars use this exact widget so the glass gradient, rim, blur, gloss and
 /// shadow can never drift apart. Callers supply the slot layout as [child].
 class SundialShelf extends StatelessWidget {
-  const SundialShelf({
-    super.key,
-    required this.height,
-    required this.child,
-    this.radius = SundialRadii.xl,
-  });
+  const SundialShelf({super.key, required this.height, required this.child, this.radius = SundialRadii.xl});
 
   final double height;
   final double radius;
@@ -85,10 +80,7 @@ class SundialShelf extends StatelessWidget {
           if (aero && style.gloss)
             IgnorePointer(
               child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: gloss,
-                  borderRadius: BorderRadius.circular(radius),
-                ),
+                decoration: BoxDecoration(gradient: gloss, borderRadius: BorderRadius.circular(radius)),
               ),
             ),
           child,

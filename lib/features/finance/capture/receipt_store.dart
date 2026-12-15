@@ -47,8 +47,7 @@ class ReceiptUsage {
 /// schema change. Files live under the app's private support directory and are
 /// never uploaded anywhere.
 class ReceiptStore {
-  ReceiptStore({Future<Directory> Function()? root, this.mediaStore})
-    : _root = root ?? _defaultRoot;
+  ReceiptStore({Future<Directory> Function()? root, this.mediaStore}) : _root = root ?? _defaultRoot;
 
   final Future<Directory> Function() _root;
 

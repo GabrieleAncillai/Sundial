@@ -68,9 +68,7 @@ void main() {
   group('SpacesShelf', () {
     testWidgets('shows the three spaces on the shared shelf surface', (tester) async {
       await tester.pumpWidget(
-        host(
-          SpacesShelf(spaces: spaces, selectedSpaceId: 'work', onSelected: (_) {}, caretX: 90),
-        ),
+        host(SpacesShelf(spaces: spaces, selectedSpaceId: 'work', onSelected: (_) {}, caretX: 90)),
       );
       await tester.pumpAndSettle();
 
@@ -88,12 +86,7 @@ void main() {
       String? chosen;
       await tester.pumpWidget(
         host(
-          SpacesShelf(
-            spaces: spaces,
-            selectedSpaceId: 'home',
-            onSelected: (id) => chosen = id,
-            caretX: 90,
-          ),
+          SpacesShelf(spaces: spaces, selectedSpaceId: 'home', onSelected: (id) => chosen = id, caretX: 90),
         ),
       );
       await tester.pumpAndSettle();
@@ -112,9 +105,7 @@ void main() {
 
     testWidgets('centres the caret on the Spaces slot', (tester) async {
       await tester.pumpWidget(
-        host(
-          SpacesShelf(spaces: spaces, selectedSpaceId: 'work', onSelected: (_) {}, caretX: 96.25),
-        ),
+        host(SpacesShelf(spaces: spaces, selectedSpaceId: 'work', onSelected: (_) {}, caretX: 96.25)),
       );
       await tester.pumpAndSettle();
 
@@ -132,19 +123,18 @@ void main() {
       (icon: Icons.calendar_month_outlined, selectedIcon: Icons.calendar_month, label: 'Plan'),
       (icon: Icons.menu_book_outlined, selectedIcon: Icons.menu_book, label: 'Journal'),
       (icon: Icons.insights_outlined, selectedIcon: Icons.insights, label: 'Stats'),
-      (icon: Icons.account_balance_wallet_outlined, selectedIcon: Icons.account_balance_wallet, label: 'Finance'),
+      (
+        icon: Icons.account_balance_wallet_outlined,
+        selectedIcon: Icons.account_balance_wallet,
+        label: 'Finance',
+      ),
     ];
 
     Widget bar({double width = 344, Map<int, Color> dots = const {}}) => host(
       SizedBox(
         width: width,
         height: SundialNavBar.height,
-        child: SundialNavBar(
-          index: 1,
-          items: items,
-          dots: dots,
-          onSelected: (_) {},
-        ),
+        child: SundialNavBar(index: 1, items: items, dots: dots, onSelected: (_) {}),
       ),
     );
 
