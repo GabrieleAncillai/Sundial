@@ -104,15 +104,34 @@ void main() {
 
   test('starts the background service once the endpoint is up', () async {
     final background = _FakeBackground();
-    await coordinator(running: true, background: background).apply(const AppSettings(onlineEnabled: true));
+    await coordinator(
+      running: true,
+      background: background,
+    ).apply(const AppSettings(onlineEnabled: true, syncEnabled: true));
 
     expect(background.starts, 1);
     expect(background.stops, 0);
   });
 
+  test('does not start LAN sync until its own switch is enabled', () async {
+    final background = _FakeBackground();
+    final sync = _FakeSync(running: true);
+    await coordinator(
+      running: true,
+      background: background,
+      sync: sync,
+    ).apply(const AppSettings(onlineEnabled: true));
+
+    expect(sync.starts, 0);
+    expect(background.starts, 0);
+  });
+
   test('does not announce a service when the endpoint did not start', () async {
     final background = _FakeBackground();
-    await coordinator(running: false, background: background).apply(const AppSettings(onlineEnabled: true));
+    await coordinator(
+      running: false,
+      background: background,
+    ).apply(const AppSettings(onlineEnabled: true, syncEnabled: true));
 
     expect(background.starts, 0);
     expect(background.stops, 1);

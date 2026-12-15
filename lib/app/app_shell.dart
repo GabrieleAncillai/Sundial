@@ -42,8 +42,7 @@ class AppShell extends ConsumerStatefulWidget {
   ConsumerState<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends ConsumerState<AppShell>
-    with WidgetsBindingObserver, TickerProviderStateMixin {
+class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver, TickerProviderStateMixin {
   int _index = 0;
   Timer? _clockTimer;
   late final AnimationController _swap;
@@ -126,7 +125,7 @@ class _AppShellState extends ConsumerState<AppShell>
     await ref.read(timeGuardProvider).rebuild();
     final settings = ref.read(settingsProvider);
     await ref.read(serviceCoordinatorProvider).apply(settings);
-    if (settings.onlineEnabled) {
+    if (settings.onlineEnabled && settings.syncEnabled) {
       await ref.read(syncServiceProvider).refresh();
     }
     await _updateHomeWidget();
@@ -560,8 +559,7 @@ class _AppShellState extends ConsumerState<AppShell>
     final shelfWidth = media.size.width - 16;
     final slot = (shelfWidth - SundialNavBar.shelfPadding * 2) / phoneSlots.length;
     final caretX = SundialNavBar.shelfPadding + slot * (phoneSpacesSlot + 0.5);
-    final bottom =
-        SundialNavBar.bottomGap + media.padding.bottom + SundialNavBar.height + SpacesShelf.gap;
+    final bottom = SundialNavBar.bottomGap + media.padding.bottom + SundialNavBar.height + SpacesShelf.gap;
     return Positioned(
       left: 8,
       bottom: bottom,

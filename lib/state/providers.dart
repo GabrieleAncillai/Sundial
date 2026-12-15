@@ -588,7 +588,7 @@ class ServiceCoordinator {
   /// Applies the opt-in switches. Failures are surfaced through each service's
   /// own state; the planner keeps working either way.
   Future<void> apply(AppSettings settings) async {
-    if (settings.onlineEnabled) {
+    if (settings.onlineEnabled && settings.syncEnabled) {
       await sync.start();
       // Announce the service only once the endpoint is actually up: a missing
       // identity would otherwise leave a permanent notification for nothing.

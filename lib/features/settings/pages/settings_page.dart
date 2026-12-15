@@ -259,14 +259,25 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           },
         ),
         if (settings.onlineEnabled) ...[
-          SettingsNavRow(
-            icon: Icons.devices_other,
-            title: l10n.devicesAndSync,
-            subtitle: l10n.devicesAndSyncSubtitle,
-            value: '$pairedCount',
-            onTap: () =>
-                Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const DevicesPage())),
+          SettingsSwitchRow(
+            icon: Icons.sync,
+            title: l10n.syncEnabled,
+            subtitle: l10n.syncEnabledSubtitle,
+            value: settings.syncEnabled,
+            onChanged: (value) async {
+              await controller.setSyncEnabled(value);
+              await ref.read(serviceCoordinatorProvider).apply(ref.read(settingsProvider));
+            },
           ),
+          if (settings.syncEnabled)
+            SettingsNavRow(
+              icon: Icons.devices_other,
+              title: l10n.devicesAndSync,
+              subtitle: l10n.devicesAndSyncSubtitle,
+              value: '$pairedCount',
+              onTap: () =>
+                  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const DevicesPage())),
+            ),
           SettingsNavRow(
             icon: Icons.terminal,
             title: l10n.mcpServer,

@@ -145,6 +145,22 @@ void main() {
     expect(legacyOn.onlineEnabled, isTrue);
   });
 
+  test('sync keeps its own opt-in after the master switch', () {
+    final fresh = AppSettings.fromMap(const {});
+    expect(fresh.onlineEnabled, isFalse);
+    expect(fresh.syncEnabled, isFalse);
+
+    final legacyMasterOn = AppSettings.fromMap({SettingsKeys.onlineEnabled: 'true'});
+    expect(legacyMasterOn.onlineEnabled, isTrue);
+    expect(legacyMasterOn.syncEnabled, isTrue, reason: 'legacy installs stay syncing');
+
+    final explicit = AppSettings.fromMap({
+      SettingsKeys.onlineEnabled: 'true',
+      SettingsKeys.syncEnabled: 'false',
+    });
+    expect(explicit.syncEnabled, isFalse);
+  });
+
   test('OLED forces a readable dark palette', () {
     const settings = AppSettings(themeMode: ThemeMode.light, backgroundStyle: SundialBackgroundStyle.oled);
     expect(settings.resolvedThemeMode, ThemeMode.dark);

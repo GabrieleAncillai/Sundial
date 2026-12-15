@@ -278,7 +278,14 @@ class AppSettings {
       weekStart: weekStartValue == 6 || weekStartValue == 7 ? weekStartValue! : DateTime.monday,
       hideWorkSpace: values[SettingsKeys.hideWorkSpace] == 'true',
       defaultReminderOffsets: rawOffsets == null ? const <int>[10, 60] : offsets,
-      syncEnabled: values[SettingsKeys.syncEnabled] == 'true',
+      syncEnabled: values.containsKey(SettingsKeys.syncEnabled)
+          ? values[SettingsKeys.syncEnabled] == 'true'
+          // Older installs enabled LAN sync through the master switch before
+          // the dedicated sync toggle existed. Keep them syncing; new installs
+          // opt in explicitly to each network feature.
+          : (values.containsKey(SettingsKeys.onlineEnabled)
+                ? values[SettingsKeys.onlineEnabled] == 'true'
+                : false),
       mcpEnabled: values[SettingsKeys.mcpEnabled] == 'true',
       mcpWritesEnabled: values[SettingsKeys.mcpWritesEnabled] == 'true',
       sleepEnabled: values[SettingsKeys.sleepEnabled] != 'false',

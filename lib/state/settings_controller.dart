@@ -82,8 +82,14 @@ class SettingsController extends Notifier<AppSettings> {
   }
 
   Future<void> setOnlineEnabled(bool value) async {
+    final wasOnline = state.onlineEnabled;
     state = state.copyWith(onlineEnabled: value);
     await _repository.writeSetting(SettingsKeys.onlineEnabled, '$value');
+    if (value && !wasOnline && !state.syncEnabled) {
+      // Make the per-feature opt-in explicit for installs that never had the
+      // sync switch: enabling the master switch must not start the LAN server.
+      await _repository.writeSetting(SettingsKeys.syncEnabled, 'false');
+    }
   }
 
   /// Exchange-rate lookups. Off by default; the caller is responsible for
