@@ -23,7 +23,6 @@ import '../models/journal_entry.dart';
 import '../models/local_identity.dart';
 import '../models/maintenance_log.dart';
 import '../models/paired_device.dart';
-import '../models/remote_snapshot.dart';
 import '../models/reminder.dart';
 import '../models/search_results.dart';
 import '../models/shift_checklist.dart';
@@ -584,19 +583,6 @@ class ShiftExceptionRecords extends Table {
   TextColumn get note => text().withDefault(const Constant(''))();
 }
 
-/// Read-only snapshots from paired devices. Display data only; never merged.
-@DataClassName('RemoteSnapshotRow')
-class RemoteSnapshotRecords extends Table {
-  TextColumn get deviceId => text()();
-  TextColumn get deviceName => text()();
-  DateTimeColumn get fetchedAt => dateTime()();
-  TextColumn get payloadJson => text()();
-  DateTimeColumn get updatedAt => dateTime()();
-
-  @override
-  Set<Column<Object>> get primaryKey => {deviceId};
-}
-
 @DataClassName('CompletionRow')
 class CompletionRecords extends Table {
   TextColumn get entryId => text().references(EntryRecords, #id)();
@@ -899,7 +885,6 @@ class FxRateRecords extends Table {
     MediaCacheRecords,
     HomePurchaseRecords,
     MaintenanceLogRecords,
-    RemoteSnapshotRecords,
     SyncDeviceStateRecords,
     SyncChangeRecords,
     SyncFieldVersionRecords,
@@ -949,7 +934,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 23;
+  int get schemaVersion => 24;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -1017,6 +1002,7 @@ class AppDatabase extends _$AppDatabase {
       // templates, materialised occurrences, the ledger and the rate cache.
       if (from < 22) await _migrateToV22(m);
       if (from < 23) await _migrateToV23(m);
+      if (from < 24) await _migrateToV24(m);
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -3727,45 +3713,6 @@ class AppDatabase extends _$AppDatabase {
     );
   }
 
-  Stream<List<RemoteSnapshot>> watchRemoteSnapshots() {
-    return select(remoteSnapshotRecords).watch().map((rows) {
-      final snapshots = [for (final row in rows) _remoteSnapshotFromRow(row)]
-        ..sort((a, b) => a.deviceName.toLowerCase().compareTo(b.deviceName.toLowerCase()));
-      return snapshots;
-    });
-  }
-
-  Future<List<RemoteSnapshot>> readRemoteSnapshots() async {
-    final rows = await select(remoteSnapshotRecords).get();
-    return [for (final row in rows) _remoteSnapshotFromRow(row)];
-  }
-
-  Future<void> saveRemoteSnapshot(RemoteSnapshot snapshot) async {
-    await into(remoteSnapshotRecords).insertOnConflictUpdate(
-      RemoteSnapshotRecordsCompanion(
-        deviceId: Value(snapshot.deviceId),
-        deviceName: Value(snapshot.deviceName),
-        fetchedAt: Value(snapshot.fetchedAt),
-        payloadJson: Value(jsonEncode(snapshot.payload)),
-        updatedAt: Value(DateTime.now()),
-      ),
-    );
-  }
-
-  Future<void> pruneRemoteSnapshots(Set<String> keepDeviceIds) async {
-    final rows = await select(remoteSnapshotRecords).get();
-    final stale = [
-      for (final row in rows)
-        if (!keepDeviceIds.contains(row.deviceId)) row.deviceId,
-    ];
-    if (stale.isEmpty) return;
-    await (delete(remoteSnapshotRecords)..where((row) => row.deviceId.isIn(stale))).go();
-  }
-
-  Future<void> deleteRemoteSnapshot(String deviceId) async {
-    await (delete(remoteSnapshotRecords)..where((row) => row.deviceId.equals(deviceId))).go();
-  }
-
   /// Global search over entry titles and notes, tag names, and household item
   /// name, category, location and notes.
   Future<SearchResults> search(String query) async {
@@ -4103,7 +4050,6 @@ class AppDatabase extends _$AppDatabase {
       await delete(spaceRecords).go();
       await delete(settingRecords).go();
       await delete(mediaCacheRecords).go();
-      await delete(remoteSnapshotRecords).go();
       await delete(syncChangeRecords).go();
       await delete(syncFieldVersionRecords).go();
       await delete(syncTombstoneRecords).go();
@@ -4658,18 +4604,13 @@ class AppDatabase extends _$AppDatabase {
     }
   }
 
-  /// v8 adds absolute reminder times and persistent read-only LAN snapshots.
+  /// v8 adds absolute reminder times. The old read-only LAN snapshot table was
+  /// removed in v24 once replica sync replaced it.
   Future<void> _migrateToV8(Migrator m) async {
     final reminderColumns = await customSelect('PRAGMA table_info(reminder_records)').get();
     final reminderNames = reminderColumns.map((row) => row.read<String>('name')).toSet();
     if (!reminderNames.contains('time_minute')) {
       await m.addColumn(reminderRecords, reminderRecords.timeMinute);
-    }
-
-    final tables = await customSelect('SELECT name FROM sqlite_master WHERE type = \'table\'').get();
-    final tableNames = tables.map((row) => row.read<String>('name')).toSet();
-    if (!tableNames.contains('remote_snapshot_records')) {
-      await m.createTable(remoteSnapshotRecords);
     }
   }
 
@@ -5359,6 +5300,12 @@ class AppDatabase extends _$AppDatabase {
     }
   }
 
+  /// v24 removes the legacy `/sundial/v1/query` read-only snapshot cache.
+  /// Replica sync carries the plan directly, so the table held no user data.
+  Future<void> _migrateToV24(Migrator m) async {
+    await customStatement('DROP TABLE IF EXISTS remote_snapshot_records');
+  }
+
   Future<void> _ensureFinanceIndexes() async {
     await customStatement(
       'CREATE UNIQUE INDEX IF NOT EXISTS finance_occurrence_unique '
@@ -5685,22 +5632,6 @@ Reminder _reminderFromRow(ReminderRow row) => Reminder(
   timeMinute: row.timeMinute,
   enabled: row.enabled,
 );
-
-RemoteSnapshot _remoteSnapshotFromRow(RemoteSnapshotRow row) {
-  Map<String, Object?> payload = const {};
-  try {
-    final decoded = jsonDecode(row.payloadJson);
-    if (decoded is Map) payload = Map<String, Object?>.from(decoded);
-  } on FormatException {
-    // A damaged display snapshot must never prevent the app from opening.
-  }
-  return RemoteSnapshot.fromPayload(
-    deviceId: row.deviceId,
-    deviceName: row.deviceName,
-    fetchedAt: row.fetchedAt,
-    data: payload,
-  );
-}
 
 HomeItem _homeItemFromRow(HomeItemRow row, {List<String> locationIds = const <String>[]}) => HomeItem(
   id: row.id,

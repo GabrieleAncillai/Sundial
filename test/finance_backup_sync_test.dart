@@ -171,7 +171,7 @@ void main() {
     ]);
   }
 
-  test('backup schema 23 carries finance rows and never the rate cache', () async {
+  test('backup schema 24 carries finance rows and never the rate cache', () async {
     await seedFinance(source);
     await source
         .into(source.fxRateRecords)
@@ -189,8 +189,8 @@ void main() {
     final exported = await BackupService(source).exportJson();
     final payload = jsonDecode(exported) as Map<String, Object?>;
 
-    expect(BackupService.currentSchemaVersion, 23);
-    expect(payload['schemaVersion'], 23);
+    expect(BackupService.currentSchemaVersion, 24);
+    expect(payload['schemaVersion'], 24);
     expect(
       payload.keys.where((key) => key.startsWith('finance')),
       unorderedEquals([

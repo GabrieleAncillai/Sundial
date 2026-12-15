@@ -84,7 +84,14 @@ class AutoBackupService {
         '${now.second.toString().padLeft(2, '0')}';
     final target = File(p.join(dir.path, '$prefix$stamp$extension'));
     final part = File('${target.path}.part');
-    final json = await _backupService.exportJson();
+    String json;
+    try {
+      json = await _backupService.exportJson();
+    } on BackupMediaLimitException {
+      // Keep the plan protected even when the photo library exceeds the media
+      // caps; manual export remains the full copy-including-media path.
+      json = await _backupService.exportJson(includeMedia: false);
+    }
     await part.writeAsString(json, flush: true);
     await part.rename(target.path);
 

@@ -5,7 +5,6 @@ import 'package:flutter/foundation.dart';
 
 import '../../models/local_identity.dart';
 import '../../models/paired_device.dart';
-import '../../models/remote_snapshot.dart';
 import '../../services/planner_repository.dart';
 import 'device_certificate.dart';
 import 'identity_service.dart';
@@ -158,7 +157,6 @@ class SyncState {
     this.rebinding = false,
     this.lastRefresh,
     this.error,
-    this.snapshots = const <String, RemoteSnapshot>{},
     this.deviceErrors = const <String, String>{},
     this.peers = const <String, PeerSyncState>{},
     this.roster = const <String, SyncKnownDevice>{},
@@ -181,7 +179,6 @@ class SyncState {
   final bool rebinding;
   final DateTime? lastRefresh;
   final String? error;
-  final Map<String, RemoteSnapshot> snapshots;
   final Map<String, String> deviceErrors;
   final Map<String, PeerSyncState> peers;
 
@@ -193,8 +190,8 @@ class SyncState {
   final PairingState pairing;
 }
 
-/// Starts the LAN server, advertises over mDNS, discovers peers and refreshes
-/// read-only snapshots. A failure never touches the local plan.
+/// Starts the LAN server, advertises over mDNS, discovers peers and syncs
+/// replicas. A failure never touches the local plan.
 class SyncService {
   /// A LAN address change should recover in seconds, not on the five-minute
   /// replica-refresh cadence. The check only reads interfaces; it does not
@@ -260,7 +257,6 @@ class SyncService {
   int _port = 0;
   DateTime? _lastRefresh;
   String? _error;
-  final Map<String, RemoteSnapshot> _snapshots = {};
   final Map<String, PeerSyncState> _peers = {};
   final Map<String, SyncKnownDevice> _roster = {};
   final Map<String, Future<void>> _devicePulls = {};
@@ -269,6 +265,7 @@ class SyncService {
   final _applied = StreamController<SyncApplyResult>.broadcast();
   bool _replacing = false;
   bool _rebinding = false;
+  bool _closed = false;
   bool _stopping = false;
   bool _checkingPresence = false;
   DateTime? _lastDiscoveryRefreshAt;
@@ -552,6 +549,7 @@ class SyncService {
     _emit();
     try {
       final pulled = await _engine.pull(device, localDeviceId: identity.deviceId);
+      if (_stopping || !_running) return;
       final stored = await _store.readPeerState(device.id);
       final fetchedAt = _clock().toUtc();
       _updatePeer(
@@ -582,8 +580,9 @@ class SyncService {
       if (pulled.changed) _applied.add(pulled.result);
       _mergeRoster(pulled.knownDevices, identity.deviceId);
     } on SyncDatasetMismatchException catch (error) {
+      if (_stopping || !_running) return;
       // A different plan is not an error: it is the signal for the source
-      // choice on the Devices page. Keep the transitional preview working.
+      // choice on the Devices page.
       final fetchedAt = _clock().toUtc();
       _updatePeer(
         device.id,
@@ -598,43 +597,16 @@ class SyncService {
         ),
       );
       await _store.recordPeerMismatch(peerDeviceId: device.id, datasetId: error.remoteDatasetId);
-      await _refreshLegacySnapshot(device, identity);
     } catch (error) {
+      if (_stopping || !_running) return;
       await _setPeerError(device.id, '$error');
       await _store.recordPeerError(peerDeviceId: device.id, error: '$error');
-      await _refreshLegacySnapshot(device, identity);
       // A sync error and an unreachable device are different problems. Probe
       // now so the connection pill does not keep showing a stale online state
       // until the next scheduled check.
       unawaited(checkPresence(force: true));
     }
     if (_running) _emit();
-  }
-
-  /// Transitional read-only preview shown while the sync UI is replaced.
-  Future<void> _refreshLegacySnapshot(PairedDevice device, LocalIdentity identity) async {
-    try {
-      final data = await _client.snapshot(device, localDeviceId: identity.deviceId);
-      final fetchedAt = _clock().toUtc();
-      final snapshot = RemoteSnapshot.fromPayload(
-        deviceId: device.id,
-        deviceName: device.name,
-        fetchedAt: fetchedAt,
-        data: data,
-      );
-      _snapshots[device.id] = snapshot;
-      await _repository.saveRemoteSnapshot(snapshot);
-      _updatePeer(device.id, (peer) => peer.copyWith(lastContactAt: fetchedAt, lastProbeSucceeded: true));
-      await _repository.updatePairedDevicePresence(
-        device.id,
-        host: device.host,
-        port: device.port,
-        seenAt: fetchedAt,
-      );
-      _lastQueried[device.id] = fetchedAt;
-    } catch (error) {
-      await _setPeerError(device.id, '$error');
-    }
   }
 
   void _updatePeer(String id, PeerSyncState Function(PeerSyncState current) update) {
@@ -831,7 +803,6 @@ class SyncService {
       // carries its pictures or aborts with the old plan intact.
       await _engine.stageMedia(staged, peer, localDeviceId: identity.deviceId);
       final result = await _store.applyReplacement(staged, peerDeviceId: peer.id);
-      _snapshots.clear();
       final replacedAt = _clock().toUtc();
       _updatePeer(
         deviceId,
@@ -894,6 +865,7 @@ class SyncService {
     // Discovery advertises only the pinned certificate fingerprint, so that is
     // what identifies a peer after its IP address changes.
     final devices = await _repository.readPairedDevices();
+    if (!_running || _stopping) return;
     PairedDevice? paired;
     for (final device in devices) {
       if (device.certificateFingerprint == peer.fingerprint) {
@@ -926,12 +898,14 @@ class SyncService {
     final moved = paired.host != peer.host || paired.port != peer.port;
     _updatePeer(paired.id, (state) => state.copyWith(nearby: true, lastDiscoveredAt: now));
     await _repository.updatePairedDevicePresence(paired.id, host: peer.host, port: peer.port, seenAt: now);
+    if (!_running || _stopping) return;
     final last = _lastQueried[paired.id];
     if (!moved && last != null && now.difference(last) < const Duration(seconds: 20)) {
       _emit();
       return;
     }
     await _refreshDevice(discoveredDevice);
+    if (!_running || _stopping) return;
     _emit();
   }
 
@@ -1086,26 +1060,19 @@ class SyncService {
 
   Future<void> unpair(String id) async {
     await _repository.removePairedDevice(id);
-    await _repository.deleteRemoteSnapshot(id);
     await _store.clearPeerState(id);
-    _snapshots.remove(id);
     _peers.remove(id);
     _roster.remove(id);
     _lastQueried.remove(id);
     _emit();
   }
 
-  /// Restores the last peer cursors and the transitional read-only snapshots.
-  /// A peer that serves a different dataset is marked for a source choice.
+  /// Restores the last peer cursors. A peer that serves a different dataset is
+  /// marked for a source choice.
   Future<void> _restoreLocalState() async {
     try {
       final devices = await _repository.readPairedDevices();
       final ids = {for (final device in devices) device.id};
-      await _repository.pruneRemoteSnapshots(ids);
-      final stored = await _repository.readRemoteSnapshots();
-      _snapshots
-        ..clear()
-        ..addEntries(stored.map((snapshot) => MapEntry(snapshot.deviceId, snapshot)));
 
       final local = await _store.deviceState();
       final peerStates = await _store.readPeerStates();
@@ -1154,10 +1121,12 @@ class SyncService {
     await _server.dispose();
     await _applied.close();
     await _pairedEvents.close();
+    _closed = true;
     state.dispose();
   }
 
   void _emit() {
+    if (_closed) return;
     final now = _clock().toUtc();
     final peers = <String, PeerSyncState>{
       for (final entry in _peers.entries)
@@ -1173,7 +1142,6 @@ class SyncService {
       rebinding: _rebinding,
       lastRefresh: _lastRefresh,
       error: _error,
-      snapshots: Map.unmodifiable(_snapshots),
       deviceErrors: {
         for (final entry in peers.entries)
           if (entry.value.lastError != null) entry.key: entry.value.lastError!,

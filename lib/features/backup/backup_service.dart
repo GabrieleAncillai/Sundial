@@ -21,6 +21,15 @@ class BackupFormatException implements Exception {
   String toString() => 'BackupFormatException: $message';
 }
 
+/// Export exceeded a media cap. Manual backups report it; automatic backups
+/// retry without media so a large photo library cannot silently stop backups.
+class BackupMediaLimitException extends BackupFormatException {
+  const BackupMediaLimitException(super.message);
+
+  @override
+  String toString() => 'BackupMediaLimitException: $message';
+}
+
 class BackupVersionException implements Exception {
   const BackupVersionException(this.version);
 
@@ -39,7 +48,7 @@ class BackupService {
   BackupService(this._database, {this._mediaDirectory});
 
   static const appTag = 'sundial';
-  static const currentSchemaVersion = 23;
+  static const currentSchemaVersion = 24;
 
   /// The oldest payload this build still upgrades. v1 and v2 are excluded on
   /// purpose: they predate timezone-aware entries and cannot be mapped safely.
@@ -94,7 +103,7 @@ class BackupService {
     return Directory(p.join(support.path, 'media'));
   }
 
-  Future<String> exportJson() async {
+  Future<String> exportJson({bool includeMedia = true}) async {
     final spaces = await _database.select(_database.spaceRecords).get();
     final contexts = await _database.select(_database.contextRecords).get();
     final projects = await _database.select(_database.projectRecords).get();
@@ -199,22 +208,23 @@ class BackupService {
     final media = <String, String>{};
     var mediaBytesTotal = 0;
     Future<Uint8List?> addMediaFile(String path) async {
+      if (!includeMedia) return null;
       if (media.containsKey(path)) return null;
       final file = File(path);
       if (!await file.exists()) return null;
       if (media.length >= maxBackupMediaFiles) {
-        throw const BackupFormatException('Backup contains too many media files');
+        throw const BackupMediaLimitException('Backup contains too many media files');
       }
       final size = await file.length();
       if (size > maxBackupMediaEntryBytes) {
-        throw const BackupFormatException('A media file is too large for a backup');
+        throw const BackupMediaLimitException('A media file is too large for a backup');
       }
       if (mediaBytesTotal + size > maxBackupMediaBytes) {
-        throw const BackupFormatException('Backup media is too large');
+        throw const BackupMediaLimitException('Backup media is too large');
       }
       final bytes = await file.readAsBytes();
       if (bytes.length > maxBackupMediaEntryBytes || mediaBytesTotal + bytes.length > maxBackupMediaBytes) {
-        throw const BackupFormatException('Backup media is too large');
+        throw const BackupMediaLimitException('Backup media is too large');
       }
       mediaBytesTotal += bytes.length;
       media[path] = base64Encode(bytes);
@@ -989,7 +999,6 @@ class BackupService {
         await _database.delete(_database.spaceRecords).go();
         await _database.delete(_database.settingRecords).go();
         await _database.delete(_database.mediaCacheRecords).go();
-        await _database.delete(_database.remoteSnapshotRecords).go();
 
         for (final cached in cachedMedia.values) {
           await _database

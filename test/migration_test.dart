@@ -11,7 +11,6 @@ import 'package:sundial/models/home_item.dart';
 import 'package:sundial/models/journal_entry.dart';
 import 'package:sundial/models/local_identity.dart';
 import 'package:sundial/models/paired_device.dart';
-import 'package:sundial/models/remote_snapshot.dart';
 import 'package:sundial/models/reminder.dart';
 import 'package:sundial/models/shopping_item.dart';
 import 'package:sundial_core/sundial_core.dart';
@@ -156,7 +155,7 @@ void main() {
     expect(columns.map((row) => row.data['name']), contains('time_zone'));
 
     final version = await database.customSelect('PRAGMA user_version').getSingle();
-    expect(version.data.values.single, 23);
+    expect(version.data.values.single, 24);
   });
 
   test('migrates real v2 data and keeps tags usable', () async {
@@ -218,7 +217,7 @@ void main() {
     expect((await database.watchTags().first).single.name, 'Tax');
 
     final version = await database.customSelect('PRAGMA user_version').getSingle();
-    expect(version.data.values.single, 23);
+    expect(version.data.values.single, 24);
   });
 
   test('migrates real v3 data and exposes the v0.3 tables', () async {
@@ -272,7 +271,7 @@ void main() {
 
     await database.saveShiftChecklistItems('missing-pattern', const []);
     final version = await database.customSelect('PRAGMA user_version').getSingle();
-    expect(version.data.values.single, 23);
+    expect(version.data.values.single, 24);
   });
 
   test('migrates real v4 data and creates the pairing tables', () async {
@@ -426,7 +425,7 @@ void main() {
     expect(paired.port, 8766);
 
     final version = await database.customSelect('PRAGMA user_version').getSingle();
-    expect(version.data.values.single, 23);
+    expect(version.data.values.single, 24);
   });
 
   test('migrates real v5 checklist rows to per-slot keys', () async {
@@ -496,7 +495,7 @@ void main() {
     expect(saved.windDownMinutes, 20);
 
     final version = await database.customSelect('PRAGMA user_version').getSingle();
-    expect(version.data.values.single, 23);
+    expect(version.data.values.single, 24);
   });
 
   test('migrates real v6 rows to shopping order and purchase history', () async {
@@ -553,10 +552,10 @@ void main() {
     expect(history.single.note, 'Shop run');
 
     final version = await database.customSelect('PRAGMA user_version').getSingle();
-    expect(version.data.values.single, 23);
+    expect(version.data.values.single, 24);
   });
 
-  test('migrates real v7 rows to custom reminder times and remote snapshots', () async {
+  test('migrates real v7 rows to custom reminder times', () async {
     final directory = await Directory.systemTemp.createTemp('sundial-migration-v7');
     final path = '${directory.path}/sundial.sqlite';
     final createdAt = DateTime.utc(2026, 11, 1).millisecondsSinceEpoch ~/ 1000;
@@ -598,37 +597,8 @@ void main() {
     final saved = (await database.readRemindersForEntry('bins')).single;
     expect(saved.timeMinute, 18 * 60);
 
-    await database.saveRemoteSnapshot(
-      RemoteSnapshot(
-        deviceId: 'phone',
-        deviceName: 'Phone',
-        fetchedAt: DateTime.utc(2026, 11, 9, 12),
-        date: LocalDate.parse('2026-11-09'),
-        todayEntries: const ['Remote plan'],
-        todayShifts: const ['Bar'],
-        openShopping: 2,
-        payload: const {
-          'date': '2026-11-09',
-          'today': {
-            'entries': <Object?>[
-              <String, Object?>{
-                'entry': <String, Object?>{'title': 'Remote plan'},
-              },
-            ],
-            'shifts': <Object?>[],
-          },
-          'openShopping': 2,
-        },
-      ),
-    );
-    final snapshots = await database.readRemoteSnapshots();
-    expect(snapshots.single.todayEntries, ['Remote plan']);
-    expect(snapshots.single.openShopping, 2);
-    await database.pruneRemoteSnapshots(const {});
-    expect(await database.readRemoteSnapshots(), isEmpty);
-
     final version = await database.customSelect('PRAGMA user_version').getSingle();
-    expect(version.data.values.single, 23);
+    expect(version.data.values.single, 24);
   });
 
   test('migrates real v8 rows to contexts, projects, habits and tracked tasks', () async {
@@ -702,8 +672,15 @@ void main() {
     await database.saveShiftChecklistItems('bar', [items.single.copyWith(dayIndex: 2)]);
     expect((await database.readShiftChecklistItems('bar')).single.dayIndex, 2);
 
+    final legacySnapshots = await database
+        .customSelect(
+          "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'remote_snapshot_records'",
+        )
+        .get();
+    expect(legacySnapshots, isEmpty);
+
     final version = await database.customSelect('PRAGMA user_version').getSingle();
-    expect(version.data.values.single, 23);
+    expect(version.data.values.single, 24);
   });
 
   test('repairs a database written by the draft v9 build', () async {
@@ -866,7 +843,7 @@ void main() {
     expect(nextDue, LocalDate.parse('2027-10-29'));
 
     final version = await database.customSelect('PRAGMA user_version').getSingle();
-    expect(version.data.values.single, 23);
+    expect(version.data.values.single, 24);
   });
 
   test('a v10 database gains habit weekdays and keeps writing', () async {
@@ -924,7 +901,7 @@ void main() {
     expect(updated.targetCount, 3);
 
     final version = await database.customSelect('PRAGMA user_version').getSingle();
-    expect(version.data.values.single, 23);
+    expect(version.data.values.single, 24);
   });
 
   test('repairs the draft leftovers a v1.2 build reported as v10', () async {
@@ -1010,7 +987,7 @@ void main() {
     expect(draftTable, isEmpty);
 
     final version = await repaired.customSelect('PRAGMA user_version').getSingle();
-    expect(version.data.values.single, 23);
+    expect(version.data.values.single, 24);
   });
 
   test('migrates v12 inventory text into variants and reference rows', () async {
@@ -1089,7 +1066,7 @@ void main() {
     expect((await database.watchHomeCategories().first), isNotEmpty);
 
     final version = await database.customSelect('PRAGMA user_version').getSingle();
-    expect(version.data.values.single, 23);
+    expect(version.data.values.single, 24);
   });
   test('a v13 database gains sync ids, field versions and tombstones', () async {
     final directory = await Directory.systemTemp.createTemp('sundial-v14-sync');
@@ -1340,7 +1317,7 @@ void main() {
     expect(state.epoch, isNotEmpty);
 
     final version = await database.customSelect('PRAGMA user_version').getSingle();
-    expect(version.data.values.single, 23);
+    expect(version.data.values.single, 24);
 
     final slots = await database.customSelect('SELECT sync_id FROM shift_slot_records').get();
     expect(slots, hasLength(2));
@@ -1466,7 +1443,7 @@ void main() {
     addTearDown(database.close);
 
     final version = await database.customSelect('PRAGMA user_version').getSingle();
-    expect(version.data.values.single, 23);
+    expect(version.data.values.single, 24);
 
     final rows = await database
         .customSelect('SELECT id, image_media_id FROM context_records ORDER BY id')
@@ -1561,7 +1538,7 @@ void main() {
     expect(fields.map((row) => row.read<String>('field')), containsAll(['present', 'count']));
 
     final version = await database.customSelect('PRAGMA user_version').getSingle();
-    expect(version.data.values.single, 23);
+    expect(version.data.values.single, 24);
   });
 
   test('a v16 database gains the query indexes and keeps its rows', () async {
@@ -1612,7 +1589,7 @@ void main() {
     expect((await database.readEntry('kept'))?.title, 'Kept');
 
     final version = await database.customSelect('PRAGMA user_version').getSingle();
-    expect(version.data.values.single, 23);
+    expect(version.data.values.single, 24);
   });
 
   test('migrates a v18 entry table to the v19 due date column', () async {
@@ -1659,7 +1636,7 @@ void main() {
     expect((await database.readEntry('kept'))?.dueDate, LocalDate.parse('2026-11-12'));
 
     final version = await database.customSelect('PRAGMA user_version').getSingle();
-    expect(version.data.values.single, 23);
+    expect(version.data.values.single, 24);
   });
 
   test('migrates a v19 session table to the v20 correction marker', () async {
@@ -1717,7 +1694,7 @@ void main() {
     expect(fields.map((row) => row.read<String>('field')), contains('edit'));
 
     final version = await database.customSelect('PRAGMA user_version').getSingle();
-    expect(version.data.values.single, 23);
+    expect(version.data.values.single, 24);
   });
 
   test('v21 folds a memory into one text field without losing its details', () async {
@@ -1793,7 +1770,7 @@ void main() {
     );
 
     final version = await database.customSelect('PRAGMA user_version').getSingle();
-    expect(version.data.values.single, 23);
+    expect(version.data.values.single, 24);
   });
 
   test('v22 adds the finance tables without touching existing rows', () async {
@@ -1889,7 +1866,7 @@ void main() {
     expect(account.openingBalanceMinor, 842000000);
 
     final version = await database.customSelect('PRAGMA user_version').getSingle();
-    expect(version.data.values.single, 23);
+    expect(version.data.values.single, 24);
   });
 
   test('v23 adds card terms and wallet metadata without losing accounts', () async {
@@ -1962,7 +1939,7 @@ void main() {
       ]),
     );
     final version = await database.customSelect('PRAGMA user_version').getSingle();
-    expect(version.data.values.single, 23);
+    expect(version.data.values.single, 24);
 
     final legacy = await database.readFinanceAccount('legacy');
     expect(legacy?.name, 'Legacy bank');

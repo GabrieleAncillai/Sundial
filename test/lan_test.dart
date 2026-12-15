@@ -157,26 +157,6 @@ void main() {
     }
   });
 
-  test('pairs two devices and answers an authenticated summary', () async {
-    final host = await pairHost();
-    expect(host.name, 'Host');
-    expect(host.host, '127.0.0.1');
-    expect(host.port, server.port);
-
-    final hostSide = (await hostDb.readPairedDevices()).single;
-    expect(hostSide.id, 'guest');
-    expect(hostSide.certificateFingerprint, fingerprintOfPemSync(guestIdentity.certificatePem));
-    expect(hostSide.sharedKey, host.sharedKey);
-
-    final summary = await client.summary(host, localDeviceId: guestIdentity.deviceId);
-    expect(summary['date'], '2026-11-09');
-    final today = Map<String, Object?>.from(summary['today'] as Map<Object?, Object?>);
-    final entries = (today['entries'] as List<Object?>).cast<Map<String, Object?>>();
-    expect(entries.single['entry'], isA<Map<Object?, Object?>>());
-    expect((entries.single['entry'] as Map<Object?, Object?>)['title'], 'Renew passport');
-    expect(summary['openShopping'], 0);
-  });
-
   test('serves signed sync snapshot and change pages after pairing', () async {
     final host = await pairHost();
 
@@ -424,36 +404,33 @@ void main() {
     expect(server.pendingPairingRequest, isNull);
   });
 
-  test('answers each signed request once and rejects a replay', () async {
+  test('answers each signed sync request once and rejects a replay', () async {
     final host = await pairHost();
-    final path = Uri(path: '/sundial/v1/query', queryParameters: {'resource': 'summary'}).toString();
+    const path = '/sundial/v1/sync/snapshot';
+    const body = '{"limit":1}';
     final timestamp = now.millisecondsSinceEpoch ~/ 1000;
     const nonce = 'replay-test-nonce';
     final signature = await PairingCrypto.signRequest(
       sharedKeyBase64: host.sharedKey,
-      method: 'GET',
+      method: 'POST',
       path: path,
       timestamp: timestamp,
       nonce: nonce,
-      body: '',
+      body: body,
     );
 
     Future<int> send() async {
       final raw = HttpClient()..badCertificateCallback = (certificate, host, port) => true;
       try {
-        final request = await raw.getUrl(
-          Uri(
-            scheme: 'https',
-            host: '127.0.0.1',
-            port: server.port,
-            path: '/sundial/v1/query',
-            queryParameters: {'resource': 'summary'},
-          ),
+        final request = await raw.postUrl(
+          Uri(scheme: 'https', host: '127.0.0.1', port: server.port, path: path),
         );
+        request.headers.contentType = ContentType.json;
         request.headers.set('x-sundial-device', guestIdentity.deviceId);
         request.headers.set('x-sundial-timestamp', '$timestamp');
         request.headers.set('x-sundial-nonce', nonce);
         request.headers.set('x-sundial-signature', signature);
+        request.write(body);
         final response = await request.close();
         await response.drain<void>();
         return response.statusCode;
@@ -466,11 +443,31 @@ void main() {
     expect(await send(), HttpStatus.unauthorized);
   });
 
-  test('rejects a query signed with another key', () async {
+  test('the removed legacy query endpoint returns not found', () async {
+    final http = HttpClient()..badCertificateCallback = (_, _, _) => true;
+    try {
+      final request = await http.getUrl(
+        Uri(
+          scheme: 'https',
+          host: '127.0.0.1',
+          port: server.port,
+          path: '/sundial/v1/query',
+          queryParameters: {'resource': 'summary'},
+        ),
+      );
+      final response = await request.close();
+      await response.drain<void>();
+      expect(response.statusCode, HttpStatus.notFound);
+    } finally {
+      http.close(force: true);
+    }
+  });
+
+  test('rejects a sync request signed with another key', () async {
     final host = await pairHost();
     final tampered = host.copyWith(sharedKey: PairingCrypto.randomBase64(32));
     await expectLater(
-      client.summary(tampered, localDeviceId: guestIdentity.deviceId),
+      client.fetchSnapshot(tampered, localDeviceId: guestIdentity.deviceId),
       throwsA(isA<LanClientException>()),
     );
   });
@@ -478,18 +475,12 @@ void main() {
   test('pins the certificate and refuses a different one', () async {
     final host = await pairHost();
     final tampered = host.copyWith(certificateFingerprint: '0' * 64);
-    await expectLater(
-      client.summary(tampered, localDeviceId: guestIdentity.deviceId),
-      throwsA(isA<LanClientException>()),
-    );
+    await expectLater(client.probe(tampered), throwsA(isA<LanClientException>()));
   });
 
   test('reports an offline device without touching local data', () async {
     final host = (await pairHost()).copyWith(port: 1);
-    await expectLater(
-      client.summary(host, localDeviceId: guestIdentity.deviceId),
-      throwsA(isA<LanClientException>()),
-    );
+    await expectLater(client.probe(host), throwsA(isA<LanClientException>()));
     final local = await hostDb
         .watchEntriesBetween(LocalDate.parse('2026-11-09'), LocalDate.parse('2026-11-09'), 'Europe/Madrid')
         .first;

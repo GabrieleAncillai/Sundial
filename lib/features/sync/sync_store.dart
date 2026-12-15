@@ -364,7 +364,6 @@ class SyncStore {
           await _db.delete(spec.table).go();
         }
       }
-      await _db.delete(_db.remoteSnapshotRecords).go();
       await _db.delete(_db.syncChangeRecords).go();
       await _db.delete(_db.syncFieldVersionRecords).go();
       await _db.delete(_db.syncTombstoneRecords).go();

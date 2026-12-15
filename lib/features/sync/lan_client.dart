@@ -4,7 +4,6 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
-import 'package:sundial_core/sundial_core.dart';
 
 import '../../models/local_identity.dart';
 import '../../models/paired_device.dart';
@@ -396,16 +395,6 @@ class LanClient implements SyncTransport {
     }
   }
 
-  Future<Map<String, Object?>> summary(PairedDevice device, {required String localDeviceId}) async {
-    final data = await query(device, localDeviceId: localDeviceId, resource: 'summary');
-    return data is Map<String, Object?> ? data : <String, Object?>{};
-  }
-
-  Future<Map<String, Object?>> snapshot(PairedDevice device, {required String localDeviceId}) async {
-    final data = await query(device, localDeviceId: localDeviceId, resource: 'snapshot');
-    return data is Map<String, Object?> ? data : <String, Object?>{};
-  }
-
   @override
   Future<SyncSnapshotPage> fetchSnapshot(
     PairedDevice device, {
@@ -524,77 +513,6 @@ class LanClient implements SyncTransport {
         throw const LanClientException('Unexpected answer from the device');
       }
       return json;
-    } on TimeoutException {
-      throw const LanClientException('The device did not answer in time');
-    } on SocketException {
-      throw const LanClientException('The device is offline');
-    } on HandshakeException {
-      throw const LanClientException('The device certificate did not match the pinned one');
-    } finally {
-      client.close(force: true);
-    }
-  }
-
-  Future<Object?> query(
-    PairedDevice device, {
-    required String localDeviceId,
-    required String resource,
-    LocalDate? start,
-    LocalDate? end,
-    String? timeZone,
-  }) async {
-    if (device.host.isEmpty || device.port <= 0) {
-      throw const LanClientException('No known address for this device');
-    }
-    final query = <String, String>{
-      'resource': resource,
-      if (start != null) 'start': start.iso,
-      if (end != null) 'end': end.iso,
-      'timeZone': ?timeZone,
-    };
-    final path = Uri(path: '/sundial/v1/query', queryParameters: query).toString();
-    final timestamp = _clock().toUtc().millisecondsSinceEpoch ~/ 1000;
-    final nonce = PairingCrypto.randomBase64(18);
-    final signature = await PairingCrypto.signRequest(
-      sharedKeyBase64: device.sharedKey,
-      method: 'GET',
-      path: path,
-      timestamp: timestamp,
-      nonce: nonce,
-      body: '',
-    );
-
-    final client = _client(allowAny: false, pinnedFingerprint: device.certificateFingerprint);
-    try {
-      final request = await client
-          .getUrl(
-            Uri(
-              scheme: 'https',
-              host: device.host,
-              port: device.port,
-              path: '/sundial/v1/query',
-              queryParameters: query,
-            ),
-          )
-          .timeout(_timeout);
-      request.followRedirects = false;
-      request.headers.set('x-sundial-device', localDeviceId);
-      request.headers.set('x-sundial-timestamp', '$timestamp');
-      request.headers.set('x-sundial-nonce', nonce);
-      request.headers.set('x-sundial-signature', signature);
-      final response = await request.close().timeout(_timeout);
-      final body = await _readBody(response, maxBytes: _maxSyncResponseBytes);
-      if (response.statusCode == HttpStatus.unauthorized) {
-        throw const LanClientException('The pairing is no longer valid');
-      }
-      if (response.statusCode != HttpStatus.ok) {
-        throw LanClientException('The device returned ${response.statusCode}');
-      }
-      final json = jsonDecode(body);
-      if (json is! Map<String, dynamic>) {
-        throw const LanClientException('Unexpected answer from the device');
-      }
-      return json['data'];
     } on TimeoutException {
       throw const LanClientException('The device did not answer in time');
     } on SocketException {

@@ -255,7 +255,7 @@ void main() {
 
     final exported = await BackupService(source).exportJson();
     final payload = jsonDecode(exported) as Map<String, dynamic>;
-    expect(payload['schemaVersion'], 23);
+    expect(payload['schemaVersion'], 24);
     expect(payload.containsKey('identity'), isFalse);
     expect(payload.containsKey('pairedDevices'), isFalse);
     expect(exported, isNot(contains('cGluaGFzaA==')));
@@ -520,7 +520,7 @@ void main() {
 
     final exported = await BackupService(sourceDb, mediaDirectory: sourceMedia).exportJson();
     final payload = jsonDecode(exported) as Map<String, Object?>;
-    expect(payload['schemaVersion'], 23);
+    expect(payload['schemaVersion'], 24);
     expect(jsonEncode(payload), isNot(contains('media_cache_records')));
     final contexts = (payload['contexts'] as List).cast<Map<String, Object?>>();
     expect(contexts.single['imageMediaId'], MediaStore.hashBytes(tinyPng));

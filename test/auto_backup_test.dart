@@ -48,7 +48,7 @@ void main() {
     expect(files, hasLength(2));
     final payload = jsonDecode(await files.first.readAsString()) as Map<String, Object?>;
     expect(payload['app'], 'sundial');
-    expect(payload['schemaVersion'], 23);
+    expect(payload['schemaVersion'], 24);
     final entries = payload['entries']! as List<Object?>;
     expect(entries, isEmpty);
   });
@@ -62,5 +62,33 @@ void main() {
     final payload = jsonDecode(await file.readAsString()) as Map<String, Object?>;
     expect(payload['spaces'], isNotEmpty);
     expect(payload['homePurchases'], isEmpty);
+  });
+
+  test('falls back to a plan-only copy when media exceeds the backup caps', () async {
+    final huge = File('${directory.path}/huge.png');
+    final handle = await huge.open(mode: FileMode.write);
+    await handle.truncate(BackupService.maxBackupMediaEntryBytes + 1);
+    await handle.close();
+    await database.saveContext(
+      PlannerContext(
+        id: 'big',
+        spaceId: 'personal',
+        name: 'Big sticker',
+        colorValue: 0xFF123456,
+        imagePath: huge.path,
+      ),
+    );
+    final backups = Directory('${directory.path}/backups');
+    final service = AutoBackupService(
+      BackupService(database, mediaDirectory: Directory('${directory.path}/media')),
+      directory: backups,
+      clock: () => now,
+    );
+
+    final file = await service.runNow(keep: 5);
+    final payload = jsonDecode(await file.readAsString()) as Map<String, Object?>;
+    expect(payload['schemaVersion'], 24);
+    expect(payload['media'], isEmpty);
+    expect(payload['contexts'], hasLength(1));
   });
 }

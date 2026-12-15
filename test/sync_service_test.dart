@@ -141,13 +141,16 @@ void main() {
     await guestDb.close();
   });
 
-  test('starts the server, discovers a peer and refreshes its snapshot', () async {
+  test('starts the server, discovers a peer and flags a dataset mismatch', () async {
     await service.start();
     expect(service.state.value.running, isTrue);
     expect(service.state.value.port, greaterThan(0));
     expect(discovery.started, isTrue);
-    expect(service.state.value.snapshots[hostIdentity.deviceId]!.todayEntries, contains('Remote plan'));
-    expect(service.state.value.snapshots[hostIdentity.deviceId]!.payload['spaces'], isNotEmpty);
+    for (var index = 0; index < 100; index++) {
+      if (service.state.value.peers.containsKey(hostIdentity.deviceId)) break;
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    expect(service.state.value.peers[hostIdentity.deviceId]!.needsSource, isTrue);
 
     discovery.emit(
       DiscoveredPeer(
@@ -192,14 +195,13 @@ void main() {
     expect(service.state.value.pairing.lastPairedDatasetMatches, isFalse);
     final devices = await guestDb.readPairedDevices();
     expect(devices.single.id, hostIdentity.deviceId);
-    for (var index = 0; index < 500; index++) {
-      if (service.state.value.snapshots.containsKey(hostIdentity.deviceId)) break;
+    for (var index = 0; index < 100; index++) {
+      if (service.state.value.peers[hostIdentity.deviceId]?.needsSource == true) break;
       await Future<void>.delayed(const Duration(milliseconds: 20));
     }
     final deviceError = service.state.value.deviceErrors[hostIdentity.deviceId];
     expect(deviceError, isNull, reason: deviceError);
-    expect(service.state.value.snapshots[hostIdentity.deviceId], isNotNull);
-    expect(service.state.value.snapshots[hostIdentity.deviceId]!.todayEntries, contains('Remote plan'));
+    expect(service.state.value.peers[hostIdentity.deviceId]!.needsSource, isTrue);
   });
 
   test('pulls and merges a real replica when the dataset matches', () async {
@@ -270,9 +272,9 @@ void main() {
     expect(entries.single.entry.id, 'local');
   });
 
-  test('keeps the last read-only snapshot across a restart', () async {
+  test('restores the dataset mismatch across a restart', () async {
     await service.start();
-    expect(service.state.value.snapshots[hostIdentity.deviceId], isNotNull);
+    expect(service.state.value.peers[hostIdentity.deviceId]!.needsSource, isTrue);
     await service.stop();
     await hostServer.stop();
 
@@ -297,10 +299,7 @@ void main() {
     addTearDown(restarted.close);
     await restarted.start();
 
-    final snapshot = restarted.state.value.snapshots[hostIdentity.deviceId];
-    expect(snapshot, isNotNull);
-    expect(snapshot!.todayEntries, contains('Remote plan'));
-    expect(snapshot.payload['range'], isNotNull);
+    expect(restarted.state.value.peers[hostIdentity.deviceId]!.needsSource, isTrue);
     expect(restarted.state.value.deviceErrors[hostIdentity.deviceId], isNotNull);
   });
 

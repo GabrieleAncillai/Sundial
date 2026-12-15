@@ -3,8 +3,6 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:sundial_core/sundial_core.dart';
-
 import '../../app_version.dart';
 import '../../models/local_identity.dart';
 import '../../models/paired_device.dart';
@@ -13,7 +11,6 @@ import '../media/media_store.dart';
 import 'device_certificate.dart';
 import 'pairing_crypto.dart';
 import 'pairing_request.dart';
-import 'remote_payload.dart';
 import 'sync_models.dart';
 import 'sync_store.dart';
 
@@ -41,7 +38,7 @@ class LanServer {
   LanServer({
     required this._repository,
     required this._syncStore,
-    required this._deviceTimeZone,
+    required this.deviceTimeZone,
     DateTime Function()? clock,
     Future<List<NetworkCandidate>> Function()? networkCandidates,
   }) : _clock = clock ?? DateTime.now,
@@ -57,7 +54,7 @@ class LanServer {
 
   final PlannerRepository _repository;
   final SyncStore _syncStore;
-  final String Function() _deviceTimeZone;
+  final String Function() deviceTimeZone;
   final DateTime Function() _clock;
   final Future<List<NetworkCandidate>> Function() _networkCandidates;
 
@@ -379,10 +376,6 @@ class LanServer {
       }
       if (request.method == 'POST' && path == '/sundial/v1/sync/media') {
         await _handleSyncMedia(request);
-        return;
-      }
-      if (request.method == 'GET' && path == '/sundial/v1/query') {
-        await _handleQuery(request);
         return;
       }
       await _json(request.response, HttpStatus.notFound, {'error': 'not_found'});
@@ -711,38 +704,6 @@ class LanServer {
     });
   }
 
-  Future<void> _handleQuery(HttpRequest request) async {
-    final identity = _identity;
-    if (identity == null) {
-      await _json(request.response, HttpStatus.serviceUnavailable, {'error': 'not_ready'});
-      return;
-    }
-
-    final paired = await _authenticatedDevice(request, body: '');
-    if (paired == null) return;
-
-    final now = _clock().toUtc();
-    final query = request.uri.queryParameters;
-    final timeZone = query['timeZone'] ?? _deviceTimeZone();
-    if (!isKnownTimeZone(timeZone)) {
-      await _json(request.response, HttpStatus.badRequest, {'error': 'bad_timezone'});
-      return;
-    }
-    final today = localDateAt(now, timeZone);
-
-    try {
-      final Object? data = await _resource(query['resource'] ?? 'summary', query, timeZone, today);
-      await _json(request.response, HttpStatus.ok, {
-        'deviceId': identity.deviceId,
-        'deviceName': identity.deviceName,
-        'generatedAt': now.toIso8601String(),
-        'data': data,
-      });
-    } on ArgumentError {
-      await _json(request.response, HttpStatus.badRequest, {'error': 'bad_request'});
-    }
-  }
-
   /// Reads and checks the shared-key signature on a peer request. Returns null
   /// after writing the error response, so the caller only handles success.
   Future<PairedDevice?> _authenticatedDevice(HttpRequest request, {required String body}) async {
@@ -931,59 +892,6 @@ class LanServer {
   static int _syncLimit(Object? raw, int fallback) {
     if (raw is! int) return fallback;
     return raw.clamp(1, 2000).toInt();
-  }
-
-  Future<Object?> _resource(
-    String resource,
-    Map<String, String> query,
-    String timeZone,
-    LocalDate today,
-  ) async {
-    switch (resource) {
-      case 'summary':
-        return SyncPayloads.summary(repository: _repository, now: _clock(), timeZone: timeZone);
-      case 'snapshot':
-        return SyncPayloads.fullSnapshot(repository: _repository, now: _clock(), timeZone: timeZone);
-      case 'spaces':
-        return [for (final space in await _repository.watchSpaces().first) SyncPayloads.spaceJson(space)];
-      case 'tags':
-        return [for (final tag in await _repository.watchTags().first) SyncPayloads.tagJson(tag)];
-      case 'home':
-        return [for (final item in await _repository.watchHomeItems().first) SyncPayloads.homeItemJson(item)];
-      case 'shopping':
-        return [
-          for (final item in await _repository.watchShoppingItems().first)
-            SyncPayloads.shoppingItemJson(item),
-        ];
-      case 'entries':
-        final range = _range(query, today);
-        final entries = await _repository.loadEntries(range.$1, range.$2, timeZone);
-        return [for (final entry in entries) SyncPayloads.occurrenceJson(entry)];
-      case 'shifts':
-        final range = _range(query, today);
-        final shifts = await _repository.watchShifts(range.$1, range.$2, timeZone).first;
-        return [for (final shift in shifts) SyncPayloads.shiftJson(shift)];
-      default:
-        throw ArgumentError.value(resource, 'resource', 'unknown resource');
-    }
-  }
-
-  (LocalDate, LocalDate) _range(Map<String, String> query, LocalDate today) {
-    final start = _dateOrNull(query['start']) ?? today;
-    final end = _dateOrNull(query['end']) ?? start;
-    if (end.isBefore(start) || end.differenceInDays(start) > 366) {
-      throw ArgumentError('Invalid date range');
-    }
-    return (start, end);
-  }
-
-  static LocalDate? _dateOrNull(String? value) {
-    if (value == null) return null;
-    try {
-      return LocalDate.parse(value);
-    } on FormatException {
-      return null;
-    }
   }
 
   bool _acceptNonce(String deviceId, String nonce, DateTime now) {
