@@ -5,7 +5,9 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <!-- LAN sync is opt-in and local. The app never contacts the internet. -->
+    <!-- LAN sync is opt-in and local. Optional exchange-rate lookups contact
+         api.frankfurter.dev only when the user enables them; there is no
+         telemetry. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />

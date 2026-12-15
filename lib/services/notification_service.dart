@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ui' show Locale, PlatformDispatcher;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:sundial_core/sundial_core.dart';
 import 'package:timezone/timezone.dart' as tz;
 
+import '../core/i18n/l10n.dart';
 import '../models/app_settings.dart';
 import 'reminder_planner.dart';
 
@@ -105,6 +107,48 @@ class NotificationService {
 
   void setAlarmSound(SundialAlarmSound sound) => _alarmSound = sound;
 
+  AppLocalizations _localizations() {
+    final locale = PlatformDispatcher.instance.locale;
+    return lookupAppLocalizations(Locale(locale.languageCode == 'es' ? 'es' : 'en'));
+  }
+
+  NotificationDetails _localizedRunawayDetails() {
+    final l10n = _localizations();
+    return NotificationDetails(
+      android: AndroidNotificationDetails(
+        channelId,
+        l10n.notificationChannelName,
+        channelDescription: l10n.notificationChannelDescription,
+        importance: Importance.high,
+        priority: Priority.high,
+      ),
+      linux: const LinuxNotificationDetails(),
+    );
+  }
+
+  NotificationDetails _localizedDetailsFor(SundialAlarmSound sound) {
+    final l10n = _localizations();
+    return NotificationDetails(
+      android: AndroidNotificationDetails(
+        channelIdFor(sound),
+        l10n.notificationChannelName,
+        channelDescription: l10n.notificationChannelDescription,
+        importance: Importance.high,
+        priority: Priority.high,
+        sound: RawResourceAndroidNotificationSound('sundial_alarm_${sound.name}'),
+        actions: [
+          AndroidNotificationAction(snoozeAction, l10n.notificationSnoozeAction, showsUserInterface: true),
+          AndroidNotificationAction(
+            completeAction,
+            l10n.notificationCompleteAction,
+            showsUserInterface: true,
+          ),
+        ],
+      ),
+      linux: const LinuxNotificationDetails(),
+    );
+  }
+
   (String, LocalDate?)? takePendingEntry() {
     final pending = _pendingEntry;
     _pendingEntry = null;
@@ -135,11 +179,12 @@ class NotificationService {
       if (defaultTargetPlatform == TargetPlatform.android) {
         final android = _plugin
             .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+        final l10n = _localizations();
         for (final sound in SundialAlarmSound.values) {
           final channel = AndroidNotificationChannel(
             channelIdFor(sound),
-            channelName,
-            description: channelDescription,
+            l10n.notificationChannelName,
+            description: l10n.notificationChannelDescription,
             importance: Importance.high,
             sound: RawResourceAndroidNotificationSound('sundial_alarm_${sound.name}'),
           );
@@ -242,7 +287,7 @@ class NotificationService {
             title: plan.title,
             body: plan.body.isEmpty ? null : plan.body,
             scheduledDate: scheduled,
-            notificationDetails: detailsFor(_alarmSound),
+            notificationDetails: _localizedDetailsFor(_alarmSound),
             androidScheduleMode: mode,
             payload: _encodePayload(plan.entryId, plan.date),
           );
@@ -279,7 +324,7 @@ class NotificationService {
           id: notificationId,
           title: title,
           body: body.isEmpty ? null : body,
-          notificationDetails: detailsFor(_alarmSound),
+          notificationDetails: _localizedDetailsFor(_alarmSound),
           payload: _encodePayload(entryId, date),
         );
       } catch (error) {
@@ -340,7 +385,7 @@ class NotificationService {
         title: title,
         body: body.isEmpty ? null : body,
         scheduledDate: scheduled,
-        notificationDetails: detailsFor(_alarmSound),
+        notificationDetails: _localizedDetailsFor(_alarmSound),
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         payload: _encodePayload(entryId, date),
       );
@@ -367,7 +412,12 @@ class NotificationService {
     required String body,
   }) async {
     try {
-      await _plugin.show(id: notificationId, title: title, body: body, notificationDetails: runawayDetails);
+      await _plugin.show(
+        id: notificationId,
+        title: title,
+        body: body,
+        notificationDetails: _localizedRunawayDetails(),
+      );
     } catch (error) {
       debugPrint('Runaway warning failed: $error');
     }

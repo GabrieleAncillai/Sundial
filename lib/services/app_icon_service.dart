@@ -100,7 +100,7 @@ class AppIconService {
     final xdg = env['XDG_DATA_HOME']?.trim();
     if (xdg != null && xdg.isNotEmpty && xdg.startsWith('/')) return xdg;
     final home = env['HOME']?.trim();
-    if (home == null || home.isEmpty) return null;
+    if (home == null || !home.startsWith('/')) return null;
     return '$home/.local/share';
   }
 }

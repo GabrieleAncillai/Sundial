@@ -268,7 +268,7 @@ is in `docs/compliance-audit.md`.
   timezone-change behavior still need the user's Android device checklist.
 - No dedicated Android `TIMEZONE_CHANGED` receiver; the queue rebuilds on
   resume and after the device zone is re-read.
-- Backup import accepts schemas 3 through 15; versions 1–2 are rejected. Import
+- Backup import accepts schemas 3 through 23; versions 1–2 are rejected. Import
   replaces the local plan rather than merging.
 - ICS import still does not support `BYHOUR`/`BYMINUTE`, multiple
   `BYMONTHDAY` values, `EXRULE`, or non-IANA zones outside the Windows alias

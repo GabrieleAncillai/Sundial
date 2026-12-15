@@ -70,6 +70,7 @@ class TimeSessionGuard {
     final now = clock().toUtc();
     final config = settings();
     final active = {for (final session in sessions) session.id};
+    _warned.removeWhere((id) => !active.contains(id));
     for (final id in _warnTimers.keys.toList()) {
       if (!active.contains(id)) _warnTimers.remove(id)!.cancel();
     }
@@ -93,10 +94,21 @@ class TimeSessionGuard {
     if (entry == null) return;
     final localizations = lookupAppLocalizations(_locale());
     await notifications.showRunawayWarning(
-      notificationId: 0x5F000000 | (session.id.hashCode & 0xFFFFFF),
+      notificationId: 0x5F000000 | (_stableNotificationId(session.id) & 0xFFFFFF),
       title: localizations.runawayTimerTitle(entry.title),
       body: localizations.runawayTimerBody(settings().runawayWarnHours),
     );
+  }
+
+  /// Deterministic FNV-1a hash so the same session keeps the same notification
+  /// id across process restarts and platforms (String.hashCode is not stable).
+  static int _stableNotificationId(String value) {
+    var hash = 0x811c9dc5;
+    for (final code in value.codeUnits) {
+      hash ^= code;
+      hash = (hash * 0x01000193) & 0xFFFFFFFF;
+    }
+    return hash;
   }
 
   void _scheduleMidnight(List<TimeEntry> sessions, AppSettings config, DateTime now) {

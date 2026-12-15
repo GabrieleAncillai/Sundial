@@ -43,9 +43,11 @@ should follow with little extra work.
 
 - A cloud service or hosted account.
 - A shared or social planner.
-- A finance tracker.
 - A full replacement for a calendar provider.
 - A chatbot inside the app.
+
+Finance is no longer out of scope: the offline-first tracker (accounts, ledger,
+recurring obligations, receipts and optional FX) shipped in the v4 line.
 
 ## Status
 
