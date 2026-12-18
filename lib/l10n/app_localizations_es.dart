@@ -328,6 +328,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get styleAero => 'Aero';
 
   @override
+  String get styleLiquid => 'Liquid';
+
+  @override
   String get appIcon => 'Icono de la app';
 
   @override
@@ -571,6 +574,33 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get aboutSubtitle => 'Licencia, créditos y versión';
+
+  @override
+  String get glassSection => 'Cristal';
+
+  @override
+  String get glassPresetLabel => 'Material';
+
+  @override
+  String get glassPresetClear => 'Transparente';
+
+  @override
+  String get glassPresetFrosted => 'Esmerilado';
+
+  @override
+  String get glassPresetCrystal => 'Cristal';
+
+  @override
+  String get glassPresetLite => 'Ligero';
+
+  @override
+  String get glassPresetSubtitle => 'Grosor del cristal sobre la aurora.';
+
+  @override
+  String get reduceTransparencyLabel => 'Reducir transparencia';
+
+  @override
+  String get reduceTransparencySubtitle => 'Dibuja el cristal opaco, sin desenfoque.';
 
   @override
   String get appearanceSection => 'Apariencia';
@@ -2667,6 +2697,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get soundPackAero => 'Aero';
+
+  @override
+  String get soundPackLiquid => 'Liquid';
 
   @override
   String get previewSound => 'Escuchar';

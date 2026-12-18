@@ -657,6 +657,12 @@ abstract class AppLocalizations {
   /// **'Aero'**
   String get styleAero;
 
+  /// No description provided for @styleLiquid.
+  ///
+  /// In en, this message translates to:
+  /// **'Liquid'**
+  String get styleLiquid;
+
   /// No description provided for @appIcon.
   ///
   /// In en, this message translates to:
@@ -1058,6 +1064,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'License, credits and version'**
   String get aboutSubtitle;
+
+  /// No description provided for @glassSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Glass'**
+  String get glassSection;
+
+  /// No description provided for @glassPresetLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Material'**
+  String get glassPresetLabel;
+
+  /// No description provided for @glassPresetClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get glassPresetClear;
+
+  /// No description provided for @glassPresetFrosted.
+  ///
+  /// In en, this message translates to:
+  /// **'Frosted'**
+  String get glassPresetFrosted;
+
+  /// No description provided for @glassPresetCrystal.
+  ///
+  /// In en, this message translates to:
+  /// **'Crystal'**
+  String get glassPresetCrystal;
+
+  /// No description provided for @glassPresetLite.
+  ///
+  /// In en, this message translates to:
+  /// **'Lite'**
+  String get glassPresetLite;
+
+  /// No description provided for @glassPresetSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How thick the glass reads over the aurora.'**
+  String get glassPresetSubtitle;
+
+  /// No description provided for @reduceTransparencyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reduce transparency'**
+  String get reduceTransparencyLabel;
+
+  /// No description provided for @reduceTransparencySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw glass surfaces solid, without blur.'**
+  String get reduceTransparencySubtitle;
 
   /// No description provided for @appearanceSection.
   ///
@@ -4850,6 +4910,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Aero'**
   String get soundPackAero;
+
+  /// No description provided for @soundPackLiquid.
+  ///
+  /// In en, this message translates to:
+  /// **'Liquid'**
+  String get soundPackLiquid;
 
   /// No description provided for @previewSound.
   ///

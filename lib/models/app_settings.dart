@@ -29,6 +29,12 @@ abstract final class SettingsKeys {
 
   static const visualStyle = 'visualStyle';
 
+  /// Liquid Glass thickness (clear / frosted / crystal / lite).
+  static const glassPreset = 'glassPreset';
+
+  /// Accessibility: draw every glass surface solid.
+  static const reduceTransparency = 'reduceTransparency';
+
   /// Device-local launcher icon choice. Never synced or backed up.
   static const appIconStyle = 'appIconStyle';
 
@@ -78,7 +84,7 @@ enum SundialNavSide { left, right }
 
 enum SundialDateFormat { system, dmy, mdy, ymd }
 
-enum SundialSoundPack { soft, aero }
+enum SundialSoundPack { soft, aero, liquid }
 
 enum SundialAlarmSound { soft, chime, bright }
 
@@ -106,6 +112,8 @@ class AppSettings {
     this.quietHoursStartMinute = 22 * 60,
     this.quietHoursEndMinute = 7 * 60,
     this.visualStyle = SundialVisualStyle.classic,
+    this.glassPreset = SundialGlassPreset.clear,
+    this.reduceTransparency = false,
     this.appIconStyle = AppIconStyle.azureNoon,
     this.accentScheme = SundialAccentScheme.sage,
     this.backgroundStyle = SundialBackgroundStyle.dots,
@@ -167,6 +175,13 @@ class AppSettings {
   final int quietHoursEndMinute;
 
   final SundialVisualStyle visualStyle;
+
+  /// Liquid Glass thickness.
+  final SundialGlassPreset glassPreset;
+
+  /// Draws glass solid for users who ask for less transparency.
+  final bool reduceTransparency;
+
   final AppIconStyle appIconStyle;
   final SundialAccentScheme accentScheme;
   final SundialBackgroundStyle backgroundStyle;
@@ -251,6 +266,8 @@ class AppSettings {
     return AppSettings(
       themeMode: _themeMode(values),
       visualStyle: _visualStyle(values),
+      glassPreset: _glassPreset(values[SettingsKeys.glassPreset]),
+      reduceTransparency: values[SettingsKeys.reduceTransparency] == 'true',
       appIconStyle: AppIconStyle.fromName(values[SettingsKeys.appIconStyle]),
       accentScheme: _accentScheme(values[SettingsKeys.colorScheme]),
       backgroundStyle: _backgroundStyle(values[SettingsKeys.backgroundStyle]),
@@ -355,6 +372,13 @@ class AppSettings {
     return values[SettingsKeys.themeVariant] == 'aero' ? SundialVisualStyle.aero : SundialVisualStyle.classic;
   }
 
+  static SundialGlassPreset _glassPreset(String? value) {
+    for (final preset in SundialGlassPreset.values) {
+      if (preset.name == value) return preset;
+    }
+    return SundialGlassPreset.clear;
+  }
+
   static SundialAccentScheme _accentScheme(String? value) {
     for (final scheme in SundialAccentScheme.values) {
       if (scheme.name == value) return scheme;
@@ -441,6 +465,8 @@ class AppSettings {
     int? quietHoursStartMinute,
     int? quietHoursEndMinute,
     SundialVisualStyle? visualStyle,
+    SundialGlassPreset? glassPreset,
+    bool? reduceTransparency,
     AppIconStyle? appIconStyle,
     SundialAccentScheme? accentScheme,
     SundialBackgroundStyle? backgroundStyle,
@@ -484,6 +510,8 @@ class AppSettings {
     quietHoursStartMinute: quietHoursStartMinute ?? this.quietHoursStartMinute,
     quietHoursEndMinute: quietHoursEndMinute ?? this.quietHoursEndMinute,
     visualStyle: visualStyle ?? this.visualStyle,
+    glassPreset: glassPreset ?? this.glassPreset,
+    reduceTransparency: reduceTransparency ?? this.reduceTransparency,
     appIconStyle: appIconStyle ?? this.appIconStyle,
     accentScheme: accentScheme ?? this.accentScheme,
     backgroundStyle: backgroundStyle ?? this.backgroundStyle,

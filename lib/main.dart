@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:sundial_core/sundial_core.dart';
 
 import 'app/sundial_app.dart';
+import 'core/glass/glass_programs.dart';
 import 'models/app_settings.dart';
 import 'services/app_database.dart';
 import 'services/app_icon_service.dart';
@@ -14,6 +17,9 @@ import 'state/settings_controller.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   initializeTimeZones();
+  // Start compiling/loading the glass optics shader in the background; glass
+  // surfaces fall back to a painted rim until it is ready.
+  unawaited(GlassPrograms.ensureLoaded());
   final timeZone = await _deviceTimeZone();
   final database = AppDatabase.open(defaultTimeZone: timeZone);
   await database.seedDefaults();

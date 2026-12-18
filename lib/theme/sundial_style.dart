@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/glass/glass_spec.dart';
 import '../models/visual_style.dart';
 import 'aero_colors.dart';
 import 'app_colors.dart';
+import 'liquid_colors.dart';
 
 export '../models/visual_style.dart';
 
@@ -10,7 +12,7 @@ export '../models/visual_style.dart';
 // widget only needs the style import.
 
 /// The decorative environment painted behind content.
-enum SundialEnvironment { calm, aero }
+enum SundialEnvironment { calm, aero, liquid }
 
 /// How glyphs are rendered. Outline is the reference shell; glossy is Aero.
 enum SundialIconTreatment { outline, glossy }
@@ -56,6 +58,9 @@ class SundialStyle {
     required this.horizonGlow,
     required this.cardShadows,
     required this.chromeShadows,
+    this.glassPreset = SundialGlassPreset.clear,
+    this.reduceTransparency = false,
+    this.glass,
   });
 
   final SundialVisualStyle visualStyle;
@@ -102,7 +107,18 @@ class SundialStyle {
   final List<BoxShadow> cardShadows;
   final List<BoxShadow> chromeShadows;
 
+  /// The user's chosen Liquid Glass thickness.
+  final SundialGlassPreset glassPreset;
+
+  /// Accessibility: every glass surface drawn solid.
+  final bool reduceTransparency;
+
+  /// The resolved glass material for this style; null outside Liquid Glass.
+  final SundialGlassSpec? glass;
+
   bool get isAero => visualStyle == SundialVisualStyle.aero;
+  bool get isLiquid => visualStyle == SundialVisualStyle.liquid;
+  bool get hasGlass => glass != null;
 
   // Feature getters are what components branch on. They keep a future style
   // data-driven instead of scattering style-name checks through the widget
@@ -118,9 +134,17 @@ class SundialStyle {
     SundialVisualStyle visualStyle,
     Brightness brightness, {
     bool performanceMode = false,
+    SundialGlassPreset glassPreset = SundialGlassPreset.clear,
+    bool reduceTransparency = false,
   }) => switch (visualStyle) {
     SundialVisualStyle.classic => classic(brightness, performanceMode: performanceMode),
     SundialVisualStyle.aero => aero(brightness, performanceMode: performanceMode),
+    SundialVisualStyle.liquid => liquid(
+      brightness,
+      performanceMode: performanceMode,
+      glassPreset: glassPreset,
+      reduceTransparency: reduceTransparency,
+    ),
   };
 
   static SundialStyle classic(Brightness brightness, {bool performanceMode = false}) {
@@ -250,6 +274,98 @@ class SundialStyle {
     );
   }
 
+  static SundialStyle liquid(
+    Brightness brightness, {
+    bool performanceMode = false,
+    SundialGlassPreset glassPreset = SundialGlassPreset.clear,
+    bool reduceTransparency = false,
+  }) {
+    final dark = brightness == Brightness.dark;
+    final tokens = LiquidTokens.of(brightness);
+    final colors = dark ? SundialColors.liquidDark : SundialColors.liquidLight;
+    final glass = SundialGlassSpec.resolve(
+      glassPreset,
+      brightness,
+      performanceMode: performanceMode,
+      reduceTransparency: reduceTransparency,
+    );
+    final accentTop = Color.lerp(colors.accent, Colors.white, dark ? 0.10 : 0.16)!;
+    final gloss = LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: <Color>[
+        tokens.glassRim.withValues(alpha: dark ? 0.26 : 0.55),
+        tokens.glassRim.withValues(alpha: 0),
+      ],
+      stops: const <double>[0, 0.55],
+    );
+    return SundialStyle(
+      visualStyle: SundialVisualStyle.liquid,
+      brightness: brightness,
+      colors: colors,
+      bodyFontFamily: 'Plus Jakarta Sans',
+      displayFontFamily: 'Plus Jakarta Sans',
+      environment: SundialEnvironment.liquid,
+      iconTreatment: SundialIconTreatment.glossy,
+      brandMark: SundialBrandMark.orb,
+      gloss: !performanceMode,
+      glassChrome: true,
+      blurChrome: !performanceMode,
+      navSurfaceOpacity: performanceMode ? 1 : (dark ? 0.62 : 0.70),
+      navBlur: performanceMode ? 0 : 18,
+      performanceMode: performanceMode,
+      highlight: tokens.glassRim,
+      rim: tokens.glassEdge,
+      glow: colors.accent.withValues(alpha: dark ? 0.30 : 0.22),
+      surfaceGradient: null,
+      chromeGradient: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: <Color>[tokens.glassWashStrong, tokens.glassWash],
+      ),
+      selectedGradient: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: <Color>[accentTop, colors.accent],
+      ),
+      controlGradient: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: <Color>[accentTop, colors.accent],
+      ),
+      fieldGradient: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: <Color>[tokens.glassWashStrong, tokens.glassWash],
+      ),
+      skyGradient: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: <Color>[tokens.auroraTop, tokens.auroraBottom],
+      ),
+      glossGradient: gloss,
+      skyTop: tokens.auroraTop,
+      skyBottom: tokens.auroraBottom,
+      horizonGlow: tokens.blobs.first.withValues(alpha: dark ? 0.26 : 0.20),
+      cardShadows: performanceMode
+          ? const <BoxShadow>[]
+          : <BoxShadow>[BoxShadow(color: tokens.glassShadow, blurRadius: 26, offset: const Offset(0, 10))],
+      chromeShadows: performanceMode
+          ? <BoxShadow>[BoxShadow(color: tokens.glassShadow, blurRadius: 12, offset: const Offset(0, 4))]
+          : <BoxShadow>[
+              BoxShadow(color: tokens.glassShadow, blurRadius: 34, offset: const Offset(0, 14)),
+              BoxShadow(
+                color: tokens.glassShadow.withValues(alpha: tokens.glassShadow.a * 0.4),
+                blurRadius: 6,
+                offset: const Offset(0, 2),
+              ),
+            ],
+      glassPreset: glassPreset,
+      reduceTransparency: reduceTransparency,
+      glass: glass,
+    );
+  }
+
   /// Replaces the palette while keeping the style's recipes. Used for the
   /// classic accent presets; Aero owns its accessible accent.
   SundialStyle withColors(SundialColors colors) => SundialStyle(
@@ -282,6 +398,9 @@ class SundialStyle {
     horizonGlow: horizonGlow,
     cardShadows: cardShadows,
     chromeShadows: chromeShadows,
+    glassPreset: glassPreset,
+    reduceTransparency: reduceTransparency,
+    glass: glass,
   );
 }
 

@@ -68,7 +68,7 @@ class SettingsDetailPage extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (section == SettingsDetailSection.appearance)
-            _appearanceSection(context, l10n, settings, controller, appIcons),
+            ..._appearanceSections(context, l10n, settings, controller, appIcons),
           if (section == SettingsDetailSection.preferences)
             ..._preferencesSections(context, ref, l10n, settings, controller),
           if (section == SettingsDetailSection.data) _dataSection(context, ref, l10n, settings, controller),
@@ -93,93 +93,127 @@ class SettingsDetailPage extends ConsumerWidget {
     );
   }
 
-  Widget _appearanceSection(
+  List<Widget> _appearanceSections(
     BuildContext context,
     AppLocalizations l10n,
     AppSettings settings,
     SettingsController controller,
     AppIconService appIcons,
   ) {
-    return SettingsSection(
-      highlight: highlight,
-      title: l10n.appearanceSection,
-      children: [
-        SettingsChoiceRow(
-          icon: Icons.palette_outlined,
-          title: l10n.style,
-          choice: SundialSegmented<SundialVisualStyle>(
-            segments: [
-              SundialSegment(value: SundialVisualStyle.classic, label: l10n.styleClassic),
-              SundialSegment(value: SundialVisualStyle.aero, label: l10n.styleAero),
-            ],
-            selected: settings.visualStyle,
-            onChanged: controller.setVisualStyle,
-            compact: true,
+    return [
+      SettingsSection(
+        highlight: highlight,
+        title: l10n.appearanceSection,
+        children: [
+          SettingsChoiceRow(
+            icon: Icons.palette_outlined,
+            title: l10n.style,
+            choice: SundialSegmented<SundialVisualStyle>(
+              segments: [
+                SundialSegment(value: SundialVisualStyle.classic, label: l10n.styleClassic),
+                SundialSegment(value: SundialVisualStyle.aero, label: l10n.styleAero),
+                SundialSegment(value: SundialVisualStyle.liquid, label: l10n.styleLiquid),
+              ],
+              selected: settings.visualStyle,
+              onChanged: controller.setVisualStyle,
+              compact: true,
+            ),
           ),
-        ),
-        if (appIcons.isSupported)
-          SettingsAppIconRow(
-            title: l10n.appIcon,
-            subtitle: l10n.appIconSubtitle,
-            hint: appIcons.isLinux ? l10n.appIconHintLinux : l10n.appIconHint,
-            azureNoonLabel: l10n.appIconAzureNoon,
-            midnightMeridianLabel: l10n.appIconMidnightMeridian,
-            selected: settings.appIconStyle,
-            onChanged: (value) async {
-              await controller.setAppIconStyle(value);
-              final applied = await appIcons.apply(value);
-              if (!context.mounted) return;
-              if (!applied) {
-                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.appIconApplyFailed)));
-              } else if (appIcons.isLinux) {
-                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.appIconHintLinux)));
-              }
-            },
+          if (appIcons.isSupported)
+            SettingsAppIconRow(
+              title: l10n.appIcon,
+              subtitle: l10n.appIconSubtitle,
+              hint: appIcons.isLinux ? l10n.appIconHintLinux : l10n.appIconHint,
+              azureNoonLabel: l10n.appIconAzureNoon,
+              midnightMeridianLabel: l10n.appIconMidnightMeridian,
+              selected: settings.appIconStyle,
+              onChanged: (value) async {
+                await controller.setAppIconStyle(value);
+                final applied = await appIcons.apply(value);
+                if (!context.mounted) return;
+                if (!applied) {
+                  ScaffoldMessenger.of(context)
+                      .showSnackBar(SnackBar(content: Text(l10n.appIconApplyFailed)));
+                } else if (appIcons.isLinux) {
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.appIconHintLinux)));
+                }
+              },
+            ),
+          SettingsChoiceRow(
+            icon: Icons.brightness_6_outlined,
+            title: l10n.brightness,
+            choice: SundialSegmented<ThemeMode>(
+              segments: [
+                SundialSegment(value: ThemeMode.system, label: l10n.themeSystem),
+                SundialSegment(value: ThemeMode.light, label: l10n.themeLight),
+                SundialSegment(value: ThemeMode.dark, label: l10n.themeDark),
+              ],
+              selected: settings.resolvedThemeMode == ThemeMode.dark ? ThemeMode.dark : settings.themeMode,
+              onChanged: controller.setThemeMode,
+              compact: true,
+            ),
           ),
-        SettingsChoiceRow(
-          icon: Icons.brightness_6_outlined,
-          title: l10n.brightness,
-          choice: SundialSegmented<ThemeMode>(
-            segments: [
-              SundialSegment(value: ThemeMode.system, label: l10n.themeSystem),
-              SundialSegment(value: ThemeMode.light, label: l10n.themeLight),
-              SundialSegment(value: ThemeMode.dark, label: l10n.themeDark),
-            ],
-            selected: settings.resolvedThemeMode == ThemeMode.dark ? ThemeMode.dark : settings.themeMode,
-            onChanged: controller.setThemeMode,
-            compact: true,
-          ),
-        ),
-        SettingsNavRow(
-          icon: Icons.texture_outlined,
-          title: l10n.background,
-          value: _backgroundLabel(l10n, settings.backgroundStyle),
-          onTap: () => _pickBackground(context, controller, settings.backgroundStyle),
-        ),
-        if (settings.backgroundStyle == SundialBackgroundStyle.custom)
           SettingsNavRow(
-            icon: Icons.colorize_outlined,
-            title: l10n.customBackgroundColor,
-            value:
-                '#'
-                '${(settings.backgroundCustomColor & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}',
-            onTap: () async {
-              final picked = await showColorPicker(
-                context,
-                selected: settings.backgroundCustomColor,
-                title: l10n.customBackgroundColor,
-              );
-              if (picked != null) await controller.setBackgroundCustomColor(picked);
-            },
+            icon: Icons.texture_outlined,
+            title: l10n.background,
+            value: _backgroundLabel(l10n, settings.backgroundStyle),
+            onTap: () => _pickBackground(context, controller, settings.backgroundStyle),
           ),
-        SettingsNavRow(
-          icon: Icons.format_size,
-          title: l10n.textSize,
-          value: _textScaleLabel(l10n, settings.textScale),
-          onTap: () => _pickTextScale(context, controller, settings.textScale),
+          if (settings.backgroundStyle == SundialBackgroundStyle.custom)
+            SettingsNavRow(
+              icon: Icons.colorize_outlined,
+              title: l10n.customBackgroundColor,
+              value:
+                  '#'
+                  '${(settings.backgroundCustomColor & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}',
+              onTap: () async {
+                final picked = await showColorPicker(
+                  context,
+                  selected: settings.backgroundCustomColor,
+                  title: l10n.customBackgroundColor,
+                );
+                if (picked != null) await controller.setBackgroundCustomColor(picked);
+              },
+            ),
+          SettingsNavRow(
+            icon: Icons.format_size,
+            title: l10n.textSize,
+            value: _textScaleLabel(l10n, settings.textScale),
+            onTap: () => _pickTextScale(context, controller, settings.textScale),
+          ),
+        ],
+      ),
+      if (settings.visualStyle == SundialVisualStyle.liquid)
+        SettingsSection(
+          highlight: highlight,
+          title: l10n.glassSection,
+          children: [
+            SettingsChoiceRow(
+              icon: Icons.layers_outlined,
+              title: l10n.glassPresetLabel,
+              subtitle: l10n.glassPresetSubtitle,
+              choice: SundialSegmented<SundialGlassPreset>(
+                segments: [
+                  SundialSegment(value: SundialGlassPreset.clear, label: l10n.glassPresetClear),
+                  SundialSegment(value: SundialGlassPreset.frosted, label: l10n.glassPresetFrosted),
+                  SundialSegment(value: SundialGlassPreset.crystal, label: l10n.glassPresetCrystal),
+                  SundialSegment(value: SundialGlassPreset.lite, label: l10n.glassPresetLite),
+                ],
+                selected: settings.glassPreset,
+                onChanged: controller.setGlassPreset,
+                compact: true,
+              ),
+            ),
+            SettingsSwitchRow(
+              icon: Icons.visibility_off_outlined,
+              title: l10n.reduceTransparencyLabel,
+              subtitle: l10n.reduceTransparencySubtitle,
+              value: settings.reduceTransparency,
+              onChanged: controller.setReduceTransparency,
+            ),
+          ],
         ),
-      ],
-    );
+    ];
   }
 
   List<Widget> _preferencesSections(
@@ -283,6 +317,7 @@ class SettingsDetailPage extends ConsumerWidget {
               segments: [
                 SundialSegment(value: SundialSoundPack.soft, label: l10n.soundPackSoft),
                 SundialSegment(value: SundialSoundPack.aero, label: l10n.soundPackAero),
+                SundialSegment(value: SundialSoundPack.liquid, label: l10n.soundPackLiquid),
               ],
               selected: settings.soundPack,
               silent: true,

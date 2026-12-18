@@ -47,16 +47,27 @@ const _cues = <String>[
 
 const _packs = <_Pack>[
   _Pack(name: 'aero', rate: 44100, peak: 0.55, bright: true),
+  _Pack(name: 'liquid', rate: 44100, peak: 0.46, bright: true, glassy: true),
   _Pack(name: 'soft', rate: 22050, peak: 0.18, bright: false),
 ];
 
 class _Pack {
-  const _Pack({required this.name, required this.rate, required this.peak, required this.bright});
+  const _Pack({
+    required this.name,
+    required this.rate,
+    required this.peak,
+    required this.bright,
+    this.glassy = false,
+  });
 
   final String name;
   final int rate;
   final double peak;
   final bool bright;
+
+  /// Blown glass and water: pure harmonics, a soft attack and a short downward
+  /// glide on every note so a tap reads as a droplet instead of a click.
+  final bool glassy;
 }
 
 Directory _projectRoot() {
@@ -93,8 +104,12 @@ class _Buffer {
 
 _Buffer _render(String cue, _Pack pack) {
   final buffer = _Buffer(pack.rate, _lengthMs(cue));
-  final partials = pack.bright ? const <double>[1, 2.01, 3.02, 4.98] : const <double>[1, 2];
-  final partialWeights = pack.bright ? const <double>[1, 0.30, 0.13, 0.05] : const <double>[1, 0.085];
+  final partials = pack.glassy
+      ? const <double>[1, 2.0, 3.0, 4.2]
+      : (pack.bright ? const <double>[1, 2.01, 3.02, 4.98] : const <double>[1, 2]);
+  final partialWeights = pack.glassy
+      ? const <double>[1, 0.22, 0.10, 0.04]
+      : (pack.bright ? const <double>[1, 0.30, 0.13, 0.05] : const <double>[1, 0.085]);
 
   void note(
     double at,
@@ -110,12 +125,13 @@ _Buffer _render(String cue, _Pack pack) {
       at: at,
       duration: duration,
       frequency: frequency,
-      endFrequency: endFrequency,
+      // Glass notes fall a few percent over their life: the droplet bend.
+      endFrequency: endFrequency ?? (pack.glassy ? frequency * 0.962 : frequency),
       amplitude: amplitude,
       partials: partials,
       partialAmplitudes: partialWeights,
-      attack: attack,
-      decay: decay,
+      attack: pack.glassy ? attack * 2.6 : attack,
+      decay: pack.glassy ? decay * 1.15 : decay,
     );
   }
 
@@ -143,7 +159,7 @@ _Buffer _render(String cue, _Pack pack) {
       buffer,
       at: at,
       duration: duration,
-      amplitude: amplitude * (pack.bright ? 1 : 0.35),
+      amplitude: amplitude * (pack.bright ? (pack.glassy ? 0.45 : 1) : 0.35),
       smoothing: smoothing,
       seed: seed,
     );
@@ -230,7 +246,11 @@ _Buffer _render(String cue, _Pack pack) {
       throw ArgumentError('Unknown cue: $cue');
   }
 
-  if (pack.bright) {
+  if (pack.glassy) {
+    // A short bright reflection: the ring of glass, not a room's tail.
+    _echo(buffer, delaySeconds: 0.011, gain: 0.20);
+    _lowPass(buffer, 16500);
+  } else if (pack.bright) {
     _echo(buffer, delaySeconds: 0.028, gain: 0.16);
     _lowPass(buffer, 14000);
   } else {

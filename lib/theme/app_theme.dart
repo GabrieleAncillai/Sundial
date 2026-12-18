@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
+import '../core/glass/glass_spec.dart';
 import '../models/app_settings.dart';
 import 'app_radii.dart';
 import 'app_typography.dart';
@@ -20,6 +21,8 @@ class SundialTheme {
       settings.visualStyle,
       effective,
       performanceMode: settings.performanceMode,
+      glassPreset: settings.glassPreset,
+      reduceTransparency: settings.reduceTransparency,
     );
     if (settings.visualStyle == SundialVisualStyle.classic) {
       style = style.withColors(style.colors.withAccent(_accentFor(settings.accentScheme, effective)));
@@ -33,8 +36,16 @@ class SundialTheme {
     Brightness brightness, {
     bool performanceMode = false,
     SundialAccentScheme accentScheme = SundialAccentScheme.sage,
+    SundialGlassPreset glassPreset = SundialGlassPreset.clear,
+    bool reduceTransparency = false,
   }) {
-    var style = SundialStyle.resolve(visualStyle, brightness, performanceMode: performanceMode);
+    var style = SundialStyle.resolve(
+      visualStyle,
+      brightness,
+      performanceMode: performanceMode,
+      glassPreset: glassPreset,
+      reduceTransparency: reduceTransparency,
+    );
     if (visualStyle == SundialVisualStyle.classic) {
       style = style.withColors(style.colors.withAccent(_accentFor(accentScheme, brightness)));
     }
@@ -125,7 +136,7 @@ class SundialTheme {
       dividerColor: c.border,
       disabledColor: c.textTertiary,
       visualDensity: VisualDensity.standard,
-      extensions: [c, SundialStyleTheme(style)],
+      extensions: [c, SundialStyleTheme(style), if (style.glass != null) SundialGlassTheme(style.glass!)],
       appBarTheme: AppBarTheme(
         backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,

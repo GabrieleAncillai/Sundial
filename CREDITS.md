@@ -55,8 +55,14 @@ Sundial itself is GPL-3.0-only; see [LICENSE](LICENSE) and
 - **Open Sans** (bundled in `assets/fonts/OpenSans/`, SIL Open Font License
   1.1). The Aero style face: a humanist Web 2.0 sans in the Frutiger/Segoe
   lineage. The license text ships as `assets/fonts/OpenSans/OFL.txt`.
+- **Plus Jakarta Sans** (bundled in `assets/fonts/PlusJakartaSans/`, SIL Open
+  Font License 1.1). The Liquid Glass style face. The license text ships as
+  `assets/fonts/PlusJakartaSans/OFL.txt`.
 - The Aero sundial mark, bokeh, sky, horizon and glass recipes are original
-  Flutter vector/painter work. Material Icons are provided by Flutter through
+  Flutter vector/painter work. The Liquid Glass optics shader
+  (`assets/shaders/glass_optics.frag`) adapts the rounded-rectangle highlight
+  lighting from Kyant's backdrop library (Apache License 2.0) used by the
+  Artefact app; the implementation is a fresh Flutter port. Material Icons are provided by Flutter through
   `uses-material-design`.
 - **Interaction and alarm sounds** (`assets/sounds/` and the Android `res/raw`
   copies) are original procedural synthesis by the Sundial project. No

@@ -198,6 +198,73 @@ class SundialColors extends ThemeExtension<SundialColors> {
     shadow: Color(0x66000000),
   );
 
+  /// Liquid Glass light. Ink over a light aurora; the glass carries its own
+  /// wash from `LiquidTokens`, so these are the text, accent and space colours.
+  static const liquidLight = SundialColors(
+    pageBg: Color(0xFFEDF2FB),
+    surface: Color(0xFFFFFFFF),
+    surfaceAlt: Color(0xFFF3F7FE),
+    surfaceHigh: Color(0xFFE6EDF9),
+    navBg: Color(0xF2FFFFFF),
+    border: Color(0xFFDCE4F2),
+    borderStrong: Color(0xFFC3CFE3),
+    text: Color(0xFF0E1320),
+    textSecondary: Color(0xFF3A4A61),
+    textTertiary: Color(0xFF55647A),
+    accent: Color(0xFF0A52BE),
+    accentSoft: Color(0xFFD6E6FF),
+    onAccent: Color(0xFFFFFFFF),
+    personal: Color(0xFF9C3616),
+    personalSoft: Color(0x249C3616),
+    work: Color(0xFF0A52BE),
+    workSoft: Color(0x240A52BE),
+    home: Color(0xFF0A6349),
+    homeSoft: Color(0x240A6349),
+    danger: Color(0xFFA82019),
+    dangerSoft: Color(0x24A82019),
+    warning: Color(0xFF7A4A00),
+    warningSoft: Color(0x24FFC53D),
+    success: Color(0xFF0A6349),
+    successSoft: Color(0x240A6349),
+    info: Color(0xFF0A52BE),
+    glass: Color(0xB8FFFFFF),
+    glassEdge: Color(0x8CFFFFFF),
+    shadow: Color(0x1F101830),
+  );
+
+  /// Liquid Glass dark. Deep night aurora, white ink and a sky-blue accent.
+  static const liquidDark = SundialColors(
+    pageBg: Color(0xFF070A11),
+    surface: Color(0xFF111827),
+    surfaceAlt: Color(0xFF161E2E),
+    surfaceHigh: Color(0xFF1D2738),
+    navBg: Color(0xB30E1524),
+    border: Color(0xFF232E42),
+    borderStrong: Color(0xFF33415A),
+    text: Color(0xFFF2F6FF),
+    textSecondary: Color(0xFFC2CFE3),
+    textTertiary: Color(0xFF97A7BF),
+    accent: Color(0xFF8CC5FF),
+    accentSoft: Color(0xFF102544),
+    onAccent: Color(0xFF04121F),
+    personal: Color(0xFFFFB683),
+    personalSoft: Color(0x29FFB683),
+    work: Color(0xFF8CC5FF),
+    workSoft: Color(0x298CC5FF),
+    home: Color(0xFF5FE0B8),
+    homeSoft: Color(0x295FE0B8),
+    danger: Color(0xFFFFABA4),
+    dangerSoft: Color(0x29FFABA4),
+    warning: Color(0xFFFFC46B),
+    warningSoft: Color(0x29FFC46B),
+    success: Color(0xFF5FE0B8),
+    successSoft: Color(0x295FE0B8),
+    info: Color(0xFF8CC5FF),
+    glass: Color(0xA60C1526),
+    glassEdge: Color(0x1FFFFFFF),
+    shadow: Color(0x80000000),
+  );
+
   /// Kept for older call sites; Aero is now brightness-aware.
   static const aero = aeroLight;
 
