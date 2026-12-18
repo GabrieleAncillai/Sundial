@@ -11,6 +11,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sundial/app/app_shell.dart';
+import 'package:sundial/core/glass/glass_programs.dart';
 import 'package:sundial/core/i18n/l10n.dart';
 import 'package:sundial/core/settings_scope.dart';
 import 'package:sundial/features/home_inventory/pages/home_inventory_page.dart';
@@ -43,6 +44,7 @@ void main() {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
     initializeTimeZones();
     await _loadFonts();
+    await GlassPrograms.ensureLoaded();
   });
 
   late AppDatabase database;
@@ -330,6 +332,58 @@ void main() {
       },
     );
   });
+
+  testWidgets('render Liquid light Today', (tester) async {
+    await _renderShell(
+      tester,
+      'v4-liquid-today.png',
+      database,
+      view: _phone,
+      settings: const AppSettings(visualStyle: SundialVisualStyle.liquid),
+    );
+  });
+
+  testWidgets('render Liquid dark Today', (tester) async {
+    await _renderShell(
+      tester,
+      'v4-liquid-today-dark.png',
+      database,
+      view: _phone,
+      brightness: Brightness.dark,
+      settings: const AppSettings(visualStyle: SundialVisualStyle.liquid, themeMode: ThemeMode.dark),
+    );
+  });
+
+  testWidgets('render Liquid light Plan desktop', (tester) async {
+    await _renderShell(
+      tester,
+      'v4-liquid-plan-desktop.png',
+      database,
+      view: _desktop,
+      settings: const AppSettings(visualStyle: SundialVisualStyle.liquid),
+      act: (tester) async {
+        await tester.tap(find.text('Plan'));
+        await tester.pumpAndSettle();
+      },
+    );
+  });
+
+  testWidgets('render Liquid dark Appearance settings', (tester) async {
+    await _renderShell(
+      tester,
+      'v4-liquid-appearance-dark.png',
+      database,
+      view: _phone,
+      brightness: Brightness.dark,
+      settings: const AppSettings(visualStyle: SundialVisualStyle.liquid, themeMode: ThemeMode.dark),
+      act: (tester) async {
+        await tester.tap(find.byIcon(Icons.settings_outlined));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Appearance'));
+        await tester.pumpAndSettle();
+      },
+    );
+  });
 }
 
 Future<void> _loadFonts() async {
@@ -365,6 +419,19 @@ Future<void> _loadFonts() async {
     aeroLoader.addFont(rootBundle.load('assets/fonts/OpenSans/$file'));
   }
   await aeroLoader.load();
+
+  final liquidLoader = FontLoader('Plus Jakarta Sans');
+  for (final file in [
+    'PlusJakartaSans-Regular.ttf',
+    'PlusJakartaSans-Italic.ttf',
+    'PlusJakartaSans-Medium.ttf',
+    'PlusJakartaSans-SemiBold.ttf',
+    'PlusJakartaSans-SemiBoldItalic.ttf',
+    'PlusJakartaSans-Bold.ttf',
+  ]) {
+    liquidLoader.addFont(rootBundle.load('assets/fonts/PlusJakartaSans/$file'));
+  }
+  await liquidLoader.load();
 }
 
 Future<void> _renderShell(

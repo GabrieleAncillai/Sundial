@@ -2,6 +2,42 @@
 
 Keep this file current. A fresh context window should be able to resume from it.
 
+## 2026-12-17 — Liquid Glass style
+
+Added a third named visual style, **Liquid Glass** (`SundialVisualStyle.liquid`),
+with the same kind of data-driven style pack as Aero: `SundialStyle.liquid` in
+`lib/theme/sundial_style.dart`, `LiquidTokens` in `lib/theme/liquid_colors.dart`
+(day and night aurora palettes, contrast-checked), Plus Jakarta Sans, and a
+`SundialGlassSpec` resolved per brightness and preset.
+
+The material lives in `lib/core/glass/`: `GlassSurface` (backdrop blur +
+saturation/brightness, wash, reading dim, optics), `assets/shaders/glass_optics.frag`
+(specular rim lit from the top-left, inner bevel on the shadow side, prismatic
+corner fringe), `GlassMotion`/`GlassPress` (spring press, no ripple),
+`LiquidEnvironment` (slow aurora blobs), `GlassPrograms` (shader loader with a
+gradient fallback). `ui.ImageFilter.shader` was probed on the phone and the
+Desktop and does not receive usable coordinates/uniforms in this engine, so the
+lens refraction band is reserved on the spec and the optics are painted in the
+paint path instead; see `docs/liquid-glass.md` §1.
+
+The shared kit (cards, sheets, menus, shelves, nav bar, sidebar, fields,
+segmented, switch, progress, page header, toasts) and the feature recipes
+(calendar, task cards, journal, tags, stats, plan, spaces, inventory, sync) read
+Liquid recipes through `context.mc`, `context.style` and `context.glassSpec`;
+Classic and Aero recipes are unchanged.
+
+Settings ▸ Appearance gains the Liquid style segment and a Glass section
+(material preset Clear/Frosted/Crystal/Lite and a Reduce transparency switch,
+which draws every surface solid); Settings ▸ Sound gains a **Liquid** sound pack,
+17 newly synthesised glass cues in `assets/sounds/liquid/` and the Android raw
+resources. Selecting Liquid switches the sound pack to it, mirroring Aero.
+
+Tests: `test/liquid_contrast_test.dart` (WCAG matrix, no gaps),
+`test/liquid_glass_test.dart`, `test/liquid_kit_test.dart`,
+`test/liquid_features_test.dart`, `test/liquid_settings_test.dart`, extended
+`test/style_system_test.dart`, and four Liquid renders in the screenshot
+harness (`v4-liquid-*.png`).
+
 ## Current milestone
 
 Sundials 1 and 2 are published. Sundial 3 (`3.0.0+13`) is the current release:
