@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_radii.dart';
 import '../../theme/sundial_style.dart';
+import 'glass_kit.dart';
 import 'sundial_shelf.dart';
 
 typedef SundialNavItem = ({IconData icon, IconData selectedIcon, String label});
@@ -63,50 +64,64 @@ class SundialNavBar extends StatelessWidget {
         builder: (context, box) {
           final slot = (box.maxWidth - shelfPadding * 2) / items.length;
           final iconOnly = slot < iconOnlySlotWidth;
+          final lens = style.isLiquid
+              ? GlassSpringValue(
+                  value: shelfPadding + slot * index,
+                  reduced: reduced,
+                  builder: (context, left, _) => Positioned(
+                    key: const ValueKey('nav-selected-lens'),
+                    left: left,
+                    top: 6,
+                    width: slot,
+                    height: height - 12,
+                    child: const GlassCandyPill(radius: SundialRadii.lg),
+                  ),
+                )
+              : AnimatedPositioned(
+                  key: const ValueKey('nav-selected-lens'),
+                  duration: reduced ? Duration.zero : const Duration(milliseconds: 260),
+                  curve: Curves.easeOutCubic,
+                  left: shelfPadding + slot * index,
+                  top: 6,
+                  width: slot,
+                  height: height - 12,
+                  child: DecoratedBox(
+                    decoration: aero
+                        ? BoxDecoration(
+                            gradient: style.selectedGradient,
+                            borderRadius: BorderRadius.circular(SundialRadii.lg),
+                            border: Border.all(color: c.accent.withValues(alpha: 0.42)),
+                            boxShadow: reduced
+                                ? null
+                                : [
+                                    BoxShadow(
+                                      color: c.accent.withValues(alpha: 0.18),
+                                      blurRadius: 14,
+                                      offset: const Offset(0, 4),
+                                    ),
+                                  ],
+                          )
+                        : BoxDecoration(
+                            // The shelf is glass now, so a translucent accentSoft
+                            // pill would disappear over a card. Mix it over the
+                            // solid surface to keep the selected state obvious.
+                            color: Color.alphaBlend(c.accentSoft, c.surface),
+                            borderRadius: BorderRadius.circular(SundialRadii.lg),
+                            border: Border.all(color: c.accent.withValues(alpha: 0.30)),
+                          ),
+                    child: aero && style.gloss
+                        ? DecoratedBox(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(SundialRadii.lg),
+                              gradient: style.glossGradient,
+                            ),
+                          )
+                        : null,
+                  ),
+                );
           return Stack(
             children: [
-              AnimatedPositioned(
-                key: const ValueKey('nav-selected-lens'),
-                duration: reduced ? Duration.zero : const Duration(milliseconds: 260),
-                curve: Curves.easeOutCubic,
-                left: shelfPadding + slot * index,
-                top: 6,
-                width: slot,
-                height: height - 12,
-                child: DecoratedBox(
-                  decoration: aero
-                      ? BoxDecoration(
-                          gradient: style.selectedGradient,
-                          borderRadius: BorderRadius.circular(SundialRadii.lg),
-                          border: Border.all(color: c.accent.withValues(alpha: 0.42)),
-                          boxShadow: reduced
-                              ? null
-                              : [
-                                  BoxShadow(
-                                    color: c.accent.withValues(alpha: 0.18),
-                                    blurRadius: 14,
-                                    offset: const Offset(0, 4),
-                                  ),
-                                ],
-                        )
-                      : BoxDecoration(
-                          // The shelf is glass now, so a translucent accentSoft
-                          // pill would disappear over a card. Mix it over the
-                          // solid surface to keep the selected state obvious.
-                          color: Color.alphaBlend(c.accentSoft, c.surface),
-                          borderRadius: BorderRadius.circular(SundialRadii.lg),
-                          border: Border.all(color: c.accent.withValues(alpha: 0.30)),
-                        ),
-                  child: aero && style.gloss
-                      ? DecoratedBox(
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(SundialRadii.lg),
-                            gradient: style.glossGradient,
-                          ),
-                        )
-                      : null,
-                ),
-              ),
+              lens,
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: shelfPadding),
                 child: Row(

@@ -7,6 +7,7 @@ import '../../../theme/app_colors.dart';
 import '../../../theme/app_radii.dart';
 import '../../../theme/app_typography.dart';
 import '../../../theme/sundial_style.dart';
+import '../../liquid_feature_recipes.dart';
 import 'tag_avatar.dart';
 
 /// The one tappable tag chip in the app.
@@ -38,9 +39,12 @@ class TagChip extends StatelessWidget {
     final c = context.mc;
     final style = context.style;
     final aero = style.hasSurfaceGradient;
+    final liquid = style.isLiquid;
     final color = Color(tag.colorValue);
-    final radius = BorderRadius.circular(aero ? SundialRadii.pill : SundialRadii.xs);
-    final fill = selected
+    final radius = BorderRadius.circular(aero || liquid ? SundialRadii.pill : SundialRadii.xs);
+    final fill = liquid
+        ? (selected ? liquidCandyFill(color) : liquidGlassWash(context))
+        : selected
         ? (aero ? null : Color.alphaBlend(color.withValues(alpha: 0.16), c.surface))
         : (aero ? null : c.surfaceAlt);
     return Pressable(
@@ -57,15 +61,17 @@ class TagChip extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(7, 5, 11, 5),
         decoration: BoxDecoration(
           color: fill,
-          gradient: selected && aero
-              ? style.selectedGradient
-              : (!selected && aero ? style.chromeGradient : null),
+          gradient: !liquid && aero ? (selected ? style.selectedGradient : style.chromeGradient) : null,
           borderRadius: radius,
           border: Border.all(
-            color: selected ? color : (aero ? style.rim : c.border),
-            width: selected ? 1.5 : 1,
+            color: liquid
+                ? (selected ? liquidCandyEdge(color, alpha: 0.85) : liquidGlassEdge(context))
+                : selected
+                ? color
+                : (aero ? style.rim : c.border),
+            width: selected ? (liquid ? 1.2 : 1.5) : 1,
           ),
-          boxShadow: selected && !aero
+          boxShadow: selected && !aero && !liquid
               ? [BoxShadow(color: color.withValues(alpha: 0.18), blurRadius: 8, offset: const Offset(0, 2))]
               : null,
         ),

@@ -11,6 +11,7 @@ import '../../../theme/app_colors.dart';
 import '../../../theme/app_radii.dart';
 import '../../../theme/app_typography.dart';
 import '../../../theme/sundial_style.dart';
+import '../../liquid_feature_recipes.dart';
 import '../../shifts/shift_palette.dart';
 
 /// A full-surface month grid with one cell per day and chips for everything
@@ -266,15 +267,21 @@ class _DayCellState extends State<_DayCell> {
                           height: 23,
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
-                            color: style.hasControlGradient ? null : c.accent,
-                            gradient: style.controlGradient,
+                            color: style.isLiquid ? c.accent : (style.hasControlGradient ? null : c.accent),
+                            gradient: !style.isLiquid && style.hasControlGradient
+                                ? style.controlGradient
+                                : null,
                             shape: BoxShape.circle,
-                            border: style.hasControlGradient
+                            border: style.isLiquid
+                                ? Border.all(color: style.highlight.withValues(alpha: 0.55))
+                                : style.hasControlGradient
                                 ? Border.all(color: style.highlight.withValues(alpha: 0.5))
                                 : null,
-                            boxShadow: style.hasControlGradient ? style.cardShadows.take(1).toList() : null,
+                            boxShadow: style.isLiquid
+                                ? null
+                                : (style.hasControlGradient ? style.cardShadows.take(1).toList() : null),
                           ),
-                          foregroundDecoration: style.hasControlGradient && style.gloss
+                          foregroundDecoration: !style.isLiquid && style.hasControlGradient && style.gloss
                               ? BoxDecoration(shape: BoxShape.circle, gradient: style.glossGradient)
                               : null,
                           child: Text('${date.day}', style: SundialType.label(11, color: c.onAccent)),
@@ -371,6 +378,7 @@ class _EventChip extends StatelessWidget {
         ? null
         : DateFormat.Hm(locale).format(localDateTimeAt(startAt, item.viewerTimeZone));
     final textColor = item.completed ? c.textTertiary : c.text;
+    final liquid = style.isLiquid;
 
     return Semantics(
       button: onTap != null,
@@ -382,8 +390,8 @@ class _EventChip extends StatelessWidget {
           height: height,
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
-            color: style.hasSurfaceGradient ? null : item.soft,
-            gradient: style.hasSurfaceGradient
+            color: liquid ? liquidCandyFill(item.color) : (style.hasSurfaceGradient ? null : item.soft),
+            gradient: !liquid && style.hasSurfaceGradient
                 ? LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
@@ -391,9 +399,11 @@ class _EventChip extends StatelessWidget {
                   )
                 : null,
             borderRadius: BorderRadius.circular(SundialRadii.marker),
-            border: style.hasSurfaceGradient ? Border.all(color: item.color.withValues(alpha: 0.24)) : null,
+            border: liquid
+                ? Border.all(color: liquidCandyEdge(item.color))
+                : (style.hasSurfaceGradient ? Border.all(color: item.color.withValues(alpha: 0.24)) : null),
           ),
-          foregroundDecoration: style.hasSurfaceGradient && style.gloss
+          foregroundDecoration: !liquid && style.hasSurfaceGradient && style.gloss
               ? BoxDecoration(
                   borderRadius: BorderRadius.circular(SundialRadii.marker),
                   gradient: style.glossGradient,

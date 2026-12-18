@@ -109,9 +109,12 @@ class _DayCell extends StatelessWidget {
     final inMonth = date.month == month.month && date.year == month.year;
     final isSelected = date == selected;
     final isToday = date == today;
+    final liquid = style.isLiquid;
     final selectedInk = c.onAccent;
     final textColor = isSelected
         ? selectedInk
+        : liquid && isToday
+        ? c.accent
         : inMonth
         ? c.text
         : c.textTertiary.withValues(alpha: 0.55);
@@ -130,15 +133,24 @@ class _DayCell extends StatelessWidget {
           height: height,
           margin: const EdgeInsets.all(1.5),
           decoration: BoxDecoration(
-            color: isSelected && !style.hasControlGradient ? c.accent : null,
-            gradient: isSelected && style.hasControlGradient ? style.controlGradient : null,
+            color: isSelected
+                ? (style.isLiquid ? c.accent : (style.hasControlGradient ? null : c.accent))
+                : null,
+            gradient: isSelected && !style.isLiquid && style.hasControlGradient
+                ? style.controlGradient
+                : null,
             borderRadius: BorderRadius.circular(SundialRadii.sm),
             border: isToday && !isSelected
-                ? Border.all(color: c.accent.withValues(alpha: 0.55), width: 1.3)
+                ? Border.all(
+                    color: c.accent.withValues(alpha: liquid ? 0.85 : 0.55),
+                    width: liquid ? 1.5 : 1.3,
+                  )
                 : null,
-            boxShadow: isSelected && style.hasControlGradient ? style.cardShadows.take(1).toList() : null,
+            boxShadow: isSelected && !style.isLiquid && style.hasControlGradient
+                ? style.cardShadows.take(1).toList()
+                : null,
           ),
-          foregroundDecoration: isSelected && style.hasControlGradient && style.gloss
+          foregroundDecoration: isSelected && !style.isLiquid && style.hasControlGradient && style.gloss
               ? BoxDecoration(
                   borderRadius: BorderRadius.circular(SundialRadii.sm),
                   gradient: style.glossGradient,

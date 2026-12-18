@@ -14,6 +14,7 @@ import '../../../theme/app_colors.dart';
 import '../../../theme/app_radii.dart';
 import '../../../theme/app_typography.dart';
 import '../../../theme/sundial_style.dart';
+import '../../liquid_feature_recipes.dart';
 import '../../tags/widgets/tag_avatar.dart';
 import '../../tags/widgets/tag_chip.dart';
 import '../journal_stats.dart';
@@ -490,6 +491,44 @@ class _QuickCapture extends StatelessWidget {
     final l10n = context.l10n;
     final c = context.mc;
     final style = context.style;
+    final content = Row(
+      children: [
+        Icon(Icons.edit_note, size: 20, color: c.accent),
+        const SizedBox(width: 8),
+        Expanded(
+          child: TextField(
+            controller: controller,
+            textCapitalization: TextCapitalization.sentences,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => onSave(),
+            decoration: InputDecoration(
+              hintText: l10n.journalQuickHint,
+              isDense: true,
+              border: InputBorder.none,
+            ),
+          ),
+        ),
+        IconButton(
+          tooltip: l10n.journalMoreOptions,
+          onPressed: onDetails,
+          icon: const Icon(Icons.tune, size: 19),
+        ),
+        SundialAddButton(
+          tooltip: l10n.journalQuickAdd,
+          size: 38,
+          icon: Icons.arrow_upward,
+          onTap: saving ? () {} : onSave,
+        ),
+      ],
+    );
+    if (style.isLiquid) {
+      return LiquidGlassPanel(
+        radius: SundialRadii.lg,
+        blur: 12,
+        padding: const EdgeInsets.fromLTRB(13, 5, 6, 5),
+        child: content,
+      );
+    }
     return Container(
       padding: const EdgeInsets.fromLTRB(13, 5, 6, 5),
       decoration: BoxDecoration(
@@ -499,36 +538,7 @@ class _QuickCapture extends StatelessWidget {
         border: Border.all(color: style.hasSurfaceGradient ? style.rim : c.border),
         boxShadow: style.hasSurfaceGradient ? style.cardShadows : null,
       ),
-      child: Row(
-        children: [
-          Icon(Icons.edit_note, size: 20, color: c.accent),
-          const SizedBox(width: 8),
-          Expanded(
-            child: TextField(
-              controller: controller,
-              textCapitalization: TextCapitalization.sentences,
-              textInputAction: TextInputAction.done,
-              onSubmitted: (_) => onSave(),
-              decoration: InputDecoration(
-                hintText: l10n.journalQuickHint,
-                isDense: true,
-                border: InputBorder.none,
-              ),
-            ),
-          ),
-          IconButton(
-            tooltip: l10n.journalMoreOptions,
-            onPressed: onDetails,
-            icon: const Icon(Icons.tune, size: 19),
-          ),
-          SundialAddButton(
-            tooltip: l10n.journalQuickAdd,
-            size: 38,
-            icon: Icons.arrow_upward,
-            onTap: saving ? () {} : onSave,
-          ),
-        ],
-      ),
+      child: content,
     );
   }
 }

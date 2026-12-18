@@ -8,6 +8,7 @@ import '../../../theme/app_colors.dart';
 import '../../../theme/app_radii.dart';
 import '../../../theme/app_typography.dart';
 import '../../../theme/sundial_style.dart';
+import '../../liquid_feature_recipes.dart';
 
 class WeekStrip extends StatelessWidget {
   const WeekStrip({
@@ -74,7 +75,8 @@ class _WeekDay extends StatelessWidget {
     final style = context.style;
     final isSelected = date == selected;
     final isToday = date == today;
-    final ink = isSelected ? c.onAccent : c.text;
+    final liquid = style.isLiquid;
+    final ink = isSelected ? c.onAccent : (liquid && isToday ? c.accent : c.text);
     final count = markerColors.length + shiftColors.length;
     final height = 78 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.45);
 
@@ -90,17 +92,26 @@ class _WeekDay extends StatelessWidget {
           height: height,
           margin: const EdgeInsets.symmetric(horizontal: 2),
           decoration: BoxDecoration(
-            color: isSelected
+            color: liquid
+                ? (isSelected ? c.accent : liquidGlassWash(context))
+                : isSelected
                 ? (style.hasControlGradient ? null : c.accent)
                 : (style.hasControlGradient ? style.colors.surfaceAlt : c.surfaceAlt),
-            gradient: isSelected && style.hasControlGradient ? style.controlGradient : null,
+            gradient: isSelected && !liquid && style.hasControlGradient ? style.controlGradient : null,
             borderRadius: BorderRadius.circular(SundialRadii.md),
             border: isToday && !isSelected
-                ? Border.all(color: c.accent.withValues(alpha: 0.55), width: 1.3)
+                ? Border.all(
+                    color: c.accent.withValues(alpha: liquid ? 0.85 : 0.55),
+                    width: liquid ? 1.5 : 1.3,
+                  )
+                : liquid
+                ? Border.all(color: isSelected ? c.accent : liquidGlassEdge(context))
                 : (style.hasControlGradient ? Border.all(color: style.rim) : null),
-            boxShadow: isSelected && style.hasControlGradient ? style.cardShadows.take(1).toList() : null,
+            boxShadow: isSelected && !liquid && style.hasControlGradient
+                ? style.cardShadows.take(1).toList()
+                : null,
           ),
-          foregroundDecoration: isSelected && style.hasControlGradient && style.gloss
+          foregroundDecoration: isSelected && !liquid && style.hasControlGradient && style.gloss
               ? BoxDecoration(
                   borderRadius: BorderRadius.circular(SundialRadii.md),
                   gradient: style.glossGradient,

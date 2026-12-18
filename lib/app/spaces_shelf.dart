@@ -8,6 +8,7 @@ import '../core/widgets/sundial_shelf.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_radii.dart';
 import '../theme/sundial_style.dart';
+import '../core/widgets/glass_kit.dart';
 
 /// The second-level shelf that pops above the bottom bar when the Spaces slot
 /// is tapped.
@@ -69,7 +70,7 @@ class SpacesShelf extends StatelessWidget {
     final index = items.indexWhere((space) => space.id == selectedSpaceId);
     final slot = (width - itemPadding * 2) / math.max(items.length, 1);
     final activeColor = index >= 0 ? Color(items[index].colorValue) : c.accent;
-    final edge = aero ? style.rim : c.border;
+    final edge = style.isLiquid ? style.highlight.withValues(alpha: 0.55) : (aero ? style.rim : c.border);
     final edgeWidth = aero ? 1.4 : 1.0;
 
     return SizedBox(
@@ -109,30 +110,43 @@ class SpacesShelf extends StatelessWidget {
               child: Stack(
                 children: [
                   if (index >= 0)
-                    AnimatedPositioned(
-                      duration: reduced ? Duration.zero : const Duration(milliseconds: 240),
-                      curve: Curves.easeOutCubic,
-                      left: itemPadding + slot * index,
-                      top: 6,
-                      width: slot,
-                      height: SundialNavBar.height - 12,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: activeColor.withValues(alpha: 0.20),
-                          borderRadius: BorderRadius.circular(SundialRadii.lg),
-                          border: Border.all(color: activeColor.withValues(alpha: 0.45)),
-                          boxShadow: reduced
-                              ? null
-                              : [
-                                  BoxShadow(
-                                    color: activeColor.withValues(alpha: 0.16),
-                                    blurRadius: 14,
-                                    offset: const Offset(0, 4),
-                                  ),
-                                ],
+                    if (style.isLiquid)
+                      GlassSpringValue(
+                        value: itemPadding + slot * index,
+                        reduced: reduced,
+                        builder: (context, left, _) => Positioned(
+                          left: left,
+                          top: 6,
+                          width: slot,
+                          height: SundialNavBar.height - 12,
+                          child: const GlassCandyPill(radius: SundialRadii.lg),
+                        ),
+                      )
+                    else
+                      AnimatedPositioned(
+                        duration: reduced ? Duration.zero : const Duration(milliseconds: 240),
+                        curve: Curves.easeOutCubic,
+                        left: itemPadding + slot * index,
+                        top: 6,
+                        width: slot,
+                        height: SundialNavBar.height - 12,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: activeColor.withValues(alpha: 0.20),
+                            borderRadius: BorderRadius.circular(SundialRadii.lg),
+                            border: Border.all(color: activeColor.withValues(alpha: 0.45)),
+                            boxShadow: reduced
+                                ? null
+                                : [
+                                    BoxShadow(
+                                      color: activeColor.withValues(alpha: 0.16),
+                                      blurRadius: 14,
+                                      offset: const Offset(0, 4),
+                                    ),
+                                  ],
+                          ),
                         ),
                       ),
-                    ),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: itemPadding),
                     child: Row(

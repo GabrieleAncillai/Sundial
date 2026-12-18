@@ -16,6 +16,7 @@ import '../../entries/widgets/task_card.dart';
 import '../../home_inventory/pages/home_inventory_page.dart';
 import '../../home_inventory/pages/maintenance_page.dart';
 import '../../home_inventory/pages/shopping_list_page.dart';
+import '../../liquid_feature_recipes.dart';
 import '../widgets/context_editor.dart';
 import '../widgets/habit_widgets.dart';
 import '../widgets/project_editor.dart';
@@ -64,6 +65,8 @@ class SpaceOverviewPage extends ConsumerWidget {
         : isPersonal
         ? SundialIcons.personalRecommended
         : SundialIcons.homeRecommended;
+    final liquid = style.isLiquid;
+    final spaceColor = liquid ? c.forSpace(spaceId) : Color(space.colorValue);
 
     return ListView(
       padding: EdgeInsets.fromLTRB(
@@ -79,22 +82,25 @@ class SpaceOverviewPage extends ConsumerWidget {
               width: 48,
               height: 48,
               decoration: BoxDecoration(
-                color: style.hasSurfaceGradient ? null : Color(space.colorValue).withValues(alpha: 0.14),
-                gradient: style.hasSurfaceGradient
+                color: liquid
+                    ? liquidCandyFill(spaceColor)
+                    : style.hasSurfaceGradient
+                    ? null
+                    : spaceColor.withValues(alpha: 0.14),
+                gradient: !liquid && style.hasSurfaceGradient
                     ? LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
-                        colors: [
-                          Color(space.colorValue).withValues(alpha: 0.30),
-                          Color(space.colorValue).withValues(alpha: 0.08),
-                        ],
+                        colors: [spaceColor.withValues(alpha: 0.30), spaceColor.withValues(alpha: 0.08)],
                       )
                     : null,
                 borderRadius: BorderRadius.circular(SundialRadii.md),
-                border: style.hasSurfaceGradient
-                    ? Border.all(color: Color(space.colorValue).withValues(alpha: 0.34))
+                border: liquid
+                    ? Border.all(color: liquidCandyEdge(spaceColor))
+                    : style.hasSurfaceGradient
+                    ? Border.all(color: spaceColor.withValues(alpha: 0.34))
                     : null,
-                boxShadow: style.hasSurfaceGradient ? style.cardShadows : null,
+                boxShadow: !liquid && style.hasSurfaceGradient ? style.cardShadows : null,
               ),
               child: AeroGlyph(
                 icon: isWork
@@ -103,7 +109,7 @@ class SpaceOverviewPage extends ConsumerWidget {
                     ? Icons.people_outline
                     : Icons.home_outlined,
                 size: 24,
-                color: Color(space.colorValue),
+                color: spaceColor,
               ),
             ),
             const SizedBox(width: 13),
@@ -158,6 +164,7 @@ class SpaceOverviewPage extends ConsumerWidget {
                   : isPersonal
                   ? l10n.noPeopleHint
                   : l10n.noHomesHint,
+              panel: false,
               action: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -335,13 +342,20 @@ class _CountPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.mc;
     final style = context.style;
+    final liquid = style.isLiquid;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
       decoration: BoxDecoration(
-        color: style.hasSurfaceGradient ? null : c.surface,
-        gradient: style.hasSurfaceGradient ? style.fieldGradient : null,
+        color: liquid
+            ? liquidGlassWash(context)
+            : style.hasSurfaceGradient
+            ? null
+            : c.surface,
+        gradient: !liquid && style.hasSurfaceGradient ? style.fieldGradient : null,
         borderRadius: BorderRadius.circular(SundialRadii.pill),
-        border: Border.all(color: style.hasSurfaceGradient ? style.rim : c.border),
+        border: Border.all(
+          color: liquid ? liquidGlassEdge(context) : (style.hasSurfaceGradient ? style.rim : c.border),
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -372,7 +386,59 @@ class _ContextCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.mc;
     final style = context.style;
+    final liquid = style.isLiquid;
     final accent = Color(item.colorValue);
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            ContextAvatar(icon: item.icon, colorValue: item.colorValue, imagePath: item.imagePath, size: 48),
+            const Spacer(),
+            Icon(Icons.chevron_right, size: 20, color: accent),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Text(
+          item.name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: SundialType.title(16, color: c.text),
+        ),
+        if (item.description.isNotEmpty) ...[
+          const SizedBox(height: 2),
+          Text(
+            item.description,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: SundialType.body(11.5, color: c.textSecondary),
+          ),
+        ],
+        const SizedBox(height: 10),
+        Text(
+          '${context.l10n.taskCount(taskCount)} · ${context.l10n.projectCount(projectCount)}',
+          style: SundialType.label(9.5, color: c.textTertiary),
+        ),
+      ],
+    );
+    if (liquid) {
+      return Pressable(
+        onTap: onTap,
+        child: LiquidGlassPanel(
+          radius: SundialRadii.lg,
+          blur: 10,
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: liquidCandyFill(accent),
+              borderRadius: BorderRadius.circular(SundialRadii.lg),
+              border: Border.all(color: liquidCandyEdge(accent)),
+            ),
+            child: content,
+          ),
+        ),
+      );
+    }
     return Pressable(
       onTap: onTap,
       child: Container(
@@ -396,44 +462,7 @@ class _ContextCard extends StatelessWidget {
                 gradient: style.glossGradient,
               )
             : null,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                ContextAvatar(
-                  icon: item.icon,
-                  colorValue: item.colorValue,
-                  imagePath: item.imagePath,
-                  size: 48,
-                ),
-                const Spacer(),
-                Icon(Icons.chevron_right, size: 20, color: accent),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Text(
-              item.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: SundialType.title(16, color: c.text),
-            ),
-            if (item.description.isNotEmpty) ...[
-              const SizedBox(height: 2),
-              Text(
-                item.description,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: SundialType.body(11.5, color: c.textSecondary),
-              ),
-            ],
-            const SizedBox(height: 10),
-            Text(
-              '${context.l10n.taskCount(taskCount)} · ${context.l10n.projectCount(projectCount)}',
-              style: SundialType.label(9.5, color: c.textTertiary),
-            ),
-          ],
-        ),
+        child: content,
       ),
     );
   }

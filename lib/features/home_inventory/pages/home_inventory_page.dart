@@ -16,6 +16,7 @@ import '../../../theme/app_colors.dart';
 import '../../../theme/app_radii.dart';
 import '../../../theme/app_typography.dart';
 import '../../../theme/sundial_style.dart';
+import '../../liquid_feature_recipes.dart';
 import '../home_scope.dart';
 import '../pages/home_reference_page.dart';
 import '../pages/household_catalog_page.dart';
@@ -633,6 +634,7 @@ class _FilterPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.mc;
     final style = context.style;
+    final liquid = style.isLiquid;
     return Pressable(
       onTap: onTap,
       semanticButton: true,
@@ -641,27 +643,39 @@ class _FilterPill extends StatelessWidget {
         duration: const Duration(milliseconds: 150),
         padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
         decoration: BoxDecoration(
-          color: selected
+          color: liquid
+              ? (selected ? c.accent : liquidGlassWash(context))
+              : selected
               ? (style.hasSelectedGradient ? null : c.accentSoft)
               : (style.hasSelectedGradient ? null : c.surfaceAlt),
-          gradient: style.hasSelectedGradient
+          gradient: !liquid && style.hasSelectedGradient
               ? (selected ? style.selectedGradient : style.fieldGradient)
               : null,
           borderRadius: BorderRadius.circular(SundialRadii.pill),
           border: Border.all(
-            color: selected
+            color: liquid
+                ? (selected ? c.accent : liquidGlassEdge(context))
+                : selected
                 ? c.accent.withValues(alpha: style.hasSelectedGradient ? 0.42 : 0.35)
                 : (style.hasSelectedGradient ? style.rim : c.border),
           ),
-          boxShadow: selected && style.hasSelectedGradient ? style.cardShadows.take(1).toList() : null,
+          boxShadow: selected && !liquid && style.hasSelectedGradient
+              ? style.cardShadows.take(1).toList()
+              : null,
         ),
-        foregroundDecoration: selected && style.hasSelectedGradient && style.gloss
+        foregroundDecoration: !liquid && selected && style.hasSelectedGradient && style.gloss
             ? BoxDecoration(
                 borderRadius: BorderRadius.circular(SundialRadii.pill),
                 gradient: style.glossGradient,
               )
             : null,
-        child: Text(label, style: SundialType.label(12, color: selected ? c.accent : c.textSecondary)),
+        child: Text(
+          label,
+          style: SundialType.label(
+            12,
+            color: liquid && selected ? c.onAccent : (selected ? c.accent : c.textSecondary),
+          ),
+        ),
       ),
     );
   }

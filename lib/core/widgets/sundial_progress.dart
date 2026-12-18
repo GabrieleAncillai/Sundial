@@ -2,9 +2,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../theme/app_colors.dart';
 import '../../theme/sundial_style.dart';
+import 'glass_kit.dart';
 
 /// A progress track with the Aero material: an inset pearl groove and one
-/// glossy aqua fill. Classic keeps the flat accent fill.
+/// glossy aqua fill. Classic keeps the flat accent fill; Liquid Glass uses a
+/// glass track with a candy accent fill.
 class SundialProgressBar extends StatelessWidget {
   const SundialProgressBar({super.key, required this.value, this.height = 8, this.color});
 
@@ -17,10 +19,54 @@ class SundialProgressBar extends StatelessWidget {
     final c = context.mc;
     final style = context.style;
     final fill = color ?? c.accent;
-    final aero = style.hasControlGradient;
-    final radius = BorderRadius.circular(height / 2);
     final progress = value.clamp(0.0, 1.0);
+    final radius = BorderRadius.circular(height / 2);
 
+    if (style.isLiquid) {
+      final spec = liquidGlassSpec(context);
+      final trackWash = liquidTintedWash(spec, c.text, alpha: 0.06);
+      final highlight = Color.lerp(fill, spec.tokens.glassRim, 0.32)!;
+      return GlassSurface(
+        key: const ValueKey('progress-glass-track'),
+        spec: spec,
+        radius: height / 2,
+        blur: 8,
+        wash: trackWash,
+        dim: Colors.transparent,
+        child: SizedBox(
+          height: height,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Align(
+                alignment: Alignment.centerLeft,
+                child: FractionallySizedBox(
+                  widthFactor: progress,
+                  heightFactor: 1,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: <Color>[highlight, fill],
+                      ),
+                      borderRadius: radius,
+                    ),
+                    child: style.gloss && style.glossGradient != null
+                        ? DecoratedBox(
+                            decoration: BoxDecoration(borderRadius: radius, gradient: style.glossGradient),
+                          )
+                        : null,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final aero = style.hasControlGradient;
     return ClipRRect(
       borderRadius: radius,
       child: SizedBox(

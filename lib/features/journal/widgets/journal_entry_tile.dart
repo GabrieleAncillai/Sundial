@@ -10,6 +10,7 @@ import '../../../theme/app_colors.dart';
 import '../../../theme/app_radii.dart';
 import '../../../theme/app_typography.dart';
 import '../../../theme/sundial_style.dart';
+import '../../liquid_feature_recipes.dart';
 import '../../tags/widgets/tag_avatar.dart';
 
 /// A memory row. The timeline uses the card form; search and the “on this day”
@@ -106,6 +107,19 @@ class JournalEntryTile extends StatelessWidget {
       );
     }
 
+    if (style.isLiquid) {
+      return Pressable(
+        onTap: onTap,
+        semanticButton: onTap != null,
+        child: LiquidGlassPanel(
+          radius: SundialRadii.lg,
+          blur: 10,
+          padding: const EdgeInsets.fromLTRB(12, 11, 10, 11),
+          child: content,
+        ),
+      );
+    }
+
     return Pressable(
       onTap: onTap,
       semanticButton: onTap != null,
@@ -140,12 +154,14 @@ class _TagPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final style = context.style;
     final color = Color(tag.colorValue);
     return Container(
       padding: const EdgeInsets.fromLTRB(3, 2, 7, 2),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.13),
+        color: style.isLiquid ? liquidCandyFill(color) : color.withValues(alpha: 0.13),
         borderRadius: BorderRadius.circular(SundialRadii.xs),
+        border: style.isLiquid ? Border.all(color: liquidCandyEdge(color)) : null,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

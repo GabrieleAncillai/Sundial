@@ -7,6 +7,7 @@ import '../../../theme/app_colors.dart';
 import '../../../theme/app_radii.dart';
 import '../../../theme/app_typography.dart';
 import '../../../theme/sundial_style.dart';
+import '../../liquid_feature_recipes.dart';
 
 /// Unique key for one displayed occurrence.
 ///
@@ -50,6 +51,7 @@ class AllDayChip extends StatelessWidget {
     final style = context.style;
     final l10n = context.l10n;
     final entry = occurrence.entry;
+    final liquid = style.isLiquid;
     final done = occurrence.completed;
     final dueDay = entry.dueDayFor(occurrenceDate: occurrence.date);
     final dueMarker =
@@ -70,8 +72,12 @@ class AllDayChip extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
         decoration: BoxDecoration(
-          color: style.hasSurfaceGradient ? null : c.softForSpace(entry.spaceId),
-          gradient: style.hasSurfaceGradient
+          color: liquid
+              ? liquidCandyFill(c.forSpace(entry.spaceId))
+              : style.hasSurfaceGradient
+              ? null
+              : c.softForSpace(entry.spaceId),
+          gradient: !liquid && style.hasSurfaceGradient
               ? LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
@@ -80,10 +86,12 @@ class AllDayChip extends StatelessWidget {
               : null,
           borderRadius: radius,
           border: Border.all(
-            color: c.forSpace(entry.spaceId).withValues(alpha: style.hasSurfaceGradient ? 0.34 : 0.2),
+            color: liquid
+                ? liquidCandyEdge(c.forSpace(entry.spaceId))
+                : c.forSpace(entry.spaceId).withValues(alpha: style.hasSurfaceGradient ? 0.34 : 0.2),
           ),
         ),
-        foregroundDecoration: style.hasSurfaceGradient && style.gloss
+        foregroundDecoration: !liquid && style.hasSurfaceGradient && style.gloss
             ? BoxDecoration(borderRadius: radius, gradient: style.glossGradient)
             : null,
         child: Row(

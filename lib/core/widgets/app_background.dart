@@ -7,7 +7,9 @@ import '../../core/settings_scope.dart';
 import '../../models/app_settings.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_radii.dart';
+import '../../theme/liquid_colors.dart';
 import '../../theme/sundial_style.dart';
+import '../glass/liquid_environment.dart';
 
 /// The backdrop from the reference shell. Classic keeps the calm pattern
 /// preference; Aero paints a procedural sky, horizon and slow glass bubbles.
@@ -53,6 +55,10 @@ class AppBackground extends StatelessWidget {
         appStyle.environment == SundialEnvironment.aero &&
         resolvedStyle != SundialBackgroundStyle.oled &&
         resolvedStyle != SundialBackgroundStyle.custom;
+    final liquid =
+        appStyle.environment == SundialEnvironment.liquid &&
+        resolvedStyle != SundialBackgroundStyle.oled &&
+        resolvedStyle != SundialBackgroundStyle.custom;
     final base = resolveBaseColor(context, style: resolvedStyle, customColor: customColor);
     final pattern = switch (resolvedStyle) {
       SundialBackgroundStyle.dots => showDots ? _Pattern.dots : _Pattern.none,
@@ -64,7 +70,12 @@ class AppBackground extends StatelessWidget {
       fit: StackFit.expand,
       children: [
         ColoredBox(color: base),
-        if (aero)
+        if (liquid)
+          LiquidEnvironment(
+            tokens: LiquidTokens.of(dark ? Brightness.dark : Brightness.light),
+            animate: !reduced,
+          )
+        else if (aero)
           AeroEnvironment(style: appStyle, animate: !reduced)
         else
           DecoratedBox(

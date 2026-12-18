@@ -18,6 +18,7 @@ import '../../../theme/app_colors.dart';
 import '../../../theme/app_radii.dart';
 import '../../../theme/app_typography.dart';
 import '../../../theme/sundial_style.dart';
+import '../../liquid_feature_recipes.dart';
 import '../report_data.dart';
 import '../report_writer.dart';
 
@@ -110,6 +111,17 @@ class _StatsPageState extends ConsumerState<StatsPage> {
       if (countedShifts.add(key)) shiftTime += shift.endAt.difference(shift.startAt);
     }
     final dailyValues = _dailyValues(start, end, occurrences);
+    final rangeSelector = SundialSegmented<_StatsRange>(
+      segments: [
+        SundialSegment(value: _StatsRange.week, label: l10n.rangeWeek),
+        SundialSegment(value: _StatsRange.month, label: l10n.rangeMonth),
+        SundialSegment(value: _StatsRange.quarter, label: l10n.rangeQuarter),
+        SundialSegment(value: _StatsRange.year, label: l10n.rangeYear),
+      ],
+      selected: _range,
+      onChanged: (value) => setState(() => _range = value),
+      compact: true,
+    );
 
     return RefreshIndicator(
       onRefresh: () async {
@@ -148,17 +160,18 @@ class _StatsPageState extends ConsumerState<StatsPage> {
             ],
           ),
           const SizedBox(height: 12),
-          SundialSegmented<_StatsRange>(
-            segments: [
-              SundialSegment(value: _StatsRange.week, label: l10n.rangeWeek),
-              SundialSegment(value: _StatsRange.month, label: l10n.rangeMonth),
-              SundialSegment(value: _StatsRange.quarter, label: l10n.rangeQuarter),
-              SundialSegment(value: _StatsRange.year, label: l10n.rangeYear),
-            ],
-            selected: _range,
-            onChanged: (value) => setState(() => _range = value),
-            compact: true,
-          ),
+          if (context.style.isLiquid)
+            LayoutBuilder(
+              builder: (context, constraints) => SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minWidth: constraints.maxWidth),
+                  child: rangeSelector,
+                ),
+              ),
+            )
+          else
+            rangeSelector,
           const SizedBox(height: 6),
           Text(
             '${formatFullDate(context, start.toDateTime())} – '
@@ -580,6 +593,24 @@ class _StatCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.mc;
     final style = context.style;
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        AeroGlyph(icon: icon, size: 19, color: accent),
+        const SizedBox(height: 9),
+        Text(value, style: SundialType.headline(23, color: c.text)),
+        const SizedBox(height: 1),
+        Text(label, maxLines: 2, style: SundialType.body(11, color: c.textSecondary)),
+      ],
+    );
+    if (style.isLiquid) {
+      return LiquidGlassPanel(
+        radius: SundialRadii.lg,
+        blur: 10,
+        padding: const EdgeInsets.fromLTRB(13, 12, 13, 12),
+        child: content,
+      );
+    }
     return Container(
       padding: const EdgeInsets.fromLTRB(13, 12, 13, 12),
       decoration: BoxDecoration(
@@ -592,16 +623,7 @@ class _StatCard extends StatelessWidget {
       foregroundDecoration: style.hasSurfaceGradient && style.gloss
           ? BoxDecoration(borderRadius: BorderRadius.circular(SundialRadii.lg), gradient: style.glossGradient)
           : null,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          AeroGlyph(icon: icon, size: 19, color: accent),
-          const SizedBox(height: 9),
-          Text(value, style: SundialType.headline(23, color: c.text)),
-          const SizedBox(height: 1),
-          Text(label, maxLines: 2, style: SundialType.body(11, color: c.textSecondary)),
-        ],
-      ),
+      child: content,
     );
   }
 }

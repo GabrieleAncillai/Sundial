@@ -7,6 +7,7 @@ import '../../theme/app_radii.dart';
 import '../../theme/app_typography.dart';
 import '../../theme/sundial_style.dart';
 import '../icons/aero_glyph.dart';
+import 'glass_kit.dart';
 import 'pressable.dart';
 
 /// The shelf material, with the style's opacity applied.
@@ -39,6 +40,11 @@ Gradient? _scaledGradient(Gradient? gradient, double opacity) {
 Color shelfEdgeColor(BuildContext context) {
   final c = context.mc;
   final style = context.style;
+  if (style.isLiquid) {
+    final spec = style.glass ?? context.glassSpec;
+    if (spec.solid) return spec.solidFill;
+    return Color.alphaBlend(spec.dim, Color.alphaBlend(spec.wash, c.pageBg));
+  }
   final gradient = navShelfGradient(style);
   if (gradient is LinearGradient && gradient.colors.isNotEmpty) return gradient.colors.last;
   return c.navBg.withValues(alpha: c.navBg.a * style.navSurfaceOpacity);
@@ -60,6 +66,18 @@ class SundialShelf extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.mc;
     final style = context.style;
+    if (style.isLiquid) {
+      final liquidRadius = radius == SundialRadii.xl ? SundialRadii.xxl : radius;
+      return SizedBox(
+        height: height,
+        child: GlassSurface(
+          spec: liquidGlassSpec(context, floating: true),
+          radius: liquidRadius,
+          blur: 18,
+          child: child,
+        ),
+      );
+    }
     final aero = style.hasChromeGradient;
     final shelf = navShelfGradient(style);
     final gloss = _shelfGloss(style);
@@ -197,11 +215,14 @@ class SundialShelfItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.mc;
+    final style = context.style;
     // The shelf is glass, so a muted secondary tint would sit on whatever card
     // happens to scroll behind it. Primary text with a little transparency
     // keeps the row legible without turning the bar opaque again; selection is
     // still carried by the accent colour and the lens.
-    final base = selected ? (tint ?? c.accent) : c.text.withValues(alpha: 0.86);
+    final base = style.isLiquid
+        ? (selected ? c.onAccent : c.text.withValues(alpha: 0.86))
+        : (selected ? (tint ?? c.accent) : c.text.withValues(alpha: 0.86));
     final pressable = Pressable(
       onTap: onTap,
       semanticButton: true,

@@ -3,9 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_radii.dart';
 import '../../theme/sundial_style.dart';
+import 'glass_kit.dart';
 
 /// The reference card surface: raised, quiet, one-pixel edge, no Material
-/// elevation. Aero upgrades it to a glossy, frosted pane with a cyan glow.
+/// elevation. Aero upgrades it to a glossy, frosted pane with a cyan glow;
+/// Liquid Glass makes it a real [GlassSurface] card with the reading dim on.
 class SoftCard extends StatelessWidget {
   const SoftCard({
     super.key,
@@ -30,8 +32,19 @@ class SoftCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.mc;
     final style = context.style;
+    if (style.isLiquid && color == null && borderColor == null) {
+      final spec = liquidGlassSpec(context);
+      return GlassSurface(
+        spec: spec,
+        radius: radius,
+        padding: padding,
+        margin: margin,
+        blur: 14,
+        child: child,
+      );
+    }
     // An explicit colour means the caller has a reason (accent tint, warning),
-    // so keep that card flat even in Aero.
+    // so keep that card flat even in Aero and Liquid.
     final glass = style.hasSurfaceGradient && color == null;
     final shape = SundialShapes.rounded(
       radius: radius,

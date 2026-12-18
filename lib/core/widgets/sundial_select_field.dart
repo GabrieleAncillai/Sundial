@@ -5,6 +5,7 @@ import '../../theme/app_radii.dart';
 import '../../theme/app_typography.dart';
 import '../../theme/sundial_style.dart';
 import 'app_sheet.dart';
+import 'glass_kit.dart';
 import 'sundial_field_clear.dart';
 import 'sundial_field_label.dart';
 import 'sundial_search_field.dart';
@@ -30,7 +31,7 @@ class SundialSelectOption<T> {
 
 /// A settings-style select control. The caller supplies the copy and owns the
 /// tap handler, so this widget stays free of feature-specific strings.
-class SundialSelectField extends StatelessWidget {
+class SundialSelectField extends StatefulWidget {
   const SundialSelectField({
     super.key,
     required this.label,
@@ -57,67 +58,98 @@ class SundialSelectField extends StatelessWidget {
   final String? clearTooltip;
 
   @override
+  State<SundialSelectField> createState() => _SundialSelectFieldState();
+}
+
+class _SundialSelectFieldState extends State<SundialSelectField> {
+  final _focus = FocusNode();
+  bool _focused = false;
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  void _handleTap() {
+    if (_focus.canRequestFocus && !_focus.hasFocus) _focus.requestFocus();
+    widget.onTap?.call();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final c = context.mc;
     final style = context.style;
-    final active = enabled && onTap != null;
-    final canClear = active && onClear != null;
+    final active = widget.enabled && widget.onTap != null;
+    final canClear = active && widget.onClear != null;
+    final liquid = style.isLiquid;
     final shape = BorderRadius.circular(SundialRadii.md);
+    final row = Row(
+      children: [
+        if (widget.leading != null) ...[
+          IconTheme.merge(
+            data: IconThemeData(color: active ? c.textSecondary : c.textTertiary, size: 19),
+            child: widget.leading!,
+          ),
+          const SizedBox(width: 11),
+        ],
+        Expanded(
+          child: Semantics(
+            label: widget.label,
+            value: widget.valueLabel,
+            button: true,
+            enabled: active,
+            onTap: active ? widget.onTap : null,
+            excludeSemantics: true,
+            child: Text(
+              widget.valueLabel,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: SundialType.body(14, weight: FontWeight.w700, color: active ? c.text : c.textTertiary),
+            ),
+          ),
+        ),
+        SundialFieldClearSlot(visible: canClear, onPressed: widget.onClear, tooltip: widget.clearTooltip),
+        const SizedBox(width: 8),
+        Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: c.textTertiary),
+      ],
+    );
+    final Widget field;
+    if (liquid) {
+      field = Focus(
+        focusNode: _focus,
+        onFocusChange: (focused) {
+          if (focused != _focused && mounted) setState(() => _focused = focused);
+        },
+        child: GlassWell(
+          radius: 16,
+          focused: _focused,
+          padding: const EdgeInsets.fromLTRB(13, 11, 11, 11),
+          child: row,
+        ),
+      );
+    } else {
+      field = Container(
+        padding: const EdgeInsets.fromLTRB(13, 11, 11, 11),
+        decoration: BoxDecoration(
+          color: style.hasFieldGradient ? null : c.surfaceAlt,
+          gradient: style.fieldGradient,
+          borderRadius: shape,
+          border: Border.all(color: style.hasFieldGradient ? style.rim : c.border),
+        ),
+        foregroundDecoration: style.hasFieldGradient && style.gloss
+            ? BoxDecoration(borderRadius: shape, gradient: style.glossGradient)
+            : null,
+        child: row,
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SundialFieldLabel(label),
+        SundialFieldLabel(widget.label),
         Semantics(
           enabled: active,
-          child: Pressable(
-            onTap: active ? onTap : null,
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(13, 11, 11, 11),
-              decoration: BoxDecoration(
-                color: style.hasFieldGradient ? null : c.surfaceAlt,
-                gradient: style.fieldGradient,
-                borderRadius: shape,
-                border: Border.all(color: style.hasFieldGradient ? style.rim : c.border),
-              ),
-              foregroundDecoration: style.hasFieldGradient && style.gloss
-                  ? BoxDecoration(borderRadius: shape, gradient: style.glossGradient)
-                  : null,
-              child: Row(
-                children: [
-                  if (leading != null) ...[
-                    IconTheme.merge(
-                      data: IconThemeData(color: active ? c.textSecondary : c.textTertiary, size: 19),
-                      child: leading!,
-                    ),
-                    const SizedBox(width: 11),
-                  ],
-                  Expanded(
-                    child: Semantics(
-                      label: label,
-                      value: valueLabel,
-                      button: true,
-                      enabled: active,
-                      onTap: active ? onTap : null,
-                      excludeSemantics: true,
-                      child: Text(
-                        valueLabel,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: SundialType.body(
-                          14,
-                          weight: FontWeight.w700,
-                          color: active ? c.text : c.textTertiary,
-                        ),
-                      ),
-                    ),
-                  ),
-                  SundialFieldClearSlot(visible: canClear, onPressed: onClear, tooltip: clearTooltip),
-                  const SizedBox(width: 8),
-                  Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: c.textTertiary),
-                ],
-              ),
-            ),
-          ),
+          child: Pressable(onTap: active ? (liquid ? _handleTap : widget.onTap) : null, child: field),
         ),
       ],
     );

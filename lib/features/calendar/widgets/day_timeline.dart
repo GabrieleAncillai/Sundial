@@ -14,6 +14,7 @@ import '../../../theme/app_radii.dart';
 import '../../../theme/app_typography.dart';
 import '../../../theme/sundial_style.dart';
 import '../../../widgets/entry_widgets.dart';
+import '../../liquid_feature_recipes.dart';
 import '../../calendar/widgets/open_end_entry_block.dart';
 import '../../shifts/shift_block_layout.dart';
 import '../../shifts/shift_block_painter.dart';
@@ -374,6 +375,7 @@ class _DayTimelineState extends ConsumerState<DayTimeline> {
   ) {
     final due = entry.endAt!;
     if (due.isBefore(dayStart) || !due.isBefore(dayEnd)) return const SizedBox.shrink();
+    final liquid = context.style.isLiquid;
     final top = (due.difference(dayStart).inMinutes / 60 * DayTimeline.hourHeight).clamp(0.0, height - 22);
     final time = DateFormat.Hm(Localizations.localeOf(context).toLanguageTag())
         .format(localDateTimeAt(due, timeZone));
@@ -384,8 +386,10 @@ class _DayTimelineState extends ConsumerState<DayTimeline> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
         decoration: BoxDecoration(
-          color: context.style.hasSurfaceGradient ? null : c.warning.withValues(alpha: 0.10),
-          gradient: context.style.hasSurfaceGradient
+          color: liquid
+              ? liquidCandyFill(c.warning)
+              : (context.style.hasSurfaceGradient ? null : c.warning.withValues(alpha: 0.10)),
+          gradient: !liquid && context.style.hasSurfaceGradient
               ? LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
@@ -393,7 +397,7 @@ class _DayTimelineState extends ConsumerState<DayTimeline> {
                 )
               : null,
           borderRadius: BorderRadius.circular(SundialRadii.xs),
-          border: Border.all(color: c.warning.withValues(alpha: 0.5)),
+          border: Border.all(color: liquid ? liquidCandyEdge(c.warning) : c.warning.withValues(alpha: 0.5)),
         ),
         child: Row(
           children: [
@@ -480,6 +484,7 @@ class _DayTimelineState extends ConsumerState<DayTimeline> {
     final start = entry.startAt!;
     final openEnded = entry.endAt == null;
     final end = entry.endAt ?? start;
+    final liquid = context.style.isLiquid;
     final clippedStart = start.isBefore(dayStart) ? dayStart : start;
     final clippedEnd = end.isAfter(dayEnd) ? dayEnd : end;
     if (!openEnded && !clippedEnd.isAfter(clippedStart)) return const SizedBox.shrink();
@@ -511,15 +516,21 @@ class _DayTimelineState extends ConsumerState<DayTimeline> {
         height: blockHeight,
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
         decoration: BoxDecoration(
-          color: context.style.hasSurfaceGradient ? null : c.surface,
-          gradient: context.style.hasSurfaceGradient ? context.style.surfaceGradient : null,
+          color: liquid
+              ? liquidCandyFill(color)
+              : context.style.hasSurfaceGradient
+              ? null
+              : c.surface,
+          gradient: !liquid && context.style.hasSurfaceGradient ? context.style.surfaceGradient : null,
           borderRadius: BorderRadius.circular(SundialRadii.xs),
-          border: Border.all(color: color.withValues(alpha: 0.45)),
-          boxShadow: context.style.hasSurfaceGradient
+          border: Border.all(color: liquid ? liquidCandyEdge(color) : color.withValues(alpha: 0.45)),
+          boxShadow: liquid
+              ? null
+              : context.style.hasSurfaceGradient
               ? context.style.cardShadows.take(1).toList()
               : [BoxShadow(color: c.shadow, blurRadius: 8, offset: const Offset(0, 3))],
         ),
-        foregroundDecoration: context.style.hasSurfaceGradient && context.style.gloss
+        foregroundDecoration: !liquid && context.style.hasSurfaceGradient && context.style.gloss
             ? BoxDecoration(
                 borderRadius: BorderRadius.circular(SundialRadii.xs),
                 gradient: context.style.glossGradient,

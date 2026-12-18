@@ -9,6 +9,8 @@ import '../../../models/household_catalog_item.dart';
 import '../../../models/shopping_item.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_radii.dart';
+import '../../../theme/sundial_style.dart';
+import '../../liquid_feature_recipes.dart';
 
 /// Resolves the localized catalog name while keeping user renames intact.
 String homeItemDisplayName(HomeItem item, Locale locale) {
@@ -91,18 +93,22 @@ class HomeArt extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.mc;
+    final liquid = context.style.isLiquid;
     final tint = colorValue == null ? c.home : Color(colorValue!);
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [tint.withValues(alpha: 0.22), tint.withValues(alpha: 0.06)],
-        ),
+        color: liquid ? liquidCandyFill(tint) : null,
+        gradient: liquid
+            ? null
+            : LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [tint.withValues(alpha: 0.22), tint.withValues(alpha: 0.06)],
+              ),
         borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: tint.withValues(alpha: 0.18)),
+        border: Border.all(color: liquid ? liquidCandyEdge(tint) : tint.withValues(alpha: 0.18)),
       ),
       child: Icon(SundialIcons.resolve(icon), size: size * 0.5, color: tint),
     );

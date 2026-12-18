@@ -9,6 +9,7 @@ import 'package:sundial_core/sundial_core.dart';
 import '../core/i18n/l10n.dart';
 import '../core/icons/aero_glyph.dart';
 import '../core/sound/sound_service.dart';
+import '../core/widgets/glass_kit.dart' as glass;
 import '../core/widgets/ui_kit.dart';
 import '../features/finance/pages/finance_hub_page.dart';
 import '../features/journal/pages/journal_page.dart';
@@ -458,6 +459,49 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
     final style = context.style;
     final filterCount = ref.watch(tagFilterProvider).length;
     final height = topInset + _mobileHeaderHeight;
+    final row = Row(
+      children: [
+        Expanded(
+          child: Text(
+            l10n.appName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: SundialType.headline(21, color: c.text),
+          ),
+        ),
+        SundialAddButton(
+          tooltip: l10n.addEntry,
+          size: 40,
+          onTap: () => showEntryEditor(context, spaces: spaces),
+        ),
+        const SizedBox(width: 8),
+        GlassIconButton(icon: Icons.search, tooltip: l10n.search, onTap: _openSearch),
+        const SizedBox(width: 8),
+        GlassIconButton(
+          icon: filterCount > 0 ? Icons.filter_alt : Icons.filter_alt_outlined,
+          tooltip: l10n.filterByTag,
+          onTap: () => showTagFilterSheet(context),
+          badge: filterCount == 0 ? null : _FilterBadge(count: filterCount),
+        ),
+        const SizedBox(width: 8),
+        GlassIconButton(icon: Icons.settings_outlined, tooltip: l10n.settings, onTap: _openSettings),
+      ],
+    );
+    if (style.isLiquid) {
+      return SizedBox(
+        height: height,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(8, topInset + 4, 8, 4),
+          child: glass.GlassSurface(
+            spec: glass.liquidGlassSpec(context, floating: true),
+            radius: SundialRadii.xxl,
+            blur: 18,
+            padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
+            child: row,
+          ),
+        ),
+      );
+    }
     return SizedBox(
       height: height,
       child: Stack(
@@ -466,37 +510,7 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
           // The header is the reference shell's frosted edge, not a bar with a
           // bottom border: the page runs all the way up and dissolves into it.
           EdgeBlur(height: height, sigma: 14, blur: !style.performanceMode),
-          Padding(
-            padding: EdgeInsets.fromLTRB(18, topInset + 10, 16, 14),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    l10n.appName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: SundialType.headline(21, color: c.text),
-                  ),
-                ),
-                SundialAddButton(
-                  tooltip: l10n.addEntry,
-                  size: 40,
-                  onTap: () => showEntryEditor(context, spaces: spaces),
-                ),
-                const SizedBox(width: 8),
-                GlassIconButton(icon: Icons.search, tooltip: l10n.search, onTap: _openSearch),
-                const SizedBox(width: 8),
-                GlassIconButton(
-                  icon: filterCount > 0 ? Icons.filter_alt : Icons.filter_alt_outlined,
-                  tooltip: l10n.filterByTag,
-                  onTap: () => showTagFilterSheet(context),
-                  badge: filterCount == 0 ? null : _FilterBadge(count: filterCount),
-                ),
-                const SizedBox(width: 8),
-                GlassIconButton(icon: Icons.settings_outlined, tooltip: l10n.settings, onTap: _openSettings),
-              ],
-            ),
-          ),
+          Padding(padding: EdgeInsets.fromLTRB(18, topInset + 10, 16, 14), child: row),
         ],
       ),
     );

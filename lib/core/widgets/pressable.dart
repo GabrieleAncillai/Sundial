@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/sundial_style.dart';
 import '../icons/aero_glyph.dart';
+import 'glass_kit.dart';
 
 /// A tap target that responds like the reference rows: a small scale on press,
 /// fast in and soft out.
@@ -41,6 +42,19 @@ class _PressableState extends State<Pressable> {
 
   @override
   Widget build(BuildContext context) {
+    if (context.style.isLiquid) {
+      final scale = widget.scale == 0.965 ? GlassMotion.pressScale : widget.scale;
+      return GlassPress(
+        onTap: widget.onTap,
+        onLongPress: widget.onLongPress,
+        scale: scale,
+        semanticLabel: widget.semanticLabel,
+        semanticButton: widget.semanticButton,
+        semanticSelected: widget.semanticSelected,
+        behavior: widget.behavior,
+        child: widget.child,
+      );
+    }
     final reduce = MediaQuery.disableAnimationsOf(context);
     Widget child = AnimatedScale(
       scale: reduce ? 1 : (_down ? widget.scale : 1),
@@ -87,6 +101,38 @@ class GlassIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final button = context.style.isLiquid ? _buildLiquid(context) : _buildFlat(context);
+    final tip = tooltip;
+    return tip == null ? button : Tooltip(message: tip, child: button);
+  }
+
+  Widget _buildLiquid(BuildContext context) {
+    final c = context.mc;
+    final button = GlassPress(
+      onTap: onTap,
+      semanticLabel: tooltip,
+      semanticButton: true,
+      child: GlassSurface(
+        spec: liquidGlassSpec(context, floating: true),
+        radius: size / 2,
+        blur: 10,
+        child: SizedBox(
+          width: size,
+          height: size,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              AeroGlyph(icon: icon, size: size * 0.46, color: onTap == null ? c.textTertiary : c.text),
+              if (badge != null) Positioned(top: 2, right: 2, child: badge!),
+            ],
+          ),
+        ),
+      ),
+    );
+    return button;
+  }
+
+  Widget _buildFlat(BuildContext context) {
     final c = context.mc;
     final style = context.style;
     final aero = style.hasChromeGradient;
@@ -127,8 +173,7 @@ class GlassIconButton extends StatelessWidget {
         ),
       ),
     );
-    final tip = tooltip;
-    return tip == null ? button : Tooltip(message: tip, child: button);
+    return button;
   }
 }
 
@@ -154,6 +199,29 @@ class GlassPill extends StatelessWidget {
     final c = context.mc;
     final style = context.style;
     final shape = BorderRadius.circular(height / 2);
+    if (style.isLiquid) {
+      final spec = liquidGlassSpec(context);
+      final selectedWash = liquidTintedWash(spec, c.accent, alpha: 0.82);
+      final restingWash = liquidTintedWash(spec, c.text, alpha: 0.05);
+      return Pressable(
+        onTap: onTap,
+        semanticButton: true,
+        child: GlassSurface(
+          spec: spec,
+          radius: height / 2,
+          blur: 10,
+          wash: selected ? selectedWash : restingWash,
+          dim: Colors.transparent,
+          child: SizedBox(
+            height: height,
+            child: Padding(
+              padding: padding,
+              child: Center(widthFactor: 1, heightFactor: 1, child: child),
+            ),
+          ),
+        ),
+      );
+    }
     return Pressable(
       onTap: onTap,
       semanticButton: true,

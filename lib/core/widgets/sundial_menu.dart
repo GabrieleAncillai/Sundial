@@ -6,6 +6,7 @@ import '../../theme/app_colors.dart';
 import '../../theme/app_radii.dart';
 import '../../theme/app_typography.dart';
 import '../../theme/sundial_style.dart';
+import 'glass_kit.dart';
 
 /// Transparent room around the Aero surface so its rim and glow stay visible
 /// when the menu is clamped against a screen edge.
@@ -76,7 +77,7 @@ class SundialMenuButton<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = context.style;
-    if (style.hasSurfaceGradient) {
+    if (style.hasSurfaceGradient || style.isLiquid) {
       return _AeroMenuButton<T>(
         actions: actions,
         onSelected: onSelected,
@@ -269,6 +270,42 @@ class _AeroMenuPanel<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.mc;
     final style = context.style;
+    if (style.isLiquid) {
+      final spec = liquidGlassSpec(context, floating: true, menu: true);
+      const radius = 20.0;
+      return ConstrainedBox(
+        key: const ValueKey('sundial-aero-menu-frame'),
+        constraints: BoxConstraints(minWidth: minWidth, maxWidth: maxWidth),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: _menuEdgeInset),
+          child: _LiquidMenuEntrance(
+            child: GlassSurface(
+              key: const ValueKey('sundial-aero-menu-surface'),
+              spec: spec,
+              radius: radius,
+              blur: 18,
+              child: Container(
+                key: const ValueKey('sundial-aero-menu-panel'),
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (headerTitle != null)
+                      _SundialMenuHeaderContent(title: headerTitle!, caption: headerCaption),
+                    for (var i = 0; i < actions.length; i++) ...[
+                      if (i > 0 && actions[i].dividerBefore)
+                        Divider(height: 9, thickness: 1, indent: 12, endIndent: 12, color: c.border),
+                      _AeroMenuAction<T>(action: actions[i], onSelected: onSelected),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     return ConstrainedBox(
       key: const ValueKey('sundial-aero-menu-frame'),
       constraints: BoxConstraints(minWidth: minWidth, maxWidth: maxWidth),
@@ -323,6 +360,58 @@ class _AeroMenuPanel<T> extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// The menu panel arrives with a soft scale/fade over [GlassMotion.unfold];
+/// MenuAnchor folds the panel away on the faster closing curve.
+class _LiquidMenuEntrance extends StatefulWidget {
+  const _LiquidMenuEntrance({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_LiquidMenuEntrance> createState() => _LiquidMenuEntranceState();
+}
+
+class _LiquidMenuEntranceState extends State<_LiquidMenuEntrance> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: GlassMotion.unfold,
+    value: 1,
+  );
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (GlassMotion.reduced(context)) {
+      _controller.value = 1;
+    } else {
+      _controller.value = 0;
+      _controller.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final curved = CurvedAnimation(parent: _controller, curve: GlassMotion.arrive);
+    return FadeTransition(
+      opacity: curved,
+      child: ScaleTransition(
+        scale: Tween<double>(begin: 0.94, end: 1).animate(curved),
+        alignment: Alignment.topRight,
+        child: widget.child,
       ),
     );
   }

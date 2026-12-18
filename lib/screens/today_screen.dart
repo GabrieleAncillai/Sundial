@@ -20,6 +20,7 @@ import '../state/settings_controller.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_radii.dart';
 import '../theme/app_typography.dart';
+import '../theme/sundial_style.dart';
 import '../widgets/entry_widgets.dart';
 import 'entry_editor.dart';
 
@@ -208,10 +209,10 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
               financeObligations.isEmpty &&
               financeAutoPosted.isEmpty) ...[
             const SizedBox(height: 10),
-            SoftCard(
-              padding: EdgeInsets.zero,
-              color: c.surface.withValues(alpha: 0.7),
-              child: AppEmptyState(
+            // Liquid Glass draws the empty state on its own glass panel; a
+            // second card around it reads as a card inside a card.
+            if (context.style.isLiquid)
+              AppEmptyState(
                 icon: Icons.event_available_outlined,
                 title: l10n.noPlanToday,
                 message: l10n.noPlanTodayHint,
@@ -220,8 +221,22 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                   icon: const Icon(Icons.add, size: 18),
                   label: Text(l10n.addSomething),
                 ),
+              )
+            else
+              SoftCard(
+                padding: EdgeInsets.zero,
+                color: c.surface.withValues(alpha: 0.7),
+                child: AppEmptyState(
+                  icon: Icons.event_available_outlined,
+                  title: l10n.noPlanToday,
+                  message: l10n.noPlanTodayHint,
+                  action: FilledButton.tonalIcon(
+                    onPressed: () => showEntryEditor(context, spaces: spaces),
+                    icon: const Icon(Icons.add, size: 18),
+                    label: Text(l10n.addSomething),
+                  ),
+                ),
               ),
-            ),
           ],
           const SizedBox(height: 14),
           const SleepWindowCard(),

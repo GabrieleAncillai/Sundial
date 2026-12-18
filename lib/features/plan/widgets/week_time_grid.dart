@@ -15,6 +15,7 @@ import '../../shifts/shift_palette.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_typography.dart';
 import '../../../theme/sundial_style.dart';
+import '../../liquid_feature_recipes.dart';
 
 /// A mouse press-drag creates an event immediately. Touch and pen hold first so
 /// a scroll gesture never starts a creation. Trackpads are deliberately absent:
@@ -919,22 +920,27 @@ class _EntryCard extends StatelessWidget {
     }
     final style = context.style;
     final completed = occurrence.completed;
+    final liquid = style.isLiquid;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
       decoration: BoxDecoration(
-        color: style.hasSurfaceGradient ? null : c.surface,
-        gradient: style.surfaceGradient,
+        color: liquid ? liquidCandyFill(color) : (style.hasSurfaceGradient ? null : c.surface),
+        gradient: !liquid && style.hasSurfaceGradient ? style.surfaceGradient : null,
         borderRadius: BorderRadius.circular(SundialRadii.xs),
-        border: style.hasSurfaceGradient
+        border: liquid
+            ? Border.all(color: liquidCandyEdge(color))
+            : style.hasSurfaceGradient
             ? Border.all(color: style.rim.withValues(alpha: 0.5))
             : Border(left: BorderSide(color: color, width: 3)),
-        boxShadow: style.hasSurfaceGradient
+        boxShadow: liquid
+            ? null
+            : style.hasSurfaceGradient
             ? (shadow ? style.chromeShadows.take(1).toList() : style.cardShadows.take(1).toList())
             : shadow
             ? [BoxShadow(color: c.shadow, blurRadius: 12, offset: const Offset(0, 4))]
             : [BoxShadow(color: c.shadow.withValues(alpha: 0.5), blurRadius: 4, offset: const Offset(0, 1))],
       ),
-      foregroundDecoration: style.hasSurfaceGradient && style.gloss
+      foregroundDecoration: !liquid && style.hasSurfaceGradient && style.gloss
           ? BoxDecoration(borderRadius: BorderRadius.circular(SundialRadii.xs), gradient: style.glossGradient)
           : null,
       child: Column(
@@ -968,6 +974,7 @@ class _EntryCard extends StatelessWidget {
 }
 
 Color _spaceColorFor(BuildContext context, EntryOccurrence occurrence, List<Space> spaces) {
+  if (context.style.isLiquid) return context.mc.forSpace(occurrence.entry.spaceId);
   for (final space in spaces) {
     if (space.id == occurrence.entry.spaceId) return Color(space.colorValue);
   }
@@ -1083,14 +1090,19 @@ class _AllDayChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.mc;
     final style = context.style;
+    final liquid = style.isLiquid;
     final color = c.forSpace(occurrence.entry.spaceId);
     return GestureDetector(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
         decoration: BoxDecoration(
-          color: style.hasSurfaceGradient ? null : color.withValues(alpha: 0.12),
-          gradient: style.hasSurfaceGradient
+          color: liquid
+              ? liquidCandyFill(color)
+              : style.hasSurfaceGradient
+              ? null
+              : color.withValues(alpha: 0.12),
+          gradient: !liquid && style.hasSurfaceGradient
               ? LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
@@ -1098,7 +1110,9 @@ class _AllDayChip extends StatelessWidget {
                 )
               : null,
           borderRadius: BorderRadius.circular(SundialRadii.marker),
-          border: style.hasSurfaceGradient ? Border.all(color: color.withValues(alpha: 0.28)) : null,
+          border: liquid
+              ? Border.all(color: liquidCandyEdge(color))
+              : (style.hasSurfaceGradient ? Border.all(color: color.withValues(alpha: 0.28)) : null),
         ),
         child: Text(
           occurrence.entry.title,

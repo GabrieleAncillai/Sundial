@@ -222,7 +222,7 @@ class _SyncDebugPageState extends ConsumerState<SyncDebugPage> {
 
   Widget _empty(String message) => SoftCard(
     padding: EdgeInsets.zero,
-    child: AppEmptyState(icon: Icons.inbox_outlined, title: message, compact: true),
+    child: AppEmptyState(icon: Icons.inbox_outlined, title: message, compact: true, panel: false),
   );
 
   bool _matches(String query, Iterable<String> values) {

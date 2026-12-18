@@ -19,6 +19,7 @@ import '../../../theme/app_colors.dart';
 import '../../../theme/app_radii.dart';
 import '../../../theme/app_typography.dart';
 import '../../../theme/sundial_style.dart';
+import '../../liquid_feature_recipes.dart';
 import 'finish_decision_sheet.dart';
 import 'tracked_sessions_sheet.dart';
 
@@ -71,6 +72,144 @@ class TaskCard extends ConsumerWidget {
     final dueDay = entry.dueDayFor(occurrenceDate: occurrenceAnchor);
     final endDay = _endDayFor(occurrenceAnchor);
     final urgent = !completed && dueDay != null && !dueDay.isAfter(today);
+    final liquid = style.isLiquid;
+    final spaceColor = liquid
+        ? (plannerContext != null ? Color(plannerContext.colorValue) : c.forSpace(entry.spaceId))
+        : Color(plannerContext?.colorValue ?? _spaceColor(spaces));
+    final tintColor = urgent ? c.danger : spaceColor;
+    final padding = EdgeInsets.fromLTRB(compact ? 10 : 12, compact ? 9 : 11, 10, compact ? 9 : 11);
+
+    final content = Stack(
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (entry.readOnly)
+              Padding(
+                padding: const EdgeInsets.only(top: 2, right: 2),
+                child: Icon(Icons.lock_outline, size: 20, color: c.textTertiary),
+              )
+            else
+              _Check(
+                completed: completed,
+                color: spaceColor,
+                onTap: () => _toggleComplete(ref, timeZone, completed),
+              ),
+            const SizedBox(width: 11),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          entry.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style:
+                              SundialType.body(
+                                compact ? 13.5 : 14.5,
+                                weight: FontWeight.w700,
+                                color: completed ? c.textTertiary : c.text,
+                              ).copyWith(
+                                decoration: completed ? TextDecoration.lineThrough : null,
+                                decorationColor: c.textTertiary,
+                              ),
+                        ),
+                      ),
+                      if (!completed)
+                        _PriorityChip(entry: entry, now: now, today: today, occurrenceDate: occurrenceAnchor),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      if (dueDay != null)
+                        _DueMeta(
+                          text: _dueLabel(context, dueDay, today),
+                          color: _dueColor(context, dueDay, today),
+                          emphasized: urgent,
+                        ),
+                      if (startAt != null)
+                        _Meta(
+                          icon: entry.isDeadline ? Icons.flag_outlined : Icons.schedule,
+                          text: _timeLabel(context, startAt, endAt, timeZone),
+                          color: entry.isDeadline ? c.warning : c.textSecondary,
+                        )
+                      else if (endAt != null && entry.date != null)
+                        _Meta(
+                          icon: Icons.flag_outlined,
+                          text: l10n.dueAtTime(
+                            DateFormat.Hm(Localizations.localeOf(context).toLanguageTag())
+                                .format(localDateTimeAt(endAt, timeZone)),
+                          ),
+                          color: c.warning,
+                        )
+                      else if (dueDay == null && entry.allDay && entry.date != null)
+                        _Meta(
+                          icon: endDay == null ? Icons.event_outlined : Icons.event_busy_outlined,
+                          text: _allDayLabel(context, endDay, today, displayDate),
+                          color: endDay == today || displayDate == today ? c.accent : c.textSecondary,
+                        )
+                      else if (dueDay == null && entry.timing == EntryTiming.anytime)
+                        _Meta(icon: Icons.all_inclusive, text: l10n.anytime, color: c.textTertiary),
+                      if (plannerContext != null)
+                        _Meta(
+                          icon: Icons.circle,
+                          text: plannerContext.name,
+                          color: Color(plannerContext.colorValue),
+                          tinyIcon: true,
+                        ),
+                      if (project != null)
+                        _Meta(icon: Icons.folder_outlined, text: project.name, color: c.textSecondary),
+                      if (sessions.isNotEmpty)
+                        _TrackedDuration(
+                          sessions: sessions,
+                          onTap: () => showTrackedSessionsSheet(context, entry: entry),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            if (!entry.readOnly && !completed && entry.timing != EntryTiming.scheduled)
+              Padding(
+                padding: const EdgeInsets.only(left: 4),
+                child: IconButton(
+                  tooltip: running ? l10n.pauseTask : l10n.resumeTask,
+                  onPressed: () => _toggleClock(ref, timeZone),
+                  icon: Icon(
+                    running ? Icons.pause_circle_outlined : Icons.play_circle_outline,
+                    color: running ? c.success : c.accent,
+                  ),
+                  visualDensity: VisualDensity.compact,
+                ),
+              ),
+            if (!entry.readOnly && !completed && running)
+              IconButton(
+                tooltip: l10n.finishTask,
+                onPressed: () => _finish(ref, timeZone, context: context),
+                icon: Icon(Icons.stop_circle_outlined, color: c.textSecondary),
+                visualDensity: VisualDensity.compact,
+              ),
+          ],
+        ),
+        if (urgent)
+          Positioned(
+            left: 0,
+            top: 12,
+            bottom: 12,
+            child: Container(
+              width: 3,
+              decoration: BoxDecoration(color: c.danger, borderRadius: BorderRadius.circular(2)),
+            ),
+          ),
+      ],
+    );
 
     return Pressable(
       onTap: () => showEntryEditor(context, entry: entry, initialDate: occurrence?.date, spaces: spaces),
@@ -79,166 +218,45 @@ class TaskCard extends ConsumerWidget {
       onLongPress: !entry.readOnly && !completed && running
           ? () => _finish(ref, timeZone, context: context, forceComplete: true)
           : null,
-      child: Container(
-        padding: EdgeInsets.fromLTRB(compact ? 10 : 12, compact ? 9 : 11, 10, compact ? 9 : 11),
-        decoration: BoxDecoration(
-          color: style.hasSurfaceGradient
-              ? null
-              : urgent
-              ? Color.lerp(c.surface, c.danger, 0.07)
-              : c.surface,
-          gradient: style.surfaceGradient,
-          borderRadius: BorderRadius.circular(SundialRadii.lg),
-          border: Border.all(
-            color: urgent
-                ? c.danger.withValues(alpha: 0.55)
-                : (style.hasSurfaceGradient ? style.rim : c.border),
-          ),
-          boxShadow: style.hasSurfaceGradient ? style.cardShadows : null,
-        ),
-        foregroundDecoration: style.hasSurfaceGradient && style.gloss
-            ? BoxDecoration(
-                borderRadius: BorderRadius.circular(SundialRadii.lg),
-                gradient: style.glossGradient,
-              )
-            : null,
-        child: Stack(
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (entry.readOnly)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2, right: 2),
-                    child: Icon(Icons.lock_outline, size: 20, color: c.textTertiary),
-                  )
-                else
-                  _Check(
-                    completed: completed,
-                    color: Color(plannerContext?.colorValue ?? _spaceColor(spaces)),
-                    onTap: () => _toggleComplete(ref, timeZone, completed),
-                  ),
-                const SizedBox(width: 11),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              entry.title,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style:
-                                  SundialType.body(
-                                    compact ? 13.5 : 14.5,
-                                    weight: FontWeight.w700,
-                                    color: completed ? c.textTertiary : c.text,
-                                  ).copyWith(
-                                    decoration: completed ? TextDecoration.lineThrough : null,
-                                    decorationColor: c.textTertiary,
-                                  ),
-                            ),
-                          ),
-                          if (!completed)
-                            _PriorityChip(
-                              entry: entry,
-                              now: now,
-                              today: today,
-                              occurrenceDate: occurrenceAnchor,
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 4,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          if (dueDay != null)
-                            _DueMeta(
-                              text: _dueLabel(context, dueDay, today),
-                              color: _dueColor(context, dueDay, today),
-                              emphasized: urgent,
-                            ),
-                          if (startAt != null)
-                            _Meta(
-                              icon: entry.isDeadline ? Icons.flag_outlined : Icons.schedule,
-                              text: _timeLabel(context, startAt, endAt, timeZone),
-                              color: entry.isDeadline ? c.warning : c.textSecondary,
-                            )
-                          else if (endAt != null && entry.date != null)
-                            _Meta(
-                              icon: Icons.flag_outlined,
-                              text: l10n.dueAtTime(
-                                DateFormat.Hm(Localizations.localeOf(context).toLanguageTag())
-                                    .format(localDateTimeAt(endAt, timeZone)),
-                              ),
-                              color: c.warning,
-                            )
-                          else if (dueDay == null && entry.allDay && entry.date != null)
-                            _Meta(
-                              icon: endDay == null ? Icons.event_outlined : Icons.event_busy_outlined,
-                              text: _allDayLabel(context, endDay, today, displayDate),
-                              color: endDay == today || displayDate == today ? c.accent : c.textSecondary,
-                            )
-                          else if (dueDay == null && entry.timing == EntryTiming.anytime)
-                            _Meta(icon: Icons.all_inclusive, text: l10n.anytime, color: c.textTertiary),
-                          if (plannerContext != null)
-                            _Meta(
-                              icon: Icons.circle,
-                              text: plannerContext.name,
-                              color: Color(plannerContext.colorValue),
-                              tinyIcon: true,
-                            ),
-                          if (project != null)
-                            _Meta(icon: Icons.folder_outlined, text: project.name, color: c.textSecondary),
-                          if (sessions.isNotEmpty)
-                            _TrackedDuration(
-                              sessions: sessions,
-                              onTap: () => showTrackedSessionsSheet(context, entry: entry),
-                            ),
-                        ],
-                      ),
-                    ],
-                  ),
+      child: liquid
+          ? LiquidGlassPanel(
+              radius: SundialRadii.lg,
+              blur: 10,
+              child: Container(
+                padding: padding,
+                decoration: BoxDecoration(
+                  color: liquidCandyFill(tintColor),
+                  borderRadius: BorderRadius.circular(SundialRadii.lg),
+                  border: Border.all(color: liquidCandyEdge(tintColor)),
                 ),
-                if (!entry.readOnly && !completed && entry.timing != EntryTiming.scheduled)
-                  Padding(
-                    padding: const EdgeInsets.only(left: 4),
-                    child: IconButton(
-                      tooltip: running ? l10n.pauseTask : l10n.resumeTask,
-                      onPressed: () => _toggleClock(ref, timeZone),
-                      icon: Icon(
-                        running ? Icons.pause_circle_outlined : Icons.play_circle_outline,
-                        color: running ? c.success : c.accent,
-                      ),
-                      visualDensity: VisualDensity.compact,
-                    ),
-                  ),
-                if (!entry.readOnly && !completed && running)
-                  IconButton(
-                    tooltip: l10n.finishTask,
-                    onPressed: () => _finish(ref, timeZone, context: context),
-                    icon: Icon(Icons.stop_circle_outlined, color: c.textSecondary),
-                    visualDensity: VisualDensity.compact,
-                  ),
-              ],
-            ),
-            if (urgent)
-              Positioned(
-                left: 0,
-                top: 12,
-                bottom: 12,
-                child: Container(
-                  width: 3,
-                  decoration: BoxDecoration(color: c.danger, borderRadius: BorderRadius.circular(2)),
-                ),
+                child: content,
               ),
-          ],
-        ),
-      ),
+            )
+          : Container(
+              padding: padding,
+              decoration: BoxDecoration(
+                color: style.hasSurfaceGradient
+                    ? null
+                    : urgent
+                    ? Color.lerp(c.surface, c.danger, 0.07)
+                    : c.surface,
+                gradient: style.surfaceGradient,
+                borderRadius: BorderRadius.circular(SundialRadii.lg),
+                border: Border.all(
+                  color: urgent
+                      ? c.danger.withValues(alpha: 0.55)
+                      : (style.hasSurfaceGradient ? style.rim : c.border),
+                ),
+                boxShadow: style.hasSurfaceGradient ? style.cardShadows : null,
+              ),
+              foregroundDecoration: style.hasSurfaceGradient && style.gloss
+                  ? BoxDecoration(
+                      borderRadius: BorderRadius.circular(SundialRadii.lg),
+                      gradient: style.glossGradient,
+                    )
+                  : null,
+              child: content,
+            ),
     );
   }
 
@@ -441,10 +459,10 @@ class _Check extends StatelessWidget {
         height: 24,
         margin: const EdgeInsets.only(top: 1),
         decoration: BoxDecoration(
-          color: completed && !style.hasControlGradient
+          color: completed && (!style.hasControlGradient || style.isLiquid)
               ? color
               : (style.hasControlGradient && !completed ? null : Colors.transparent),
-          gradient: completed && style.hasControlGradient
+          gradient: completed && !style.isLiquid && style.hasControlGradient
               ? LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
@@ -453,14 +471,20 @@ class _Check extends StatelessWidget {
               : null,
           shape: BoxShape.circle,
           border: Border.all(
-            color: completed ? color : (style.hasControlGradient ? style.rim : c.borderStrong),
+            color: completed
+                ? color
+                : (style.isLiquid
+                      ? c.borderStrong
+                      : style.hasControlGradient
+                      ? style.rim
+                      : c.borderStrong),
             width: 1.7,
           ),
           boxShadow: completed && style.hasControlGradient && !style.performanceMode
               ? [BoxShadow(color: color.withValues(alpha: 0.28), blurRadius: 8, offset: const Offset(0, 2))]
               : null,
         ),
-        foregroundDecoration: completed && style.hasControlGradient && style.gloss
+        foregroundDecoration: completed && !style.isLiquid && style.hasControlGradient && style.gloss
             ? const BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: LinearGradient(

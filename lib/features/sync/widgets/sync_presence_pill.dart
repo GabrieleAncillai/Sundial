@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/i18n/l10n.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_typography.dart';
+import '../../../theme/sundial_style.dart';
+import '../../liquid_feature_recipes.dart';
 import '../sync_service.dart';
 
 /// Compact connection state shared by the Devices page and its detail sheet.
@@ -18,6 +20,7 @@ class SyncPresencePill extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final c = context.mc;
+    final liquid = context.style.isLiquid;
     final (label, color, background) = checking
         ? (l10n.syncChecking, c.accent, c.accentSoft)
         : switch (presence) {
@@ -27,7 +30,11 @@ class SyncPresencePill extends StatelessWidget {
           };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-      decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(999)),
+      decoration: BoxDecoration(
+        color: liquid ? liquidCandyFill(color) : background,
+        borderRadius: BorderRadius.circular(999),
+        border: liquid ? Border.all(color: liquidCandyEdge(color)) : null,
+      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
