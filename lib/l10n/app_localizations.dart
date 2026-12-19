@@ -4005,6 +4005,12 @@ abstract class AppLocalizations {
   /// **'Overdue deadlines'**
   String get overdueDeadlines;
 
+  /// No description provided for @byGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'By group'**
+  String get byGroup;
+
   /// No description provided for @bySpace.
   ///
   /// In en, this message translates to:

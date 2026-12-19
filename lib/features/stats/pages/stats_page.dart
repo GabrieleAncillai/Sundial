@@ -419,7 +419,7 @@ class _StatsPageState extends ConsumerState<StatsPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SectionLabel(l10n.exportSummaryReport),
+                SectionLabel(l10n.byGroup),
                 const SizedBox(height: 8),
                 SundialPagedList<ReportRow>(
                   items: reportData.rows,

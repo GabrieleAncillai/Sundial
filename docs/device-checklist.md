@@ -1,6 +1,12 @@
 # Android device checklist
 
-**Latest verification:** 2026-12-17 — Liquid Glass pass on MAR-LX3A with a debug
+**Latest verification:** 2026-12-19 — Statistics moved into Settings (direct
+access plus optional mobile bottom-bar slot), filtered activity reports and
+PDF/CSV exports on MAR-LX3A with a debug `4.0.0+14` build: integration
+`reporting_device_test.dart` 3/3 plus live pass. Details in
+`docs/device-run-2026-12-19.md`.
+
+**Previous verification:** 2026-12-17 — Liquid Glass pass on MAR-LX3A with a debug
 `4.0.0+14` build: style switch, Glass presets, Reduce transparency, sound-pack
 follow, and the Today/Plan/Journal/Finance/Spaces/Settings tabs in Liquid light
 and dark. Details in `docs/device-run-2026-12-17.md`.
@@ -19,6 +25,16 @@ The current build under test is `3.0.0+13` with application id
 release-signed v3 build still needs the checks below.
 
 ## Latest verification
+
+2026-12-19: Stats moved from the main navigation into Settings, with a direct
+open row and a toggle that restores the optional mobile bottom-bar slot on any
+layout. Reports now list every completed activity (including undated
+completions) and tracked sessions under Spaces / Jobs / People / Home / Projects
+filters, with one builder feeding the screen and PDF/CSV exports. Host suite
+1008 passed (two pre-existing Linux audio-player tests fail in this
+environment); on-device integration `reporting_device_test.dart` 3/3 and live
+MAR-LX3A pass including real Downloads export, toggle persistence and data
+restore. Details in [device-run-2026-12-19.md](device-run-2026-12-19.md).
 
 2026-12-14: Finance capture on the HUAWEI device — on-device ML Kit OCR, review prefills, save to the ledger and the telemetry wire check (no Google endpoints during OCR) all passed on the debug build; the 20-real-receipt accuracy gate awaits the user's receipts. Details are in [device-run-2026-12-14.md](device-run-2026-12-14.md). A same-day v2 pass also verified the v23 migration over existing data, the hub "+" chooser, crypto wallet creation and conversion, Manage exchange rates with the refresh spinner, COP→USD totals, and the credit-card statement summary.
 

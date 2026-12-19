@@ -2217,6 +2217,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get overdueDeadlines => 'Fechas límite atrasadas';
 
   @override
+  String get byGroup => 'Por grupo';
+
+  @override
   String get bySpace => 'Por espacio';
 
   @override

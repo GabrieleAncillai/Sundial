@@ -1364,6 +1364,7 @@
   "completionRate": "Tasa de finalización",
   "tasksCompleted": "Tareas completadas",
   "overdueDeadlines": "Fechas límite atrasadas",
+  "byGroup": "Por grupo",
   "bySpace": "Por espacio",
   "byProject": "Por proyecto",
   "byDay": "Por día",

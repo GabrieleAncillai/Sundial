@@ -352,13 +352,13 @@ abstract final class ReportWriter {
 
     return pw.Table(
       columnWidths: const {
-        0: pw.FixedColumnWidth(58),
-        1: pw.FixedColumnWidth(46),
-        2: pw.FixedColumnWidth(52),
-        3: pw.FixedColumnWidth(58),
-        4: pw.FixedColumnWidth(58),
+        0: pw.FixedColumnWidth(62),
+        1: pw.FixedColumnWidth(56),
+        2: pw.FixedColumnWidth(48),
+        3: pw.FixedColumnWidth(52),
+        4: pw.FixedColumnWidth(52),
         5: pw.FlexColumnWidth(),
-        6: pw.FixedColumnWidth(42),
+        6: pw.FixedColumnWidth(54),
       },
       border: _tableBorder,
       defaultVerticalAlignment: pw.TableCellVerticalAlignment.middle,

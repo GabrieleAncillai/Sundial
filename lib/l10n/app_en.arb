@@ -1364,6 +1364,7 @@
   "completionRate": "Completion rate",
   "tasksCompleted": "Tasks completed",
   "overdueDeadlines": "Overdue deadlines",
+  "byGroup": "By group",
   "bySpace": "By space",
   "byProject": "By project",
   "byDay": "By day",

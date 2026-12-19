@@ -2162,3 +2162,17 @@ The v1.0 device/accessibility/release items from the earlier program remain in
   `docs/device-run-2026-12-18.md`; desktop flatpak rebuilt from the tree and
   launched on Impeller OpenGLESSDF, wide layout checked in the 2560×1600
   renders.
+
+- Statistics settings and filtered reports (2026-12-19): Stats removed from the
+  main navigation, Settings owns the direct "Open statistics" row and the
+  persistent "Show stats in the mobile bottom bar" toggle (five phone slots by
+  default, six with Stats before Finance). `ReportFilter` + `ReportBuilder`
+  unify the Stats screen and PDF/CSV writers: reports include every activity
+  occurrence plus undated completions and tracked sessions, filtered by
+  Spaces / Jobs / People / Home / Projects (OR inside a dimension, AND across
+  them). Detailed PDF/CSV list all activities with status; the summary group
+  counts reconcile including undated completions. Host suite 1008 passed (two
+  environment-only Linux audio-player tests fail); new on-device integration
+  `reporting_device_test.dart` 3/3 and live MAR-LX3A pass in
+  `docs/device-run-2026-12-19.md`, including real Downloads PDF/CSV export,
+  restart persistence, toggle-off reset and original phone data restore.

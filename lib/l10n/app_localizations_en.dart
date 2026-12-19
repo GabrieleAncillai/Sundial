@@ -2202,6 +2202,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get overdueDeadlines => 'Overdue deadlines';
 
   @override
+  String get byGroup => 'By group';
+
+  @override
   String get bySpace => 'By space';
 
   @override
