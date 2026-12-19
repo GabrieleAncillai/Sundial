@@ -56,7 +56,8 @@ void main() {
 
       final cardFinder = find.descendant(of: find.byType(SoftCard), matching: find.byType(LiquidCard));
       expect(cardFinder, findsOneWidget);
-      expect(find.descendant(of: find.byType(SoftCard), matching: find.byType(BackdropFilter)), findsNothing);
+      expect(find.descendant(of: find.byType(SoftCard), matching: find.byType(BackdropFilter)), findsOneWidget);
+      expect(find.descendant(of: find.byType(SoftCard), matching: find.byType(GlassSurface)), findsOneWidget);
       final card = tester.widget<LiquidCard>(cardFinder);
       expect(card.radius, SundialRadii.lg);
       expect(card.tint, isNull);
@@ -118,7 +119,7 @@ void main() {
         find.descendant(of: find.byType(SundialNavBar), matching: find.byType(GlassSurface)),
       );
       expect(surface.spec?.floating, isTrue);
-      expect(surface.blur, 20);
+      expect(surface.blur, 14);
       expect(surface.radius, SundialRadii.xxl);
       expect(
         find.descendant(of: find.byType(SundialNavBar), matching: find.byType(BackdropFilter)),
@@ -369,7 +370,7 @@ void main() {
     expect(find.byType(LiquidCard), findsOneWidget);
     expect(
       find.descendant(of: find.byType(AppEmptyState), matching: find.byType(BackdropFilter)),
-      findsNothing,
+      findsOneWidget,
     );
     final notice = tester.widget<GlassSurface>(
       find.descendant(of: find.byType(SundialNotice), matching: find.byType(GlassSurface)),
@@ -400,7 +401,7 @@ void main() {
       find.descendant(of: find.byType(AppSheet), matching: find.byType(GlassSurface)),
     );
     expect(surface.radius, 32);
-    expect(surface.blur, 26);
+    expect(surface.blur, 12);
     expect(surface.spec?.menu, isTrue);
     expect(surface.spec?.floating, isTrue);
     expect(find.descendant(of: find.byType(AppSheet), matching: find.byType(BackdropFilter)), findsOneWidget);
@@ -428,7 +429,7 @@ void main() {
       find.descendant(of: wide, matching: find.byType(GlassSurface)),
     );
     expect(surface.radius, 28);
-    expect(surface.blur, 26);
+    expect(surface.blur, 12);
     expect(surface.spec?.menu, isTrue);
     expect(surface.spec?.floating, isTrue);
   });
@@ -453,10 +454,10 @@ void main() {
       find.descendant(of: frame, matching: find.byType(GlassSurface)),
     );
     expect(surface.radius, 20);
-    expect(surface.blur, 18);
+    expect(surface.blur, 12);
     expect(surface.spec?.menu, isTrue);
     expect(surface.spec?.floating, isTrue);
-    expect(surface.spec?.dim.a, 0);
+    expect(surface.spec?.hasLens, isFalse);
     expect(find.descendant(of: frame, matching: find.byType(BackdropFilter)), findsOneWidget);
     expect(find.text('Edit'), findsOneWidget);
   });

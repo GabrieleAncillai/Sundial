@@ -24,7 +24,7 @@ class SundialProgressBar extends StatelessWidget {
 
     if (style.isLiquid) {
       final spec = liquidGlassSpec(context);
-      final trackColor = spec.isDark ? Colors.white.withValues(alpha: 0.12) : c.text.withValues(alpha: 0.10);
+      final trackColor = spec.isDark ? Colors.white.withValues(alpha: 0.26) : c.text.withValues(alpha: 0.18);
       final highlight = Color.lerp(fill, Colors.white, 0.22)!;
       return ClipRRect(
         borderRadius: radius,

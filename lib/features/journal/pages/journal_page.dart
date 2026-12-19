@@ -537,7 +537,7 @@ class _QuickCapture extends StatelessWidget {
     if (liquid) {
       return GlassSurface(
         radius: SundialRadii.lg,
-        blur: 14,
+        blur: 12,
         padding: const EdgeInsets.fromLTRB(13, 5, 6, 5),
         child: content,
       );

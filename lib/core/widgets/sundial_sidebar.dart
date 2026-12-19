@@ -32,7 +32,7 @@ class SundialSidebar extends StatelessWidget {
           child: glass.GlassSurface(
             spec: glass.liquidGlassSpec(context, floating: true),
             radius: SundialRadii.xxl,
-            blur: 18,
+            blur: 14,
             child: child,
           ),
         ),

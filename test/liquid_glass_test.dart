@@ -74,9 +74,9 @@ void main() {
     );
     expect(backdrop.filter, isNotNull);
 
-    // The wash is a soft vertical gradient derived from the spec's wash; the
-    // reading dim is off by default (the wash carries legibility).
-    expect(spec.dim.a, 0);
+    // The wash is a soft vertical gradient derived from the spec's wash, with
+    // the reading dim (smoke in dark, milk in light) underneath the child.
+    expect(spec.dim.a, greaterThan(0));
     final wash = spec.surfaceWash;
     final expectedTop = wash.withValues(alpha: (wash.a * 1.10).clamp(0.0, 1.0));
     final washes = tester
@@ -107,7 +107,6 @@ void main() {
     final configs = <(String, ThemeData)>[
       ('performance mode', _liquidTheme(performanceMode: true)),
       ('reduce transparency', _liquidTheme(reduceTransparency: true)),
-      ('lite preset', _liquidTheme(glassPreset: SundialGlassPreset.lite)),
     ];
     for (final (label, theme) in configs) {
       final spec = theme.extension<SundialGlassTheme>()!.spec;
@@ -155,10 +154,29 @@ void main() {
     expect(clear.blurMultiplier, greaterThan(0));
     expect(frosted.blurMultiplier, greaterThan(clear.blurMultiplier));
     expect(crystal.blurMultiplier, lessThan(clear.blurMultiplier));
-    expect(lite.solid, isTrue);
+    expect(lite.solid, isFalse);
+    expect(lite.unfiltered, isTrue);
     expect(lite.blurMultiplier, 0);
+    expect(lite.hasLens, isFalse);
+    expect(clear.hasLens, isTrue);
+    expect(crystal.lensAmount, greaterThan(clear.lensAmount));
     expect(clear.backdropFilter(12), isNotNull);
     expect(lite.backdropFilter(12), isNotNull);
+  });
+
+  testWidgets('Lite glass is a translucent wash with no backdrop pass', (tester) async {
+    final theme = _liquidTheme(glassPreset: SundialGlassPreset.lite);
+    final spec = theme.extension<SundialGlassTheme>()!.spec;
+    expect(spec.unfiltered, isTrue);
+    await tester.pumpWidget(
+      _host(theme, const GlassSurface(child: SizedBox(width: 160, height: 96, child: Text('Lite')))),
+    );
+    expect(find.byType(BackdropFilter), findsNothing);
+    expect(find.byType(GlassOpticsPainter), findsNothing);
+    final paints = tester.widgetList<CustomPaint>(find.byType(CustomPaint)).where(
+      (paint) => paint.painter is GlassOpticsPainter,
+    );
+    expect(paints, isNotEmpty);
   });
 
   testWidgets('GlassPress scales down while pressed and restores on release', (tester) async {
@@ -218,7 +236,9 @@ void main() {
     );
     expect(paintFinder, findsOneWidget);
     expect(tester.widget<CustomPaint>(paintFinder).painter, isNotNull);
-    expect(tester.binding.transientCallbackCount, greaterThan(0));
+    // The wallpaper is a static composition: no ticker, no repaint until the
+    // tokens change.
+    expect(tester.binding.transientCallbackCount, 0);
 
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpWidget(const SizedBox.shrink());

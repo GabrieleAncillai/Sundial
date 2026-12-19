@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../theme/sundial_style.dart';
-import 'edge_blur.dart';
 import 'sundial_nav_bar.dart';
+import '../../theme/liquid_colors.dart';
+import '../../theme/sundial_style.dart';
 
 /// The phone shell stage: the page keeps the full height and runs behind the
 /// floating header and navigation shelf.
@@ -25,8 +25,8 @@ class SundialNavStage extends StatelessWidget {
   final Widget child;
   final Widget navBar;
 
-  /// Chrome pinned to the top edge. The page runs behind it, so the header is
-  /// expected to paint its own `EdgeBlur` shade instead of an opaque bar.
+  /// Chrome pinned to the top edge. The page runs behind it; the header paints
+  /// its own floating glass capsule over the content.
   final Widget? header;
 
   /// Total height of [header], including the safe-area inset it paints over.
@@ -40,11 +40,12 @@ class SundialNavStage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
-    final style = context.style;
     final safeTop = media.padding.top;
     final safeBottom = media.padding.bottom;
     final topClearance = header == null ? safeTop : headerHeight;
     final clearance = SundialNavBar.height + SundialNavBar.bottomGap + safeBottom;
+    final style = context.style;
+    final tokens = LiquidTokens.of(style.brightness);
     return Stack(
       children: [
         Positioned.fill(
@@ -55,17 +56,31 @@ class SundialNavStage extends StatelessWidget {
             child: child,
           ),
         ),
-        if (style.isLiquid && header != null)
+        if (style.isLiquid)
+          // A soft foot fade behind the floating dock: scrolled cards dissolve
+          // into the wallpaper before the shelf, so no card sliver peeks out
+          // below it.
           Positioned(
             left: 0,
             right: 0,
             bottom: 0,
-            child: EdgeBlur(
-              height: clearance + 6,
-              top: false,
-              sigma: 14,
-              shade: 0.6,
-              blur: !style.performanceMode,
+            height: clearance + 44,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: <Color>[
+                      tokens.auroraBottom.withValues(alpha: 0),
+                      tokens.auroraBottom.withValues(alpha: 0.38),
+                      tokens.auroraBottom.withValues(alpha: 0.76),
+                      tokens.auroraBottom.withValues(alpha: 0.95),
+                    ],
+                    stops: const <double>[0.0, 0.36, 0.72, 1.0],
+                  ),
+                ),
+              ),
             ),
           ),
         if (header != null) Positioned(left: 0, right: 0, top: 0, child: header!),

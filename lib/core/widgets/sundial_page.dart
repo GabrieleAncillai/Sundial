@@ -80,7 +80,7 @@ class SundialPage extends StatelessWidget {
                       child: glass.GlassSurface(
                         spec: glass.liquidGlassSpec(context, floating: true),
                         radius: SundialRadii.xxl,
-                        blur: 20,
+                        blur: 14,
                         padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
                         child: bottomBar!,
                       ),

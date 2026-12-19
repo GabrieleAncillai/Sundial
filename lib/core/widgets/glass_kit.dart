@@ -43,10 +43,12 @@ Color liquidTintedWash(SundialGlassSpec spec, Color tint, {double alpha = 0.08})
   return Color.alphaBlend(overlay, spec.surfaceWash);
 }
 
-/// The soft card stock used for content cards on Liquid Glass: a quiet
-/// translucent gradient with a hairline rim and a top sheen, no backdrop pass.
-/// Chrome floats as real glass; content sits on these cards. An optional
-/// [tint] gives the card a space/category colour (urgent, work, personal…).
+/// The content card on Liquid Glass: a real glass surface like chrome —
+/// backdrop blur + lens refraction, a wash tinted with the optional [tint]
+/// (space/category colour), the reading dim and the specular rim — so cards
+/// read as translucent glass over the aurora. Two variants paint flat stock
+/// without a backdrop pass: [opaque] (a panel that covers content, such as the
+/// Plan month sheet folded over the timeline) and [fill] (a solid hero card).
 class LiquidCard extends StatelessWidget {
   const LiquidCard({
     super.key,
@@ -66,7 +68,7 @@ class LiquidCard extends StatelessWidget {
   final EdgeInsetsGeometry? padding;
   final EdgeInsetsGeometry? margin;
 
-  /// Category/space colour mixed into the card stock.
+  /// Category/space colour mixed into the card tint.
   final Color? tint;
 
   /// Overrides the hairline colour.
@@ -74,8 +76,8 @@ class LiquidCard extends StatelessWidget {
 
   final bool clip;
 
-  /// Draws the card stock almost opaque (for a panel that covers other
-  /// content, such as the Plan month sheet folded over the timeline).
+  /// Draws opaque card stock (for a panel that covers other content, such as
+  /// the Plan month sheet folded over the timeline).
   final bool opaque;
 
   /// An explicit solid colour (a hero card, a soft info panel): painted flat
@@ -85,17 +87,39 @@ class LiquidCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final spec = context.style.glass ?? context.glassSpec;
+    if (!opaque && fill == null) {
+      Color wash;
+      if (spec.solid) {
+        wash = tint == null ? spec.solidFill : liquidTintedWash(spec, tint!, alpha: 0.10);
+      } else {
+        wash = spec.surfaceWash;
+        if (tint != null) {
+          final strength = spec.isDark ? 0.10 : 0.06;
+          wash = Color.alphaBlend(tint!.withValues(alpha: strength), wash);
+        }
+      }
+      return GlassSurface(
+        spec: spec,
+        radius: radius,
+        margin: margin,
+        padding: padding,
+        blur: 8,
+        wash: wash,
+        borderColor: borderColor,
+        // No drop shadow on inline glass: the backdrop pass samples what is
+        // painted behind the pane, so the card's own shadow would be visible
+        // through the glass as a dark smudge along the bottom edge. The rim
+        // optics carry the separation instead (as in Artefact).
+        child: child,
+      );
+    }
     final shape = BorderRadius.circular(radius);
     var colors = fill != null
         ? <Color>[fill!, Color.lerp(fill!, Colors.black, 0.04)!]
-        : opaque
-        ? (spec.isDark
+        : (spec.isDark
               ? const <Color>[Color(0xFF191A38), Color(0xFF141531)]
-              : const <Color>[Color(0xFFF7FAFF), Color(0xFFECF2FC)])
-        : spec.cardGradient;
-    Color edge = fill != null
-        ? (spec.isDark ? const Color(0x33FFFFFF) : const Color(0xCCFFFFFF))
-        : opaque
+              : const <Color>[Color(0xFFF7FAFF), Color(0xFFECF2FC)]);
+    Color edge = fill != null || opaque
         ? (spec.isDark ? const Color(0x33FFFFFF) : const Color(0xCCFFFFFF))
         : spec.cardEdge;
     if (tint != null) {
