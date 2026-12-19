@@ -54,18 +54,13 @@ void main() {
         ),
       );
 
-      final surfaceFinder = find.descendant(of: find.byType(SoftCard), matching: find.byType(GlassSurface));
-      expect(surfaceFinder, findsOneWidget);
-      expect(
-        find.descendant(of: find.byType(SoftCard), matching: find.byType(BackdropFilter)),
-        findsOneWidget,
-      );
-      final surface = tester.widget<GlassSurface>(surfaceFinder);
-      expect(surface.blur, 14);
-      expect(surface.radius, SundialRadii.lg);
-      expect(surface.spec?.floating, isFalse);
-      expect(surface.spec?.dim.a, greaterThan(0));
-      expect(surface.spec?.shadow, isEmpty);
+      final cardFinder = find.descendant(of: find.byType(SoftCard), matching: find.byType(LiquidCard));
+      expect(cardFinder, findsOneWidget);
+      expect(find.descendant(of: find.byType(SoftCard), matching: find.byType(BackdropFilter)), findsNothing);
+      final card = tester.widget<LiquidCard>(cardFinder);
+      expect(card.radius, SundialRadii.lg);
+      expect(card.tint, isNull);
+      expect(card.fill, isNull);
 
       await tester.pumpWidget(
         MaterialApp(
@@ -77,7 +72,13 @@ void main() {
           ),
         ),
       );
-      expect(find.descendant(of: find.byType(SoftCard), matching: find.byType(GlassSurface)), findsNothing);
+      expect(
+        tester
+            .widget<LiquidCard>(find.descendant(of: find.byType(SoftCard), matching: find.byType(LiquidCard)))
+            .fill,
+        c.accentSoft,
+      );
+      expect(find.byType(GlassSurface), findsNothing);
     });
 
     testWidgets('nav shelf is floating glass with a candy selected pill (${brightness.name})', (
@@ -117,7 +118,7 @@ void main() {
         find.descendant(of: find.byType(SundialNavBar), matching: find.byType(GlassSurface)),
       );
       expect(surface.spec?.floating, isTrue);
-      expect(surface.blur, 18);
+      expect(surface.blur, 20);
       expect(surface.radius, SundialRadii.xxl);
       expect(
         find.descendant(of: find.byType(SundialNavBar), matching: find.byType(BackdropFilter)),
@@ -217,9 +218,10 @@ void main() {
 
       final trackFinder = find.byKey(const ValueKey('tiny-switch-track'));
       expect(trackFinder, findsOneWidget);
-      expect(find.descendant(of: trackFinder, matching: find.byType(BackdropFilter)), findsOneWidget);
-      final before = tester.widget<GlassSurface>(trackFinder);
-      final offWash = before.wash!;
+      expect(find.descendant(of: trackFinder, matching: find.byType(BackdropFilter)), findsNothing);
+      final before = tester.widget<Container>(trackFinder);
+      final offColor = (before.decoration! as BoxDecoration).color!;
+      expect(offColor, isNot(c.accent));
 
       final thumbFinder = find.byKey(const ValueKey('tiny-switch-thumb'));
       final thumb = tester.widget<Container>(thumbFinder);
@@ -230,12 +232,10 @@ void main() {
       await tester.tap(find.bySemanticsLabel('Liquid switch'));
       await tester.pumpAndSettle();
       expect(value, isTrue);
-      final after = tester.widget<GlassSurface>(trackFinder);
-      expect(after.wash, isNot(offWash));
-      expect(after.wash!.a, greaterThan(0.8));
+      final after = tester.widget<Container>(trackFinder);
+      expect((after.decoration! as BoxDecoration).color, c.accent);
       expect(tester.getCenter(thumbFinder).dx, greaterThan(firstX));
       expect(style.isLiquid, isTrue);
-      expect(c.accent, isNotNull);
     });
 
     testWidgets('fields are glass wells and show an accent focus rim (${brightness.name})', (tester) async {
@@ -266,7 +266,7 @@ void main() {
 
       final well = tester.widget<GlassSurface>(find.byType(GlassSurface));
       expect(well.radius, 16);
-      expect(well.blur, 10);
+      expect(well.blur, 8);
       expect(well.dim, Colors.transparent);
       Color rimColor() {
         final rim = tester.widget<DecoratedBox>(find.byKey(const ValueKey('glass-well-rim')));
@@ -329,8 +329,8 @@ void main() {
     );
     final track = find.byKey(const ValueKey('progress-glass-track'));
     expect(track, findsOneWidget);
-    expect(tester.widget<GlassSurface>(track).blur, 8);
-    expect(find.descendant(of: track, matching: find.byType(BackdropFilter)), findsOneWidget);
+    expect(tester.widget<Container>(track), isNotNull);
+    expect(find.descendant(of: track, matching: find.byType(BackdropFilter)), findsNothing);
   });
 
   testWidgets('GlassIconButton is a circular floating glass button', (tester) async {
@@ -366,7 +366,11 @@ void main() {
         ),
       ),
     );
-    expect(find.byType(GlassSurface), findsNWidgets(2));
+    expect(find.byType(LiquidCard), findsOneWidget);
+    expect(
+      find.descendant(of: find.byType(AppEmptyState), matching: find.byType(BackdropFilter)),
+      findsNothing,
+    );
     final notice = tester.widget<GlassSurface>(
       find.descendant(of: find.byType(SundialNotice), matching: find.byType(GlassSurface)),
     );
@@ -396,7 +400,8 @@ void main() {
       find.descendant(of: find.byType(AppSheet), matching: find.byType(GlassSurface)),
     );
     expect(surface.radius, 32);
-    expect(surface.blur, 22);
+    expect(surface.blur, 26);
+    expect(surface.spec?.menu, isTrue);
     expect(surface.spec?.floating, isTrue);
     expect(find.descendant(of: find.byType(AppSheet), matching: find.byType(BackdropFilter)), findsOneWidget);
   });
@@ -423,7 +428,8 @@ void main() {
       find.descendant(of: wide, matching: find.byType(GlassSurface)),
     );
     expect(surface.radius, 28);
-    expect(surface.blur, 22);
+    expect(surface.blur, 26);
+    expect(surface.spec?.menu, isTrue);
     expect(surface.spec?.floating, isTrue);
   });
 
@@ -518,6 +524,19 @@ void main() {
         theme: SundialTheme.forStyle(SundialVisualStyle.liquid, Brightness.dark, reduceTransparency: true),
         home: const Scaffold(
           body: Center(child: SoftCard(child: Text('Solid'))),
+        ),
+      ),
+    );
+    expect(find.byType(BackdropFilter), findsNothing);
+    expect(find.byType(LiquidCard), findsOneWidget);
+    // A glass chrome control still present: it must be drawn solid too.
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: SundialTheme.forStyle(SundialVisualStyle.liquid, Brightness.dark, reduceTransparency: true),
+        home: Scaffold(
+          body: Center(
+            child: GlassIconButton(icon: Icons.add, tooltip: 'Add', onTap: () {}),
+          ),
         ),
       ),
     );

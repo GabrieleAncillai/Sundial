@@ -30,7 +30,7 @@ class AeroGlyph extends StatelessWidget {
     final style = context.style;
     final resolved = color ?? (selected ? style.colors.accent : style.colors.textSecondary);
     Widget glyph;
-    if (style.iconTreatment == SundialIconTreatment.outline) {
+    if (style.iconTreatment == SundialIconTreatment.outline || color != null) {
       glyph = Icon(icon, size: size, color: resolved, semanticLabel: semanticLabel);
     } else {
       final colors = selected

@@ -33,13 +33,17 @@ class SoftCard extends StatelessWidget {
     final c = context.mc;
     final style = context.style;
     if (style.isLiquid && color == null && borderColor == null) {
-      final spec = liquidGlassSpec(context);
-      return GlassSurface(
-        spec: spec,
+      return LiquidCard(radius: radius, padding: padding, margin: margin, child: child);
+    }
+    if (style.isLiquid) {
+      final opaqueFill = color != null && color!.a >= 0.95;
+      return LiquidCard(
         radius: radius,
         padding: padding,
         margin: margin,
-        blur: 14,
+        fill: opaqueFill ? color : null,
+        tint: opaqueFill ? null : color,
+        borderColor: borderColor,
         child: child,
       );
     }

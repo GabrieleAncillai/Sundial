@@ -77,7 +77,7 @@ class SundialSegmented<T> extends StatelessWidget {
                 curve: Curves.easeOutCubic,
                 padding: EdgeInsets.symmetric(horizontal: compact ? 12 : 16, vertical: compact ? 7 : 9),
                 decoration: BoxDecoration(
-                  color: segment.value == selected && !aero ? c.surface : Colors.transparent,
+                  color: segment.value == selected && !aero ? c.surface : null,
                   gradient: segment.value == selected && aero ? style.selectedGradient : null,
                   borderRadius: BorderRadius.circular(SundialRadii.pill),
                   boxShadow: segment.value == selected
@@ -222,20 +222,8 @@ class _LiquidSegmentedState<T> extends State<_LiquidSegmented<T>> {
                   decoration: BoxDecoration(
                     gradient: style.selectedGradient ?? LinearGradient(colors: <Color>[c.accent, c.accent]),
                     borderRadius: shape,
-                    border: Border.all(color: style.highlight.withValues(alpha: 0.50)),
-                    boxShadow: reduced
-                        ? null
-                        : <BoxShadow>[
-                            BoxShadow(
-                              color: c.accent.withValues(alpha: 0.20),
-                              blurRadius: 10,
-                              offset: const Offset(0, 3),
-                            ),
-                          ],
+                    border: Border.all(color: style.highlight.withValues(alpha: 0.30)),
                   ),
-                  foregroundDecoration: style.gloss && style.glossGradient != null
-                      ? BoxDecoration(borderRadius: shape, gradient: style.glossGradient)
-                      : null,
                 ),
               ),
             ),

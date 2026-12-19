@@ -65,7 +65,7 @@ class TagChip extends StatelessWidget {
           borderRadius: radius,
           border: Border.all(
             color: liquid
-                ? (selected ? liquidCandyEdge(color, alpha: 0.85) : liquidGlassEdge(context))
+                ? (selected ? liquidCandyEdge(color) : (style.glass?.cardEdge ?? style.rim))
                 : selected
                 ? color
                 : (aero ? style.rim : c.border),

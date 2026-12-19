@@ -53,16 +53,19 @@ class SundialGlassSpec {
   /// Multiplies the rim alpha (0 disables the rim).
   final double rimAlpha;
 
-  /// Multiplies the reading layer alpha under text (0 disables).
+  /// Multiplies the reading layer alpha (0 disables; the wash carries
+  /// legibility by default).
   final double dimAlpha;
 
   /// Every surface is drawn solid: reduce transparency, performance mode.
   final bool solid;
 
-  /// Floating chrome (bars, shelves, menus, sheets) gets the drop shadow.
+  /// Floating chrome (bars, shelves, menus, sheets) gets the soft ambient
+  /// shadow.
   final bool floating;
 
-  /// A menu or popover: heavier frost, no dim, slight lift.
+  /// A frost panel: a menu, sheet, dialog or dense text panel. Uses the heavy
+  /// frost wash and a slight lift.
   final bool menu;
 
   /// Default corner radius for the material.
@@ -70,18 +73,24 @@ class SundialGlassSpec {
 
   bool get isDark => brightness == Brightness.dark;
 
-  /// The wash a surface lays over its blurred backdrop.
+  /// The light wash a glass surface lays over its blurred backdrop.
   Color get wash => tokens.glassWash.withValues(alpha: (tokens.glassWash.a * tint).clamp(0.0, 1.0));
 
-  /// The heavier wash for panels that carry body text.
+  /// The frost wash for panels that carry words.
   Color get washStrong =>
       tokens.glassWashStrong.withValues(alpha: (tokens.glassWashStrong.a * tint).clamp(0.0, 1.0));
 
-  /// Reading layer painted under text.
-  Color get dim =>
-      menu ? Colors.transparent : tokens.glassDim.withValues(alpha: (tokens.glassDim.a * dimAlpha).clamp(0.0, 1.0));
+  /// The wash a surface uses by default: frost for menus/sheets, glass for
+  /// chrome and controls.
+  Color get surfaceWash => menu ? washStrong : wash;
+
+  /// Reading layer painted under text (transparent unless a caller asks for
+  /// one).
+  Color get dim => tokens.glassDim.withValues(alpha: (tokens.glassDim.a * dimAlpha).clamp(0.0, 1.0));
 
   Color get rim => tokens.glassRim.withValues(alpha: (tokens.glassRim.a * rimAlpha).clamp(0.0, 1.0));
+  Color get rimSoft =>
+      tokens.glassRimSoft.withValues(alpha: (tokens.glassRimSoft.a * rimAlpha).clamp(0.0, 1.0));
 
   Color get edge => tokens.glassEdge;
   Color get bevel => tokens.bevel;
@@ -94,14 +103,34 @@ class SundialGlassSpec {
     Brightness.dark => Color.alphaBlend(tokens.glassWashStrong, const Color(0xFF0B1120)),
   };
 
-  /// The drop shadow for floating glass; empty for inline cards.
+  /// The soft content-card gradient: quiet translucent card stock over the
+  /// aurora, opaque enough for body text and far cheaper than a backdrop pass
+  /// on every row. Cards are where content lives; glass is for chrome.
+  List<Color> get cardGradient => solid
+      ? <Color>[solidFill, solidFill]
+      : isDark
+      ? <Color>[tokens.blobs.last.withValues(alpha: 0.11), tokens.blobs.last.withValues(alpha: 0.065)]
+      : <Color>[const Color(0x9EFFFFFF), const Color(0x78FFFFFF)];
+
+  /// The hairline around a content card.
+  Color get cardEdge => solid
+      ? tokens.glassEdge
+      : isDark
+      ? const Color(0x24FFFFFF)
+      : const Color(0xA6FFFFFF);
+
+  /// The faint top sheen painted inside a content card.
+  Color get cardSheen => solid
+      ? Colors.transparent
+      : isDark
+      ? const Color(0x0FFFFFFF)
+      : const Color(0x66FFFFFF);
+
+  /// The soft ambient shadow for floating glass; empty for inline cards.
   List<BoxShadow> get shadow {
     if (solid || !floating) return const <BoxShadow>[];
     final color = tokens.glassShadow;
-    return <BoxShadow>[
-      BoxShadow(color: color, blurRadius: 30, offset: const Offset(0, 12)),
-      BoxShadow(color: color.withValues(alpha: color.a * 0.45), blurRadius: 8, offset: const Offset(0, 2)),
-    ];
+    return <BoxShadow>[BoxShadow(color: color, blurRadius: 24, offset: const Offset(0, 8))];
   }
 
   /// The composed colour filter: saturation, then brightness.
@@ -165,12 +194,12 @@ class SundialGlassSpec {
     final solid = performanceMode || reduceTransparency || preset == SundialGlassPreset.lite;
     final (blur, saturation, tint, prism) = switch (preset) {
       SundialGlassPreset.clear => (1.0, 1.5, 1.0, 0.0),
-      SundialGlassPreset.frosted => (2.1, 1.3, 1.7, 0.0),
-      SundialGlassPreset.crystal => (0.45, 1.7, 0.72, 1.0),
+      SundialGlassPreset.frosted => (2.2, 1.25, 1.85, 0.0),
+      SundialGlassPreset.crystal => (0.45, 1.7, 0.72, 0.55),
       SundialGlassPreset.lite => (0.0, 1.0, 1.35, 0.0),
     };
     final resolvedBlur = menu ? (blur * 1.4).clamp(0.6, 2.6) : blur;
-    final resolvedLift = menu ? (brightness == Brightness.dark ? -0.28 : 0.07) : 0.0;
+    final resolvedLift = menu ? (brightness == Brightness.dark ? -0.14 : 0.03) : 0.0;
     return SundialGlassSpec(
       preset: preset,
       brightness: brightness,
@@ -181,7 +210,7 @@ class SundialGlassSpec {
       tint: tint,
       prism: prism,
       rimAlpha: 1.0,
-      dimAlpha: menu ? 0.0 : (floating ? 0.85 : 1.0),
+      dimAlpha: 0.0,
       solid: solid,
       floating: floating,
       menu: menu,
@@ -196,12 +225,7 @@ class SundialGlassSpec {
     final inv = 1 - s;
     final sr = inv * lr, sg = inv * lg, sb = inv * lb;
     final b = brightnessOffset * 255.0;
-    return <double>[
-      sr + s, sg, sb, 0, b,
-      sr, sg + s, sb, 0, b,
-      sr, sg, sb + s, 0, b,
-      0, 0, 0, 1, 0,
-    ];
+    return <double>[sr + s, sg, sb, 0, b, sr, sg + s, sb, 0, b, sr, sg, sb + s, 0, b, 0, 0, 0, 1, 0];
   }
 }
 

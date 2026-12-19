@@ -144,9 +144,13 @@ class _IconChoice extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(10, 11, 10, 9),
         decoration: BoxDecoration(
           color: isSelected
-              ? (visual.hasSelectedGradient ? null : c.accentSoft)
+              ? (visual.isLiquid
+                    ? c.accent.withValues(alpha: 0.14)
+                    : (visual.hasSelectedGradient ? null : c.accentSoft))
               : (visual.hasChromeGradient ? null : c.surfaceAlt),
-          gradient: isSelected ? visual.selectedGradient : visual.chromeGradient,
+          gradient: visual.isLiquid
+              ? (isSelected ? null : visual.chromeGradient)
+              : (isSelected ? visual.selectedGradient : visual.chromeGradient),
           borderRadius: radius,
           border: Border.all(
             color: isSelected
@@ -154,7 +158,7 @@ class _IconChoice extends StatelessWidget {
                 : (visual.hasChromeGradient ? visual.rim : c.border),
             width: isSelected ? 1.6 : 1,
           ),
-          boxShadow: isSelected && !visual.performanceMode
+          boxShadow: isSelected && !visual.performanceMode && !visual.isLiquid
               ? [
                   BoxShadow(
                     color: c.accent.withValues(alpha: 0.14),
@@ -209,7 +213,12 @@ class _IconChoice extends StatelessWidget {
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: SundialType.label(12, color: isSelected ? c.text : c.textSecondary),
+              style: SundialType.label(
+                12,
+                color: isSelected
+                    ? (visual.isLiquid ? c.text : (visual.hasSelectedGradient ? c.onAccent : c.text))
+                    : c.textSecondary,
+              ),
             ),
           ],
         ),

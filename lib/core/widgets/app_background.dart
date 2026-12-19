@@ -61,8 +61,8 @@ class AppBackground extends StatelessWidget {
         resolvedStyle != SundialBackgroundStyle.custom;
     final base = resolveBaseColor(context, style: resolvedStyle, customColor: customColor);
     final pattern = switch (resolvedStyle) {
-      SundialBackgroundStyle.dots => showDots ? _Pattern.dots : _Pattern.none,
-      SundialBackgroundStyle.grid => _Pattern.grid,
+      SundialBackgroundStyle.dots => showDots && !liquid ? _Pattern.dots : _Pattern.none,
+      SundialBackgroundStyle.grid => liquid ? _Pattern.none : _Pattern.grid,
       _ => _Pattern.none,
     };
 

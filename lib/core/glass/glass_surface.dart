@@ -9,11 +9,13 @@ import 'glass_spec.dart';
 ///
 /// Paints, bottom to top:
 ///
-/// 1. optional drop shadow (floating chrome only);
+/// 1. optional soft ambient shadow (floating chrome only);
 /// 2. a backdrop pass: blur + saturation/brightness of everything behind;
-/// 3. the wash, then the reading layer that keeps text legible;
+/// 3. the wash (a subtle vertical gradient), then a reading layer if a caller
+///    asked for one;
 /// 4. the child;
-/// 5. the optics: specular rim, inner bevel and prismatic corner fringe.
+/// 5. the optics: a directional specular rim, a soft top sheen and, for the
+///    Crystal preset, a prismatic corner fringe.
 ///
 /// With `spec.solid` (reduce transparency, performance mode, the Lite preset)
 /// it degrades to a flat fill and the hairline edge: no filter, no optics.
@@ -57,7 +59,7 @@ class GlassSurface extends StatefulWidget {
   /// Overrides the spec's shadows.
   final List<BoxShadow>? shadows;
 
-  /// Paint the rim/bevel/prism optics.
+  /// Paint the rim/sheen optics.
   final bool optics;
 
   /// Join the nearest `BackdropGroup`'s shared capture. Only for surfaces
@@ -112,17 +114,33 @@ class _GlassSurfaceState extends State<GlassSurface> {
         child: padded,
       );
     } else {
+      final wash = widget.wash ?? spec.surfaceWash;
+      final dim = widget.dim ?? spec.dim;
+      final top = wash.withValues(alpha: (wash.a * 1.10).clamp(0.0, 1.0));
+      final bottom = wash.withValues(alpha: (wash.a * 0.86).clamp(0.0, 1.0));
       final filtered = Stack(
         children: <Widget>[
-          Positioned.fill(child: ColoredBox(color: widget.wash ?? spec.wash)),
-          if ((widget.dim ?? spec.dim).a > 0)
-            Positioned.fill(child: ColoredBox(color: widget.dim ?? spec.dim)),
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: borderRadius,
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: <Color>[top, bottom],
+                ),
+              ),
+            ),
+          ),
+          if (dim.a > 0) Positioned.fill(child: ColoredBox(color: dim)),
           padded,
           if (widget.optics)
             Positioned.fill(
               child: IgnorePointer(
                 child: RepaintBoundary(
-                  child: CustomPaint(painter: GlassOpticsPainter(spec: spec, radius: radius, shader: _shader)),
+                  child: CustomPaint(
+                    painter: GlassOpticsPainter(spec: spec, radius: radius, shader: _shader),
+                  ),
                 ),
               ),
             ),
@@ -147,9 +165,9 @@ class _GlassSurfaceState extends State<GlassSurface> {
   }
 }
 
-/// Paints the glass optics for a rounded rectangle: a specular rim lit from the
-/// top-left, a bevel on the shadow side of the edge and a prismatic fringe in
-/// the corners.
+/// Paints the glass optics for a rounded rectangle: a crisp specular rim lit
+/// from the top-left, a soft sheen across the top edge and, for the Crystal
+/// preset, a faint prismatic fringe in the corners.
 ///
 /// Uses `assets/shaders/glass_optics.frag` when a compiled shader is available
 /// and a gradient approximation otherwise (widget tests, first frame).
@@ -161,10 +179,7 @@ class GlassOpticsPainter extends CustomPainter {
   final ui.FragmentShader? shader;
 
   /// Width of the rim band in logical pixels.
-  static const double rimStroke = 1.6;
-
-  /// Depth of the inner bevel band in logical pixels.
-  static const double bevelWidth = 12;
+  static const double rimStroke = 1.2;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -175,21 +190,18 @@ class GlassOpticsPainter extends CustomPainter {
       return;
     }
     final rim = spec.rim;
-    final dark = spec.brightness == Brightness.dark;
+    final soft = spec.rimSoft;
+    final prismA = spec.prismA;
+    final prismB = spec.prismB;
     shader
       ..getUniformVec2('uSize').set(size.width, size.height)
       ..getUniformFloat('uRadius').set(radius)
-      ..getUniformFloat('uAngle').set(spec.tokens.glassRimAngle)
-      ..getUniformFloat('uFalloff').set(spec.tokens.rimFalloff)
       ..getUniformFloat('uStroke').set(rimStroke)
-      ..getUniformFloat('uBevelWidth').set(bevelWidth)
-      ..getUniformFloat('uRim').set(dark ? 1.0 : 0.92)
-      ..getUniformFloat('uBevel').set(dark ? 0.46 : 0.30)
       ..getUniformFloat('uPrism').set(spec.prism)
-      ..getUniformVec4('uRimColor').set(rim.r, rim.g, rim.b, rim.a)
-      ..getUniformVec4('uBevelColor').set(spec.bevel.r, spec.bevel.g, spec.bevel.b, 1.0)
-      ..getUniformVec4('uPrismA').set(spec.prismA.r, spec.prismA.g, spec.prismA.b, 1.0)
-      ..getUniformVec4('uPrismB').set(spec.prismB.r, spec.prismB.g, spec.prismB.b, 1.0);
+      ..getUniformVec4('uRim').set(rim.r, rim.g, rim.b, rim.a)
+      ..getUniformVec4('uRimSoft').set(soft.r, soft.g, soft.b, soft.a)
+      ..getUniformVec4('uPrismA').set(prismA.r, prismA.g, prismA.b, prismA.a)
+      ..getUniformVec4('uPrismB').set(prismB.r, prismB.g, prismB.b, prismB.a);
     canvas.drawRect(
       Offset.zero & size,
       Paint()
@@ -201,35 +213,63 @@ class GlassOpticsPainter extends CustomPainter {
   void _paintFallback(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
     final rrect = RRect.fromRectAndRadius(rect, Radius.circular(radius));
-    final light = spec.rim;
-    final angle = spec.tokens.glassRimAngle;
-    final begin = Alignment(-0.9 * 1.0, -0.9);
+    final rim = spec.rim;
+    final soft = spec.rimSoft;
+
+    // Soft sheen falling from the top edge.
+    final sheenAlpha = rim.a * 0.30;
+    if (sheenAlpha > 0.002) {
+      canvas.save();
+      canvas.clipRRect(rrect);
+      final sheenRect = Rect.fromLTWH(0, 0, size.width, size.height * 0.42);
+      canvas.drawRect(
+        sheenRect,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: <Color>[
+              rim.withValues(alpha: sheenAlpha),
+              rim.withValues(alpha: 0),
+            ],
+          ).createShader(sheenRect),
+      );
+      canvas.restore();
+    }
+
+    // Directional hairline rim: bright at the top-left, transparent at the
+    // shadow side.
     final rimPaint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = rimStroke
       ..isAntiAlias = true
       ..shader = LinearGradient(
-        begin: begin,
-        end: -begin,
-        colors: <Color>[light, light.withValues(alpha: light.a * 0.28), light.withValues(alpha: light.a * 0.08)],
-        stops: const <double>[0.0, 0.45, 1.0],
-        transform: GradientRotation(angle - 0.785398),
-      ).createShader(rect);
-    canvas.drawRRect(rrect.deflate(rimStroke / 2), rimPaint);
-
-    final bevel = spec.bevel;
-    final bevelPaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = bevelWidth
-      ..isAntiAlias = true
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5)
-      ..shader = LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: <Color>[bevel.withValues(alpha: 0), bevel, bevel],
-        stops: const <double>[0.25, 0.85, 1.0],
+        colors: <Color>[rim, soft],
+        stops: const <double>[0.0, 1.0],
       ).createShader(rect);
-    canvas.drawRRect(rrect.deflate(bevelWidth / 2), bevelPaint);
+    final inset = rimStroke / 2;
+    canvas.drawRRect(rrect.deflate(inset), rimPaint);
+
+    // Crystal's prismatic corner fringe.
+    if (spec.prism > 0) {
+      final prismPaint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = rimStroke
+        ..isAntiAlias = true
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: <Color>[
+            spec.prismA.withValues(alpha: spec.prismA.a * 0.8),
+            Colors.transparent,
+            spec.prismB.withValues(alpha: spec.prismB.a * 0.8),
+          ],
+          stops: const <double>[0.0, 0.5, 1.0],
+        ).createShader(rect);
+      canvas.drawRRect(rrect.deflate(inset), prismPaint);
+    }
   }
 
   @override

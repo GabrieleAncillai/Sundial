@@ -2,6 +2,7 @@ export 'app_background.dart';
 export 'app_empty_state.dart';
 export 'app_sheet.dart';
 export 'edge_blur.dart';
+export 'glass_kit.dart' hide GlassSurface;
 export 'sundial_content_pane.dart';
 export 'sundial_date_field.dart';
 export 'sundial_field_clear.dart';

@@ -300,7 +300,7 @@ class _PlanPageState extends ConsumerState<PlanPage> with SingleTickerProviderSt
           showEntryEditor(context, entry: occurrence.entry, initialDate: occurrence.date, spaces: spaces),
     );
     if (style.isLiquid) {
-      return LiquidGlassPanel(radius: SundialRadii.lg, blur: 12, child: month);
+      return LiquidGlassPanel(radius: SundialRadii.lg, opaque: true, child: month);
     }
     return Container(
       clipBehavior: Clip.antiAlias,
@@ -397,7 +397,7 @@ class _PlanPageState extends ConsumerState<PlanPage> with SingleTickerProviderSt
     if (style.isLiquid) {
       return LiquidGlassPanel(
         radius: SundialRadii.lg,
-        blur: 12,
+        opaque: true,
         padding: const EdgeInsets.fromLTRB(10, 8, 10, 6),
         child: content,
       );

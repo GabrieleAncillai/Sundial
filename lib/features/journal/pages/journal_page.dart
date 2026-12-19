@@ -14,7 +14,6 @@ import '../../../theme/app_colors.dart';
 import '../../../theme/app_radii.dart';
 import '../../../theme/app_typography.dart';
 import '../../../theme/sundial_style.dart';
-import '../../liquid_feature_recipes.dart';
 import '../../tags/widgets/tag_avatar.dart';
 import '../../tags/widgets/tag_chip.dart';
 import '../journal_stats.dart';
@@ -110,22 +109,25 @@ class _JournalPageState extends ConsumerState<JournalPage> {
             ],
           ),
           const SizedBox(height: 14),
-          SundialSegmented<_JournalView>(
-            segments: [
-              SundialSegment(
-                value: _JournalView.timeline,
-                label: l10n.journalTimeline,
-                icon: Icons.view_agenda_outlined,
-              ),
-              SundialSegment(
-                value: _JournalView.insights,
-                label: l10n.journalInsights,
-                icon: Icons.insights_outlined,
-              ),
-            ],
-            selected: _view,
-            onChanged: (value) => setState(() => _view = value),
-            compact: true,
+          Align(
+            alignment: Alignment.centerLeft,
+            child: SundialSegmented<_JournalView>(
+              segments: [
+                SundialSegment(
+                  value: _JournalView.timeline,
+                  label: l10n.journalTimeline,
+                  icon: Icons.view_agenda_outlined,
+                ),
+                SundialSegment(
+                  value: _JournalView.insights,
+                  label: l10n.journalInsights,
+                  icon: Icons.insights_outlined,
+                ),
+              ],
+              selected: _view,
+              onChanged: (value) => setState(() => _view = value),
+              compact: true,
+            ),
           ),
           if (entriesState.hasError) ...[
             const SizedBox(height: 12),
@@ -491,6 +493,7 @@ class _QuickCapture extends StatelessWidget {
     final l10n = context.l10n;
     final c = context.mc;
     final style = context.style;
+    final liquid = style.isLiquid;
     final content = Row(
       children: [
         Icon(Icons.edit_note, size: 20, color: c.accent),
@@ -501,16 +504,26 @@ class _QuickCapture extends StatelessWidget {
             textCapitalization: TextCapitalization.sentences,
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => onSave(),
+            style: SundialType.body(14, color: c.text),
             decoration: InputDecoration(
               hintText: l10n.journalQuickHint,
+              hintMaxLines: 1,
+              hintStyle: SundialType.body(14, color: c.textTertiary),
+              contentPadding: EdgeInsets.zero,
               isDense: true,
+              filled: !liquid,
               border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
             ),
           ),
         ),
         IconButton(
           tooltip: l10n.journalMoreOptions,
           onPressed: onDetails,
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+          visualDensity: VisualDensity.compact,
           icon: const Icon(Icons.tune, size: 19),
         ),
         SundialAddButton(
@@ -521,10 +534,10 @@ class _QuickCapture extends StatelessWidget {
         ),
       ],
     );
-    if (style.isLiquid) {
-      return LiquidGlassPanel(
+    if (liquid) {
+      return GlassSurface(
         radius: SundialRadii.lg,
-        blur: 12,
+        blur: 14,
         padding: const EdgeInsets.fromLTRB(13, 5, 6, 5),
         child: content,
       );

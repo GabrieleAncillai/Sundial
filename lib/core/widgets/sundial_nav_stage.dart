@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../theme/sundial_style.dart';
+import 'edge_blur.dart';
 import 'sundial_nav_bar.dart';
 
 /// The phone shell stage: the page keeps the full height and runs behind the
@@ -38,6 +40,7 @@ class SundialNavStage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
+    final style = context.style;
     final safeTop = media.padding.top;
     final safeBottom = media.padding.bottom;
     final topClearance = header == null ? safeTop : headerHeight;
@@ -52,6 +55,19 @@ class SundialNavStage extends StatelessWidget {
             child: child,
           ),
         ),
+        if (style.isLiquid && header != null)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: EdgeBlur(
+              height: clearance + 6,
+              top: false,
+              sigma: 14,
+              shade: 0.6,
+              blur: !style.performanceMode,
+            ),
+          ),
         if (header != null) Positioned(left: 0, right: 0, top: 0, child: header!),
         Positioned(
           left: sideGutter,

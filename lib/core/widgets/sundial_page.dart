@@ -80,7 +80,7 @@ class SundialPage extends StatelessWidget {
                       child: glass.GlassSurface(
                         spec: glass.liquidGlassSpec(context, floating: true),
                         radius: SundialRadii.xxl,
-                        blur: 18,
+                        blur: 20,
                         padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
                         child: bottomBar!,
                       ),
@@ -220,9 +220,9 @@ class SundialAddButton extends StatelessWidget {
                       ? null
                       : [
                           BoxShadow(
-                            color: c.accent.withValues(alpha: 0.30),
-                            blurRadius: 18,
-                            offset: const Offset(0, 8),
+                            color: c.accent.withValues(alpha: 0.26),
+                            blurRadius: 12,
+                            offset: const Offset(0, 4),
                           ),
                         ])
                 : style.hasControlGradient

@@ -28,45 +28,48 @@ class TinySwitch extends StatelessWidget {
     if (style.isLiquid) {
       final spec = liquidGlassSpec(context);
       final reduced = style.performanceMode || MediaQuery.disableAnimationsOf(context);
-      final trackWash = value
-          ? liquidTintedWash(spec, c.accent, alpha: 0.86)
-          : liquidTintedWash(spec, c.text, alpha: 0.06);
-      final thumbColor = spec.isDark ? spec.tokens.ink : c.surface;
-      control = GlassSurface(
+      final trackColor = value
+          ? c.accent
+          : (spec.isDark ? Colors.white.withValues(alpha: 0.14) : c.text.withValues(alpha: 0.12));
+      final thumbColor = Colors.white;
+      control = Container(
         key: const ValueKey('tiny-switch-track'),
-        spec: spec,
-        radius: 13,
-        blur: 10,
-        wash: trackWash,
-        dim: Colors.transparent,
-        child: SizedBox(
-          width: 44,
-          height: 26,
-          child: Stack(
-            children: [
-              GlassSpringValue(
-                value: value ? 1 : 0,
-                reduced: reduced,
-                builder: (context, t, _) => Positioned(
-                  left: 3 + 18 * t,
-                  top: 3,
-                  child: Container(
-                    key: const ValueKey('tiny-switch-thumb'),
-                    width: 20,
-                    height: 20,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: thumbColor,
-                      border: Border.all(color: spec.tokens.glassRim.withValues(alpha: 0.9)),
-                      boxShadow: <BoxShadow>[
-                        BoxShadow(color: spec.tokens.glassShadow, blurRadius: 5, offset: const Offset(0, 2)),
-                      ],
-                    ),
+        width: 44,
+        height: 26,
+        decoration: BoxDecoration(
+          color: trackColor,
+          borderRadius: shape,
+          border: Border.all(
+            color: value ? style.highlight.withValues(alpha: 0.28) : c.border.withValues(alpha: 0.55),
+          ),
+        ),
+        child: Stack(
+          children: [
+            GlassSpringValue(
+              value: value ? 1 : 0,
+              reduced: reduced,
+              builder: (context, t, _) => Positioned(
+                left: 3 + 18 * t,
+                top: 3,
+                child: Container(
+                  key: const ValueKey('tiny-switch-thumb'),
+                  width: 20,
+                  height: 20,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: thumbColor,
+                    boxShadow: <BoxShadow>[
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: spec.isDark ? 0.35 : 0.18),
+                        blurRadius: 4,
+                        offset: const Offset(0, 1.5),
+                      ),
+                    ],
                   ),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       );
     } else {

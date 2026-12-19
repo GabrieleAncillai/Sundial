@@ -2146,3 +2146,19 @@ The v1.0 device/accessibility/release items from the earlier program remain in
   `/sundial/v1/query` endpoint and `remote_snapshot_records` table (schema v24).
   App tests 949 passed, core 192 passed, analyzer/format clean.
 
+
+- Liquid Glass material pass (2026-12-18): design-review rework of the shipped
+  style. New light periwinkle / dark midnight `LiquidTokens` (contrast-checked,
+  no excepted pairs), rebuilt `SundialGlassSpec` + `GlassSurface` (gradient wash,
+  directional rim, top sheen, Crystal prism fringe, no dark bevel, dim off),
+  calm aurora environment with no dot grid, `LiquidCard` card stock for content
+  (task cards, SoftCard, empty states, journal tiles), glass kept for chrome
+  (header, dock, sidebar, sheets, menus, buttons, fields, chips). Fixed the
+  Flutter-fork `BoxDecoration` color-over-gradient quirk that hid the sidebar
+  selection and Aero segments, Plan month opacity ghosting, empty states and
+  Journal quick-capture clipping, dark checkbox rail, app-icon tile contrast and
+  the header glow. Tests updated; analyzer clean; app tests 1000 passed (one
+  unrelated identity timeout under load, passes alone); device pass in
+  `docs/device-run-2026-12-18.md`; desktop flatpak rebuilt from the tree and
+  launched on Impeller OpenGLESSDF, wide layout checked in the 2560×1600
+  renders.

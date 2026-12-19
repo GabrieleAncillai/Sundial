@@ -16,9 +16,9 @@ export '../glass/glass_surface.dart';
 ///
 /// Outside Liquid Glass it returns the theme fallback (`context.glassSpec`) so
 /// callers can branch on `context.style.isLiquid` without importing the glass
-/// layer directly. `floating: true` adds the drop shadow for bars, shelves,
-/// sheets, menus and round buttons; `menu: true` turns on the heavier frost,
-/// slight lift and removes the reading dim.
+/// layer directly. `floating: true` adds the soft ambient shadow for bars,
+/// shelves, sheets and round buttons; `menu: true` switches to the heavy frost
+/// wash and a slight lift for menus, sheets and dialogs.
 SundialGlassSpec liquidGlassSpec(BuildContext context, {bool floating = false, bool menu = false}) {
   final style = context.style;
   final base = style.glass;
@@ -34,70 +34,164 @@ SundialGlassSpec liquidGlassSpec(BuildContext context, {bool floating = false, b
   );
 }
 
-/// A wash tinted relative to the card wash: darker over light glass, lighter
-/// over dark glass, because the tint comes from the ink token. In solid mode
-/// the result stays opaque so performance/reduce-transparency never regresses
-/// into a translucent fill.
-Color liquidTintedWash(SundialGlassSpec spec, Color tint, {double alpha = 0.05}) {
+/// A wash tinted relative to the card wash: a tint of [tint] mixed over the
+/// glass (or the solid fill when transparency is reduced), so a selected chip
+/// or field stays legible. In solid mode the result stays opaque.
+Color liquidTintedWash(SundialGlassSpec spec, Color tint, {double alpha = 0.08}) {
   final overlay = tint.withValues(alpha: alpha);
   if (spec.solid) return Color.alphaBlend(overlay, spec.solidFill);
-  return Color.alphaBlend(overlay, spec.wash);
+  return Color.alphaBlend(overlay, spec.surfaceWash);
 }
 
-/// A candy accent pill used for selection lenses and illuminated controls.
+/// The soft card stock used for content cards on Liquid Glass: a quiet
+/// translucent gradient with a hairline rim and a top sheen, no backdrop pass.
+/// Chrome floats as real glass; content sits on these cards. An optional
+/// [tint] gives the card a space/category colour (urgent, work, personal…).
+class LiquidCard extends StatelessWidget {
+  const LiquidCard({
+    super.key,
+    required this.child,
+    this.radius = SundialRadii.lg,
+    this.padding,
+    this.margin,
+    this.tint,
+    this.borderColor,
+    this.clip = false,
+    this.opaque = false,
+    this.fill,
+  });
+
+  final Widget child;
+  final double radius;
+  final EdgeInsetsGeometry? padding;
+  final EdgeInsetsGeometry? margin;
+
+  /// Category/space colour mixed into the card stock.
+  final Color? tint;
+
+  /// Overrides the hairline colour.
+  final Color? borderColor;
+
+  final bool clip;
+
+  /// Draws the card stock almost opaque (for a panel that covers other
+  /// content, such as the Plan month sheet folded over the timeline).
+  final bool opaque;
+
+  /// An explicit solid colour (a hero card, a soft info panel): painted flat
+  /// with the same sheen and hairline as the other cards.
+  final Color? fill;
+
+  @override
+  Widget build(BuildContext context) {
+    final spec = context.style.glass ?? context.glassSpec;
+    final shape = BorderRadius.circular(radius);
+    var colors = fill != null
+        ? <Color>[fill!, Color.lerp(fill!, Colors.black, 0.04)!]
+        : opaque
+        ? (spec.isDark
+              ? const <Color>[Color(0xFF191A38), Color(0xFF141531)]
+              : const <Color>[Color(0xFFF7FAFF), Color(0xFFECF2FC)])
+        : spec.cardGradient;
+    Color edge = fill != null
+        ? (spec.isDark ? const Color(0x33FFFFFF) : const Color(0xCCFFFFFF))
+        : opaque
+        ? (spec.isDark ? const Color(0x33FFFFFF) : const Color(0xCCFFFFFF))
+        : spec.cardEdge;
+    if (tint != null) {
+      final strength = spec.solid ? 0.10 : (spec.isDark ? 0.14 : 0.08);
+      final base = colors;
+      colors = <Color>[
+        for (var i = 0; i < base.length; i++)
+          Color.alphaBlend(tint!.withValues(alpha: strength * (i == 0 ? 1.0 : 0.78)), base[i]),
+      ];
+      edge = borderColor ?? spec.cardEdge;
+    } else if (borderColor != null) {
+      edge = borderColor!;
+    }
+    final body = Container(
+      margin: margin,
+      padding: padding,
+      clipBehavior: clip ? Clip.antiAlias : Clip.none,
+      decoration: BoxDecoration(
+        borderRadius: shape,
+        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: colors),
+        border: Border.all(color: edge, width: 1),
+      ),
+      foregroundDecoration: spec.cardSheen.a <= 0
+          ? null
+          : BoxDecoration(
+              borderRadius: shape,
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: <Color>[spec.cardSheen, spec.cardSheen.withValues(alpha: 0)],
+                stops: const <double>[0.0, 0.46],
+              ),
+            ),
+      child: child,
+    );
+    return body;
+  }
+}
+
+/// A candy accent pill used for selection lenses and filled controls.
 ///
-/// The surface is the accent gradient (`style.selectedGradient`), with the
-/// style's gloss over it and an accent glow unless motion/performance is off.
+/// The surface is the accent gradient (`style.selectedGradient`), flat and
+/// crisp: no drop glow, no glass gloss. It reads as the one saturated object
+/// on a calm screen.
 class GlassCandyPill extends StatelessWidget {
-  const GlassCandyPill({super.key, this.radius = SundialRadii.lg, this.child});
+  const GlassCandyPill({super.key, this.radius = SundialRadii.lg, this.tint, this.child});
 
   final double radius;
+
+  /// Optional candy colour (the Spaces shelf tints its lens with the space's
+  /// own palette colour). Defaults to the global accent gradient.
+  final Color? tint;
+
   final Widget? child;
 
   @override
   Widget build(BuildContext context) {
     final c = context.mc;
     final style = context.style;
-    final reduced = style.performanceMode || MediaQuery.disableAnimationsOf(context);
     final shape = BorderRadius.circular(radius);
-    final gradient = style.selectedGradient ?? LinearGradient(colors: <Color>[c.accent, c.accent]);
+    final base = tint ?? c.accent;
+    final gradient = tint == null
+        ? (style.selectedGradient ?? LinearGradient(colors: <Color>[base, base]))
+        : LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: <Color>[
+              Color.lerp(base, Colors.white, style.brightness == Brightness.dark ? 0.14 : 0.10)!,
+              base,
+            ],
+          );
     return Container(
       decoration: BoxDecoration(
         gradient: gradient,
         borderRadius: shape,
-        border: Border.all(color: style.highlight.withValues(alpha: 0.50)),
-        boxShadow: reduced
-            ? null
-            : <BoxShadow>[
-                BoxShadow(
-                  color: c.accent.withValues(alpha: 0.22),
-                  blurRadius: 14,
-                  offset: const Offset(0, 4),
-                ),
-              ],
+        border: Border.all(color: style.highlight.withValues(alpha: 0.34)),
       ),
-      foregroundDecoration: style.gloss && style.glossGradient != null
-          ? BoxDecoration(borderRadius: shape, gradient: style.glossGradient)
-          : null,
       child: child,
     );
   }
 }
 
 /// An inset glass well for inputs: a real [GlassSurface] with the backdrop
-/// blur, a wash tinted against the card wash and the bevel optics, plus an
-/// accent rim while focused.
+/// blur, a light wash tinted against the card, the thin rim, and an accent
+/// outline while focused.
 class GlassWell extends StatelessWidget {
   const GlassWell({
     super.key,
     required this.child,
     this.radius = 16,
     this.focused = false,
-    this.blur = 10,
+    this.blur = 8,
     this.padding,
     this.margin,
     this.washTint,
-    this.washAlpha = 0.05,
+    this.washAlpha = 0.06,
   });
 
   final Widget child;
@@ -113,7 +207,7 @@ class GlassWell extends StatelessWidget {
   Widget build(BuildContext context) {
     final spec = liquidGlassSpec(context);
     final c = context.mc;
-    final wash = liquidTintedWash(spec, washTint ?? c.text, alpha: washAlpha);
+    final wash = liquidTintedWash(spec, washTint ?? c.surface, alpha: washAlpha);
     final well = GlassSurface(
       spec: spec,
       radius: radius,

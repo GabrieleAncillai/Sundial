@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sundial/core/glass/glass_spec.dart';
 import 'package:sundial/core/glass/glass_surface.dart';
+import 'package:sundial/core/widgets/glass_kit.dart' show LiquidCard;
 import 'package:sundial/core/i18n/l10n.dart';
 import 'package:sundial/features/calendar/widgets/all_day_chip.dart';
 import 'package:sundial/features/calendar/widgets/month_grid.dart';
@@ -202,15 +203,15 @@ void main() {
           .descendant(of: find.byType(AllDayChip), matching: find.byType(Container))
           .first;
       final chipDecoration = decorationOf(tester, chipContainer);
-      expect(chipDecoration.color!.toARGB32(), c.work.withValues(alpha: 0.16).toARGB32());
-      expect(borderColor(chipDecoration).toARGB32(), c.work.withValues(alpha: 0.42).toARGB32());
+      expect(chipDecoration.color!.toARGB32(), c.work.withValues(alpha: 0.12).toARGB32());
+      expect(borderColor(chipDecoration).toARGB32(), c.work.withValues(alpha: 0.32).toARGB32());
 
       final blockContainer = find
           .descendant(of: find.byType(OpenEndEntryBlock), matching: find.byType(Container))
           .first;
       final blockDecoration = decorationOf(tester, blockContainer);
-      expect(blockDecoration.color!.toARGB32(), c.work.withValues(alpha: 0.16).toARGB32());
-      expect(borderColor(blockDecoration).toARGB32(), c.work.withValues(alpha: 0.42).toARGB32());
+      expect(blockDecoration.color!.toARGB32(), c.work.withValues(alpha: 0.12).toARGB32());
+      expect(borderColor(blockDecoration).toARGB32(), c.work.withValues(alpha: 0.32).toARGB32());
       expect(blockDecoration.boxShadow, isNull);
     });
 
@@ -241,24 +242,16 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(find.text('Call the dentist'), findsOneWidget);
-      expect(find.byType(GlassSurface), findsOneWidget);
-
-      final tinted = find.descendant(
-        of: find.byType(TaskCard),
-        matching: find.byWidgetPredicate(
-          (widget) =>
-              widget is Container &&
-              widget.decoration is BoxDecoration &&
-              (widget.decoration! as BoxDecoration).borderRadius != null &&
-              (widget.decoration! as BoxDecoration).border != null &&
-              (widget.decoration! as BoxDecoration).color?.toARGB32() ==
-                  c.forSpace('personal').withValues(alpha: 0.16).toARGB32(),
-        ),
+      // Cards are soft content stock, not backdrop-blurred glass.
+      expect(find.byType(GlassSurface), findsNothing);
+      final card = tester.widget<LiquidCard>(find.byType(LiquidCard));
+      expect(card.tint, c.forSpace('personal'));
+      final decoration = decorationOf(
+        tester,
+        find.descendant(of: find.byType(TaskCard), matching: find.byType(Container)).first,
       );
-      expect(tinted, findsOneWidget);
-      final decoration = decorationOf(tester, tinted);
-      expect(decoration.color!.toARGB32(), c.forSpace('personal').withValues(alpha: 0.16).toARGB32());
-      expect(borderColor(decoration).toARGB32(), c.forSpace('personal').withValues(alpha: 0.42).toARGB32());
+      expect(decoration.gradient, isA<LinearGradient>());
+      expect(decoration.borderRadius, isNotNull);
 
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(seconds: 1));
@@ -305,15 +298,15 @@ void main() {
       final plainChip = animatedDecoration(tester, chips.at(0));
       final selectedChip = animatedDecoration(tester, chips.at(1));
       expect(plainChip.color!.toARGB32(), glassSpec(brightness).wash.toARGB32());
-      expect(borderColor(plainChip).toARGB32(), glassSpec(brightness).edge.toARGB32());
-      expect(selectedChip.color!.toARGB32(), const Color(0xFF4A6FA5).withValues(alpha: 0.16).toARGB32());
+      expect(borderColor(plainChip).toARGB32(), glassSpec(brightness).cardEdge.toARGB32());
+      expect(selectedChip.color!.toARGB32(), const Color(0xFF4A6FA5).withValues(alpha: 0.12).toARGB32());
       expect(
         borderColor(selectedChip).toARGB32(),
-        const Color(0xFF4A6FA5).withValues(alpha: 0.85).toARGB32(),
+        const Color(0xFF4A6FA5).withValues(alpha: 0.32).toARGB32(),
       );
 
       expect(find.text('Walked by the river'), findsOneWidget);
-      expect(find.byType(GlassSurface), findsOneWidget);
+      expect(find.byType(LiquidCard), findsOneWidget);
     });
 
     testWidgets('stats cards and home/sync pills use liquid tokens ($name)', (tester) async {
@@ -353,16 +346,16 @@ void main() {
         tester,
         find.descendant(of: find.byType(HomeArt), matching: find.byType(Container)).first,
       );
-      expect(artDecoration.color!.toARGB32(), c.home.withValues(alpha: 0.16).toARGB32());
-      expect(borderColor(artDecoration).toARGB32(), c.home.withValues(alpha: 0.42).toARGB32());
+      expect(artDecoration.color!.toARGB32(), c.home.withValues(alpha: 0.12).toARGB32());
+      expect(borderColor(artDecoration).toARGB32(), c.home.withValues(alpha: 0.32).toARGB32());
       expect(artDecoration.gradient, isNull);
 
       final pillDecoration = decorationOf(
         tester,
         find.descendant(of: find.byType(SyncPresencePill), matching: find.byType(Container)).first,
       );
-      expect(pillDecoration.color!.toARGB32(), c.success.withValues(alpha: 0.16).toARGB32());
-      expect(borderColor(pillDecoration).toARGB32(), c.success.withValues(alpha: 0.42).toARGB32());
+      expect(pillDecoration.color!.toARGB32(), c.success.withValues(alpha: 0.12).toARGB32());
+      expect(borderColor(pillDecoration).toARGB32(), c.success.withValues(alpha: 0.32).toARGB32());
 
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(seconds: 1));

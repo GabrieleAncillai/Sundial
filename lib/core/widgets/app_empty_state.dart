@@ -35,7 +35,7 @@ class AppEmptyState extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.mc;
     final style = context.style;
-    final halo = compact ? 68.0 : 96.0;
+    final halo = compact ? 64.0 : (style.isLiquid ? 84.0 : 96.0);
     final column = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -54,7 +54,7 @@ class AppEmptyState extends StatelessWidget {
             ),
             child: Icon(icon, size: compact ? 30 : 40, color: c.accent),
           ),
-        SizedBox(height: compact ? 14 : 22),
+        SizedBox(height: compact ? 12 : (style.isLiquid ? 16 : 22)),
         Text(
           title,
           textAlign: TextAlign.center,
@@ -68,22 +68,20 @@ class AppEmptyState extends StatelessWidget {
             style: SundialType.body(compact ? 13 : 14, color: c.textSecondary),
           ),
         ],
-        if (action != null) ...[SizedBox(height: compact ? 18 : 24), action!],
+        if (action != null) ...[SizedBox(height: compact ? 14 : (style.isLiquid ? 18 : 24)), action!],
       ],
     );
     if (style.isLiquid && panel) {
       return Center(
         child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: compact ? 16 : 36, vertical: compact ? 16 : 36),
+          padding: EdgeInsets.symmetric(horizontal: compact ? 16 : 36, vertical: compact ? 12 : 14),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 420),
             child: SizedBox(
               width: double.infinity,
-              child: GlassSurface(
-                spec: liquidGlassSpec(context),
+              child: LiquidCard(
                 radius: SundialRadii.lg,
-                blur: 14,
-                padding: EdgeInsets.symmetric(horizontal: compact ? 20 : 28, vertical: compact ? 20 : 28),
+                padding: EdgeInsets.symmetric(horizontal: compact ? 20 : 28, vertical: compact ? 18 : 22),
                 child: Align(heightFactor: 1, child: column),
               ),
             ),

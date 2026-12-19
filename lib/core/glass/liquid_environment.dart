@@ -4,8 +4,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../theme/liquid_colors.dart';
 
-/// The Liquid Glass environment: a soft aurora gradient with five slow colour
-/// blobs and one light bloom in the top-left corner.
+/// The Liquid Glass environment: the midnight (or daylight) sky with five slow
+/// blooms of light pooled on it, the way a soft wallpaper does in a liquid
+/// glass app. No dots, no grid: the glass needs a calm field to refract.
 ///
 /// One custom paint layer in a `RepaintBoundary`. It stops moving entirely in
 /// performance mode or when the platform asks for reduced motion; the static
@@ -21,7 +22,10 @@ class LiquidEnvironment extends StatefulWidget {
 }
 
 class _LiquidEnvironmentState extends State<LiquidEnvironment> with SingleTickerProviderStateMixin {
-  late final AnimationController _drift = AnimationController(vsync: this, duration: const Duration(seconds: 48));
+  late final AnimationController _drift = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 56),
+  );
   bool _running = false;
 
   @override
@@ -74,21 +78,20 @@ class _AuroraPainter extends CustomPainter {
   final LiquidTokens tokens;
   final double phase;
 
-  // Blob anchors (fractions of the canvas), radii (fractions of the short
-  // side), drift origins and speeds. Fixed numbers so the composition is the
-  // same on every screen size.
+  // Bloom anchors, as fractions of the screen, in `tokens.blobs` order: aqua,
+  // lilac, pink, periwinkle, haze. Pooled around the edges so the centre stays
+  // calm under the content.
   static const List<Offset> _anchors = <Offset>[
-    Offset(0.14, 0.16),
-    Offset(0.88, 0.24),
-    Offset(0.70, 0.74),
-    Offset(0.18, 0.82),
-    Offset(0.50, 0.46),
+    Offset(0.0, 0.35),
+    Offset(0.9, 0.60),
+    Offset(0.95, 0.15),
+    Offset(0.3, 1.05),
+    Offset(0.5, 0.0),
   ];
-  static const List<double> _radii = <double>[0.68, 0.60, 0.74, 0.58, 0.46];
-  static const List<double> _driftX = <double>[0.06, 0.05, 0.07, 0.05, 0.04];
-  static const List<double> _driftY = <double>[0.05, 0.07, 0.04, 0.06, 0.05];
+  static const List<double> _radii = <double>[0.66, 0.68, 0.52, 0.70, 0.58];
+  static const List<double> _driftX = <double>[0.03, 0.035, 0.03, 0.03, 0.02];
+  static const List<double> _driftY = <double>[0.035, 0.03, 0.03, 0.04, 0.03];
   static const List<double> _speeds = <double>[1.0, -0.7, 0.55, -0.85, 0.4];
-  static const List<double> _alphas = <double>[0.62, 0.5, 0.5, 0.42, 0.36];
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -100,45 +103,55 @@ class _AuroraPainter extends CustomPainter {
         ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: <Color>[tokens.auroraTop, tokens.auroraBottom],
+          colors: <Color>[tokens.auroraTop, tokens.auroraMid, tokens.auroraBottom],
+          stops: const <double>[0.0, 0.55, 1.0],
         ).createShader(rect),
     );
 
-    final short = math.min(size.width, size.height);
-    final baseAlpha = tokens.brightness == Brightness.dark ? 0.70 : 0.62;
-    for (var i = 0; i < _anchors.length; i++) {
-      final t = phase * 2 * math.pi * _speeds[i] + i * 1.7;
+    final longest = math.max(size.width, size.height);
+    for (var i = 0; i < tokens.blobs.length; i++) {
+      final strength = i < tokens.blobStrengths.length ? tokens.blobStrengths[i] : 0.3;
+      final t = phase * 2 * math.pi * _speeds[i % _speeds.length] + i * 1.7;
+      final anchor = _anchors[i % _anchors.length];
       final center = Offset(
-        (_anchors[i].dx + math.sin(t) * _driftX[i]) * size.width,
-        (_anchors[i].dy + math.cos(t * 1.13) * _driftY[i]) * size.height,
+        (anchor.dx + math.sin(t) * _driftX[i % _driftX.length]) * size.width,
+        (anchor.dy + math.cos(t * 1.13) * _driftY[i % _driftY.length]) * size.height,
       );
-      final radius = _radii[i] * short * (1 + 0.05 * math.sin(t * 0.7));
-      final color = tokens.blobs[i % tokens.blobs.length];
+      final radius = longest * _radii[i % _radii.length] * (1 + 0.04 * math.sin(t * 0.7));
+      if (radius <= 1) continue;
+      final color = tokens.blobs[i];
       final paint = Paint()
         ..isAntiAlias = true
         ..shader = RadialGradient(
           colors: <Color>[
-            color.withValues(alpha: _alphas[i] * baseAlpha),
-            color.withValues(alpha: _alphas[i] * baseAlpha * 0.45),
+            color.withValues(alpha: strength),
+            color.withValues(alpha: strength * 0.55),
+            color.withValues(alpha: strength * 0.18),
             color.withValues(alpha: 0),
           ],
-          stops: const <double>[0.0, 0.55, 1.0],
+          stops: const <double>[0.0, 0.42, 0.78, 1.0],
         ).createShader(Rect.fromCircle(center: center, radius: radius));
       canvas.drawCircle(center, radius, paint);
     }
 
-    // The single light source, top-left.
-    final bloomCenter = Offset(size.width * 0.06, size.height * 0.02);
-    final bloomRadius = math.max(size.width, size.height) * 0.55;
-    canvas.drawCircle(
-      bloomCenter,
-      bloomRadius,
-      Paint()
-        ..shader = RadialGradient(
-          colors: <Color>[tokens.bloom, tokens.bloom.withValues(alpha: 0)],
-          stops: const <double>[0.0, 1.0],
-        ).createShader(Rect.fromCircle(center: bloomCenter, radius: bloomRadius)),
-    );
+    // The single soft light source, pooled in the top-left corner.
+    if (tokens.bloomStrength > 0) {
+      final bloomCenter = Offset(size.width * 0.02, size.height * 0.0);
+      final bloomRadius = longest * 0.55;
+      canvas.drawCircle(
+        bloomCenter,
+        bloomRadius,
+        Paint()
+          ..shader = RadialGradient(
+            colors: <Color>[
+              tokens.bloom.withValues(alpha: tokens.bloomStrength),
+              tokens.bloom.withValues(alpha: tokens.bloomStrength * 0.35),
+              tokens.bloom.withValues(alpha: 0),
+            ],
+            stops: const <double>[0.0, 0.5, 1.0],
+          ).createShader(Rect.fromCircle(center: bloomCenter, radius: bloomRadius)),
+      );
+    }
   }
 
   @override

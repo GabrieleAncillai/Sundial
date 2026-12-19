@@ -19,7 +19,6 @@ import '../../../theme/app_colors.dart';
 import '../../../theme/app_radii.dart';
 import '../../../theme/app_typography.dart';
 import '../../../theme/sundial_style.dart';
-import '../../liquid_feature_recipes.dart';
 import 'finish_decision_sheet.dart';
 import 'tracked_sessions_sheet.dart';
 
@@ -198,7 +197,7 @@ class TaskCard extends ConsumerWidget {
               ),
           ],
         ),
-        if (urgent)
+        if (urgent && !liquid)
           Positioned(
             left: 0,
             top: 12,
@@ -219,18 +218,12 @@ class TaskCard extends ConsumerWidget {
           ? () => _finish(ref, timeZone, context: context, forceComplete: true)
           : null,
       child: liquid
-          ? LiquidGlassPanel(
+          ? LiquidCard(
               radius: SundialRadii.lg,
-              blur: 10,
-              child: Container(
-                padding: padding,
-                decoration: BoxDecoration(
-                  color: liquidCandyFill(tintColor),
-                  borderRadius: BorderRadius.circular(SundialRadii.lg),
-                  border: Border.all(color: liquidCandyEdge(tintColor)),
-                ),
-                child: content,
-              ),
+              padding: padding,
+              tint: tintColor,
+              borderColor: urgent ? c.danger.withValues(alpha: 0.42) : null,
+              child: content,
             )
           : Container(
               padding: padding,
@@ -459,9 +452,7 @@ class _Check extends StatelessWidget {
         height: 24,
         margin: const EdgeInsets.only(top: 1),
         decoration: BoxDecoration(
-          color: completed && (!style.hasControlGradient || style.isLiquid)
-              ? color
-              : (style.hasControlGradient && !completed ? null : Colors.transparent),
+          color: completed && (!style.hasControlGradient || style.isLiquid) ? color : null,
           gradient: completed && !style.isLiquid && style.hasControlGradient
               ? LinearGradient(
                   begin: Alignment.topCenter,
@@ -474,7 +465,7 @@ class _Check extends StatelessWidget {
             color: completed
                 ? color
                 : (style.isLiquid
-                      ? c.borderStrong
+                      ? c.textSecondary.withValues(alpha: 0.62)
                       : style.hasControlGradient
                       ? style.rim
                       : c.borderStrong),

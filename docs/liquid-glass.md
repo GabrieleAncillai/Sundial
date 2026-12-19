@@ -1,8 +1,8 @@
 # Liquid Glass style
 
-Status: **shipped on main (2026-12-17).** This document is the design contract,
-the implementation manual and the record of what shipped for the third named
-visual style: **Liquid Glass**.
+Status: **shipped on main (2026-12-17), material pass 2026-12-18.** This document
+is the design contract, the implementation manual and the record of what shipped
+for the third named visual style: **Liquid Glass**.
 
 The reference is [Artefact](https://github.com/ArtefactApp/Artefact) (Kotlin,
 Jetpack Compose, Kyant's vendored backdrop library). Its `DESIGN.md`, its
@@ -15,18 +15,18 @@ Flutter, so the *results* are ported, not the code.
 |---|---|---|
 | Backdrop = recorded layer under the glass | every glass surface blurs, saturates and **refracts** what is behind it | `BackdropFilter` blur + saturation matrix (`ImageFilter.compose`), `BackdropGroup`/`BackdropFilter.grouped` to share one capture |
 | `lens()` AGSL shader | SDF rounded-rect refraction band at the edge, optional dispersion | **Not ported**: see "Engine constraint" below. Painted optics replace it |
-| `Highlight` AGSL shader | angled specular rim: `pow(abs(dot(grad(sd), normal)), falloff)` | `assets/shaders/glass_optics.frag`, painted with a `FragmentShader` in a `CustomPainter` (paint-path shaders work on both targets) |
-| `glass()` / `wash()` wash + dim layer | tinted wash over the blurred backdrop, heavier dim under text | `GlassSurface` wash + `glassDim` |
+| `Highlight` AGSL shader | angled specular rim | `assets/shaders/glass_optics.frag`: directional rim + top sheen (+ Crystal prism fringe), painted in a `CustomPainter` (paint-path shaders work on both targets) |
+| `glass()` / `wash()` wash + dim layer | tinted wash over the blurred backdrop, heavier dim under text | `GlassSurface` wash gradient + optional dim (`glassDim` is off by default) |
 | `GlassStyle` presets | Default / Frosted / Crystal / Lite, user-tunable | `SundialGlassPreset` (clear / frosted / crystal / lite) in Settings ▸ Glass |
 | `GlassCircle`, `GlassPill`, `GlassChip`, `glassBar()` | glass controls | `GlassIconButton`, `GlassPill`, `GlassChip`, floating shelves |
-| `GlassCard`, `WashPanel`, `GlassListPanel` | frosted panels | `SoftCard`, `SundialShelf`, sheet/menu panels |
+| `GlassCard`, `WashPanel`, `GlassListPanel` | frosted panels | `LiquidCard` (card stock), `SundialShelf`, sheet/menu panels |
 | `GlassSheet`, `GlassDialog`, `GlassMenu`, `GlassToast` | overlays | `AppSheet`, dialogs, `SundialMenuButton`, `SundialNotice` |
 | `GlassTextField` | field on glass | `SundialTextField`, `SundialSearchField`, `SundialSelectField` |
 | `GlassMotion` springs, `LiquidMorph` | spring specs, button→menu morph, press jelly | `lib/core/glass/glass_motion.dart`: `GlassMotion` named specs, `GlassPress`, `GlassMorph` |
 | `Haptics` `Feel` | composition haptics | `HapticFeedback` mapping on Android; no-op elsewhere |
-| `GlassSettings.adaptive` | adaptive ink from screen luminance | **Simplified**: ink comes from the style tokens; a contrast-safe dim keeps text legible on every backdrop (no per-frame PixelCopy) |
-| Wallpaper Aurora | soft aurora behind the glass | `LiquidEnvironment` painter: slow aurora blobs + light bloom |
-| `Candy` accents (Sky, Tomato, Lemon, Mint…) | fixed accent set | `LiquidTokens` accents (sky accent, tomato danger, lemon warning, mint success) |
+| `GlassSettings.adaptive` | adaptive ink from screen luminance | **Simplified**: ink comes from the style tokens; contrast-checked wash keeps text legible on every backdrop (no per-frame PixelCopy) |
+| Wallpaper Aurora | soft aurora behind the glass | `LiquidEnvironment` painter: three-stop sky + five blooms, no dots or grid |
+| `Candy` accents (Sky, Tomato, Lemon, Mint…) | fixed accent set | `LiquidTokens` accents (deep sky accent, tomato danger, amber warning, mint success) |
 
 ### Engine constraint (verified on the device and the desktop)
 
@@ -42,11 +42,16 @@ So the liquid look is built from what is dependable on both targets:
 
 1. a real **backdrop pass** (`ImageFilter.blur` + saturation/brightness colour
    matrix) — the part that makes glass read as glass over moving content;
-2. a **painted optics pass** — the specular rim, the inner bevel, the prismatic
-   edge and the drop shadow — run through `glass_optics.frag` in the paint
-   path, which is where the Kyant highlight shader works;
-3. the **aurora environment** behind everything, which is what gives the blur
-   and the rim something to react to.
+2. a **painted optics pass** — a crisp directional rim (top-left lit, shadow
+   side soft), a soft top sheen and, for Crystal only, a faint prismatic corner
+   fringe. No dark bevel: the earlier inner bevel read as moulded plastic;
+3. the **aurora environment** behind everything: a calm three-stop wall with
+   five soft blooms, no dots and no grid, which gives the blur and the rim
+   something to react to;
+4. a **material hierarchy**: real glass is for chrome that floats (header,
+   dock, sidebar, sheets, menus, round buttons, fields, chips). Content sits on
+   `LiquidCard` stock — a translucent soft gradient with a hairline and top
+   sheen, no backdrop pass — so cards stay readable and scrolling stays cheap.
 
 If `ImageFilter.shader` becomes reliable later, the lens band slots into the
 same `SundialGlassSpec` (the `lensHeight` / `lensAmount` fields are kept).
@@ -58,36 +63,39 @@ Screens read them through `context.mc` (`SundialColors`) like every other
 style; the tokens only exist to fill those roles and the glass recipes.
 
 | Token | Light | Dark | Use |
-|---|---|---|---|---|
-| `auroraTop` / `auroraBottom` | `#DCEAFF` / `#EFE5FF` | `#05070D` / `#0B1120` | Environment gradient |
-| blobs A … E | `#7FCBFF`, `#8FEED0`, `#CDBEFF`, `#FFD2B5`, `#FFE9B5` | `#1B5CFF`, `#0C7F6C`, `#6A3DFF`, `#B36B00`, `#3A56A8` | Aurora blobs |
-| `pageBg` | `#EDF2FB` | `#070A11` | Flat base (edge blur, fallbacks) |
-| `surface` / `surfaceAlt` / `surfaceHigh` | `#FFFFFF` / `#F3F7FE` / `#E6EDF9` | `#111827` / `#161E2E` / `#1D2738` | Solid fallbacks |
-| `ink` / `inkSoft` / `inkFaint` | `#0E1320` / `#3A4A61` / `#55647A` | `#F2F6FF` / `#C2CFE3` / `#97A7BF` | Text |
-| `accent` / `accentSoft` / `onAccent` | `#0A52BE` / `#D6E6FF` / `#FFFFFF` | `#8CC5FF` / `#102544` / `#04121F` | Primary action, selection |
-| `danger` / `dangerSoft` | `#A82019` / `#FFE1DE` | `#FFABA4` / `#3A1512` | Tomato |
-| `warning` / `warningSoft` | `#7A4A00` / `#FFEBC2` | `#FFC46B` / `#3A2807` | Lemon |
-| `success` / `successSoft` | `#0A6349` / `#C8F4E3` | `#5FE0B8` / `#0C2F27` | Mint |
-| spaces `personal` / `work` / `home` | `#9C3616` / `#0A52BE` / `#0A6349` | `#FFB683` / `#8CC5FF` / `#5FE0B8` | Space accents |
-| `glassWash` | `#FFFFFF` @ 0.33 | `#0C1526` @ 0.45 | Glass tint over the backdrop |
-| `glassWashStrong` | `#FFFFFF` @ 0.50 | `#0C1526` @ 0.60 | Panels carrying body text |
-| `glassRim` | `#FFFFFF` @ 0.95 | `#FFFFFF` @ 0.30 | Specular rim |
-| `glassEdge` | `#FFFFFF` @ 0.60 | `#FFFFFF` @ 0.14 | Hairline edge |
-| `glassShadow` | `rgba(16, 24, 48, 0.12)` | `rgba(0, 0, 0, 0.5)` | Drop shadow |
-| `glassDim` | `#FFFFFF` @ 0.16 | `#050912` @ 0.35 | Reading layer under text |
+|---|---|---|---|
+| `auroraTop` / `auroraMid` / `auroraBottom` | `#9AB4DC` / `#B3C5E8` / `#A8BEE3` | `#0A0B1E` / `#12112E` / `#0B0E28` | Environment gradient |
+| blobs A … E | `#D6F5F6`, `#DCC8F6`, `#F8C6E2`, `#8AA4D7`, `#FFFFFF` | `#1E6FD9`, `#7C3AED`, `#D62C86`, `#3B4FD8`, `#A5B4FF` | Aurora blooms (painted at `blobStrengths`) |
+| `bloom` | white @ 0.16 | `#A5B4FF` @ 0.05 | Top-left light bloom |
+| `pageBg` | `#A9BFE4` | `#0A0B1E` | Flat base (fallbacks, edge fade) |
+| `surface` / `surfaceAlt` / `surfaceHigh` | `#FFFFFF` / `#F3F7FE` / `#E6EDF9` | `#14122F` / `#191737` / `#221F47` | Solid fallbacks |
+| `ink` / `inkSoft` / `inkFaint` | `#172033` / `#3D4B63` / `#50607A` | `#EEF1FF` / `#C3CAE6` / `#99A3C4` | Text |
+| `accent` / `accentSoft` / `onAccent` | `#0A4AAE` / `#D6E6FB` / `#FFFFFF` | `#97CAFF` / `#162A52` / `#06121F` | Primary action, selection |
+| `danger` / `dangerSoft` | `#9A1E18` / `#FFE1DE` | `#FFB8B2` / `#3A1512` | Tomato |
+| `warning` / `warningSoft` | `#6B4100` / `#FFEBC2` | `#FFC46B` / `#3A2807` | Lemon |
+| `success` / `successSoft` | `#085840` / `#C8F4E3` | `#5FE0B8` / `#0C2F27` | Mint |
+| spaces `personal` / `work` / `home` | `#8E2F12` / `#0A4AAE` / `#085840` | `#FFB683` / `#97CAFF` / `#5FE0B8` | Space accents |
+| `glassWash` | `#FFFFFF` @ 0.32 | `#C9D2FF` @ 0.12 | Glass tint over the blurred backdrop |
+| `glassWashStrong` | `#F3F6FC` @ 0.86 | `#1A1B3C` @ 0.86 | Frost wash for sheets, menus, fields |
+| `glassRim` / `glassRimSoft` | white @ 0.72 / white @ 0.22 | white @ 0.28 / white @ 0.05 | Specular rim, lit / shadow side |
+| `glassEdge` | `#FFFFFF` @ 0.55 | `#FFFFFF` @ 0.12 | Hairline edge |
+| `glassShadow` | `rgba(23,32,51,0.10)` | `rgba(0,0,0,0.35)` | Soft floating shadow (one layer) |
+| `glassDim` | transparent | transparent | Reading layer (off: the wash carries legibility) |
+
+Content cards are not `glassWash`: `SundialGlassSpec.cardGradient` is the card
+stock (white 62→47% light, `#A5B4FF` 11→6.5% dark) with `cardEdge` and a top
+`cardSheen`. An optional `tint` mixes a category/space colour into that stock.
 
 The semantic colours were tuned until every role met its WCAG floor on the
-worst-case wash-over-aurora surface (`test/liquid_contrast_test.dart` has no
+worst-case glass surface: wall stops, each bloom composited over the top and
+bottom stops at its designed strength, and the top-left bloom, each under
+`glassWash` and `glassWashStrong` (`test/liquid_contrast_test.dart` has no
 excepted pairs): body and secondary text, accent, danger, warning, success and
 the three space accents at 4.5:1; tertiary text and the accent rim at 3:1.
 
 Type: **Plus Jakarta Sans** (SIL OFL, bundled with its OFL.txt), the same family
 Artefact uses. Weights 400 / 500 / 600 / 700 plus italic 400 / 600, matching the
 existing `Nunito` / `Open Sans` font declarations.
-
-Contrast: `test/liquid_contrast_test.dart` checks ink/inkSoft/accent/danger/
-warning/success against the wash colours composited over the brightest and
-darkest aurora stops for both brightnesses (WCAG 2.1, 4.5:1 for body text).
 
 ## 3. Glass primitives (`lib/core/glass/`)
 
@@ -98,25 +106,17 @@ enum SundialGlassPreset { clear, frosted, crystal, lite }
 @immutable
 class SundialGlassSpec {
   final SundialGlassPreset preset;
-  final double blurSigma;      // backdrop blur in logical px
-  final double saturation;     // vibrancy 1.0 = unchanged
-  final double brightness;     // 0 = unchanged, -0.3 darkens a dark menu
-  final Color wash;            // tint over the blurred backdrop
-  final Color dim;             // reading layer (panels that carry text)
-  final Color rim;             // specular rim
-  final double rimAngle;       // radians, 0.785 = top-left light
-  final double rimFalloff;     // pow() sharpness of the rim
-  final Color bevel;           // inner thickness shading
-  final double prism;          // 0..1 chromatic edge strength
-  final Color edge;            // 1px hairline
-  final List<BoxShadow> shadow;   // floating chrome only
-  final bool solid;            // reduce transparency / performance
-  final Color solidFill;
-  final double lensHeight;     // reserved (see engine constraint)
-  final double lensAmount;     // reserved
-  ...
+  final double blurMultiplier;   // blur in logical px × this
+  final double saturation;       // vibrancy 1.0 = unchanged
+  final double brightnessOffset; // menu lift/dim
+  final double tint;             // wash alpha multiplier
+  final double prism;            // 0..1 chromatic corner fringe
+  final bool solid;              // reduce transparency / performance / Lite
+  ...                            // wash, washStrong, cardGradient, cardEdge,
+                                 // rim, rimSoft, edge, shadow, surfaceWash
   factory SundialGlassSpec.resolve(SundialGlassPreset preset, Brightness b,
-      {bool solid = false, bool floating = false, bool menu = false});
+      {bool performanceMode = false, bool reduceTransparency = false,
+      bool floating = false, bool menu = false});
 }
 ```
 
@@ -125,47 +125,47 @@ class SundialGlassSpec {
 class GlassSurface extends StatelessWidget {
   const GlassSurface({
     required this.child,
-    required this.spec,
-    this.borderRadius = const BorderRadius.all(Radius.circular(SundialRadii.lg)),
-    this.padding,
-    this.margin,
-    this.wash,            // override
-    this.shadows,         // override
-    this.optics = true,   // paint rim/bevel/prism
-    this.clipBehavior = Clip.antiAlias,
+    this.spec, this.radius, this.borderRadius, this.padding, this.margin,
+    this.blur = 12, this.wash, this.dim, this.shadows, this.optics = true,
+    this.grouped = false,
   });
 }
 ```
 
 `GlassSurface` paints, bottom to top:
 
-1. optional drop shadow (`BoxShadow`, floating chrome only);
+1. optional soft ambient shadow (floating chrome only);
 2. `ClipRRect` → `BackdropFilter(filter: ImageFilter.compose(outer: blur,
    inner: ColorFilter.matrix(saturation/brightness matrix)))`;
-3. the wash (a `ColoredBox`), then `dim` when `spec.dim.a > 0`;
+3. the wash — a subtle vertical gradient (top ×1.10 alpha → bottom ×0.86) of
+   `spec.surfaceWash` (`menu` uses the frost wash, everything else the light
+   glass wash) — then `dim` when a caller asked for one;
 4. the child;
-5. `CustomPaint(foregroundPainter: GlassOpticsPainter(spec, radius))` — rim
-   light (`glass_optics.frag`, `BlendMode.plus`), inner bevel, prism edge and
-   hairline edge.
+5. `CustomPaint(foregroundPainter: GlassOpticsPainter(spec, radius))` — the
+   specular rim, the top sheen and the Crystal prism fringe.
 
-When `spec.solid` is true (reduce transparency or performance mode) it degrades
-to a flat `DecoratedBox` with `solidFill` and the hairline edge — no filter.
+When `spec.solid` is true (reduce transparency, performance mode or Lite) it
+degrades to a flat `DecoratedBox` with `solidFill` and the hairline edge — no
+filter, no optics.
+
+`LiquidCard` (`lib/core/widgets/glass_kit.dart`) is the content surface: card
+stock gradient, optional `tint` (category/space colour), `fill` for explicit
+hero cards, `opaque` for a panel that covers other content (the Plan month
+sheet), hairline + top sheen, no backdrop filter.
 
 `GlassOpticsPainter` needs the compiled shader. `GlassPrograms` (a tiny
-`ValueNotifier<FragmentShader?>` filled by `GlassPrograms.load()` at app start,
-provided through `GlassScope`) hands it over; when it is null (widget tests,
-startup frames, a device where shaders fail to load) the painter draws the rim
-with a painted gradient arc so every widget test and screenshot still renders.
+`ValueNotifier<FragmentShader?>` filled by `GlassPrograms.load()` at app start)
+hands it over; when it is null (widget tests, startup frames, a device where
+shaders fail to load) the painter draws the rim and sheen with gradients so
+every widget test and screenshot still renders.
 
 ```dart
 // glass_motion.dart
 class GlassMotion {
-  static const snappy = SpringDescription(mass: 1, stiffness: 520, damping: 32);
-  static const bouncy = SpringDescription(mass: 1, stiffness: 420, damping: 22);
-  static const gentle = SpringDescription(mass: 1, stiffness: 300, damping: 30);
-  static const pressScale = 0.94;      // Artefact's jelly press
-  static const unfold = Duration(milliseconds: 260);
-  static const fold = Duration(milliseconds: 180); // leaving is faster
+  static const snappy = SpringDescription(mass: 1, stiffness: 640, damping: 38);
+  static const pressScale = 0.945;
+  static const unfold = Duration(milliseconds: 240);
+  static const fold = Duration(milliseconds: 160);
 }
 ```
 
@@ -176,31 +176,37 @@ button and menus opening out of a round button.
 
 ```dart
 // liquid_environment.dart
-class LiquidEnvironment extends StatefulWidget; // aurora blobs + bloom
+class LiquidEnvironment extends StatefulWidget; // aurora wall + 5 blooms
 ```
 
-One `CustomPainter` in a `RepaintBoundary`, five slow drifting radial blobs
-(24–60 s loops), static when `performanceMode` or reduce-motion is set.
+One `CustomPainter` in a `RepaintBoundary`: a three-stop wall gradient and five
+slowly drifting blooms at their token strengths (56 s loop), static when
+`performanceMode` or reduce-motion is set. `AppBackground` skips the dots/grid
+pattern entirely in Liquid.
 
 ## 4. Component recipes
 
 | Component | Liquid recipe |
 |---|---|
-| `SoftCard` | `GlassSurface` (`clear` preset, radius 24), `dim` on, no shadow |
-| `SundialShelf` (nav bar, dock, shelves) | floating `GlassSurface` (`floating: true`, radius 34) with shadow, blur 18 |
-| `SundialSidebar` | floating rail: glass on the rail items, the rail itself keeps the background visible |
-| `SundialNavBar` selected lens | candy pill: accent fill, white ink, inner gloss; slides with `GlassMotion.snappy` |
-| `AppSheet` | glass sheet, radius 32 top, drag handle, scrim blur |
-| `SundialMenuButton` | `menu` preset (blur ×1.5, slight brightness lift, no dim), radius 20, opens with `GlassMorph` |
-| `SundialTextField` / search / select | inset glass well: wash + inner bevel, accent rim on focus |
-| `SundialSegmented` | glass track, candy thumb sliding with `snappy` |
-| `TinySwitch` | glass track, white thumb with spring |
-| `SundialProgress` | glass track, candy fill |
-| `GlassIconButton` / `Pressable` | `GlassPress` + circular glass at 40 dp |
-| `AppEmptyState` / `SundialNotice` | glass panel / glass toast capsule |
+| `SoftCard` / `LiquidCard` | content card stock, radius 24, optional tint/fill; no backdrop filter |
+| `SoftCard(color:)` | opaque colour = `fill` hero card; translucent colour = tint |
+| `SundialShelf` (nav bar, dock, shelves) | floating `GlassSurface`, radius 32, blur 20, one soft shadow |
+| `SundialNavBar` selected lens | `GlassCandyPill`: accent gradient, 1.2 dp rim, no glow, 52 dp tall; outlined glyphs in `onAccent` |
+| `SpacesShelf` | the same shelf + lens tinted with the active space colour |
+| `SundialSidebar` (desktop) | floating glass rail; selected row uses the accent gradient and `onAccent` ink |
+| Mobile header | one floating glass capsule (blur 16, radius 26); add button + flat ink icons |
+| `AppSheet` / dialog / menus | `menu: true` frost glass (blur 26, `glassWashStrong`), radius 28–32 |
+| `SundialTextField` / search / select / date | `GlassWell`: glass well, blur 8, hairline, accent focus rim |
+| `SundialSegmented` | glass track (blur 10) + flat accent thumb sliding on `snappy` |
+| `TinySwitch` | flat track (accent when on, ink/white 12–14% when off) + white thumb with spring |
+| `SundialProgress` | flat track (ink/white 10–12%) + accent fill |
+| `GlassIconButton` / `Pressable` | `GlassPress` + circular glass at 40 dp (`flat: true` inside glass bars) |
+| `AppEmptyState` / `SundialNotice` | `LiquidCard` panel / floating glass toast capsule |
 | `SundialPage` header | floating glass round buttons (back, actions), title in ink |
-| Calendar blocks, task cards, chips | tokens only: candy tint fills (`accent`, `personal`, `work`, `home`) at 0.16 alpha over the card wash + 1px tinted edge |
-| Settings rows | glass sections (radius 24), rows flat on the glass, 28 px icons in candy tiles |
+| Task cards | `LiquidCard(tint: space colour)`; urgent gets the danger hairline; no nested card |
+| Calendar chips, tag chips | 12% candy tint + 32% tinted hairline (or card hairline when idle) |
+| Plan month / timeline panels | `LiquidGlassPanel(opaque: true)` so a folded panel hides the timeline |
+| Settings sections | `SoftCard` → `LiquidCard`, rows flat, 28 px icons in candy tiles |
 
 ## 5. Sound pack — `SundialSoundPack.liquid`
 
@@ -228,6 +234,8 @@ Aero does); the user can still pick any pack afterwards.
   Clear / Frosted / Crystal / Lite, and a **Reduce transparency** switch that
   draws every glass surface solid (also forced by Performance mode and by the
   platform's high-contrast / reduce-transparency accessibility flag).
+- The Background row is hidden while Liquid is selected: Liquid always paints
+  its aurora, never dots or the grid.
 
 `Settings ▸ Sounds`: the pack segmented gains **Liquid**.
 
@@ -239,17 +247,20 @@ and therefore synced/backed up with the rest.
 
 Widget/unit (all in `flutter test`):
 
-- `test/liquid_contrast_test.dart` — every text token against both wash
-  composites over the brightest/darkest aurora stops, light and dark.
+- `test/liquid_contrast_test.dart` — every text token against every wall stop,
+  each bloom at its designed strength, the bloom, both washes, light and dark.
 - `test/style_system_test.dart` — extended: `liquid` resolves with its own
   palette/font/environment, performance mode drops blur and shadows, and the
   existing date-picker legibility loop covers the new style.
 - `test/liquid_glass_test.dart` — `GlassSurface` paints a `BackdropFilter` with
-  the composed blur+colour filter, the wash and the optics painter; solid mode
-  paints no filter; `GlassPress` scales on press and releases.
+  the composed blur+colour filter, the wash gradient and the optics painter;
+  solid mode paints no filter; `GlassPress` scales on press and releases.
 - `test/liquid_kit_test.dart` — kit widgets under the Liquid theme (card,
   shelf, sheet, menu, field, segmented, switch, progress) build and expose the
-  expected glass pieces.
+  expected pieces.
+- `test/liquid_features_test.dart` — calendar/task/tag/journal/home/stats
+  recipes use the liquid surfaces and tints.
+- `test/liquid_settings_test.dart` — style segment, Glass section, sound pack.
 - `test/sound_assets_test.dart` — already iterates `SundialSoundPack.values`,
   so the new pack is covered by the generator + rename checks.
 - `test/l10n_test.dart` — the new ARB keys exist in both locales.

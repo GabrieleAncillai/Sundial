@@ -91,6 +91,7 @@ class GlassIconButton extends StatelessWidget {
     this.tooltip,
     this.size = 40,
     this.badge,
+    this.flat = false,
   });
 
   final IconData icon;
@@ -99,11 +100,41 @@ class GlassIconButton extends StatelessWidget {
   final double size;
   final Widget? badge;
 
+  /// Draws just the ink glyph with a 40 dp hit target, for buttons that live
+  /// inside an already-glass bar (a glass circle inside glass is a bubble).
+  final bool flat;
+
   @override
   Widget build(BuildContext context) {
-    final button = context.style.isLiquid ? _buildLiquid(context) : _buildFlat(context);
+    final button = context.style.isLiquid
+        ? (flat ? _buildLiquidFlat(context) : _buildLiquid(context))
+        : _buildFlat(context);
     final tip = tooltip;
     return tip == null ? button : Tooltip(message: tip, child: button);
+  }
+
+  Widget _buildLiquidFlat(BuildContext context) {
+    final c = context.mc;
+    return GlassPress(
+      onTap: onTap,
+      semanticLabel: tooltip,
+      semanticButton: true,
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            AeroGlyph(
+              icon: icon,
+              size: size * 0.48,
+              color: onTap == null ? c.textTertiary : c.text.withValues(alpha: 0.82),
+            ),
+            if (badge != null) Positioned(top: 2, right: 2, child: badge!),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _buildLiquid(BuildContext context) {

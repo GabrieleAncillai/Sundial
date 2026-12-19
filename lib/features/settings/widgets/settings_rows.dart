@@ -85,7 +85,9 @@ class _SettingsSectionState extends State<SettingsSection> {
     final c = context.mc;
     final rows = <Widget>[];
     for (var index = 0; index < widget.children.length; index++) {
-      if (index > 0) rows.add(Divider(height: 1, indent: 58, color: c.border));
+      if (index > 0) {
+        rows.add(Divider(height: 1, indent: 58, endIndent: context.style.isLiquid ? 16 : 0, color: c.border));
+      }
       final key = _keys[index] ??= GlobalKey(debugLabel: 'setting-row-$index');
       rows.add(
         AnimatedContainer(

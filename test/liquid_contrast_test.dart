@@ -27,29 +27,28 @@ String _hex(Color color) =>
 
 /// The worst-case glass surfaces for [tokens]:
 ///
-/// * light: both aurora stops, the first blob (`blobs.first`) and the darkest
-///   blob;
-/// * dark: `auroraTop` and the brightest blob.
+/// * every wall stop;
+/// * every bloom painted at its designed strength over the top and bottom
+///   stops (what the environment can actually put behind glass);
+/// * the top-left bloom.
 ///
 /// Each backdrop is composited with both `glassWash` and `glassWashStrong`.
 List<_GlassSurface> _glassSurfaces(LiquidTokens tokens) {
-  final backdrops = <(String, Color)>[];
-  if (tokens.brightness == Brightness.light) {
-    final darkest = tokens.blobs.reduce(
-      (a, b) => LiquidTokens.luminance(a) <= LiquidTokens.luminance(b) ? a : b,
-    );
-    backdrops.addAll(<(String, Color)>[
-      ('auroraTop', tokens.auroraTop),
-      ('auroraBottom', tokens.auroraBottom),
-      ('blobs.first', tokens.blobs.first),
-      ('darkestBlob', darkest),
-    ]);
-  } else {
-    final brightest = tokens.blobs.reduce(
-      (a, b) => LiquidTokens.luminance(a) >= LiquidTokens.luminance(b) ? a : b,
-    );
-    backdrops.addAll(<(String, Color)>[('auroraTop', tokens.auroraTop), ('brightestBlob', brightest)]);
+  final backdrops = <(String, Color)>[
+    ('auroraTop', tokens.auroraTop),
+    ('auroraMid', tokens.auroraMid),
+    ('auroraBottom', tokens.auroraBottom),
+  ];
+  for (var i = 0; i < tokens.blobs.length; i++) {
+    final strength = i < tokens.blobStrengths.length ? tokens.blobStrengths[i] : 0.3;
+    final blob = tokens.blobs[i].withValues(alpha: strength);
+    backdrops.add(('blob[$i] over top', Color.alphaBlend(blob, tokens.auroraTop)));
+    backdrops.add(('blob[$i] over bottom', Color.alphaBlend(blob, tokens.auroraBottom)));
   }
+  backdrops.add((
+    'bloom',
+    Color.alphaBlend(tokens.bloom.withValues(alpha: tokens.bloomStrength), tokens.auroraTop),
+  ));
 
   final surfaces = <_GlassSurface>[];
   for (final (backdropName, backdrop) in backdrops) {

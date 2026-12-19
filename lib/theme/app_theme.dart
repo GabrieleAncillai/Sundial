@@ -286,7 +286,12 @@ class SundialTheme {
           (states) => states.contains(WidgetState.selected) ? c.accent : Colors.transparent,
         ),
         checkColor: WidgetStatePropertyAll(c.onAccent),
-        side: BorderSide(color: aero ? style.rim : c.borderStrong, width: 1.5),
+        side: BorderSide(
+          color: style.isLiquid
+              ? c.textTertiary.withValues(alpha: 0.75)
+              : (aero ? style.rim : c.borderStrong),
+          width: 1.5,
+        ),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(SundialRadii.xxs)),
       ),
       switchTheme: SwitchThemeData(

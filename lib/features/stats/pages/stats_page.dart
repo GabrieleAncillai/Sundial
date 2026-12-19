@@ -161,15 +161,7 @@ class _StatsPageState extends ConsumerState<StatsPage> {
           ),
           const SizedBox(height: 12),
           if (context.style.isLiquid)
-            LayoutBuilder(
-              builder: (context, constraints) => SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minWidth: constraints.maxWidth),
-                  child: rangeSelector,
-                ),
-              ),
-            )
+            SingleChildScrollView(scrollDirection: Axis.horizontal, child: rangeSelector)
           else
             rangeSelector,
           const SizedBox(height: 6),
@@ -229,23 +221,28 @@ class _StatsPageState extends ConsumerState<StatsPage> {
           const SizedBox(height: 18),
           SoftCard(
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.work_history_outlined, size: 19, color: c.accent),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
+                Row(
+                  children: [
+                    Icon(Icons.work_history_outlined, size: 19, color: c.accent),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
                         l10n.shiftHours,
                         style: SundialType.body(13.5, weight: FontWeight.w700, color: c.text),
                       ),
-                      Text(l10n.shiftHoursHint, style: SundialType.body(10.5, color: c.textSecondary)),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(width: 10),
+                    Text(_duration(shiftTime), style: SundialType.title(15, color: c.text)),
+                  ],
                 ),
-                Text(_duration(shiftTime), style: SundialType.title(15, color: c.text)),
+                const SizedBox(height: 4),
+                Padding(
+                  padding: const EdgeInsets.only(left: 31),
+                  child: Text(l10n.shiftHoursHint, style: SundialType.body(10.5, color: c.textSecondary)),
+                ),
               ],
             ),
           ),
@@ -637,34 +634,39 @@ class _BarChart extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.mc;
     final top = values.isEmpty ? 1.0 : math.max(1.0, values.reduce(math.max));
-    return SizedBox(
-      height: 100,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          for (var index = 0; index < values.length; index++)
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 1.4),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    Container(
-                      height: math.max(3, values[index] / top * 82),
+    final emptyBar = context.style.isLiquid ? context.mc.text.withValues(alpha: 0.08) : c.surfaceHigh;
+    return Column(
+      children: [
+        SizedBox(
+          height: 84,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              for (var index = 0; index < values.length; index++)
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 1.4),
+                    child: Container(
+                      height: math.max(3, values[index] / top * 80),
                       decoration: BoxDecoration(
-                        color: values[index] == 0 ? c.surfaceHigh : c.accent,
+                        color: values[index] == 0 ? emptyBar : c.accent,
                         borderRadius: BorderRadius.circular(SundialRadii.marker),
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    if (index == 0 || index == values.length - 1)
-                      Text('${index + 1}', style: SundialType.label(8, color: c.textTertiary)),
-                  ],
+                  ),
                 ),
-              ),
-            ),
-        ],
-      ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 5),
+        Row(
+          children: [
+            Text('1', style: SundialType.label(9, color: c.textTertiary)),
+            const Spacer(),
+            Text('${values.length}', style: SundialType.label(9, color: c.textTertiary)),
+          ],
+        ),
+      ],
     );
   }
 }
