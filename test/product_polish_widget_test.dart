@@ -311,8 +311,9 @@ void main() {
 
     // The sidebar lists the top-level sections and Appearance is selected.
     expect(find.byType(SundialSidebar), findsOneWidget);
-    expect(find.byType(SundialSidebarItem), findsNWidgets(6));
+    expect(find.byType(SundialSidebarItem), findsNWidgets(7));
     expect(find.text('Appearance'), findsWidgets);
+    expect(find.text('Stats'), findsOneWidget);
 
     // Search and list rows share the same horizontal insets as the main rail.
     final search = tester.getRect(find.byType(SundialSearchField));

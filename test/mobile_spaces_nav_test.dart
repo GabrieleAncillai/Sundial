@@ -24,36 +24,51 @@ void main() {
   group('phone destination map', () {
     test('the destination list follows the enum order', () {
       expect(shellDestinations.map((spec) => spec.id).toList(), ShellDestination.values);
+      expect(sidebarDestinations.map((spec) => spec.id), isNot(contains(ShellDestination.stats)));
+      expect(sidebarDestinations, hasLength(ShellDestination.values.length - 1));
     });
 
-    test('six phone slots cover every destination exactly once', () {
-      expect(phoneSlots, hasLength(6));
-      final covered = [for (final slot in phoneSlots) ...slot];
-      expect(covered.toSet(), ShellDestination.values.toSet());
-      expect(covered, hasLength(ShellDestination.values.length));
+    test('five phone slots cover every main destination; the toggle adds Stats', () {
+      final base = phoneSlotsFor(false);
+      expect(base, hasLength(5));
+      final covered = [for (final slot in base) ...slot];
+      expect(covered.toSet(), ShellDestination.values.toSet()..remove(ShellDestination.stats));
+      expect(covered, hasLength(ShellDestination.values.length - 1));
+      expect(phoneSlotFor(ShellDestination.stats), -1);
+
+      final withStats = phoneSlotsFor(true);
+      expect(withStats, hasLength(6));
+      final all = [for (final slot in withStats) ...slot];
+      expect(all.toSet(), ShellDestination.values.toSet());
+      expect(all, hasLength(ShellDestination.values.length));
     });
 
     test('the Spaces slot owns the three spaces and the rest are single', () {
-      expect(phoneSlots[phoneSpacesSlot].toSet(), {
-        ShellDestination.work,
-        ShellDestination.home,
-        ShellDestination.personal,
-      });
-      for (var i = 0; i < phoneSlots.length; i++) {
-        if (i == phoneSpacesSlot) continue;
-        expect(phoneSlots[i], hasLength(1), reason: 'slot $i');
+      for (final slots in [phoneSlotsFor(false), phoneSlotsFor(true)]) {
+        expect(slots[phoneSpacesSlot].toSet(), {
+          ShellDestination.work,
+          ShellDestination.home,
+          ShellDestination.personal,
+        });
+        for (var i = 0; i < slots.length; i++) {
+          if (i == phoneSpacesSlot) continue;
+          expect(slots[i], hasLength(1), reason: 'slot $i');
+        }
       }
     });
 
     test('every destination resolves to its phone slot', () {
       expect(phoneSlotFor(ShellDestination.today), 0);
-      for (final destination in phoneSlots[phoneSpacesSlot]) {
-        expect(phoneSlotFor(destination), phoneSpacesSlot);
+      for (final slots in [phoneSlotsFor(false), phoneSlotsFor(true)]) {
+        final showStats = slots.length == 6;
+        for (final destination in slots[phoneSpacesSlot]) {
+          expect(phoneSlotFor(destination, showStats: showStats), phoneSpacesSlot);
+        }
+        expect(phoneSlotFor(ShellDestination.plan, showStats: showStats), 2);
+        expect(phoneSlotFor(ShellDestination.journal, showStats: showStats), 3);
+        expect(phoneSlotFor(ShellDestination.finance, showStats: showStats), showStats ? 5 : 4);
       }
-      expect(phoneSlotFor(ShellDestination.plan), 2);
-      expect(phoneSlotFor(ShellDestination.journal), 3);
-      expect(phoneSlotFor(ShellDestination.stats), 4);
-      expect(phoneSlotFor(ShellDestination.finance), 5);
+      expect(phoneSlotFor(ShellDestination.stats, showStats: true), 4);
     });
 
     test('space ids round-trip through their destination', () {

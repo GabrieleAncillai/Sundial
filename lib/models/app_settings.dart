@@ -71,6 +71,9 @@ abstract final class SettingsKeys {
 
   /// Pauses running sessions at the local day boundary.
   static const autoPauseAtMidnight = 'autoPauseAtMidnight';
+
+  /// Shows the optional Stats slot in the phone bottom bar.
+  static const statsInMobileTabs = 'statsInMobileTabs';
 }
 
 /// The finish decision: ask every time, or remember one of the two answers.
@@ -135,6 +138,7 @@ class AppSettings {
     this.finishBehavior = TimeFinishBehavior.ask,
     this.runawayWarnHours = 8,
     this.autoPauseAtMidnight = false,
+    this.statsInMobileTabs = false,
   });
 
   final ThemeMode themeMode;
@@ -226,6 +230,10 @@ class AppSettings {
 
   /// Pauses running sessions at the local day boundary.
   final bool autoPauseAtMidnight;
+
+  /// Adds the Stats destination back to the phone bottom bar. Off by default
+  /// because Stats lives in Settings; the toggle is visible on every layout.
+  final bool statsInMobileTabs;
 
   Duration get commute => Duration(minutes: sleepCommuteMinutes);
   Duration get windDown => Duration(minutes: sleepWindDownMinutes);
@@ -321,6 +329,7 @@ class AppSettings {
       finishBehavior: _finishBehavior(values[SettingsKeys.finishBehavior]),
       runawayWarnHours: _runawayHours(values[SettingsKeys.runawayWarnHours]),
       autoPauseAtMidnight: values[SettingsKeys.autoPauseAtMidnight] == 'true',
+      statsInMobileTabs: values[SettingsKeys.statsInMobileTabs] == 'true',
     );
   }
 
@@ -488,6 +497,7 @@ class AppSettings {
     TimeFinishBehavior? finishBehavior,
     int? runawayWarnHours,
     bool? autoPauseAtMidnight,
+    bool? statsInMobileTabs,
   }) => AppSettings(
     themeMode: themeMode ?? this.themeMode,
     locale: clearLocale ? null : (locale ?? this.locale),
@@ -533,5 +543,6 @@ class AppSettings {
     finishBehavior: finishBehavior ?? this.finishBehavior,
     runawayWarnHours: runawayWarnHours ?? this.runawayWarnHours,
     autoPauseAtMidnight: autoPauseAtMidnight ?? this.autoPauseAtMidnight,
+    statsInMobileTabs: statsInMobileTabs ?? this.statsInMobileTabs,
   );
 }

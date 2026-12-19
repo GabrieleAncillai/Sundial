@@ -302,6 +302,13 @@ final undatedCompletedProvider = StreamProvider.family<List<Entry>, LocalDate>((
   return ref.watch(repositoryProvider).watchUndatedCompletedBetween(start, end);
 }, isAutoDispose: true);
 
+final undatedCompletedRangeProvider = StreamProvider.family<List<Entry>, DateRange>((ref, range) {
+  final zone = ref.watch(deviceTimeZoneProvider);
+  final start = instantAt(range.start, 0, zone).toUtc();
+  final end = instantAt(range.end.addDays(1), 0, zone).toUtc();
+  return ref.watch(repositoryProvider).watchUndatedCompletedBetween(start, end);
+}, isAutoDispose: true);
+
 final entryTimeProvider = StreamProvider.family<List<TimeEntry>, String>(
   (ref, entryId) => ref.watch(repositoryProvider).watchTimeEntriesForEntry(entryId),
   isAutoDispose: true,

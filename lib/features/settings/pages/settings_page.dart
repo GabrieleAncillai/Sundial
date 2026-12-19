@@ -14,6 +14,7 @@ import '../../finance/widgets/currency_picker_sheet.dart';
 import '../../mcp/pages/mcp_page.dart';
 import '../../sync/pages/devices_page.dart';
 import '../widgets/settings_rows.dart';
+import '../widgets/stats_settings_section.dart';
 import 'about_page.dart';
 import 'settings_detail_page.dart';
 
@@ -90,6 +91,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 ],
               ),
           ] else ...[
+            const StatsSettingsSection(),
             SettingsSection(
               title: l10n.generalSection,
               children: [
@@ -208,6 +210,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
 
   Widget _paneBody(BuildContext context, AppLocalizations l10n, AppSettings settings, int pairedCount) {
     switch (_desktopSection) {
+      case _DesktopSettingsSection.stats:
+        return const StatsSettingsSection();
       case _DesktopSettingsSection.online:
         return SingleChildScrollView(
           padding: const EdgeInsets.only(bottom: 20),
@@ -323,6 +327,20 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   }
 
   List<_SettingLink> _entries(AppLocalizations l10n, AppSettings settings) => [
+    _SettingLink(
+      icon: Icons.insights_outlined,
+      title: l10n.statsOpen,
+      subtitle: l10n.stats,
+      keywords: 'stats statistics report reports charts estadisticas informes',
+      section: SettingsDetailSection.stats,
+    ),
+    _SettingLink(
+      icon: Icons.insights,
+      title: l10n.statsInMobileTabs,
+      subtitle: l10n.stats,
+      keywords: 'stats bottom bar mobile tabs estadisticas barra inferior movil',
+      section: SettingsDetailSection.stats,
+    ),
     _SettingLink(
       icon: Icons.palette_outlined,
       title: l10n.style,
@@ -674,6 +692,12 @@ class _SettingsSidebar extends StatelessWidget {
                       ),
                 ] else ...[
                   SundialSidebarItem(
+                    icon: Icons.insights_outlined,
+                    title: l10n.stats,
+                    selected: selected == _DesktopSettingsSection.stats,
+                    onTap: () => onSelected(_DesktopSettingsSection.stats),
+                  ),
+                  SundialSidebarItem(
                     icon: Icons.palette_outlined,
                     title: l10n.appearanceSection,
                     selected: selected == _DesktopSettingsSection.appearance,
@@ -735,6 +759,7 @@ class _SidebarDivider extends StatelessWidget {
 }
 
 enum _DesktopSettingsSection {
+  stats,
   appearance,
   preferences,
   data,
@@ -743,6 +768,7 @@ enum _DesktopSettingsSection {
   developer;
 
   SettingsDetailSection? get detail => switch (this) {
+    _DesktopSettingsSection.stats => SettingsDetailSection.stats,
     _DesktopSettingsSection.appearance => SettingsDetailSection.appearance,
     _DesktopSettingsSection.preferences => SettingsDetailSection.preferences,
     _DesktopSettingsSection.data => SettingsDetailSection.data,
@@ -752,6 +778,7 @@ enum _DesktopSettingsSection {
   };
 
   static _DesktopSettingsSection fromDetail(SettingsDetailSection section) => switch (section) {
+    SettingsDetailSection.stats => _DesktopSettingsSection.stats,
     SettingsDetailSection.appearance => _DesktopSettingsSection.appearance,
     SettingsDetailSection.preferences => _DesktopSettingsSection.preferences,
     SettingsDetailSection.data => _DesktopSettingsSection.data,
@@ -760,6 +787,7 @@ enum _DesktopSettingsSection {
   };
 
   String title(AppLocalizations l10n) => switch (this) {
+    _DesktopSettingsSection.stats => l10n.stats,
     _DesktopSettingsSection.appearance => l10n.appearanceSection,
     _DesktopSettingsSection.preferences => l10n.preferencesSection,
     _DesktopSettingsSection.data => l10n.dataSection,
@@ -769,6 +797,7 @@ enum _DesktopSettingsSection {
   };
 
   String subtitle(AppLocalizations l10n) => switch (this) {
+    _DesktopSettingsSection.stats => l10n.statsSectionSubtitle,
     _DesktopSettingsSection.appearance => l10n.appearanceSubtitle,
     _DesktopSettingsSection.preferences => l10n.preferencesSubtitle,
     _DesktopSettingsSection.data => l10n.dataSubtitle,

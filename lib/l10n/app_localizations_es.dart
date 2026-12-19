@@ -2244,6 +2244,65 @@ class AppLocalizationsEs extends AppLocalizations {
   String get rangeYear => 'Año';
 
   @override
+  String get previousPeriod => 'Periodo anterior';
+
+  @override
+  String get nextPeriod => 'Periodo siguiente';
+
+  @override
+  String get allActivities => 'Todas las actividades';
+
+  @override
+  String get activities => 'Actividades';
+
+  @override
+  String get noActivitiesInRange => 'No hay actividades en este rango.';
+
+  @override
+  String get reportFilters => 'Filtros del informe';
+
+  @override
+  String get reportFiltersSubtitle =>
+      'Limita actividades, tiempo registrado y exportaciones a los grupos que elijas.';
+
+  @override
+  String get filterSpaces => 'Espacios';
+
+  @override
+  String get filterJobs => 'Trabajos';
+
+  @override
+  String get filterPeople => 'Personas';
+
+  @override
+  String get filterHome => 'Casa';
+
+  @override
+  String get filterProjects => 'Proyectos';
+
+  @override
+  String get filterClearAll => 'Limpiar todo';
+
+  @override
+  String get filterApply => 'Aplicar filtros';
+
+  @override
+  String get statsOpen => 'Abrir estadísticas';
+
+  @override
+  String get statsOpenSubtitle => 'Gráficas, desgloses y exportación de informes';
+
+  @override
+  String get statsInMobileTabs => 'Mostrar Estadísticas en la barra inferior móvil';
+
+  @override
+  String get statsInMobileTabsSubtitle =>
+      'Añade la pestaña Estadísticas al diseño móvil en cualquier dispositivo.';
+
+  @override
+  String get statsSectionSubtitle => 'Estadísticas, informes y pestaña móvil';
+
+  @override
   String get exportReport => 'Exportar informe';
 
   @override

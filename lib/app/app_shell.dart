@@ -251,7 +251,10 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
   bool get _reducedMotion => MediaQuery.disableAnimationsOf(context) || context.style.performanceMode;
 
   /// Index of the phone slot that owns the current destination.
-  int get _phoneSlot => phoneSlotFor(shellDestinations[_index].id);
+  int get _phoneSlot {
+    final showStats = ref.read(settingsProvider).statsInMobileTabs;
+    return phoneSlotFor(shellDestinations[_index].id, showStats: showStats);
+  }
 
   /// The phone bar's Spaces slot is a second level: tapping it opens the
   /// shelf; tapping it again (or tapping outside) closes it.
@@ -260,7 +263,8 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
       _toggleSpaces();
       return;
     }
-    _selectTab(phoneSlots[slot].first.index);
+    final showStats = ref.read(settingsProvider).statsInMobileTabs;
+    _selectTab(phoneSlotsFor(showStats)[slot].first.index);
   }
 
   void _toggleSpaces() {
@@ -322,15 +326,23 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
       final becameEnabled = next.soundsEnabled && previous?.soundsEnabled != true;
       final packChanged = next.soundsEnabled && previous?.soundPack != next.soundPack;
       if (becameEnabled || packChanged) ref.read(soundControllerProvider).preload();
+      if (previous?.statsInMobileTabs == true &&
+          !next.statsInMobileTabs &&
+          shellDestinations[_index].id == ShellDestination.stats) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) setState(() => _index = ShellDestination.today.index);
+        });
+      }
     });
     final spaces = ref.watch(spacesProvider).value ?? fallbackSpaces;
+    final showStatsInMobileTabs = settings.statsInMobileTabs;
 
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.keyF, control: true): _openSearch,
-        for (var index = 0; index < shellDestinations.length; index++)
+        for (var index = 0; index < sidebarDestinations.length; index++)
           SingleActivator(LogicalKeyboardKey(LogicalKeyboardKey.digit1.keyId + index), control: true): () =>
-              _selectTab(index),
+              _selectTab(sidebarDestinations[index].id.index),
       },
       child: Focus(
         autofocus: true,
@@ -354,11 +366,20 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
                       if (mounted) _closeSpaces();
                     });
                   }
+                  // Ignore stale internal indices after layout changes; the
+                  // listener above also resets Stats when its bar slot is off.
+                  if (!showStatsInMobileTabs &&
+                      shellDestinations[_index].id == ShellDestination.stats &&
+                      !desktop) {
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      if (mounted) setState(() => _index = ShellDestination.today.index);
+                    });
+                  }
                   final content = _shellContent(context, spaces, desktop);
                   if (!desktop) return content;
                   final rail = _SideRail(
-                    index: _index,
-                    items: shellDestinations,
+                    selectedId: shellDestinations[_index].id,
+                    items: sidebarDestinations,
                     settings: settings,
                     searchController: _sideSearch,
                     searchFocus: _sideSearchFocus,
@@ -417,7 +438,7 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
         navBar: SundialNavBar(
           index: _phoneSlot,
           onSelected: _selectPhoneSlot,
-          items: _phoneNavItems(context),
+          items: _phoneNavItems(context, ref.read(settingsProvider).statsInMobileTabs),
           dots: {phoneSpacesSlot: Color(dotColor)},
         ),
         child: body,
@@ -437,7 +458,7 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
                 bottom: SundialNavBar.height + SundialNavBar.bottomGap + media.padding.bottom,
                 child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: _closeSpaces),
               ),
-            _spacesShelfLayer(media, spaces, spaceId),
+            _spacesShelfLayer(media, spaces, spaceId, ref.read(settingsProvider).statsInMobileTabs),
           ],
         ),
       );
@@ -542,9 +563,9 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SearchPage(initialQuery: query)));
   }
 
-  /// Phone bottom-bar items, derived from [phoneSlots] so the bar order and
-  /// the slot mapping can never disagree.
-  List<SundialNavItem> _phoneNavItems(BuildContext context) {
+  /// Phone bottom-bar items, derived from [phoneSlotsFor] so the bar order
+  /// and the slot mapping can never disagree.
+  List<SundialNavItem> _phoneNavItems(BuildContext context, bool showStats) {
     final l10n = context.l10n;
     SundialNavItem itemFor(ShellDestination destination) {
       final spec = shellDestinations[destination.index];
@@ -552,7 +573,7 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
     }
 
     return [
-      for (final slot in phoneSlots)
+      for (final slot in phoneSlotsFor(showStats))
         if (slot.length == 1)
           itemFor(slot.first)
         else
@@ -571,11 +592,12 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
     orElse: () => fallbackSpaces.firstWhere((space) => space.id == id),
   );
 
-  Widget _spacesShelfLayer(MediaQueryData media, List<Space> spaces, String spaceId) {
+  Widget _spacesShelfLayer(MediaQueryData media, List<Space> spaces, String spaceId, bool showStats) {
     // The stage insets the bar by 8 dp on each side; the slot geometry matches
     // SundialNavBar so the caret lands on the Spaces slot at any width.
     final shelfWidth = media.size.width - 16;
-    final slot = (shelfWidth - SundialNavBar.shelfPadding * 2) / phoneSlots.length;
+    final slotCount = phoneSlotsFor(showStats).length;
+    final slot = (shelfWidth - SundialNavBar.shelfPadding * 2) / slotCount;
     final caretX = SundialNavBar.shelfPadding + slot * (phoneSpacesSlot + 0.5);
     final bottom = SundialNavBar.bottomGap + media.padding.bottom + SundialNavBar.height + SpacesShelf.gap;
     return Positioned(
@@ -646,7 +668,7 @@ class _FilterBadge extends StatelessWidget {
 
 class _SideRail extends StatelessWidget {
   const _SideRail({
-    required this.index,
+    required this.selectedId,
     required this.items,
     required this.settings,
     required this.searchController,
@@ -659,7 +681,7 @@ class _SideRail extends StatelessWidget {
     required this.onFilter,
   });
 
-  final int index;
+  final ShellDestination selectedId;
   final List<ShellDestinationSpec> items;
   final AppSettings settings;
   final TextEditingController searchController;
@@ -714,8 +736,8 @@ class _SideRail extends StatelessWidget {
                     icon: items[itemIndex].icon,
                     selectedIcon: items[itemIndex].selectedIcon,
                     title: _AppShellState._label(context, items[itemIndex].id),
-                    selected: itemIndex == index,
-                    onTap: () => onSelected(itemIndex),
+                    selected: items[itemIndex].id == selectedId,
+                    onTap: () => onSelected(items[itemIndex].id.index),
                   ),
               ],
             ),

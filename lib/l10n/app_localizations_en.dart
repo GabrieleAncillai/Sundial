@@ -2229,6 +2229,63 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rangeYear => 'Year';
 
   @override
+  String get previousPeriod => 'Previous period';
+
+  @override
+  String get nextPeriod => 'Next period';
+
+  @override
+  String get allActivities => 'All activities';
+
+  @override
+  String get activities => 'Activities';
+
+  @override
+  String get noActivitiesInRange => 'No activities in this range.';
+
+  @override
+  String get reportFilters => 'Report filters';
+
+  @override
+  String get reportFiltersSubtitle => 'Limit activities, tracked time and exports to the groups you choose.';
+
+  @override
+  String get filterSpaces => 'Spaces';
+
+  @override
+  String get filterJobs => 'Jobs';
+
+  @override
+  String get filterPeople => 'People';
+
+  @override
+  String get filterHome => 'Home';
+
+  @override
+  String get filterProjects => 'Projects';
+
+  @override
+  String get filterClearAll => 'Clear all';
+
+  @override
+  String get filterApply => 'Apply filters';
+
+  @override
+  String get statsOpen => 'Open statistics';
+
+  @override
+  String get statsOpenSubtitle => 'Charts, breakdowns and report exports';
+
+  @override
+  String get statsInMobileTabs => 'Show stats in the mobile bottom bar';
+
+  @override
+  String get statsInMobileTabsSubtitle => 'Add the Stats tab to phone layouts on any device.';
+
+  @override
+  String get statsSectionSubtitle => 'Statistics, reports and the mobile tab';
+
+  @override
   String get exportReport => 'Export report';
 
   @override

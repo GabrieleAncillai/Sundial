@@ -24,18 +24,25 @@ const shellDestinations = <ShellDestinationSpec>[
   ),
 ];
 
-/// The phone bottom bar: six slots. The Spaces slot owns the three space
-/// destinations behind its second-level shelf; every other slot maps 1:1.
-const phoneSlots = <List<ShellDestination>>[
-  [ShellDestination.today],
-  [ShellDestination.work, ShellDestination.home, ShellDestination.personal],
-  [ShellDestination.plan],
-  [ShellDestination.journal],
-  [ShellDestination.stats],
-  [ShellDestination.finance],
+/// Destinations shown in the desktop rail. Stats lives in Settings now, so it
+/// is absent from the main rail; the phone bar adds it optionally via settings.
+List<ShellDestinationSpec> get sidebarDestinations => [
+  for (final spec in shellDestinations)
+    if (spec.id != ShellDestination.stats) spec,
 ];
 
-/// Position of the Spaces slot in [phoneSlots].
+/// The phone bottom bar. Five slots by default; [showStats] inserts the Stats
+/// slot before Finance, returning to the full six-slot layout.
+List<List<ShellDestination>> phoneSlotsFor(bool showStats) => [
+  const [ShellDestination.today],
+  const [ShellDestination.work, ShellDestination.home, ShellDestination.personal],
+  const [ShellDestination.plan],
+  const [ShellDestination.journal],
+  if (showStats) const [ShellDestination.stats],
+  const [ShellDestination.finance],
+];
+
+/// Position of the Spaces slot in [phoneSlotsFor].
 const int phoneSpacesSlot = 1;
 
 /// Icons for the Spaces slot itself; the three spaces use their own glyphs
@@ -43,8 +50,9 @@ const int phoneSpacesSlot = 1;
 const IconData spacesTabIcon = Icons.layers_outlined;
 const IconData spacesTabSelectedIcon = Icons.layers;
 
-/// Index into [phoneSlots] for a destination, or -1 when unmapped.
-int phoneSlotFor(ShellDestination destination) => phoneSlots.indexWhere((slot) => slot.contains(destination));
+/// Index into [phoneSlotsFor] for a destination, or -1 when unmapped.
+int phoneSlotFor(ShellDestination destination, {bool showStats = false}) =>
+    phoneSlotsFor(showStats).indexWhere((slot) => slot.contains(destination));
 
 /// The destination that renders a space's overview page.
 ShellDestination spaceDestination(String spaceId) => switch (spaceId) {

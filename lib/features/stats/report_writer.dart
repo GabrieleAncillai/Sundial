@@ -104,6 +104,7 @@ abstract final class ReportWriter {
   /// Builds the session-by-session detailed report.
   static Future<Uint8List> detailedPdf(ReportData data) {
     final detailedTitle = _label(data, 'Detailed report', 'Informe detallado');
+    final activitiesTitle = _label(data, 'ACTIVITIES', 'ACTIVIDADES');
     final sessions = _label(data, 'SESSIONS', 'SESIONES');
     final document = pw.Document(title: detailedTitle, author: 'Sundial', creator: 'Sundial');
     document.addPage(
@@ -115,6 +116,10 @@ abstract final class ReportWriter {
         footer: (context) => _footer(context, data),
         build: (context) => [
           _header(data, detailedTitle),
+          pw.SizedBox(height: 22),
+          pw.Text(activitiesTitle, style: _sectionStyle),
+          pw.SizedBox(height: 6),
+          _activityTable(data),
           pw.SizedBox(height: 22),
           pw.Text(sessions, style: _sectionStyle),
           pw.SizedBox(height: 6),
@@ -166,36 +171,43 @@ abstract final class ReportWriter {
     return budget.toString();
   }
 
-  /// RFC 4180 CSV with CRLF record separators and no BOM.
+  /// RFC 4180 activity CSV with CRLF record separators and no BOM.
   static String csv(ReportData data) {
     final headers = [
       _label(data, 'Date', 'Fecha'),
-      _label(data, 'Start', 'Inicio'),
-      _label(data, 'End', 'Fin'),
-      _label(data, 'Duration', 'Duración'),
+      _label(data, 'Status', 'Estado'),
       _label(data, 'Space', 'Espacio'),
       _label(data, 'Context', 'Contexto'),
       _label(data, 'Project', 'Proyecto'),
       _label(data, 'Task', 'Tarea'),
+      _label(data, 'Start', 'Inicio'),
+      _label(data, 'End', 'Fin'),
+      _label(data, 'Duration', 'Duración'),
+      _label(data, 'Tracked', 'Registrado'),
     ];
     final buffer = StringBuffer('${headers.map(_csvCell).join(',')}\r\n');
-    for (final detail in data.details) {
+    for (final activity in data.activities) {
+      final scheduled = activity.scheduledDuration;
       buffer
-        ..write(_csvCell(_formatDate(detail.date, data.datePattern, data.languageCode)))
+        ..write(_csvCell(_formatDate(activity.date, data.datePattern, data.languageCode)))
         ..write(',')
-        ..write(_csvCell(_formatTime(detail.start)))
+        ..write(_csvCell(_formatStatus(data, activity.status)))
         ..write(',')
-        ..write(_csvCell(_formatTime(detail.end)))
+        ..write(_csvCell(activity.space))
         ..write(',')
-        ..write(_csvCell(_formatDuration(detail.duration)))
+        ..write(_csvCell(activity.context ?? ''))
         ..write(',')
-        ..write(_csvCell(detail.space))
+        ..write(_csvCell(activity.project ?? ''))
         ..write(',')
-        ..write(_csvCell(detail.context ?? ''))
+        ..write(_csvCell(activity.title))
         ..write(',')
-        ..write(_csvCell(detail.project ?? ''))
+        ..write(_csvCell(activity.start == null ? '' : _formatTime(activity.start!)))
         ..write(',')
-        ..write(_csvCell(detail.title))
+        ..write(_csvCell(activity.end == null ? '' : _formatTime(activity.end!)))
+        ..write(',')
+        ..write(_csvCell(scheduled == null ? '' : _formatDuration(scheduled)))
+        ..write(',')
+        ..write(_csvCell(_formatDuration(activity.tracked)))
         ..write('\r\n');
     }
     return buffer.toString();
@@ -207,6 +219,7 @@ abstract final class ReportWriter {
       _pdfSafe(data.title).trim(),
       _pdfSafe(data.rangeLabel).trim(),
     ].where((part) => part.isNotEmpty).join('   \u00B7   ');
+    final scope = _pdfSafe(data.scopeLabel).trim();
 
     return pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
@@ -219,6 +232,10 @@ abstract final class ReportWriter {
         pw.SizedBox(height: 10),
         pw.Text(title, style: _titleStyle),
         if (subtitle.isNotEmpty) ...[pw.SizedBox(height: 5), pw.Text(subtitle, style: _subtitleStyle)],
+        if (scope.isNotEmpty) ...[
+          pw.SizedBox(height: 4),
+          pw.Text(scope, style: _captionStyle.copyWith(fontSize: 8.5, color: _ink)),
+        ],
         pw.SizedBox(height: 10),
         pw.Wrap(
           spacing: 18,
@@ -249,11 +266,16 @@ abstract final class ReportWriter {
     return pw.Row(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [
-        pw.Expanded(child: _statBox('Total tracked', _formatDuration(data.totalTracked))),
+        pw.Expanded(
+          child: _statBox(
+            _label(data, 'Total tracked', 'Total registrado'),
+            _formatDuration(data.totalTracked),
+          ),
+        ),
         pw.SizedBox(width: 10),
-        pw.Expanded(child: _statBox('Tasks completed', '${data.completedTasks}')),
+        pw.Expanded(child: _statBox(_label(data, 'Completed', 'Completadas'), '${data.completedTasks}')),
         pw.SizedBox(width: 10),
-        pw.Expanded(child: _statBox('Open', '${data.openTasks}')),
+        pw.Expanded(child: _statBox(_label(data, 'Open', 'Abiertas'), '${data.openTasks}')),
       ],
     );
   }
@@ -284,9 +306,7 @@ abstract final class ReportWriter {
         return byTracked != 0 ? byTracked : a.label.compareTo(b.label);
       });
     if (rows.isEmpty) {
-      return _empty(
-        _label(data, 'No tracked time in this range.', 'No hay tiempo registrado en este rango.'),
-      );
+      return _empty(_label(data, 'No activities in this range.', 'No hay actividades en este rango.'));
     }
 
     final total = data.totalTracked > Duration.zero ? data.totalTracked : _sumTracked(rows);
@@ -319,6 +339,54 @@ abstract final class ReportWriter {
               _cell(_formatDuration(rows[i].tracked), alignRight: true),
               _cell(_formatShare(rows[i].tracked, total), alignRight: true),
               _cell('${rows[i].completed}', alignRight: true),
+            ],
+          ),
+      ],
+    );
+  }
+
+  static pw.Widget _activityTable(ReportData data) {
+    if (data.activities.isEmpty) {
+      return _empty(_label(data, 'No activities in this range.', 'No hay actividades en este rango.'));
+    }
+
+    return pw.Table(
+      columnWidths: const {
+        0: pw.FixedColumnWidth(58),
+        1: pw.FixedColumnWidth(46),
+        2: pw.FixedColumnWidth(52),
+        3: pw.FixedColumnWidth(58),
+        4: pw.FixedColumnWidth(58),
+        5: pw.FlexColumnWidth(),
+        6: pw.FixedColumnWidth(42),
+      },
+      border: _tableBorder,
+      defaultVerticalAlignment: pw.TableCellVerticalAlignment.middle,
+      children: [
+        pw.TableRow(
+          repeat: true,
+          decoration: pw.BoxDecoration(color: _headerFill),
+          children: [
+            _heading(_label(data, 'Date', 'Fecha')),
+            _heading(_label(data, 'Status', 'Estado')),
+            _heading(_label(data, 'Space', 'Espacio')),
+            _heading(_label(data, 'Context', 'Contexto')),
+            _heading(_label(data, 'Project', 'Proyecto')),
+            _heading(_label(data, 'Task', 'Tarea')),
+            _heading(_label(data, 'Tracked', 'Registrado'), alignRight: true),
+          ],
+        ),
+        for (var i = 0; i < data.activities.length; i++)
+          pw.TableRow(
+            decoration: i.isOdd ? pw.BoxDecoration(color: _zebra) : null,
+            children: [
+              _cell(_formatDate(data.activities[i].date, data.datePattern, data.languageCode)),
+              _cell(_formatStatus(data, data.activities[i].status)),
+              _cell(data.activities[i].space),
+              _cell(data.activities[i].context ?? ''),
+              _cell(data.activities[i].project ?? ''),
+              _cell(data.activities[i].title, maxLines: 2),
+              _cell(_formatDuration(data.activities[i].tracked), alignRight: true),
             ],
           ),
       ],
@@ -474,6 +542,11 @@ abstract final class ReportWriter {
         .replaceAll('MM', month)
         .replaceAll('dd', day);
   }
+
+  static String _formatStatus(ReportData data, ReportActivityStatus status) => switch (status) {
+    ReportActivityStatus.completed => _label(data, 'Completed', 'Completada'),
+    ReportActivityStatus.open => _label(data, 'Open', 'Abierta'),
+  };
 
   static String _formatTime(DateTime value) {
     final hour = value.hour.toString().padLeft(2, '0');

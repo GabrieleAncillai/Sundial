@@ -4059,6 +4059,120 @@ abstract class AppLocalizations {
   /// **'Year'**
   String get rangeYear;
 
+  /// No description provided for @previousPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous period'**
+  String get previousPeriod;
+
+  /// No description provided for @nextPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Next period'**
+  String get nextPeriod;
+
+  /// No description provided for @allActivities.
+  ///
+  /// In en, this message translates to:
+  /// **'All activities'**
+  String get allActivities;
+
+  /// No description provided for @activities.
+  ///
+  /// In en, this message translates to:
+  /// **'Activities'**
+  String get activities;
+
+  /// No description provided for @noActivitiesInRange.
+  ///
+  /// In en, this message translates to:
+  /// **'No activities in this range.'**
+  String get noActivitiesInRange;
+
+  /// No description provided for @reportFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Report filters'**
+  String get reportFilters;
+
+  /// No description provided for @reportFiltersSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Limit activities, tracked time and exports to the groups you choose.'**
+  String get reportFiltersSubtitle;
+
+  /// No description provided for @filterSpaces.
+  ///
+  /// In en, this message translates to:
+  /// **'Spaces'**
+  String get filterSpaces;
+
+  /// No description provided for @filterJobs.
+  ///
+  /// In en, this message translates to:
+  /// **'Jobs'**
+  String get filterJobs;
+
+  /// No description provided for @filterPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get filterPeople;
+
+  /// No description provided for @filterHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get filterHome;
+
+  /// No description provided for @filterProjects.
+  ///
+  /// In en, this message translates to:
+  /// **'Projects'**
+  String get filterProjects;
+
+  /// No description provided for @filterClearAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all'**
+  String get filterClearAll;
+
+  /// No description provided for @filterApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply filters'**
+  String get filterApply;
+
+  /// No description provided for @statsOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open statistics'**
+  String get statsOpen;
+
+  /// No description provided for @statsOpenSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Charts, breakdowns and report exports'**
+  String get statsOpenSubtitle;
+
+  /// No description provided for @statsInMobileTabs.
+  ///
+  /// In en, this message translates to:
+  /// **'Show stats in the mobile bottom bar'**
+  String get statsInMobileTabs;
+
+  /// No description provided for @statsInMobileTabsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the Stats tab to phone layouts on any device.'**
+  String get statsInMobileTabsSubtitle;
+
+  /// No description provided for @statsSectionSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Statistics, reports and the mobile tab'**
+  String get statsSectionSubtitle;
+
   /// No description provided for @exportReport.
   ///
   /// In en, this message translates to:

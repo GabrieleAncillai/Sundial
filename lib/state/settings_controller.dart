@@ -276,6 +276,11 @@ class SettingsController extends Notifier<AppSettings> {
     state = state.copyWith(autoPauseAtMidnight: value);
     await _repository.writeSetting(SettingsKeys.autoPauseAtMidnight, '$value');
   }
+
+  Future<void> setStatsInMobileTabs(bool value) async {
+    state = state.copyWith(statsInMobileTabs: value);
+    await _repository.writeSetting(SettingsKeys.statsInMobileTabs, '$value');
+  }
 }
 
 final settingsProvider = NotifierProvider<SettingsController, AppSettings>(SettingsController.new);

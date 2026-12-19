@@ -19,24 +19,21 @@ import '../../../theme/app_radii.dart';
 import '../../../theme/app_typography.dart';
 import '../../../theme/sundial_style.dart';
 import '../../liquid_feature_recipes.dart';
+import '../report_builder.dart';
 import '../report_data.dart';
+import '../report_filter.dart';
 import '../report_writer.dart';
+import '../widgets/report_filter_sheet.dart';
+
+export '../report_builder.dart' show uniqueTaskOccurrences;
 
 enum _StatsRange { week, month, quarter, year }
 
-/// One row per task occurrence, collapsing the per-day copies the calendar
-/// uses to draw multi-day spans.
-@visibleForTesting
-List<EntryOccurrence> uniqueTaskOccurrences(Iterable<EntryOccurrence> occurrences) {
-  final byKey = <String, EntryOccurrence>{};
-  for (final occurrence in occurrences) {
-    byKey.putIfAbsent('${occurrence.entry.id}|${occurrence.date.key}', () => occurrence);
-  }
-  return byKey.values.toList();
-}
-
 class StatsPage extends ConsumerStatefulWidget {
-  const StatsPage({super.key});
+  const StatsPage({super.key, this.standalone = false});
+
+  /// Opened from Settings as a pushed page instead of a shell tab.
+  final bool standalone;
 
   @override
   ConsumerState<StatsPage> createState() => _StatsPageState();
@@ -44,6 +41,8 @@ class StatsPage extends ConsumerStatefulWidget {
 
 class _StatsPageState extends ConsumerState<StatsPage> {
   _StatsRange _range = _StatsRange.month;
+  LocalDate? _anchor;
+  ReportFilter _filter = const ReportFilter();
 
   @override
   Widget build(BuildContext context) {
@@ -51,22 +50,27 @@ class _StatsPageState extends ConsumerState<StatsPage> {
     final c = context.mc;
     final timeZone = ref.watch(deviceTimeZoneProvider);
     final now = ref.watch(nowProvider);
+    final nowUtc = now.toUtc();
     final today = localDateAt(now, timeZone);
     final settings = ref.watch(settingsProvider);
     final (start, end) = _bounds(today, settings.weekStart);
     final entriesState = ref.watch(entriesProvider((start: start, end: end)));
     final openState = ref.watch(openEntriesProvider(today));
     final spaces = ref.watch(spacesProvider).value ?? fallbackSpaces;
+    final contexts = ref.watch(contextsProvider(null)).value ?? const <PlannerContext>[];
     final projects = ref.watch(projectsProvider(null)).value ?? const <Project>[];
     final habits = ref.watch(habitsProvider('personal')).value ?? const <Habit>[];
     final completions = ref.watch(habitCompletionsProvider).value ?? const <String, HabitCompletions>{};
-    final timeAsync = ref.watch(
-      timeEntriesRangeProvider((
-        start: instantAt(start, 0, timeZone),
-        end: instantAt(end.addDays(1), 0, timeZone),
-      )),
-    );
-    final timeEntries = timeAsync.value ?? const <TimeEntry>[];
+    final timeEntries =
+        ref
+            .watch(
+              timeEntriesRangeProvider((
+                start: instantAt(start, 0, timeZone),
+                end: instantAt(end.addDays(1), 0, timeZone),
+              )),
+            )
+            .value ??
+        const <TimeEntry>[];
     final trackedEntries =
         ref
             .watch(
@@ -77,40 +81,109 @@ class _StatsPageState extends ConsumerState<StatsPage> {
             )
             .value ??
         const <String, Entry>{};
-    final visibleOccurrences = (entriesState.value ?? const <EntryOccurrence>[]).where((occurrence) {
-      if (occurrence.displayDate.isBefore(start) || occurrence.displayDate.isAfter(end)) return false;
-      if (occurrence.entry.spaceId != 'work') return true;
-      if (settings.hideWorkSpace) return false;
-      return true;
-    });
-    // The calendar draws a multi-day occurrence once per day. Stats count it as
-    // one task; otherwise a five-day trip would dilute the completion rate five
-    // times.
-    final occurrences = uniqueTaskOccurrences(visibleOccurrences);
+    final undatedCompleted =
+        ref.watch(undatedCompletedRangeProvider((start: start, end: end))).value ?? const <Entry>[];
+    final projectsById = {for (final project in projects) project.id: project};
+
+    bool allowed(Entry entry) {
+      if (settings.hideWorkSpace && entry.spaceId == 'work') return false;
+      return _filter.matchesEntry(entry, projectsById);
+    }
+
+    final visibleOccurrences = uniqueTaskOccurrences(
+      (entriesState.value ?? const <EntryOccurrence>[]).where((occurrence) {
+        if (occurrence.displayDate.isBefore(start) || occurrence.displayDate.isAfter(end)) return false;
+        return allowed(occurrence.entry);
+      }),
+    );
+    final visibleUndated = undatedCompleted.where((entry) {
+      if (!allowed(entry)) return false;
+      final completedAt = entry.completedAt;
+      if (completedAt == null) return false;
+      final completedDate = localDateAt(completedAt, timeZone);
+      return !completedDate.isBefore(start) && !completedDate.isAfter(end);
+    }).toList();
     final allEntries = <String, Entry>{
-      for (final occurrence in occurrences) occurrence.entry.id: occurrence.entry,
+      for (final occurrence in visibleOccurrences) occurrence.entry.id: occurrence.entry,
       ...trackedEntries,
+      for (final entry in visibleUndated) entry.id: entry,
     };
-    final completed = occurrences.where((occurrence) => occurrence.completed).length;
-    final total = occurrences.length;
-    final tracked = timeEntries.fold(Duration.zero, (sum, entry) => sum + entry.durationAt(now.toUtc()));
+    final filteredTimeEntries = timeEntries.where((session) {
+      final entry = allEntries[session.entryId] ?? trackedEntries[session.entryId];
+      return entry != null && allowed(entry);
+    }).toList();
+    final tracked = filteredTimeEntries.fold(Duration.zero, (sum, entry) => sum + entry.durationAt(nowUtc));
     final overdue = (openState.value ?? const <Entry>[]).where((entry) {
-      if (entry.status != EntryStatus.open) return false;
+      if (entry.status != EntryStatus.open || !allowed(entry)) return false;
       final dueDay = entry.dueDayFor();
       if (dueDay != null && dueDay.isBefore(today)) return true;
       final due = entry.endAt;
-      return entry.isDeadline && due != null && due.isBefore(now.toUtc());
+      return entry.isDeadline && due != null && due.isBefore(nowUtc);
     }).length;
+
     final shifts = ref.watch(shiftsProvider((start: start, end: end))).value ?? const <ShiftOccurrence>[];
     // An overnight shift is emitted once per day it covers so every timeline
     // can draw its tail. Sum its duration once, not once per display copy.
     final countedShifts = <String>{};
     var shiftTime = Duration.zero;
     for (final shift in shifts) {
+      if (settings.hideWorkSpace && shift.pattern.spaceId == 'work') continue;
+      if (!_filter.matchesShift(shift.pattern)) continue;
       final key = '${shift.pattern.id}|${shift.date.key}|${shift.slotKey}';
       if (countedShifts.add(key)) shiftTime += shift.endAt.difference(shift.startAt);
     }
-    final dailyValues = _dailyValues(start, end, occurrences);
+
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final scopeLabel = _describeScope(l10n, spaces, contexts, projects);
+    final reportData = ReportBuilder.build(
+      start: start,
+      end: end,
+      generatedAt: nowUtc,
+      nowUtc: nowUtc,
+      viewerTimeZone: timeZone,
+      languageCode: locale,
+      datePattern: _datePattern(settings),
+      title: l10n.exportReport,
+      rangeLabel: _rangeLabel(context, start, end),
+      scopeLabel: scopeLabel,
+      filter: _filter,
+      occurrences: visibleOccurrences,
+      undatedCompleted: visibleUndated,
+      timeEntries: filteredTimeEntries,
+      entryById: trackedEntries,
+      spaces: spaces,
+      contexts: contexts,
+      projects: projects,
+      hideWorkSpace: settings.hideWorkSpace,
+    );
+
+    final completed = reportData.completedTasks;
+    final total = reportData.activities.length;
+    final dailyValues = _dailyValues(start, end, reportData.activities);
+    final visibleHabits = habits
+        .where((habit) => !(settings.hideWorkSpace && habit.spaceId == 'work') && _filter.matchesHabit(habit))
+        .toList();
+    final visibleSpaces = spaces.where((space) {
+      if (_filter.spaceIds.isNotEmpty && !_filter.spaceIds.contains(space.id)) return false;
+      if (_filter.isEmpty) return true;
+      final time = _trackedForSpace(filteredTimeEntries, allEntries, space.id, nowUtc);
+      final completedForSpace =
+          visibleOccurrences.where((item) => item.completed && item.entry.spaceId == space.id).length +
+          visibleUndated.where((entry) => entry.spaceId == space.id).length;
+      return time > Duration.zero || completedForSpace > 0;
+    }).toList();
+    final visibleProjectRows = <({Project project, Duration tracked, int completed})>[];
+    for (final project in projects) {
+      if (_filter.projectIds.isNotEmpty && !_filter.projectIds.contains(project.id)) continue;
+      final projectTracked = _trackedForProject(filteredTimeEntries, allEntries, project.id, nowUtc);
+      final projectCompleted =
+          visibleOccurrences.where((item) => item.completed && item.entry.projectId == project.id).length +
+          visibleUndated.where((entry) => entry.projectId == project.id).length;
+      if (projectTracked > Duration.zero || projectCompleted > 0) {
+        visibleProjectRows.add((project: project, tracked: projectTracked, completed: projectCompleted));
+      }
+    }
+
     final rangeSelector = SundialSegmented<_StatsRange>(
       segments: [
         SundialSegment(value: _StatsRange.week, label: l10n.rangeWeek),
@@ -119,30 +192,25 @@ class _StatsPageState extends ConsumerState<StatsPage> {
         SundialSegment(value: _StatsRange.year, label: l10n.rangeYear),
       ],
       selected: _range,
-      onChanged: (value) => setState(() => _range = value),
+      onChanged: (value) => setState(() {
+        _range = value;
+        _anchor = null;
+      }),
       compact: true,
     );
+    final exportButton = _ExportButton(onSelected: (value) => _export(value, reportData));
 
-    return RefreshIndicator(
-      onRefresh: () async {
-        ref.invalidate(entriesProvider((start: start, end: end)));
-        ref.invalidate(openEntriesProvider(today));
-        ref.invalidate(habitCompletionsProvider);
-        ref.invalidate(
-          timeEntriesRangeProvider((
-            start: instantAt(start, 0, timeZone),
-            end: instantAt(end.addDays(1), 0, timeZone),
-          )),
-        );
-      },
-      child: ListView(
-        padding: EdgeInsets.fromLTRB(
-          20,
-          14 + MediaQuery.paddingOf(context).top,
-          20,
-          28 + MediaQuery.paddingOf(context).bottom,
-        ),
-        children: [
+    final list = ListView(
+      padding: widget.standalone
+          ? const EdgeInsets.fromLTRB(20, 6, 20, 28)
+          : EdgeInsets.fromLTRB(
+              20,
+              14 + MediaQuery.paddingOf(context).top,
+              20,
+              28 + MediaQuery.paddingOf(context).bottom,
+            ),
+      children: [
+        if (!widget.standalone)
           Row(
             children: [
               Expanded(
@@ -154,199 +222,406 @@ class _StatsPageState extends ConsumerState<StatsPage> {
                   ],
                 ),
               ),
-              _ExportButton(
-                onSelected: (value) => _export(value, start, end, occurrences, timeEntries, allEntries),
+              exportButton,
+            ],
+          ),
+        if (!widget.standalone) const SizedBox(height: 12),
+        if (context.style.isLiquid)
+          SingleChildScrollView(scrollDirection: Axis.horizontal, child: rangeSelector)
+        else
+          rangeSelector,
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            IconButton(
+              tooltip: l10n.previousPeriod,
+              onPressed: () => _shiftPeriod(-1, today, settings),
+              icon: const Icon(Icons.chevron_left),
+              color: c.textSecondary,
+              visualDensity: VisualDensity.compact,
+            ),
+            Expanded(
+              child: Text(
+                _rangeLabel(context, start, end),
+                maxLines: 2,
+                textAlign: TextAlign.center,
+                style: SundialType.body(11.5, color: c.textTertiary),
+              ),
+            ),
+            if (_anchor != null)
+              TextButton(
+                onPressed: () => setState(() => _anchor = null),
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  minimumSize: const Size(0, 32),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: Text(l10n.today),
+              )
+            else
+              const SizedBox(width: 8),
+            IconButton(
+              tooltip: l10n.nextPeriod,
+              onPressed: () => _shiftPeriod(1, today, settings),
+              icon: const Icon(Icons.chevron_right),
+              color: c.textSecondary,
+              visualDensity: VisualDensity.compact,
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        _FilterBar(label: scopeLabel, activeCount: _filter.activeCount, onTap: _openFilters),
+        const SizedBox(height: 14),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final width = (constraints.maxWidth - 10) / 2;
+            return Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                SizedBox(
+                  width: width,
+                  child: _StatCard(
+                    icon: Icons.task_alt,
+                    label: l10n.tasksCompleted,
+                    value: '$completed',
+                    accent: c.success,
+                  ),
+                ),
+                SizedBox(
+                  width: width,
+                  child: _StatCard(
+                    icon: Icons.donut_large,
+                    label: l10n.completionRate,
+                    value: total == 0 ? '—' : '${(completed / total * 100).round()}%',
+                    accent: c.accent,
+                  ),
+                ),
+                SizedBox(
+                  width: width,
+                  child: _StatCard(
+                    icon: Icons.timer_outlined,
+                    label: l10n.totalTracked,
+                    value: _duration(tracked),
+                    accent: c.info,
+                  ),
+                ),
+                SizedBox(
+                  width: width,
+                  child: _StatCard(
+                    icon: Icons.flag_outlined,
+                    label: l10n.overdueDeadlines,
+                    value: '$overdue',
+                    accent: overdue > 0 ? c.warning : c.textSecondary,
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: 18),
+        SoftCard(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.work_history_outlined, size: 19, color: c.accent),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      l10n.shiftHours,
+                      style: SundialType.body(13.5, weight: FontWeight.w700, color: c.text),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(_duration(shiftTime), style: SundialType.title(15, color: c.text)),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Padding(
+                padding: const EdgeInsets.only(left: 31),
+                child: Text(l10n.shiftHoursHint, style: SundialType.body(10.5, color: c.textSecondary)),
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          if (context.style.isLiquid)
-            SingleChildScrollView(scrollDirection: Axis.horizontal, child: rangeSelector)
-          else
-            rangeSelector,
-          const SizedBox(height: 6),
-          Text(
-            '${formatFullDate(context, start.toDateTime())} – '
-            '${formatFullDate(context, end.toDateTime())}',
-            style: SundialType.body(11.5, color: c.textTertiary),
+        ),
+        const SizedBox(height: 14),
+        SoftCard(
+          padding: const EdgeInsets.fromLTRB(14, 13, 14, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SectionLabel(l10n.byDay),
+              const SizedBox(height: 10),
+              if (dailyValues.every((value) => value == 0))
+                Text(l10n.noDataInRange, style: SundialType.body(12.5, color: c.textTertiary))
+              else
+                _BarChart(values: dailyValues),
+            ],
           ),
-          const SizedBox(height: 14),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final width = (constraints.maxWidth - 10) / 2;
-              return Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                children: [
-                  SizedBox(
-                    width: width,
-                    child: _StatCard(
-                      icon: Icons.task_alt,
-                      label: l10n.tasksCompleted,
-                      value: '$completed',
-                      accent: c.success,
-                    ),
+        ),
+        const SizedBox(height: 14),
+        SoftCard(
+          padding: const EdgeInsets.fromLTRB(14, 13, 14, 13),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SectionLabel(l10n.bySpace),
+              const SizedBox(height: 8),
+              if (visibleSpaces.isEmpty)
+                Text(l10n.noActivitiesInRange, style: SundialType.body(12, color: c.textTertiary))
+              else
+                for (final space in visibleSpaces)
+                  _BreakdownRow(
+                    label: space.name,
+                    color: Color(space.colorValue),
+                    tracked: _trackedForSpace(filteredTimeEntries, allEntries, space.id, nowUtc),
+                    completed:
+                        visibleOccurrences
+                            .where((item) => item.completed && item.entry.spaceId == space.id)
+                            .length +
+                        visibleUndated.where((entry) => entry.spaceId == space.id).length,
+                    totalTracked: tracked,
                   ),
-                  SizedBox(
-                    width: width,
-                    child: _StatCard(
-                      icon: Icons.donut_large,
-                      label: l10n.completionRate,
-                      value: total == 0 ? '—' : '${(completed / total * 100).round()}%',
-                      accent: c.accent,
-                    ),
-                  ),
-                  SizedBox(
-                    width: width,
-                    child: _StatCard(
-                      icon: Icons.timer_outlined,
-                      label: l10n.totalTracked,
-                      value: _duration(tracked),
-                      accent: c.info,
-                    ),
-                  ),
-                  SizedBox(
-                    width: width,
-                    child: _StatCard(
-                      icon: Icons.flag_outlined,
-                      label: l10n.overdueDeadlines,
-                      value: '$overdue',
-                      accent: overdue > 0 ? c.warning : c.textSecondary,
-                    ),
-                  ),
-                ],
-              );
-            },
+            ],
           ),
-          const SizedBox(height: 18),
-          SoftCard(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(Icons.work_history_outlined, size: 19, color: c.accent),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        l10n.shiftHours,
-                        style: SundialType.body(13.5, weight: FontWeight.w700, color: c.text),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Text(_duration(shiftTime), style: SundialType.title(15, color: c.text)),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Padding(
-                  padding: const EdgeInsets.only(left: 31),
-                  child: Text(l10n.shiftHoursHint, style: SundialType.body(10.5, color: c.textSecondary)),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          SoftCard(
-            padding: const EdgeInsets.fromLTRB(14, 13, 14, 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SectionLabel(l10n.byDay),
-                const SizedBox(height: 10),
-                if (dailyValues.every((value) => value == 0))
-                  Text(l10n.noDataInRange, style: SundialType.body(12.5, color: c.textTertiary))
-                else
-                  _BarChart(values: dailyValues),
-              ],
-            ),
-          ),
+        ),
+        if (projects.isNotEmpty) ...[
           const SizedBox(height: 14),
           SoftCard(
             padding: const EdgeInsets.fromLTRB(14, 13, 14, 13),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SectionLabel(l10n.bySpace),
+                SectionLabel(l10n.byProject),
                 const SizedBox(height: 8),
-                for (final space in spaces)
-                  _BreakdownRow(
-                    label: space.name,
-                    color: Color(space.colorValue),
-                    tracked: _trackedForSpace(timeEntries, allEntries, space.id, now),
-                    completed: occurrences
-                        .where((item) => item.entry.spaceId == space.id && item.completed)
-                        .length,
+                if (visibleProjectRows.isEmpty)
+                  Text(l10n.noTrackedTime, style: SundialType.body(12, color: c.textTertiary))
+                else
+                  for (final row in visibleProjectRows)
+                    _BreakdownRow(
+                      label: row.project.name,
+                      color: Color(row.project.colorValue),
+                      tracked: row.tracked,
+                      completed: row.completed,
+                      totalTracked: tracked,
+                    ),
+              ],
+            ),
+          ),
+        ],
+        if (reportData.rows.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          SoftCard(
+            padding: const EdgeInsets.fromLTRB(14, 13, 14, 5),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SectionLabel(l10n.exportSummaryReport),
+                const SizedBox(height: 8),
+                SundialPagedList<ReportRow>(
+                  items: reportData.rows,
+                  initialVisible: 8,
+                  itemBuilder: (context, row, _) => _BreakdownRow(
+                    label: row.label,
+                    color: _rowColor(row, c.accent, spaces, contexts, projects),
+                    tracked: row.tracked,
+                    completed: row.completed,
                     totalTracked: tracked,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+        if (reportData.activities.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          SoftCard(
+            padding: const EdgeInsets.fromLTRB(14, 13, 14, 5),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SectionLabel('${l10n.activities} · ${reportData.activities.length}'),
+                const SizedBox(height: 4),
+                SundialPagedList<ReportActivity>(
+                  items: List<ReportActivity>.of(reportData.activities)
+                    ..sort((a, b) {
+                      final byDate = b.date.compareTo(a.date);
+                      if (byDate != 0) return byDate;
+                      return b.title.toLowerCase().compareTo(a.title.toLowerCase());
+                    }),
+                  initialVisible: 12,
+                  itemBuilder: (context, activity, _) => _ActivityRow(activity: activity),
+                ),
+              ],
+            ),
+          ),
+        ],
+        if (visibleHabits.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          SoftCard(
+            padding: const EdgeInsets.fromLTRB(14, 13, 14, 13),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SectionLabel(l10n.habitConsistency),
+                const SizedBox(height: 10),
+                for (final habit in visibleHabits)
+                  _HabitRow(
+                    habit: habit,
+                    completions: completions[habit.id] ?? const <LocalDate, int>{},
+                    start: start,
+                    end: end,
                   ),
               ],
             ),
           ),
-          if (projects.isNotEmpty) ...[
-            const SizedBox(height: 14),
-            SoftCard(
-              padding: const EdgeInsets.fromLTRB(14, 13, 14, 13),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SectionLabel(l10n.byProject),
-                  const SizedBox(height: 8),
-                  for (final project in projects.where((project) {
-                    return timeEntries.any((time) => allEntries[time.entryId]?.projectId == project.id);
-                  }))
-                    _BreakdownRow(
-                      label: project.name,
-                      color: Color(project.colorValue),
-                      tracked: _trackedForProject(timeEntries, allEntries, project.id, now),
-                      completed: occurrences
-                          .where((item) => item.entry.projectId == project.id && item.completed)
-                          .length,
-                      totalTracked: tracked,
-                    ),
-                  if (!timeEntries.any((time) => allEntries[time.entryId]?.projectId != null))
-                    Text(l10n.noTrackedTime, style: SundialType.body(12, color: c.textTertiary)),
-                ],
-              ),
-            ),
-          ],
-          if (habits.isNotEmpty) ...[
-            const SizedBox(height: 14),
-            SoftCard(
-              padding: const EdgeInsets.fromLTRB(14, 13, 14, 13),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SectionLabel(l10n.habitConsistency),
-                  const SizedBox(height: 10),
-                  for (final habit in habits)
-                    _HabitRow(
-                      habit: habit,
-                      completions: completions[habit.id] ?? const <LocalDate, int>{},
-                      start: start,
-                      end: end,
-                    ),
-                ],
-              ),
-            ),
-          ],
-          const SizedBox(height: 16),
-          if (tracked == Duration.zero)
-            Text(l10n.noTrackedTime, style: SundialType.body(10.5, color: c.textTertiary)),
         ],
-      ),
+        const SizedBox(height: 16),
+        if (tracked == Duration.zero)
+          Text(l10n.noTrackedTime, style: SundialType.body(10.5, color: c.textTertiary)),
+      ],
     );
+
+    final refresh = RefreshIndicator(
+      onRefresh: () async {
+        ref.invalidate(entriesProvider((start: start, end: end)));
+        ref.invalidate(openEntriesProvider(today));
+        ref.invalidate(habitCompletionsProvider);
+        ref.invalidate(undatedCompletedRangeProvider((start: start, end: end)));
+        ref.invalidate(
+          timeEntriesRangeProvider((
+            start: instantAt(start, 0, timeZone),
+            end: instantAt(end.addDays(1), 0, timeZone),
+          )),
+        );
+      },
+      child: list,
+    );
+
+    if (widget.standalone) {
+      return SundialPage(
+        title: l10n.stats,
+        subtitle: l10n.statsOpenSubtitle,
+        actions: [exportButton],
+        padding: EdgeInsets.zero,
+        child: refresh,
+      );
+    }
+    return refresh;
   }
 
-  (LocalDate, LocalDate) _bounds(LocalDate today, int weekStart) {
+  Color _rowColor(
+    ReportRow row,
+    Color fallback,
+    List<Space> spaces,
+    List<PlannerContext> contexts,
+    List<Project> projects,
+  ) {
+    if (row.projectId != null) {
+      for (final project in projects) {
+        if (project.id == row.projectId) return Color(project.colorValue);
+      }
+    }
+    if (row.contextId != null) {
+      for (final context in contexts) {
+        if (context.id == row.contextId) return Color(context.colorValue);
+      }
+    }
+    if (row.spaceId != null) {
+      for (final space in spaces) {
+        if (space.id == row.spaceId) return Color(space.colorValue);
+      }
+    }
+    return fallback;
+  }
+
+  String _datePattern(AppSettings settings) => switch (settings.dateFormat) {
+    SundialDateFormat.dmy => 'dd/MM/yyyy',
+    SundialDateFormat.mdy => 'MM/dd/yyyy',
+    SundialDateFormat.ymd => 'yyyy/MM/dd',
+    SundialDateFormat.system => 'dd MMM yyyy',
+  };
+
+  String _rangeLabel(BuildContext context, LocalDate start, LocalDate end) {
+    return '${formatFullDate(context, start.toDateTime())} – '
+        '${formatFullDate(context, end.toDateTime())}';
+  }
+
+  String _describeScope(
+    AppLocalizations l10n,
+    List<Space> spaces,
+    List<PlannerContext> contexts,
+    List<Project> projects,
+  ) {
+    if (_filter.isEmpty) return l10n.allActivities;
+    final parts = <String>[];
+    if (_filter.spaceIds.isNotEmpty) {
+      final names = [
+        for (final space in spaces)
+          if (_filter.spaceIds.contains(space.id)) space.name,
+      ];
+      if (names.isNotEmpty) parts.add('${l10n.filterSpaces}: ${names.join(', ')}');
+    }
+    final selectedContexts = [
+      for (final context in contexts)
+        if (_filter.contextIds.contains(context.id)) context,
+    ];
+    if (selectedContexts.isNotEmpty) {
+      final jobs = [
+        for (final context in selectedContexts)
+          if (context.spaceId == 'work') context.name,
+      ];
+      final people = [
+        for (final context in selectedContexts)
+          if (context.spaceId == 'personal') context.name,
+      ];
+      final homes = [
+        for (final context in selectedContexts)
+          if (context.spaceId == 'home') context.name,
+      ];
+      if (jobs.isNotEmpty) parts.add('${l10n.filterJobs}: ${jobs.join(', ')}');
+      if (people.isNotEmpty) parts.add('${l10n.filterPeople}: ${people.join(', ')}');
+      if (homes.isNotEmpty) parts.add('${l10n.filterHome}: ${homes.join(', ')}');
+    }
+    if (_filter.projectIds.isNotEmpty) {
+      final names = [
+        for (final project in projects)
+          if (_filter.projectIds.contains(project.id)) project.name,
+      ];
+      if (names.isNotEmpty) parts.add('${l10n.filterProjects}: ${names.join(', ')}');
+    }
+    return parts.isEmpty ? l10n.allActivities : parts.join(' · ');
+  }
+
+  (LocalDate, LocalDate) _boundsFor(LocalDate base, int weekStart) {
     return switch (_range) {
-      _StatsRange.week => (today.startOfWeek(weekStart), today.startOfWeek(weekStart).addDays(6)),
-      _StatsRange.month => (LocalDate(today.year, today.month, 1), _lastDayOfMonth(today.year, today.month)),
-      _StatsRange.quarter => () {
-        final startMonth = ((today.month - 1) ~/ 3) * 3 + 1;
-        return (LocalDate(today.year, startMonth, 1), _lastDayOfMonth(today.year, startMonth + 2));
+      _StatsRange.week => () {
+        final start = base.startOfWeek(weekStart);
+        return (start, start.addDays(6));
       }(),
-      _StatsRange.year => (LocalDate(today.year, 1, 1), LocalDate(today.year, 12, 31)),
+      _StatsRange.month => (LocalDate(base.year, base.month, 1), _lastDayOfMonth(base.year, base.month)),
+      _StatsRange.quarter => () {
+        final startMonth = ((base.month - 1) ~/ 3) * 3 + 1;
+        return (LocalDate(base.year, startMonth, 1), _lastDayOfMonth(base.year, startMonth + 2));
+      }(),
+      _StatsRange.year => (LocalDate(base.year, 1, 1), LocalDate(base.year, 12, 31)),
     };
+  }
+
+  (LocalDate, LocalDate) _bounds(LocalDate today, int weekStart) => _boundsFor(_anchor ?? today, weekStart);
+
+  void _shiftPeriod(int direction, LocalDate today, AppSettings settings) {
+    final (baseStart, _) = _bounds(today, settings.weekStart);
+    final next = switch (_range) {
+      _StatsRange.week => baseStart.addDays(7 * direction),
+      _StatsRange.month => baseStart.addMonths(direction),
+      _StatsRange.quarter => baseStart.addMonths(3 * direction),
+      _StatsRange.year => LocalDate(baseStart.year + direction, 1, 1),
+    };
+    setState(() => _anchor = next);
   }
 
   LocalDate _lastDayOfMonth(int year, int month) {
@@ -354,23 +629,29 @@ class _StatsPageState extends ConsumerState<StatsPage> {
     return next.addDays(-1);
   }
 
-  List<double> _dailyValues(LocalDate start, LocalDate end, List<EntryOccurrence> entries) {
+  List<double> _dailyValues(LocalDate start, LocalDate end, List<ReportActivity> activities) {
     final days = end.differenceInDays(start) + 1;
     final bucketDays = days <= 62 ? 1 : 7;
     final count = (days / bucketDays).ceil();
     final values = List<double>.filled(count, 0);
-    for (final entry in entries) {
-      if (!entry.completed) continue;
-      final index = entry.displayDate.differenceInDays(start) ~/ bucketDays;
+    for (final activity in activities) {
+      if (!activity.completed) continue;
+      final date = LocalDate.fromDateTime(activity.date);
+      final index = date.differenceInDays(start) ~/ bucketDays;
       if (index >= 0 && index < values.length) values[index] += 1;
     }
     return values;
   }
 
-  Duration _trackedForSpace(List<TimeEntry> entries, Map<String, Entry> byId, String spaceId, DateTime now) {
+  Duration _trackedForSpace(
+    List<TimeEntry> entries,
+    Map<String, Entry> byId,
+    String spaceId,
+    DateTime nowUtc,
+  ) {
     return entries.fold(Duration.zero, (sum, item) {
       if (byId[item.entryId]?.spaceId != spaceId) return sum;
-      return sum + item.durationAt(now.toUtc());
+      return sum + item.durationAt(nowUtc);
     });
   }
 
@@ -378,126 +659,28 @@ class _StatsPageState extends ConsumerState<StatsPage> {
     List<TimeEntry> entries,
     Map<String, Entry> byId,
     String projectId,
-    DateTime now,
+    DateTime nowUtc,
   ) {
     return entries.fold(Duration.zero, (sum, item) {
       if (byId[item.entryId]?.projectId != projectId) return sum;
-      return sum + item.durationAt(now.toUtc());
+      return sum + item.durationAt(nowUtc);
     });
   }
 
-  Future<void> _export(
-    String value,
-    LocalDate start,
-    LocalDate end,
-    List<EntryOccurrence> occurrences,
-    List<TimeEntry> timeEntries,
-    Map<String, Entry> entryById,
-  ) async {
-    final l10n = context.l10n;
-    final spaces = ref.read(spacesProvider).value ?? fallbackSpaces;
-    final contexts = ref.read(contextsProvider(null)).value ?? const <PlannerContext>[];
-    final projects = ref.read(projectsProvider(null)).value ?? const <Project>[];
-    final spaceNames = {for (final space in spaces) space.id: space.name};
-    final contextNames = {for (final context in contexts) context.id: context.name};
-    final projectNames = {for (final project in projects) project.id: project.name};
-    final locale = Localizations.localeOf(context).toLanguageTag();
-    final now = DateTime.now().toUtc();
-    final rows = <String, ReportRow>{};
-    for (final entry in entryById.values) {
-      final label = entry.projectId != null
-          ? projectNames[entry.projectId] ?? l10n.noProject
-          : entry.contextId != null
-          ? contextNames[entry.contextId] ?? l10n.noContext
-          : spaceNames[entry.spaceId] ?? entry.spaceId;
-      final current = rows[label] ?? ReportRow(label: label, tracked: Duration.zero, completed: 0);
-      rows[label] = ReportRow(
-        label: label,
-        tracked: current.tracked,
-        completed: current.completed,
-        spaceId: entry.spaceId,
-        contextId: entry.contextId,
-        projectId: entry.projectId,
-      );
-    }
-    for (final item in timeEntries) {
-      final entry = entryById[item.entryId];
-      if (entry == null) continue;
-      final label = entry.projectId != null
-          ? projectNames[entry.projectId] ?? l10n.noProject
-          : entry.contextId != null
-          ? contextNames[entry.contextId] ?? l10n.noContext
-          : spaceNames[entry.spaceId] ?? entry.spaceId;
-      final current = rows[label] ?? const ReportRow(label: '', tracked: Duration.zero, completed: 0);
-      rows[label] = ReportRow(
-        label: label,
-        tracked: current.tracked + item.durationAt(now),
-        completed: current.completed,
-        spaceId: entry.spaceId,
-        contextId: entry.contextId,
-        projectId: entry.projectId,
-      );
-    }
-    for (final occurrence in occurrences.where((item) => item.completed)) {
-      final entry = occurrence.entry;
-      final label = entry.projectId != null
-          ? projectNames[entry.projectId] ?? l10n.noProject
-          : entry.contextId != null
-          ? contextNames[entry.contextId] ?? l10n.noContext
-          : spaceNames[entry.spaceId] ?? entry.spaceId;
-      final current = rows[label] ?? ReportRow(label: label, tracked: Duration.zero, completed: 0);
-      rows[label] = ReportRow(
-        label: label,
-        tracked: current.tracked,
-        completed: current.completed + 1,
-        spaceId: entry.spaceId,
-        contextId: entry.contextId,
-        projectId: entry.projectId,
-      );
-    }
-    final details = <ReportDetail>[];
-    for (final item in timeEntries) {
-      final entry = entryById[item.entryId];
-      if (entry == null) continue;
-      final ended = item.endedAt ?? now;
-      details.add(
-        ReportDetail(
-          date: localDateTimeAt(item.startedAt, ref.read(deviceTimeZoneProvider)),
-          start: localDateTimeAt(item.startedAt, ref.read(deviceTimeZoneProvider)),
-          end: localDateTimeAt(ended, ref.read(deviceTimeZoneProvider)),
-          duration: item.durationAt(now),
-          title: entry.title,
-          space: spaceNames[entry.spaceId] ?? entry.spaceId,
-          context: entry.contextId == null ? null : contextNames[entry.contextId],
-          project: entry.projectId == null ? null : projectNames[entry.projectId],
-        ),
-      );
-    }
-    final totalTracked = timeEntries.fold(Duration.zero, (sum, item) => sum + item.durationAt(now));
-    final data = ReportData(
-      title: switch (value) {
-        'summary' => l10n.exportSummaryReport,
-        'detailed' => l10n.exportDetailedReport,
-        'summaryCsv' => l10n.exportSummaryCsv,
-        _ => l10n.exportDetailedCsv,
-      },
-      rangeLabel:
-          '${formatFullDate(context, start.toDateTime())} – '
-          '${formatFullDate(context, end.toDateTime())}',
-      generatedAt: now,
-      totalTracked: totalTracked,
-      completedTasks: occurrences.where((item) => item.completed).length,
-      openTasks: occurrences.where((item) => !item.completed).length,
-      rows: rows.values.toList(),
-      details: details,
-      languageCode: locale,
-      datePattern: switch (ref.read(settingsProvider).dateFormat) {
-        SundialDateFormat.dmy => 'dd/MM/yyyy',
-        SundialDateFormat.mdy => 'MM/dd/yyyy',
-        SundialDateFormat.ymd => 'yyyy/MM/dd',
-        SundialDateFormat.system => 'dd MMM yyyy',
-      },
+  Future<void> _openFilters() async {
+    final result = await showReportFilterSheet(
+      context,
+      filter: _filter,
+      spaces: ref.read(spacesProvider).value ?? fallbackSpaces,
+      contexts: ref.read(contextsProvider(null)).value ?? const <PlannerContext>[],
+      projects: ref.read(projectsProvider(null)).value ?? const <Project>[],
     );
+    if (result == null || !mounted) return;
+    setState(() => _filter = result);
+  }
+
+  Future<void> _export(String value, ReportData data) async {
+    final l10n = context.l10n;
     try {
       String? savedPath;
       if (value == 'summary') {
@@ -542,6 +725,64 @@ class _StatsPageState extends ConsumerState<StatsPage> {
   }
 }
 
+class _FilterBar extends StatelessWidget {
+  const _FilterBar({required this.label, required this.activeCount, required this.onTap});
+
+  final String label;
+  final int activeCount;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final c = context.mc;
+    return Pressable(
+      onTap: onTap,
+      semanticButton: true,
+      child: SoftCard(
+        padding: const EdgeInsets.fromLTRB(13, 10, 10, 10),
+        child: Row(
+          children: [
+            Icon(Icons.tune, size: 19, color: c.accent),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.reportFilters,
+                    style: SundialType.body(13, weight: FontWeight.w700, color: c.text),
+                  ),
+                  const SizedBox(height: 1),
+                  Text(
+                    label,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: SundialType.body(11, color: c.textSecondary),
+                  ),
+                ],
+              ),
+            ),
+            if (activeCount > 0) ...[
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(
+                  color: c.accentSoft,
+                  borderRadius: BorderRadius.circular(SundialRadii.pill),
+                ),
+                child: Text(l10n.selectedCount(activeCount), style: SundialType.label(10, color: c.accent)),
+              ),
+            ],
+            const SizedBox(width: 4),
+            Icon(Icons.chevron_right, size: 19, color: c.textTertiary),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _ExportButton extends StatelessWidget {
   const _ExportButton({required this.onSelected});
 
@@ -574,6 +815,65 @@ class _ExportButton extends StatelessWidget {
           icon: Icons.table_view_outlined,
         ),
       ],
+    );
+  }
+}
+
+class _ActivityRow extends StatelessWidget {
+  const _ActivityRow({required this.activity});
+
+  final ReportActivity activity;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.mc;
+    final l10n = context.l10n;
+    final meta = [
+      formatFullDate(context, activity.date),
+      activity.space,
+      if (activity.context != null) activity.context!,
+      if (activity.project != null) activity.project!,
+    ].join(' · ');
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Icon(
+              activity.completed ? Icons.check_circle : Icons.radio_button_unchecked,
+              size: 18,
+              color: activity.completed ? c.success : c.textTertiary,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  activity.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: SundialType.body(12.5, weight: FontWeight.w700, color: c.text),
+                ),
+                const SizedBox(height: 1),
+                Text(
+                  '$meta · ${activity.completed ? l10n.completed : l10n.openLabel}',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: SundialType.body(10.5, color: c.textTertiary),
+                ),
+              ],
+            ),
+          ),
+          if (activity.tracked > Duration.zero) ...[
+            const SizedBox(width: 8),
+            Text(_duration(activity.tracked), style: SundialType.label(10.5, color: c.textSecondary)),
+          ],
+        ],
+      ),
     );
   }
 }

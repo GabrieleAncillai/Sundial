@@ -35,9 +35,10 @@ import '../../sync/pages/sync_debug_page.dart';
 import '../../tags/pages/tags_page.dart';
 import '../widgets/app_icon_row.dart';
 import '../widgets/settings_rows.dart';
+import '../widgets/stats_settings_section.dart';
 import 'about_page.dart';
 
-enum SettingsDetailSection { appearance, preferences, data, about, developer }
+enum SettingsDetailSection { stats, appearance, preferences, data, about, developer }
 
 class SettingsDetailPage extends ConsumerWidget {
   const SettingsDetailPage({super.key, required this.section, this.highlight, this.embedded = false});
@@ -67,6 +68,7 @@ class SettingsDetailPage extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (section == SettingsDetailSection.stats) StatsSettingsSection(highlight: highlight),
           if (section == SettingsDetailSection.appearance)
             ..._appearanceSections(context, l10n, settings, controller, appIcons),
           if (section == SettingsDetailSection.preferences)
@@ -83,6 +85,7 @@ class SettingsDetailPage extends ConsumerWidget {
 
     return SundialPage(
       title: switch (section) {
+        SettingsDetailSection.stats => l10n.stats,
         SettingsDetailSection.appearance => l10n.appearanceSection,
         SettingsDetailSection.preferences => l10n.preferencesSection,
         SettingsDetailSection.data => l10n.dataSection,
