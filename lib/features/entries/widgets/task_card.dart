@@ -412,6 +412,9 @@ class TaskCard extends ConsumerWidget {
     ref.read(soundControllerProvider).play(UiSound.finish);
     messenger.showSnackBar(
       SnackBar(
+        // material_ui persists any SnackBar that carries an action; this one is
+        // a timeout confirmation with an optional Reopen, not a sticky prompt.
+        persist: false,
         content: Text(complete ? l10n.finishCompleted : l10n.finishKeptOpen),
         action: complete
             ? SnackBarAction(
