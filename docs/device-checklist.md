@@ -6,11 +6,6 @@ PDF/CSV exports on MAR-LX3A with a debug `4.0.0+14` build: integration
 `reporting_device_test.dart` 3/3 plus live pass. Details in
 `docs/device-run-2026-12-19.md`.
 
-**Previous verification:** 2026-12-17 — Liquid Glass pass on MAR-LX3A with a debug
-`4.0.0+14` build: style switch, Glass presets, Reduce transparency, sound-pack
-follow, and the Today/Plan/Journal/Finance/Spaces/Settings tabs in Liquid light
-and dark. Details in `docs/device-run-2026-12-17.md`.
-
 This is the release gate. Run it on the real Android device with a debug or
 signed release build, and record the date, build version, result and one line of
 evidence for each item.
