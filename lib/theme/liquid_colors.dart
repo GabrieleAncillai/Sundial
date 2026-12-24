@@ -5,8 +5,8 @@ import 'package:material_ui/material_ui.dart';
 /// Liquid Glass design tokens.
 ///
 /// The palette is the "aurora" family: a soft sky that shifts between blue and
-/// lilac with five slow colour blooms behind it, and a clear glass material
-/// that lets the sky read through. Light and dark are the same material at
+/// lilac with five slow colour blobs behind it, and a glass material that is
+/// mostly clear liquid over that sky. Light and dark are the same material at
 /// different hours, not two unrelated themes.
 ///
 /// Screens read these through `context.mc` and `context.style`; the tokens
@@ -16,16 +16,12 @@ class LiquidTokens {
   const LiquidTokens({
     required this.brightness,
     required this.auroraTop,
-    required this.auroraMid,
     required this.auroraBottom,
     required this.blobs,
-    required this.blobStrengths,
     required this.bloom,
-    required this.bloomStrength,
     required this.glassWash,
     required this.glassWashStrong,
     required this.glassRim,
-    required this.glassRimSoft,
     required this.glassEdge,
     required this.glassShadow,
     required this.glassDim,
@@ -41,48 +37,38 @@ class LiquidTokens {
 
   final Brightness brightness;
 
-  /// The environment gradient behind everything (top, middle, bottom stops).
+  /// The environment gradient behind everything.
   final Color auroraTop;
-  final Color auroraMid;
   final Color auroraBottom;
 
-  /// Five aurora blooms, painted by `LiquidEnvironment` at their own strength.
+  /// Five aurora blobs, painted by `LiquidEnvironment`.
   final List<Color> blobs;
-  final List<double> blobStrengths;
 
-  /// The soft light pooled in the top-left corner, and how strong it is.
+  /// The single light bloom in the top-left corner.
   final Color bloom;
-  final double bloomStrength;
 
-  /// The wash a glass surface lays over its blurred backdrop (~13–30% alpha).
+  /// The wash a glass surface lays over its blurred backdrop.
   final Color glassWash;
 
-  /// The frost wash for panels that carry words: sheets, menus, fields, dialog
-  /// cards. Heavier than [glassWash] so text stays legible over any backdrop.
+  /// The heavier wash for panels that carry body text.
   final Color glassWashStrong;
 
-  /// Specular rim colour, lit from the top-left.
+  /// Specular rim colour.
   final Color glassRim;
 
-  /// The dimmer rim on the shadow side (bottom-right), so the edge closes
-  /// without a dark inner bevel.
-  final Color glassRimSoft;
-
-  /// Subtle hairline edge.
+  /// One pixel hairline edge.
   final Color glassEdge;
 
-  /// Soft ambient shadow under floating glass (bars, sheets, menus).
+  /// Drop shadow for floating glass (bars, sheets, menus).
   final Color glassShadow;
 
-  /// A reading layer under dense text panels (transparent by default: the
-  /// wash and the frost already carry legibility).
+  /// The reading layer painted under text on glass.
   final Color glassDim;
 
-  /// Inner thickness shading colour (reserved; the optics no longer paint a
-  /// dark bevel).
+  /// Inner thickness shading (the glass's edge thickness).
   final Color bevel;
 
-  /// Chromatic fringe pair on the edge, used by the Crystal preset.
+  /// Chromatic fringe pair on the edge.
   final Color prismA;
   final Color prismB;
 
@@ -98,66 +84,58 @@ class LiquidTokens {
 
   static const light = LiquidTokens(
     brightness: Brightness.light,
-    auroraTop: Color(0xFF9AB4DC),
-    auroraMid: Color(0xFFB3C5E8),
-    auroraBottom: Color(0xFFA8BEE3),
+    auroraTop: Color(0xFFDCEAFF),
+    auroraBottom: Color(0xFFEFE5FF),
     blobs: <Color>[
-      Color(0xFFD6F5F6),
-      Color(0xFFDCC8F6),
-      Color(0xFFF8C6E2),
-      Color(0xFF8AA4D7),
-      Color(0xFFFFFFFF),
+      Color(0xFF7FCBFF),
+      Color(0xFF8FEED0),
+      Color(0xFFCDBEFF),
+      Color(0xFFFFD2B5),
+      Color(0xFFFFE9B5),
     ],
-    blobStrengths: <double>[0.46, 0.42, 0.24, 0.20, 0.12],
-    bloom: Color(0xFFFFFFFF),
-    bloomStrength: 0.16,
-    glassWash: Color(0x52FFFFFF),
-    glassWashStrong: Color(0xDBF3F6FC),
-    glassRim: Color(0xB8FFFFFF),
-    glassRimSoft: Color(0x38FFFFFF),
-    glassEdge: Color(0x8CFFFFFF),
-    glassShadow: Color(0x1A172033),
-    glassDim: Color(0x00000000),
-    bevel: Color(0x00000000),
+    bloom: Color(0xCCFFFFFF),
+    glassWash: Color(0x54FFFFFF),
+    glassWashStrong: Color(0x80FFFFFF),
+    glassRim: Color(0xF2FFFFFF),
+    glassEdge: Color(0x99FFFFFF),
+    glassShadow: Color(0x1F101830),
+    glassDim: Color(0x29FFFFFF),
+    bevel: Color(0x14101830),
     prismA: Color(0x33FF5FA2),
-    prismB: Color(0x3300B8FF),
+    prismB: Color(0x3300C2FF),
     glassRimAngle: 0.7854,
-    rimFalloff: 1.4,
-    ink: Color(0xFF172033),
-    inkSoft: Color(0xFF3D4B63),
-    inkFaint: Color(0xFF50607A),
+    rimFalloff: 1.0,
+    ink: Color(0xFF0E1320),
+    inkSoft: Color(0xFF3A4A61),
+    inkFaint: Color(0xFF55647A),
   );
 
   static const dark = LiquidTokens(
     brightness: Brightness.dark,
-    auroraTop: Color(0xFF0A0B1E),
-    auroraMid: Color(0xFF12112E),
-    auroraBottom: Color(0xFF0B0E28),
+    auroraTop: Color(0xFF05070D),
+    auroraBottom: Color(0xFF0B1120),
     blobs: <Color>[
-      Color(0xFF1E6FD9),
-      Color(0xFF7C3AED),
-      Color(0xFFD62C86),
-      Color(0xFF3B4FD8),
-      Color(0xFFA5B4FF),
+      Color(0xFF1B5CFF),
+      Color(0xFF0C7F6C),
+      Color(0xFF6A3DFF),
+      Color(0xFFB36B00),
+      Color(0xFF3A56A8),
     ],
-    blobStrengths: <double>[0.34, 0.36, 0.14, 0.28, 0.05],
-    bloom: Color(0xFFA5B4FF),
-    bloomStrength: 0.05,
-    glassWash: Color(0x1FC9D2FF),
-    glassWashStrong: Color(0xDB1A1B3C),
-    glassRim: Color(0x47FFFFFF),
-    glassRimSoft: Color(0x0DFFFFFF),
-    glassEdge: Color(0x1FFFFFFF),
-    glassShadow: Color(0x59000000),
-    glassDim: Color(0x00000000),
-    bevel: Color(0x00000000),
-    prismA: Color(0x2EFF5FA2),
-    prismB: Color(0x2E00B8FF),
+    bloom: Color(0x33162B52),
+    glassWash: Color(0x730C1526),
+    glassWashStrong: Color(0x990C1526),
+    glassRim: Color(0x4DFFFFFF),
+    glassEdge: Color(0x24FFFFFF),
+    glassShadow: Color(0x80000000),
+    glassDim: Color(0x59050912),
+    bevel: Color(0x33000000),
+    prismA: Color(0x26FF5FA2),
+    prismB: Color(0x2600C2FF),
     glassRimAngle: 0.7854,
-    rimFalloff: 1.4,
-    ink: Color(0xFFEEF1FF),
-    inkSoft: Color(0xFFC3CAE6),
-    inkFaint: Color(0xFF99A3C4),
+    rimFalloff: 1.0,
+    ink: Color(0xFFF2F6FF),
+    inkSoft: Color(0xFFC2CFE3),
+    inkFaint: Color(0xFF97A7BF),
   );
 
   static LiquidTokens of(Brightness brightness) => brightness == Brightness.dark ? dark : light;

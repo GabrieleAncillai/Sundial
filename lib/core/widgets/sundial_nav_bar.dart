@@ -70,11 +70,11 @@ class SundialNavBar extends StatelessWidget {
                   reduced: reduced,
                   builder: (context, left, _) => Positioned(
                     key: const ValueKey('nav-selected-lens'),
-                    left: left + 3,
-                    top: 10,
-                    width: slot - 6,
-                    height: height - 20,
-                    child: const GlassCandyPill(radius: 18),
+                    left: left,
+                    top: 6,
+                    width: slot,
+                    height: height - 12,
+                    child: const GlassCandyPill(radius: SundialRadii.lg),
                   ),
                 )
               : AnimatedPositioned(

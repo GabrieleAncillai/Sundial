@@ -24,14 +24,17 @@ class SundialProgressBar extends StatelessWidget {
 
     if (style.isLiquid) {
       final spec = liquidGlassSpec(context);
-      final trackColor = spec.isDark ? Colors.white.withValues(alpha: 0.12) : c.text.withValues(alpha: 0.10);
-      final highlight = Color.lerp(fill, Colors.white, 0.22)!;
-      return ClipRRect(
-        borderRadius: radius,
-        child: Container(
-          key: const ValueKey('progress-glass-track'),
+      final trackWash = liquidTintedWash(spec, c.text, alpha: 0.06);
+      final highlight = Color.lerp(fill, spec.tokens.glassRim, 0.32)!;
+      return GlassSurface(
+        key: const ValueKey('progress-glass-track'),
+        spec: spec,
+        radius: height / 2,
+        blur: 8,
+        wash: trackWash,
+        dim: Colors.transparent,
+        child: SizedBox(
           height: height,
-          color: trackColor,
           child: Stack(
             fit: StackFit.expand,
             children: [
@@ -49,6 +52,11 @@ class SundialProgressBar extends StatelessWidget {
                       ),
                       borderRadius: radius,
                     ),
+                    child: style.gloss && style.glossGradient != null
+                        ? DecoratedBox(
+                            decoration: BoxDecoration(borderRadius: radius, gradient: style.glossGradient),
+                          )
+                        : null,
                   ),
                 ),
               ),

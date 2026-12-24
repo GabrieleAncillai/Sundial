@@ -492,36 +492,32 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
         ),
         SundialAddButton(
           tooltip: l10n.addEntry,
-          size: 36,
+          size: 40,
           onTap: () => showEntryEditor(context, spaces: spaces),
         ),
-        const SizedBox(width: 4),
-        GlassIconButton(icon: Icons.search, tooltip: l10n.search, onTap: _openSearch, flat: true),
+        const SizedBox(width: 8),
+        GlassIconButton(icon: Icons.search, tooltip: l10n.search, onTap: _openSearch),
+        const SizedBox(width: 8),
         GlassIconButton(
           icon: filterCount > 0 ? Icons.filter_alt : Icons.filter_alt_outlined,
           tooltip: l10n.filterByTag,
           onTap: () => showTagFilterSheet(context),
-          flat: true,
           badge: filterCount == 0 ? null : _FilterBadge(count: filterCount),
         ),
-        GlassIconButton(
-          icon: Icons.settings_outlined,
-          tooltip: l10n.settings,
-          onTap: _openSettings,
-          flat: true,
-        ),
+        const SizedBox(width: 8),
+        GlassIconButton(icon: Icons.settings_outlined, tooltip: l10n.settings, onTap: _openSettings),
       ],
     );
     if (style.isLiquid) {
       return SizedBox(
         height: height,
         child: Padding(
-          padding: EdgeInsets.fromLTRB(10, topInset + 6, 10, 2),
+          padding: EdgeInsets.fromLTRB(8, topInset + 4, 8, 4),
           child: glass.GlassSurface(
             spec: glass.liquidGlassSpec(context, floating: true),
-            radius: 26,
-            blur: 16,
-            padding: const EdgeInsets.fromLTRB(18, 0, 6, 0),
+            radius: SundialRadii.xxl,
+            blur: 18,
+            padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
             child: row,
           ),
         ),

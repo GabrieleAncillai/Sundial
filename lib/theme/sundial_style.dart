@@ -289,15 +289,15 @@ class SundialStyle {
       performanceMode: performanceMode,
       reduceTransparency: reduceTransparency,
     );
-    final accentTop = Color.lerp(colors.accent, Colors.white, dark ? 0.14 : 0.10)!;
+    final accentTop = Color.lerp(colors.accent, Colors.white, dark ? 0.10 : 0.16)!;
     final gloss = LinearGradient(
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,
       colors: <Color>[
-        tokens.glassRim.withValues(alpha: dark ? 0.16 : 0.30),
+        tokens.glassRim.withValues(alpha: dark ? 0.26 : 0.55),
         tokens.glassRim.withValues(alpha: 0),
       ],
-      stops: const <double>[0, 0.6],
+      stops: const <double>[0, 0.55],
     );
     return SundialStyle(
       visualStyle: SundialVisualStyle.liquid,
@@ -306,17 +306,17 @@ class SundialStyle {
       bodyFontFamily: 'Plus Jakarta Sans',
       displayFontFamily: 'Plus Jakarta Sans',
       environment: SundialEnvironment.liquid,
-      iconTreatment: SundialIconTreatment.outline,
-      brandMark: SundialBrandMark.tile,
-      gloss: false,
+      iconTreatment: SundialIconTreatment.glossy,
+      brandMark: SundialBrandMark.orb,
+      gloss: !performanceMode,
       glassChrome: true,
       blurChrome: !performanceMode,
       navSurfaceOpacity: performanceMode ? 1 : (dark ? 0.62 : 0.70),
-      navBlur: performanceMode ? 0 : 20,
+      navBlur: performanceMode ? 0 : 18,
       performanceMode: performanceMode,
       highlight: tokens.glassRim,
       rim: tokens.glassEdge,
-      glow: colors.accent.withValues(alpha: dark ? 0.12 : 0.10),
+      glow: colors.accent.withValues(alpha: dark ? 0.30 : 0.22),
       surfaceGradient: null,
       chromeGradient: LinearGradient(
         begin: Alignment.topCenter,
@@ -336,24 +336,30 @@ class SundialStyle {
       fieldGradient: LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        colors: <Color>[tokens.glassWash, tokens.glassWash],
+        colors: <Color>[tokens.glassWashStrong, tokens.glassWash],
       ),
       skyGradient: LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        colors: <Color>[tokens.auroraTop, tokens.auroraMid, tokens.auroraBottom],
-        stops: const <double>[0.0, 0.55, 1.0],
+        colors: <Color>[tokens.auroraTop, tokens.auroraBottom],
       ),
       glossGradient: gloss,
       skyTop: tokens.auroraTop,
       skyBottom: tokens.auroraBottom,
-      horizonGlow: tokens.blobs.first.withValues(alpha: dark ? 0.20 : 0.16),
-      // Content cards carry their own soft gradient; floating chrome gets one
-      // whisper of a shadow, never the heavy two-layer drop of earlier drafts.
-      cardShadows: const <BoxShadow>[],
-      chromeShadows: performanceMode
+      horizonGlow: tokens.blobs.first.withValues(alpha: dark ? 0.26 : 0.20),
+      cardShadows: performanceMode
           ? const <BoxShadow>[]
-          : <BoxShadow>[BoxShadow(color: tokens.glassShadow, blurRadius: 24, offset: const Offset(0, 8))],
+          : <BoxShadow>[BoxShadow(color: tokens.glassShadow, blurRadius: 26, offset: const Offset(0, 10))],
+      chromeShadows: performanceMode
+          ? <BoxShadow>[BoxShadow(color: tokens.glassShadow, blurRadius: 12, offset: const Offset(0, 4))]
+          : <BoxShadow>[
+              BoxShadow(color: tokens.glassShadow, blurRadius: 34, offset: const Offset(0, 14)),
+              BoxShadow(
+                color: tokens.glassShadow.withValues(alpha: tokens.glassShadow.a * 0.4),
+                blurRadius: 6,
+                offset: const Offset(0, 2),
+              ),
+            ],
       glassPreset: glassPreset,
       reduceTransparency: reduceTransparency,
       glass: glass,

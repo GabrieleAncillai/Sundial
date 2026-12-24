@@ -156,15 +156,13 @@ class SettingsDetailPage extends ConsumerWidget {
               compact: true,
             ),
           ),
-          if (settings.visualStyle != SundialVisualStyle.liquid)
-            SettingsNavRow(
-              icon: Icons.texture_outlined,
-              title: l10n.background,
-              value: _backgroundLabel(l10n, settings.backgroundStyle),
-              onTap: () => _pickBackground(context, controller, settings.backgroundStyle),
-            ),
-          if (settings.visualStyle != SundialVisualStyle.liquid &&
-              settings.backgroundStyle == SundialBackgroundStyle.custom)
+          SettingsNavRow(
+            icon: Icons.texture_outlined,
+            title: l10n.background,
+            value: _backgroundLabel(l10n, settings.backgroundStyle),
+            onTap: () => _pickBackground(context, controller, settings.backgroundStyle),
+          ),
+          if (settings.backgroundStyle == SundialBackgroundStyle.custom)
             SettingsNavRow(
               icon: Icons.colorize_outlined,
               title: l10n.customBackgroundColor,

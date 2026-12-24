@@ -18,7 +18,6 @@ import '../../../theme/app_colors.dart';
 import '../../../theme/app_radii.dart';
 import '../../../theme/app_typography.dart';
 import '../../../theme/sundial_style.dart';
-import '../../liquid_feature_recipes.dart';
 import '../report_builder.dart';
 import '../report_data.dart';
 import '../report_filter.dart';
@@ -226,10 +225,7 @@ class _StatsPageState extends ConsumerState<StatsPage> {
             ],
           ),
         if (!widget.standalone) const SizedBox(height: 12),
-        if (context.style.isLiquid)
-          SingleChildScrollView(scrollDirection: Axis.horizontal, child: rangeSelector)
-        else
-          rangeSelector,
+        rangeSelector,
         const SizedBox(height: 6),
         Row(
           children: [
@@ -900,14 +896,6 @@ class _StatCard extends StatelessWidget {
         Text(label, maxLines: 2, style: SundialType.body(11, color: c.textSecondary)),
       ],
     );
-    if (style.isLiquid) {
-      return LiquidGlassPanel(
-        radius: SundialRadii.lg,
-        blur: 10,
-        padding: const EdgeInsets.fromLTRB(13, 12, 13, 12),
-        child: content,
-      );
-    }
     return Container(
       padding: const EdgeInsets.fromLTRB(13, 12, 13, 12),
       decoration: BoxDecoration(
@@ -934,7 +922,7 @@ class _BarChart extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.mc;
     final top = values.isEmpty ? 1.0 : math.max(1.0, values.reduce(math.max));
-    final emptyBar = context.style.isLiquid ? context.mc.text.withValues(alpha: 0.08) : c.surfaceHigh;
+    final emptyBar = c.surfaceHigh;
     return Column(
       children: [
         SizedBox(

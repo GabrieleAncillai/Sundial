@@ -74,22 +74,13 @@ void main() {
     );
     expect(backdrop.filter, isNotNull);
 
-    // The wash is a soft vertical gradient derived from the spec's wash; the
-    // reading dim is off by default (the wash carries legibility).
-    expect(spec.dim.a, 0);
-    final wash = spec.surfaceWash;
-    final expectedTop = wash.withValues(alpha: (wash.a * 1.10).clamp(0.0, 1.0));
-    final washes = tester
-        .widgetList<DecoratedBox>(
-          find.descendant(of: find.byType(GlassSurface), matching: find.byType(DecoratedBox)),
+    final washColors = tester
+        .widgetList<ColoredBox>(
+          find.descendant(of: find.byType(GlassSurface), matching: find.byType(ColoredBox)),
         )
-        .map((box) => box.decoration)
-        .whereType<BoxDecoration>()
-        .map((decoration) => decoration.gradient)
-        .whereType<LinearGradient>()
-        .toList();
-    expect(washes, isNotEmpty);
-    expect(washes.any((gradient) => gradient.colors.first.toARGB32() == expectedTop.toARGB32()), isTrue);
+        .map((box) => box.color);
+    expect(washColors, contains(spec.wash));
+    expect(washColors, contains(spec.dim));
 
     final opticsFinder = find.descendant(
       of: find.byType(GlassSurface),

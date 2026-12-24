@@ -69,9 +69,7 @@ class SpacesShelf extends StatelessWidget {
     final items = spaces.take(3).toList(growable: false);
     final index = items.indexWhere((space) => space.id == selectedSpaceId);
     final slot = (width - itemPadding * 2) / math.max(items.length, 1);
-    final activeColor = index >= 0
-        ? (style.isLiquid ? c.forSpace(items[index].id) : Color(items[index].colorValue))
-        : c.accent;
+    final activeColor = index >= 0 ? Color(items[index].colorValue) : c.accent;
     final edge = style.isLiquid ? style.highlight.withValues(alpha: 0.55) : (aero ? style.rim : c.border);
     final edgeWidth = aero ? 1.4 : 1.0;
 
@@ -117,11 +115,11 @@ class SpacesShelf extends StatelessWidget {
                         value: itemPadding + slot * index,
                         reduced: reduced,
                         builder: (context, left, _) => Positioned(
-                          left: left + 3,
-                          top: 10,
-                          width: slot - 6,
-                          height: SundialNavBar.height - 20,
-                          child: GlassCandyPill(radius: 18, tint: activeColor),
+                          left: left,
+                          top: 6,
+                          width: slot,
+                          height: SundialNavBar.height - 12,
+                          child: const GlassCandyPill(radius: SundialRadii.lg),
                         ),
                       )
                     else
