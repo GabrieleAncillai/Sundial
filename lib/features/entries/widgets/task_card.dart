@@ -444,9 +444,7 @@ class _Check extends StatelessWidget {
         height: 24,
         margin: const EdgeInsets.only(top: 1),
         decoration: BoxDecoration(
-          color: completed && !style.hasControlGradient
-              ? color
-              : (style.hasControlGradient && !completed ? null : Colors.transparent),
+          color: completed && !style.hasControlGradient ? color : null,
           gradient: completed && style.hasControlGradient
               ? LinearGradient(
                   begin: Alignment.topCenter,

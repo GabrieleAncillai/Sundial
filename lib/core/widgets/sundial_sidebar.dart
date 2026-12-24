@@ -97,7 +97,7 @@ class SundialSidebarItem extends StatelessWidget {
           margin: const EdgeInsets.symmetric(vertical: 2),
           padding: EdgeInsets.symmetric(horizontal: 12, vertical: twoLines ? 8 : 10),
           decoration: BoxDecoration(
-            color: selected && !style.hasSelectedGradient ? c.accentSoft : Colors.transparent,
+            color: selected && !style.hasSelectedGradient ? c.accentSoft : null,
             gradient: selected ? style.selectedGradient : null,
             borderRadius: BorderRadius.circular(SundialRadii.md),
             border: selected

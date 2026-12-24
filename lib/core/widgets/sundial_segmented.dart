@@ -66,7 +66,7 @@ class SundialSegmented<T> extends StatelessWidget {
                 curve: Curves.easeOutCubic,
                 padding: EdgeInsets.symmetric(horizontal: compact ? 12 : 16, vertical: compact ? 7 : 9),
                 decoration: BoxDecoration(
-                  color: segment.value == selected && !aero ? c.surface : Colors.transparent,
+                  color: segment.value == selected && !aero ? c.surface : null,
                   gradient: segment.value == selected && aero ? style.selectedGradient : null,
                   borderRadius: BorderRadius.circular(SundialRadii.pill),
                   boxShadow: segment.value == selected
