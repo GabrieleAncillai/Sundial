@@ -3,6 +3,55 @@
 Sundial's public releases use integer versions. Decimal versions such as `1.43`
 are internal builds and do not get a public entry.
 
+## Sundial 5 — 2026-12-24
+
+Finance, a richer Memories journal and a cleaner phone shell. Existing databases
+migrate automatically on first launch; as with every release, keep a backup
+before upgrading.
+
+### Added
+
+- **Finance**: bank, cash, savings, card and crypto accounts in their own
+  currencies, with a ledger, transfers, credit-card statement summaries and
+  month totals. Recurring payments in and out with pay-by windows, manual or
+  automatic posting and catch-up for missed dates. Receipt capture with
+  on-device OCR, review before saving and stored receipt media. Optional
+  exchange rates (Frankfurter v2) with saved snapshots, manual rates and a
+  hide-balances blur. Finance CSV export and MCP tools.
+- **Memories v2**: one free-form memory with photos, clear tag chips, search,
+  month navigation, insights and On This Day.
+- **Phone shell**: five-slot bottom bar with a Spaces shelf, plus an optional
+  Stats slot; the desktop rail keeps direct access to every space.
+- **Stats in Settings**: direct access and filtered reports (summary and
+  detailed PDF/CSV) covering activities, undated completions and tracked time.
+- **Midnight rollover**: Plan and Journal follow the current day and month
+  across midnight until you navigate away.
+
+### Changed
+
+- Finance and Journal screens use the same Classic and Aero styles; the
+  experimental Liquid Glass style is not part of this release.
+- Recurring templates materialise immediately on save, reconcile future
+  occurrences when edited and preserve advanced recurrence rules.
+- Deleting a paid recurring movement reopens its occurrence; deleting an
+  account cascades to its movements and templates.
+- Backups raise the text limit to cover base64 media, keep local photos on
+  plan-only restores and delete a memory's photos when the memory is deleted.
+- LAN sync records every finance change and survives journal photos during a
+  full replacement.
+
+### Fixed
+
+- FX rates older than seven days stay usable for current balances and offline
+  display; snapshot edits recompute from the saved rate.
+- Cross-currency transfers keep the recorded rate on both legs.
+- Hide balances also covers recurring, Coming up, Today obligations and the
+  payment hint.
+- Journal photo strips fit 360 dp screens, tag filters stay clearable across
+  months, and report rows no longer merge same-named projects or contexts.
+- PDF report dates use the local date; All-time insights include future-dated
+  memories.
+
 ## Sundial 4 — 2026-12-11
 
 Planner, journal and time release. Existing databases migrate automatically on

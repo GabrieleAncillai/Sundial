@@ -1,10 +1,10 @@
 # Android device checklist
 
-**Latest verification:** 2026-12-19 — Statistics moved into Settings (direct
-access plus optional mobile bottom-bar slot), filtered activity reports and
-PDF/CSV exports on MAR-LX3A with a debug `4.0.0+14` build: integration
-`reporting_device_test.dart` 3/3 plus live pass. Details in
-`docs/device-run-2026-12-19.md`.
+**Latest verification:** 2026-12-24 — Sundial 5 release QA on MAR-LX3A with a
+debug build of the v5 tree: Finance integration suite 10/10, app sanity suite
+6/6, Linux desktop 16/16, unit 1001 and core 192 passed, plus an upgrade-data
+check over the existing v24 database. Details in
+`docs/device-run-2026-12-24.md`.
 
 This is the release gate. Run it on the real Android device with a debug or
 signed release build, and record the date, build version, result and one line of
@@ -20,6 +20,14 @@ The current build under test is `3.0.0+13` with application id
 release-signed v3 build still needs the checks below.
 
 ## Latest verification
+
+2026-12-24: Sundial 5 release QA. Finance integration suite 10/10 (hub, ledger,
+transfers, credit card, recurring, Today obligations, FX, capture, hide
+balances), app sanity 6/6 (phone shell and Spaces shelf, Stats toggle and
+desktop rail, Appearance without Liquid Glass, journal v2, midnight rollover,
+backup round-trip and delete-all finance), Linux desktop 16/16, unit 1001 and
+core 192 passed, analyzer clean. Existing v24 phone data opened cleanly on the
+v5 build. Details in [device-run-2026-12-24.md](device-run-2026-12-24.md).
 
 2026-12-19: Stats moved from the main navigation into Settings, with a direct
 open row and a toggle that restores the optional mobile bottom-bar slot on any

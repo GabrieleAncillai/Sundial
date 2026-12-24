@@ -61,9 +61,9 @@ Android is the daily driver. Linux is the planning desk. Neither needs an accoun
 <br/>
 <br/>
 
-<img src="docs/screenshots/v4-today-desktop.png" width="860" alt="Today with due dates and a running timer on Linux desktop" />
+<img src="docs/screenshots/v5-finance-hub-desktop.png" width="860" alt="Finance hub with accounts, balances and month summary on Linux desktop" />
 
-<sub>One plan across phone and desktop: due dates, tracked time and Memories.</sub>
+<sub>One plan across phone and desktop: Finance, Memories, tracked time and due dates.</sub>
 
 </div>
 
@@ -287,12 +287,13 @@ rule; IzzyOnDroid is not planned. See [docs/distribution.md](docs/distribution.m
 
 ## Project status
 
-Sundials 1 through 3 are published. Sundial 4 (`4.0.0+14`) is the current release:
-it adds the Memories journal, due dates, finishable tracked tasks, Done today and
-session guards. The planner, Classic and Aero surfaces, Android and Linux
-packaging, and automated quality gates are in place. The FlatPark package is
-being prepared from the v4 AppImage; the remaining real-device checks
-are listed below. The row-by-row evidence and open items are in
+Sundials 1 through 4 are published. Sundial 5 (`5.0.0+15`) is the current release:
+it adds Finance (accounts, cards, recurring bills, receipt capture and exchange
+rates), the Memories journal with photos and insights, the phone Spaces shelf,
+Stats in Settings with filtered reports, and midnight rollover. The planner,
+Classic and Aero surfaces, Android and Linux packaging, and automated quality
+gates are in place. The remaining real-device checks are listed below. The
+row-by-row evidence and open items are in
 [docs/compliance-matrix.md](docs/compliance-matrix.md).
 
 Known platform limitation: reboot rescheduling is blocked on the tested EMUI

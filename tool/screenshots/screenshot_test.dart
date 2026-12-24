@@ -13,17 +13,22 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sundial/app/app_shell.dart';
 import 'package:sundial/core/i18n/l10n.dart';
 import 'package:sundial/core/settings_scope.dart';
+import 'package:sundial/features/finance/pages/finance_account_page.dart';
 import 'package:sundial/features/home_inventory/pages/home_inventory_page.dart';
+import 'package:sundial/features/stats/pages/stats_page.dart';
 import 'package:sundial/features/home_inventory/pages/household_catalog_page.dart';
 import 'package:sundial/features/home_inventory/pages/maintenance_page.dart';
 import 'package:sundial/features/home_inventory/pages/shopping_list_page.dart';
 import 'package:sundial/features/sync/pages/sync_debug_page.dart';
 import 'package:sundial/features/tags/widgets/tag_chip.dart';
 import 'package:sundial/models/app_settings.dart';
+import 'package:sundial/models/finance.dart';
+import 'package:sundial/models/finance_recurring.dart';
 import 'package:sundial/models/home_item.dart';
 import 'package:sundial/models/journal_entry.dart';
 import 'package:sundial/models/shopping_item.dart';
 import 'package:sundial/services/app_database.dart';
+import 'package:sundial/services/finance_repository.dart';
 import 'package:sundial/services/notification_service.dart';
 import 'package:sundial/state/providers.dart';
 import 'package:sundial/state/settings_controller.dart';
@@ -324,10 +329,86 @@ void main() {
       database,
       view: _desktop,
       settings: const AppSettings(visualStyle: SundialVisualStyle.aero),
+      home: const StatsPage(standalone: true),
+    );
+  });
+
+  const v5Settings = AppSettings(
+    visualStyle: SundialVisualStyle.aero,
+    onlineEnabled: true,
+    financeFxEnabled: true,
+    financeDisplayCurrency: 'USD',
+  );
+
+  testWidgets('render v5 Today desktop', (tester) async {
+    await _renderShell(tester, 'v5-today-desktop.png', database, view: _desktop, settings: v5Settings);
+  });
+
+  testWidgets('render v5 Finance hub desktop', (tester) async {
+    await _renderShell(
+      tester,
+      'v5-finance-hub-desktop.png',
+      database,
+      view: _desktop,
+      settings: v5Settings,
       act: (tester) async {
-        await tester.tap(find.text('Stats'));
+        await tester.tap(find.text('Finance'));
+        await tester.pumpAndSettle();
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 250)));
         await tester.pumpAndSettle();
       },
+    );
+  });
+
+  testWidgets('render v5 Finance account desktop', (tester) async {
+    await _renderShell(
+      tester,
+      'v5-finance-account-desktop.png',
+      database,
+      view: _desktop,
+      settings: v5Settings,
+      home: const FinanceAccountPage(accountId: 'banco'),
+    );
+  });
+
+  testWidgets('render v5 Plan week desktop', (tester) async {
+    await _renderShell(
+      tester,
+      'v5-plan-week-desktop.png',
+      database,
+      view: _desktop,
+      settings: const AppSettings(visualStyle: SundialVisualStyle.aero),
+      act: (tester) async {
+        await tester.tap(find.text('Plan'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Week'));
+        await tester.pumpAndSettle();
+      },
+    );
+  });
+
+  testWidgets('render v5 Journal desktop', (tester) async {
+    await _renderShell(
+      tester,
+      'v5-journal-desktop.png',
+      database,
+      view: _desktop,
+      settings: const AppSettings(visualStyle: SundialVisualStyle.aero),
+      act: (tester) async {
+        await tester.tap(find.text('Journal'));
+        await tester.pumpAndSettle();
+      },
+    );
+  });
+
+  testWidgets('render v5 Stats desktop', (tester) async {
+    await _renderShell(
+      tester,
+      'v5-stats-desktop.png',
+      database,
+      view: _desktop,
+      settings: const AppSettings(visualStyle: SundialVisualStyle.aero),
+      home: const StatsPage(standalone: true),
     );
   });
 }
@@ -579,7 +660,7 @@ Future<void> _seed(AppDatabase database) async {
     JournalEntry(
       id: 'memory-crash',
       date: LocalDate(2025, 11, 9),
-      text: 'Watched a car crash\n\nFrom the bus window, nobody hurt.\n\nAv. Libertador',
+      text: 'Sunrise from the bus\n\nThe city was still quiet.\n\nAv. Libertador',
       createdAt: created,
       updatedAt: created,
     ),
@@ -820,6 +901,269 @@ Future<void> _seed(AppDatabase database) async {
     ),
   );
   await database.saveShoppingItem(const ShoppingItem(id: 'milk', name: 'Milk', quantity: 2, unit: 'L'));
+
+  final finance = FinanceRepository(database);
+  await finance.ensureDefaults();
+  final fcreated = DateTime.utc(2026, 10, 1, 9);
+  for (final account in [
+    FinanceAccount(
+      id: 'banco',
+      name: 'Banco del Caribe',
+      kind: FinanceAccountKind.bank,
+      currency: 'COP',
+      institution: 'Banco del Caribe',
+      icon: 'bank',
+      colorValue: 0xFF3E7C6A,
+      openingBalanceMinor: 4850000,
+      openingDate: LocalDate(2026, 10, 1),
+      createdAt: fcreated,
+      updatedAt: fcreated,
+    ),
+    FinanceAccount(
+      id: 'visa',
+      name: 'Visa Oro',
+      kind: FinanceAccountKind.card,
+      currency: 'USD',
+      institution: 'Banco del Caribe',
+      icon: 'credit_card',
+      colorValue: 0xFFB06A3B,
+      openingBalanceMinor: -32000,
+      openingDate: LocalDate(2026, 10, 1),
+      creditLimitMinor: 250000,
+      statementDay: 25,
+      paymentDays: 20,
+      position: 2,
+      createdAt: fcreated,
+      updatedAt: fcreated,
+    ),
+    FinanceAccount(
+      id: 'btc',
+      name: 'Ledger BTC',
+      kind: FinanceAccountKind.crypto,
+      currency: 'BTC',
+      institution: 'Ledger',
+      icon: 'currency_bitcoin',
+      colorValue: 0xFFC7842E,
+      openingBalanceMinor: 1250000,
+      openingDate: LocalDate(2026, 1, 15),
+      walletNetwork: 'Bitcoin',
+      walletAddress: 'bc1q7k3v0example8x9f4d2m6n',
+      position: 3,
+      createdAt: fcreated,
+      updatedAt: fcreated,
+    ),
+  ]) {
+    await finance.saveAccount(account);
+  }
+
+  await database.writeFxRate(
+    FxRateEntry(
+      base: 'COP',
+      quote: 'USD',
+      date: LocalDate(2026, 11, 9),
+      rateText: '0.00025',
+      source: 'frankfurter',
+      provider: 'frankfurter',
+      fetchedAt: DateTime.now().toUtc(),
+    ),
+  );
+  await database.writeFxRate(
+    FxRateEntry(
+      base: 'BTC',
+      quote: 'USD',
+      date: LocalDate(2026, 11, 9),
+      rateText: '88000',
+      source: 'frankfurter',
+      provider: 'frankfurter',
+      fetchedAt: DateTime.now().toUtc(),
+    ),
+  );
+
+  final movements = [
+    (
+      'tx-salary',
+      'banco',
+      LocalDate(2026, 11, 1),
+      FinanceDirection.income,
+      9200000,
+      'finance-cat-salary',
+      'Nomina',
+      '',
+    ),
+    (
+      'tx-rent',
+      'banco',
+      LocalDate(2026, 11, 2),
+      FinanceDirection.expense,
+      2300000,
+      'finance-cat-housing',
+      'Arriendo',
+      '',
+    ),
+    (
+      'tx-market',
+      'banco',
+      LocalDate(2026, 11, 3),
+      FinanceDirection.expense,
+      385400,
+      'finance-cat-food',
+      'Mercado',
+      '',
+    ),
+    (
+      'tx-fuel',
+      'banco',
+      LocalDate(2026, 11, 5),
+      FinanceDirection.expense,
+      120000,
+      'finance-cat-transport',
+      'Gasolina',
+      '',
+    ),
+    (
+      'tx-power',
+      'banco',
+      LocalDate(2026, 11, 6),
+      FinanceDirection.expense,
+      210000,
+      'finance-cat-utilities',
+      'Luz y agua',
+      '',
+    ),
+    (
+      'tx-internet',
+      'banco',
+      LocalDate(2026, 11, 7),
+      FinanceDirection.expense,
+      74900,
+      'finance-cat-subscriptions',
+      'Internet',
+      '',
+    ),
+    (
+      'tx-coffee',
+      'banco',
+      LocalDate(2026, 11, 8),
+      FinanceDirection.expense,
+      18500,
+      'finance-cat-food',
+      'Cafeteria',
+      'Con Sofia',
+    ),
+    (
+      'tx-card-food',
+      'visa',
+      LocalDate(2026, 11, 2),
+      FinanceDirection.expense,
+      8640,
+      'finance-cat-food',
+      'Supermercado',
+      '',
+    ),
+    (
+      'tx-card-flight',
+      'visa',
+      LocalDate(2026, 11, 7),
+      FinanceDirection.expense,
+      31000,
+      'finance-cat-transport',
+      'Aerolinea',
+      '',
+    ),
+  ];
+  var index = 0;
+  for (final movement in movements) {
+    index += 1;
+    await finance.saveTransaction(
+      FinanceTransaction(
+        id: movement.$1,
+        accountId: movement.$2,
+        date: movement.$3,
+        direction: movement.$4,
+        amountMinor: movement.$5,
+        currency: movement.$2 == 'banco' ? 'COP' : 'USD',
+        categoryId: movement.$6,
+        payee: movement.$7,
+        notes: movement.$8,
+        fx: movement.$2 == 'banco'
+            ? FxSnapshot(
+                rateText: '0.00025',
+                rateDate: LocalDate(2026, 11, 9),
+                source: 'frankfurter',
+                convertedMinor: (movement.$5 * 25 + 500) ~/ 1000,
+                displayCurrency: 'USD',
+              )
+            : null,
+        createdAt: fcreated.add(Duration(minutes: index)),
+        updatedAt: fcreated.add(Duration(minutes: index)),
+      ),
+    );
+  }
+
+  for (final template in [
+    FinanceRecurring(
+      id: 'rec-rent',
+      name: 'Arriendo',
+      direction: FinanceDirection.expense,
+      accountId: 'banco',
+      currency: 'COP',
+      amountMode: FinanceAmountMode.fixed,
+      fixedAmountMinor: 2300000,
+      categoryId: 'finance-cat-housing',
+      payee: 'Inmobiliaria',
+      schedule: FinanceSchedule(
+        recurrence: const RecurrenceRule(frequency: RecurrenceFrequency.monthly, monthDay: 9),
+        anchor: LocalDate(2026, 10, 9),
+        window: const FinanceWindow.dayOfMonth(15),
+      ),
+      posting: FinancePosting.manual,
+      startDate: LocalDate(2026, 10, 9),
+      createdAt: fcreated,
+      updatedAt: fcreated,
+    ),
+    FinanceRecurring(
+      id: 'rec-internet',
+      name: 'Internet fibra',
+      direction: FinanceDirection.expense,
+      accountId: 'banco',
+      currency: 'COP',
+      amountMode: FinanceAmountMode.fixed,
+      fixedAmountMinor: 74900,
+      categoryId: 'finance-cat-subscriptions',
+      payee: 'FibraNet',
+      schedule: FinanceSchedule(
+        recurrence: const RecurrenceRule(frequency: RecurrenceFrequency.monthly, monthDay: 20),
+        anchor: LocalDate(2026, 11, 20),
+        window: const FinanceWindow.daysAfter(5),
+      ),
+      posting: FinancePosting.manual,
+      startDate: LocalDate(2026, 11, 20),
+      createdAt: fcreated,
+      updatedAt: fcreated,
+    ),
+    FinanceRecurring(
+      id: 'rec-gym',
+      name: 'Gimnasio',
+      direction: FinanceDirection.expense,
+      accountId: 'banco',
+      currency: 'COP',
+      amountMode: FinanceAmountMode.fixed,
+      fixedAmountMinor: 145000,
+      categoryId: 'finance-cat-health',
+      payee: 'Gym',
+      schedule: FinanceSchedule(
+        recurrence: const RecurrenceRule(frequency: RecurrenceFrequency.monthly, monthDay: 1),
+        anchor: LocalDate(2026, 10, 1),
+        window: const FinanceWindow.dayOfMonth(11),
+      ),
+      posting: FinancePosting.manual,
+      startDate: LocalDate(2026, 10, 1),
+      createdAt: fcreated,
+      updatedAt: fcreated,
+    ),
+  ]) {
+    await finance.saveRecurring(template);
+  }
 }
 
 List<Entry> _entries(DateTime created) {

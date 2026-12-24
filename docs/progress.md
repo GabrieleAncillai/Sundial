@@ -2124,3 +2124,13 @@ The v1.0 device/accessibility/release items from the earlier program remain in
   `reporting_device_test.dart` 3/3 and live MAR-LX3A pass in
   `docs/device-run-2026-12-19.md`, including real Downloads PDF/CSV export,
   restart persistence, toggle-off reset and original phone data restore.
+
+- Sundial 5 release QA (2026-12-24): audited the v4→v5 change set (Finance,
+  Memories v2, phone Spaces shelf, Stats in Settings, midnight rollover,
+  sync/backup hardening), fixed 30 audit findings across Finance core/UI,
+  sync/backup/journal storage and stats/journal UI, and removed the Liquid
+  Glass style from the release. On-device Finance suite 10/10 and app sanity
+  6/6 on MAR-LX3A, Linux desktop 16/16, unit 1001 and core 192 passed; upgrade
+  data check over the existing v24 database passed; startup icon re-apply now
+  runs after the first frame so an alias reset no longer leaves a black window.
+  Details in `docs/device-run-2026-12-24.md`.
