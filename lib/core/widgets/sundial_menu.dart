@@ -283,7 +283,7 @@ class _AeroMenuPanel<T> extends StatelessWidget {
               key: const ValueKey('sundial-aero-menu-surface'),
               spec: spec,
               radius: radius,
-              blur: 12,
+              blur: 18,
               child: Container(
                 key: const ValueKey('sundial-aero-menu-panel'),
                 padding: const EdgeInsets.symmetric(vertical: 6),

@@ -520,7 +520,7 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
           child: glass.GlassSurface(
             spec: glass.liquidGlassSpec(context, floating: true),
             radius: 26,
-            blur: 12,
+            blur: 16,
             padding: const EdgeInsets.fromLTRB(18, 0, 6, 0),
             child: row,
           ),

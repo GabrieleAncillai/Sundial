@@ -520,28 +520,16 @@ class _PriorityChip extends StatelessWidget {
       EntryPriority.medium => l10n.priorityMedium,
       EntryPriority.high => l10n.priorityHigh,
     };
-    final style = context.style;
-    final liquid = style.isLiquid;
-    final spec = context.glassSpec;
-    final fill = liquid
-        ? Color.alphaBlend(
-            color.withValues(alpha: spec.isDark ? 0.30 : 0.20),
-            spec.isDark ? const Color(0xCC0B0F1A) : const Color(0xCCFFFFFF),
-          )
-        : color.withValues(alpha: 0.12);
     return Container(
       margin: const EdgeInsets.only(left: 6),
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
       decoration: BoxDecoration(
-        color: fill,
+        color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(SundialRadii.xs),
-        border: liquid
-            ? Border.all(color: color.withValues(alpha: spec.isDark ? 0.45 : 0.35), width: 0.8)
-            : null,
       ),
       child: Text(
         label,
-        style: SundialType.label(liquid ? 10.0 : 9.5, color: color).copyWith(fontWeight: FontWeight.w800),
+        style: SundialType.label(9.5, color: color).copyWith(fontWeight: FontWeight.w800),
       ),
     );
   }
@@ -560,22 +548,11 @@ class _DueMeta extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!emphasized) return _Meta(icon: Icons.flag_outlined, text: text, color: color);
-    final style = context.style;
-    final liquid = style.isLiquid;
-    final spec = context.glassSpec;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
       decoration: BoxDecoration(
-        color: liquid
-            ? Color.alphaBlend(
-                color.withValues(alpha: spec.isDark ? 0.28 : 0.18),
-                spec.isDark ? const Color(0xCC0B0F1A) : const Color(0xCCFFFFFF),
-              )
-            : color.withValues(alpha: 0.14),
+        color: color.withValues(alpha: 0.14),
         borderRadius: BorderRadius.circular(SundialRadii.xs),
-        border: liquid
-            ? Border.all(color: color.withValues(alpha: spec.isDark ? 0.42 : 0.32), width: 0.8)
-            : null,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

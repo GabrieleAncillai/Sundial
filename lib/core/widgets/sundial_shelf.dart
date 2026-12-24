@@ -73,7 +73,7 @@ class SundialShelf extends StatelessWidget {
         child: GlassSurface(
           spec: liquidGlassSpec(context, floating: true),
           radius: liquidRadius,
-          blur: 14,
+          blur: 20,
           child: child,
         ),
       );

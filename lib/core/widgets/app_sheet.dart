@@ -202,7 +202,7 @@ class _AppSheetDialogRoute<T> extends PopupRoute<T> {
             child: GlassSurface(
               spec: liquidGlassSpec(context, floating: true, menu: true),
               radius: 28,
-              blur: 12,
+              blur: 26,
               child: Material(type: MaterialType.transparency, child: builder(context)),
             ),
           ),
@@ -347,7 +347,7 @@ class AppSheet extends StatelessWidget {
         borderRadius: wide
             ? BorderRadius.circular(28)
             : const BorderRadius.vertical(top: Radius.circular(32)),
-        blur: 12,
+        blur: 26,
         padding: padding,
         child: inner,
       );

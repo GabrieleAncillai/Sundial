@@ -56,7 +56,6 @@ flutter:
   shaders:
     - assets/shaders/edge_fade.frag
     - assets/shaders/glass_optics.frag
-    - assets/shaders/glass_lens.frag
   assets:
     - assets/icons/
     # Linux launcher sets are copied into the user's XDG data directory.

@@ -242,15 +242,16 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(find.text('Call the dentist'), findsOneWidget);
-      // Cards are real glass surfaces, washed with the space tint.
-      expect(find.byType(GlassSurface), findsOneWidget);
+      // Cards are soft content stock, not backdrop-blurred glass.
+      expect(find.byType(GlassSurface), findsNothing);
       final card = tester.widget<LiquidCard>(find.byType(LiquidCard));
       expect(card.tint, c.forSpace('personal'));
-      final surface = tester.widget<GlassSurface>(
-        find.descendant(of: find.byType(TaskCard), matching: find.byType(GlassSurface)),
+      final decoration = decorationOf(
+        tester,
+        find.descendant(of: find.byType(TaskCard), matching: find.byType(Container)).first,
       );
-      expect(surface.wash, isNotNull);
-      expect(surface.borderColor, isNull);
+      expect(decoration.gradient, isA<LinearGradient>());
+      expect(decoration.borderRadius, isNotNull);
 
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(seconds: 1));
