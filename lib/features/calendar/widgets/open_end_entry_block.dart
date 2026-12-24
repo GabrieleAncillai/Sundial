@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_typography.dart';
 import '../../../theme/sundial_style.dart';
-import '../../liquid_feature_recipes.dart';
 
 /// A calendar block for an entry that has a start time but no end time.
 ///
@@ -52,7 +51,6 @@ class OpenEndEntryBlock extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.mc;
     final style = context.style;
-    final liquid = style.isLiquid;
     final radius = dense ? 8.0 : 10.0;
     return SizedBox(
       height: height,
@@ -61,19 +59,15 @@ class OpenEndEntryBlock extends StatelessWidget {
         child: Container(
           padding: EdgeInsets.fromLTRB(dense ? 6 : 9, 4, dense ? 6 : 9, dense ? 5 : 6),
           decoration: BoxDecoration(
-            color: liquid ? liquidCandyFill(color) : (style.hasSurfaceGradient ? null : c.surface),
-            gradient: !liquid && style.hasSurfaceGradient ? style.surfaceGradient : null,
+            color: style.hasSurfaceGradient ? null : c.surface,
+            gradient: style.hasSurfaceGradient ? style.surfaceGradient : null,
             borderRadius: BorderRadius.vertical(top: Radius.circular(radius)),
-            border: liquid
-                ? Border.all(color: liquidCandyEdge(color))
-                : style.hasSurfaceGradient
+            border: style.hasSurfaceGradient
                 ? Border.all(color: style.rim.withValues(alpha: 0.55))
                 : outlined
                 ? Border.all(color: color.withValues(alpha: 0.45))
                 : Border(left: BorderSide(color: color, width: 3)),
-            boxShadow: liquid
-                ? null
-                : style.hasSurfaceGradient
+            boxShadow: style.hasSurfaceGradient
                 ? (shadow ? style.chromeShadows.take(1).toList() : style.cardShadows.take(1).toList())
                 : [
                     BoxShadow(
@@ -83,7 +77,7 @@ class OpenEndEntryBlock extends StatelessWidget {
                     ),
                   ],
           ),
-          foregroundDecoration: !liquid && style.hasSurfaceGradient && style.gloss
+          foregroundDecoration: style.hasSurfaceGradient && style.gloss
               ? BoxDecoration(
                   borderRadius: BorderRadius.vertical(top: Radius.circular(radius)),
                   gradient: style.glossGradient,

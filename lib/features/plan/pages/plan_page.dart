@@ -17,7 +17,6 @@ import '../../../theme/app_typography.dart';
 import '../../../theme/sundial_style.dart';
 import '../../calendar/widgets/day_timeline.dart';
 import '../../calendar/widgets/month_calendar.dart';
-import '../../liquid_feature_recipes.dart';
 import '../widgets/week_agenda.dart';
 import '../widgets/week_day_strip.dart';
 import '../widgets/week_time_grid.dart';
@@ -285,23 +284,6 @@ class _PlanPageState extends ConsumerState<PlanPage> with SingleTickerProviderSt
   }) {
     final c = context.mc;
     final style = context.style;
-    final month = MonthCalendar(
-      month: _visibleMonth,
-      selected: _selected,
-      today: today,
-      weekStart: weekStart,
-      entries: entries,
-      shifts: shifts,
-      spaces: spaces,
-      contexts: contexts,
-      viewerTimeZone: timeZone,
-      onSelected: (date) => _select(date, today),
-      onOpenEntry: (occurrence) =>
-          showEntryEditor(context, entry: occurrence.entry, initialDate: occurrence.date, spaces: spaces),
-    );
-    if (style.isLiquid) {
-      return LiquidGlassPanel(radius: SundialRadii.lg, blur: 12, child: month);
-    }
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
@@ -314,7 +296,20 @@ class _PlanPageState extends ConsumerState<PlanPage> with SingleTickerProviderSt
       foregroundDecoration: style.hasSurfaceGradient && style.gloss
           ? BoxDecoration(borderRadius: BorderRadius.circular(SundialRadii.lg), gradient: style.glossGradient)
           : null,
-      child: month,
+      child: MonthCalendar(
+        month: _visibleMonth,
+        selected: _selected,
+        today: today,
+        weekStart: weekStart,
+        entries: entries,
+        shifts: shifts,
+        spaces: spaces,
+        contexts: contexts,
+        viewerTimeZone: timeZone,
+        onSelected: (date) => _select(date, today),
+        onOpenEntry: (occurrence) =>
+            showEntryEditor(context, entry: occurrence.entry, initialDate: occurrence.date, spaces: spaces),
+      ),
     );
   }
 
@@ -334,74 +329,6 @@ class _PlanPageState extends ConsumerState<PlanPage> with SingleTickerProviderSt
   }) {
     final c = context.mc;
     final style = context.style;
-    final content = switch (view) {
-      _PlanView.week when desktop => WeekTimeGrid(
-        weekStart: _selected.startOfWeek(ref.read(settingsProvider).weekStart),
-        entries: entries,
-        shifts: shifts,
-        spaces: spaces,
-        contexts: contexts,
-        timeZone: timeZone,
-        now: now,
-        onOpen: (occurrence) =>
-            showEntryEditor(context, entry: occurrence.entry, initialDate: occurrence.date, spaces: spaces),
-        onCreate: (date, start, end) => showEntryEditor(
-          context,
-          initialDate: date,
-          initialStartMinute: start,
-          initialEndMinute: end,
-          spaces: spaces,
-        ),
-        onMove: (occurrence, date, start, end) => _move(context, occurrence, date, start, end),
-        onResize: (occurrence, end) => _resize(context, occurrence, end),
-      ),
-      _PlanView.week => WeekAgenda(
-        start: _selected.startOfWeek(weekStart),
-        today: today,
-        focused: weekFocused,
-        entries: entries,
-        shifts: shifts,
-        spaces: spaces,
-        contexts: contexts,
-      ),
-      _PlanView.day => Column(
-        children: [
-          WeekDayStrip(
-            selected: _selected,
-            today: today,
-            weekStart: weekStart,
-            onSelected: (date) => _select(date, today),
-          ),
-          const SizedBox(height: 4),
-          Expanded(
-            child: DayTimeline(
-              fill: true,
-              day: _selected,
-              entries: entries,
-              shifts: shifts,
-              spaces: spaces,
-              contexts: contexts,
-              onAdd: () => showEntryEditor(context, initialDate: _selected, spaces: spaces),
-              onOpenEntry: (occurrence) => showEntryEditor(
-                context,
-                entry: occurrence.entry,
-                initialDate: occurrence.date,
-                spaces: spaces,
-              ),
-            ),
-          ),
-        ],
-      ),
-      _PlanView.month => const SizedBox.shrink(),
-    };
-    if (style.isLiquid) {
-      return LiquidGlassPanel(
-        radius: SundialRadii.lg,
-        blur: 12,
-        padding: const EdgeInsets.fromLTRB(10, 8, 10, 6),
-        child: content,
-      );
-    }
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
@@ -415,7 +342,66 @@ class _PlanPageState extends ConsumerState<PlanPage> with SingleTickerProviderSt
           ? BoxDecoration(borderRadius: BorderRadius.circular(SundialRadii.lg), gradient: style.glossGradient)
           : null,
       padding: const EdgeInsets.fromLTRB(10, 8, 10, 6),
-      child: content,
+      child: switch (view) {
+        _PlanView.week when desktop => WeekTimeGrid(
+          weekStart: _selected.startOfWeek(ref.read(settingsProvider).weekStart),
+          entries: entries,
+          shifts: shifts,
+          spaces: spaces,
+          contexts: contexts,
+          timeZone: timeZone,
+          now: now,
+          onOpen: (occurrence) =>
+              showEntryEditor(context, entry: occurrence.entry, initialDate: occurrence.date, spaces: spaces),
+          onCreate: (date, start, end) => showEntryEditor(
+            context,
+            initialDate: date,
+            initialStartMinute: start,
+            initialEndMinute: end,
+            spaces: spaces,
+          ),
+          onMove: (occurrence, date, start, end) => _move(context, occurrence, date, start, end),
+          onResize: (occurrence, end) => _resize(context, occurrence, end),
+        ),
+        _PlanView.week => WeekAgenda(
+          start: _selected.startOfWeek(weekStart),
+          today: today,
+          focused: weekFocused,
+          entries: entries,
+          shifts: shifts,
+          spaces: spaces,
+          contexts: contexts,
+        ),
+        _PlanView.day => Column(
+          children: [
+            WeekDayStrip(
+              selected: _selected,
+              today: today,
+              weekStart: weekStart,
+              onSelected: (date) => _select(date, today),
+            ),
+            const SizedBox(height: 4),
+            Expanded(
+              child: DayTimeline(
+                fill: true,
+                day: _selected,
+                entries: entries,
+                shifts: shifts,
+                spaces: spaces,
+                contexts: contexts,
+                onAdd: () => showEntryEditor(context, initialDate: _selected, spaces: spaces),
+                onOpenEntry: (occurrence) => showEntryEditor(
+                  context,
+                  entry: occurrence.entry,
+                  initialDate: occurrence.date,
+                  spaces: spaces,
+                ),
+              ),
+            ),
+          ],
+        ),
+        _PlanView.month => const SizedBox.shrink(),
+      },
     );
   }
 

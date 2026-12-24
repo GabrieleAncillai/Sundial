@@ -7,7 +7,6 @@ import '../../theme/sundial_style.dart';
 import '../icons/aero_glyph.dart';
 import '../layout/sundial_layout.dart';
 import 'app_background.dart';
-import 'glass_kit.dart' as glass;
 import 'pressable.dart';
 
 /// The floating desktop sidebar shared by the main rail and Settings.
@@ -24,20 +23,6 @@ class SundialSidebar extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.mc;
     final style = context.style;
-    if (style.isLiquid) {
-      return Padding(
-        padding: const EdgeInsets.all(12),
-        child: SizedBox(
-          width: kSidebarWidth,
-          child: glass.GlassSurface(
-            spec: glass.liquidGlassSpec(context, floating: true),
-            radius: SundialRadii.xxl,
-            blur: 18,
-            child: child,
-          ),
-        ),
-      );
-    }
     return Padding(
       padding: const EdgeInsets.all(12),
       child: SizedBox(
@@ -101,8 +86,6 @@ class SundialSidebarItem extends StatelessWidget {
     final style = context.style;
     final twoLines = subtitle != null;
     final label = semanticLabel ?? [title, ?subtitle, ?value].join(', ');
-    final liquid = style.isLiquid;
-    final selectedInk = liquid ? c.onAccent : c.accent;
     return Semantics(
       selected: selected,
       child: Pressable(
@@ -119,9 +102,7 @@ class SundialSidebarItem extends StatelessWidget {
             borderRadius: BorderRadius.circular(SundialRadii.md),
             border: selected
                 ? Border.all(
-                    color: liquid
-                        ? style.highlight.withValues(alpha: 0.50)
-                        : style.hasSelectedGradient
+                    color: style.hasSelectedGradient
                         ? c.accent.withValues(alpha: 0.42)
                         : c.accent.withValues(alpha: 0.2),
                   )
@@ -148,7 +129,7 @@ class SundialSidebarItem extends StatelessWidget {
                 icon: selected ? (selectedIcon ?? icon) : icon,
                 size: 20,
                 selected: selected,
-                color: selected ? selectedInk : c.textSecondary,
+                color: selected ? c.accent : c.textSecondary,
               ),
               const SizedBox(width: 11),
               Expanded(
@@ -162,7 +143,7 @@ class SundialSidebarItem extends StatelessWidget {
                       style: SundialType.body(
                         13,
                         weight: selected ? FontWeight.w800 : FontWeight.w600,
-                        color: selected ? selectedInk : c.textSecondary,
+                        color: selected ? c.accent : c.textSecondary,
                       ),
                     ),
                     if (twoLines) ...[

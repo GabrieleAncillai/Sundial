@@ -5,11 +5,10 @@ import '../../theme/app_radii.dart';
 import '../../theme/app_typography.dart';
 import '../../theme/sundial_style.dart';
 import '../icons/aero_glyph.dart';
-import 'glass_kit.dart';
 import 'pressable.dart';
 import 'sundial_field_clear.dart';
 
-class SundialSearchField extends StatefulWidget {
+class SundialSearchField extends StatelessWidget {
   const SundialSearchField({
     super.key,
     required this.controller,
@@ -30,96 +29,10 @@ class SundialSearchField extends StatefulWidget {
   final Widget? trailing;
 
   @override
-  State<SundialSearchField> createState() => _SundialSearchFieldState();
-}
-
-class _SundialSearchFieldState extends State<SundialSearchField> {
-  late FocusNode _focus;
-  bool _ownsFocus = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _attachFocusNode();
-  }
-
-  void _attachFocusNode() {
-    _ownsFocus = widget.focusNode == null;
-    _focus = widget.focusNode ?? FocusNode();
-    _focus.addListener(_handleFocusChange);
-  }
-
-  void _detachFocusNode() {
-    _focus.removeListener(_handleFocusChange);
-    if (_ownsFocus) _focus.dispose();
-  }
-
-  @override
-  void didUpdateWidget(covariant SundialSearchField oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.focusNode != oldWidget.focusNode) {
-      _detachFocusNode();
-      _attachFocusNode();
-    }
-  }
-
-  @override
-  void dispose() {
-    _detachFocusNode();
-    super.dispose();
-  }
-
-  void _handleFocusChange() {
-    if (mounted) setState(() {});
-  }
-
-  @override
   Widget build(BuildContext context) {
     final c = context.mc;
     final style = context.style;
-    final shape = BorderRadius.circular(style.isLiquid ? 16 : SundialRadii.pill);
-    final row = Row(
-      children: [
-        AeroGlyph(icon: Icons.search, size: 18, color: c.textTertiary),
-        const SizedBox(width: 10),
-        Expanded(
-          child: TextField(
-            controller: widget.controller,
-            focusNode: style.isLiquid ? _focus : widget.focusNode,
-            autofocus: widget.autofocus,
-            onChanged: widget.onChanged,
-            onSubmitted: widget.onSubmitted,
-            textInputAction: TextInputAction.search,
-            style: SundialType.body(14, color: c.text),
-            cursorColor: c.accent,
-            decoration: InputDecoration(
-              isCollapsed: true,
-              filled: false,
-              border: InputBorder.none,
-              enabledBorder: InputBorder.none,
-              focusedBorder: InputBorder.none,
-              hintText: widget.hint,
-              hintStyle: SundialType.body(14, color: c.textTertiary),
-            ),
-          ),
-        ),
-        SundialTextClear(
-          controller: widget.controller,
-          tooltip: MaterialLocalizations.of(context).deleteButtonTooltip,
-          onCleared: () => widget.onChanged(''),
-          padding: EdgeInsets.zero,
-        ),
-        if (widget.trailing != null) ...[const SizedBox(width: 4), widget.trailing!],
-      ],
-    );
-    if (style.isLiquid) {
-      return GlassWell(
-        radius: 16,
-        focused: _focus.hasFocus,
-        padding: const EdgeInsets.only(left: 16, right: 6),
-        child: SizedBox(height: 50, child: row),
-      );
-    }
+    final shape = BorderRadius.circular(SundialRadii.pill);
     return Container(
       height: 50,
       padding: const EdgeInsets.only(left: 16, right: 6),
@@ -133,7 +46,40 @@ class _SundialSearchFieldState extends State<SundialSearchField> {
       foregroundDecoration: style.hasFieldGradient && style.gloss
           ? BoxDecoration(borderRadius: shape, gradient: style.glossGradient)
           : null,
-      child: row,
+      child: Row(
+        children: [
+          AeroGlyph(icon: Icons.search, size: 18, color: c.textTertiary),
+          const SizedBox(width: 10),
+          Expanded(
+            child: TextField(
+              controller: controller,
+              focusNode: focusNode,
+              autofocus: autofocus,
+              onChanged: onChanged,
+              onSubmitted: onSubmitted,
+              textInputAction: TextInputAction.search,
+              style: SundialType.body(14, color: c.text),
+              cursorColor: c.accent,
+              decoration: InputDecoration(
+                isCollapsed: true,
+                filled: false,
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                hintText: hint,
+                hintStyle: SundialType.body(14, color: c.textTertiary),
+              ),
+            ),
+          ),
+          SundialTextClear(
+            controller: controller,
+            tooltip: MaterialLocalizations.of(context).deleteButtonTooltip,
+            onCleared: () => onChanged(''),
+            padding: EdgeInsets.zero,
+          ),
+          if (trailing != null) ...[const SizedBox(width: 4), trailing!],
+        ],
+      ),
     );
   }
 }
@@ -164,7 +110,6 @@ class SundialSearchAction extends StatelessWidget {
     final c = context.mc;
     final style = context.style;
     final aero = style.hasFieldGradient;
-    final liquid = style.isLiquid;
     return Tooltip(
       message: tooltip,
       child: Pressable(
@@ -179,9 +124,7 @@ class SundialSearchAction extends StatelessWidget {
             shape: BoxShape.circle,
             color: selected
                 ? (style.hasSelectedGradient ? null : c.accentSoft)
-                : (liquid
-                      ? c.surface.withValues(alpha: 0.42)
-                      : (aero ? c.surfaceHigh.withValues(alpha: 0.55) : c.surface)),
+                : (aero ? c.surfaceHigh.withValues(alpha: 0.55) : c.surface),
             gradient: selected ? style.selectedGradient : null,
             border: Border.all(
               color: selected
@@ -195,11 +138,7 @@ class SundialSearchAction extends StatelessWidget {
           child: Stack(
             alignment: Alignment.center,
             children: [
-              AeroGlyph(
-                icon: icon,
-                size: 18,
-                color: liquid && selected ? c.onAccent : (selected ? c.accent : c.textSecondary),
-              ),
+              AeroGlyph(icon: icon, size: 18, color: selected ? c.accent : c.textSecondary),
               if (badge != null) Positioned(top: 2, right: 2, child: badge!),
             ],
           ),

@@ -226,7 +226,6 @@ class _DevicesBody extends ConsumerWidget {
                   title: l10n.noPairedDevices,
                   message: l10n.noPairedDevicesHint,
                   compact: true,
-                  panel: false,
                 ),
               )
             else
