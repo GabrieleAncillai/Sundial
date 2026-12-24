@@ -286,6 +286,108 @@ void main() {
     await settleAndDispose(tester);
   });
 
+  testWidgets('editing only the name preserves a weekly Mon+Fri rule', (tester) async {
+    tester.view.physicalSize = const Size(800, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await seedAccount();
+    final anchor = LocalDate(2026, 12, 7);
+    final base = recurring(anchor: anchor).copyWith(
+      schedule: FinanceSchedule(
+        recurrence: const RecurrenceRule(frequency: RecurrenceFrequency.weekly, weekdays: {1, 5}),
+        anchor: anchor,
+        window: const FinanceWindow.dayOfMonth(11),
+      ),
+      startDate: anchor,
+    );
+    await repository.saveRecurring(base);
+
+    await tester.pumpWidget(host(const FinanceRecurringPage()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Condominio Oasis 6-III'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('financeRecurringName')), 'Condominio Renombrado');
+    final save = find.byKey(const ValueKey('financeSaveRecurringButton'));
+    await tester.ensureVisible(save);
+    await tester.pumpAndSettle();
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+
+    final saved = (await repository.readRecurring()).single;
+    expect(saved.name, 'Condominio Renombrado');
+    expect(saved.schedule.recurrence.frequency, RecurrenceFrequency.weekly);
+    expect(saved.schedule.recurrence.weekdays, {1, 5});
+    expect(tester.takeException(), isNull);
+
+    await settleAndDispose(tester);
+  });
+
+  testWidgets('editing only the name preserves daily and yearly rules', (tester) async {
+    tester.view.physicalSize = const Size(800, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await seedAccount();
+    final anchor = LocalDate(2026, 12, 1);
+    await repository.saveRecurring(
+      recurring(id: 'daily', name: 'Daily bill', anchor: anchor).copyWith(
+        schedule: FinanceSchedule(
+          recurrence: const RecurrenceRule(frequency: RecurrenceFrequency.daily, interval: 2),
+          anchor: anchor,
+          window: const FinanceWindow.none(),
+        ),
+        startDate: anchor,
+      ),
+    );
+    await repository.saveRecurring(
+      recurring(id: 'yearly', name: 'Yearly bill', anchor: anchor).copyWith(
+        schedule: FinanceSchedule(
+          recurrence: RecurrenceRule(
+            frequency: RecurrenceFrequency.yearly,
+            monthDay: -1,
+            skipDates: {LocalDate(2027, 12, 31)},
+          ),
+          anchor: anchor,
+          window: const FinanceWindow.none(),
+        ),
+        startDate: anchor,
+      ),
+    );
+
+    await tester.pumpWidget(host(const FinanceRecurringPage()));
+    await tester.pumpAndSettle();
+
+    Future<void> rename(String oldName, String newName) async {
+      await tester.tap(find.text(oldName));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const ValueKey('financeRecurringName')), newName);
+      final save = find.byKey(const ValueKey('financeSaveRecurringButton'));
+      await tester.ensureVisible(save);
+      await tester.pumpAndSettle();
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+    }
+
+    await rename('Daily bill', 'Daily bill renamed');
+    await rename('Yearly bill', 'Yearly bill renamed');
+
+    final templates = await repository.readRecurring();
+    final daily = templates.singleWhere((template) => template.id == 'daily');
+    expect(daily.name, 'Daily bill renamed');
+    expect(daily.schedule.recurrence.frequency, RecurrenceFrequency.daily);
+    expect(daily.schedule.recurrence.interval, 2);
+    final yearly = templates.singleWhere((template) => template.id == 'yearly');
+    expect(yearly.name, 'Yearly bill renamed');
+    expect(yearly.schedule.recurrence.frequency, RecurrenceFrequency.yearly);
+    expect(yearly.schedule.recurrence.monthDay, -1);
+    expect(yearly.schedule.recurrence.skipDates, {LocalDate(2027, 12, 31)});
+    expect(tester.takeException(), isNull);
+
+    await settleAndDispose(tester);
+  });
+
   testWidgets('pausing and deleting a template updates the list and removes upcoming occurrences', (
     tester,
   ) async {

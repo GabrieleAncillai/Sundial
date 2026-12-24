@@ -6,7 +6,9 @@ import 'package:file_picker/file_picker.dart';
 
 /// Largest JSON backup the picker will read into memory. Larger files are
 /// rejected before decoding, so a crafted backup cannot exhaust the process.
-const maxBackupTextBytes = 64 * 1024 * 1024;
+/// This covers the largest export: [BackupService.maxBackupMediaBytes] of raw
+/// media expands to ~85.3 MiB of base64 plus JSON metadata.
+const maxBackupTextBytes = 96 * 1024 * 1024;
 
 /// Writes [json] through the platform save dialog.
 ///

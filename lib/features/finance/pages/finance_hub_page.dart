@@ -266,7 +266,7 @@ class _ComingUpRow extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    Text(
+                    FinanceAmountText(
                       financeOccurrenceAmountLabel(context, occurrence, template),
                       style: SundialType.title(13.5, color: c.text),
                     ),
@@ -381,6 +381,13 @@ class _TotalsCard extends ConsumerWidget {
       if (resolved) convertedTotal = sum;
     }
 
+    // The headline already sums every pot in the display currency, so the
+    // native display-currency row would repeat the same label with a different
+    // number; keep only the other currencies as the breakdown.
+    final breakdownCurrencies = convertedTotal == null
+        ? currencies
+        : currencies.where((currency) => currency != display).toList();
+
     return SoftCard(
       color: c.accent,
       borderColor: c.accent,
@@ -407,20 +414,20 @@ class _TotalsCard extends ConsumerWidget {
             ),
             const SizedBox(height: 10),
           ],
-          for (var index = 0; index < currencies.length; index++) ...[
+          for (var index = 0; index < breakdownCurrencies.length; index++) ...[
             if (index > 0) const SizedBox(height: 10),
             Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Expanded(
                   child: Text(
-                    l10n.financeTotal(currencies[index]),
+                    l10n.financeTotal(breakdownCurrencies[index]),
                     style: SundialType.label(11, color: c.onAccent.withValues(alpha: 0.75)),
                   ),
                 ),
                 const SizedBox(width: 12),
                 FinanceAmountText(
-                  Money(totals[currencies[index]]!, currencies[index]).format(),
+                  Money(totals[breakdownCurrencies[index]]!, breakdownCurrencies[index]).format(),
                   style: SundialType.title(
                     convertedTotal == null && currencies.length == 1 ? 24 : 17,
                     color: c.onAccent,
@@ -428,12 +435,12 @@ class _TotalsCard extends ConsumerWidget {
                 ),
               ],
             ),
-            if (fxOn && currencies[index] != display)
+            if (fxOn && breakdownCurrencies[index] != display)
               Align(
                 alignment: Alignment.centerRight,
                 child: FinanceConvertedLine(
-                  amountMinor: totals[currencies[index]]!,
-                  fromCurrency: currencies[index],
+                  amountMinor: totals[breakdownCurrencies[index]]!,
+                  fromCurrency: breakdownCurrencies[index],
                   onAccent: true,
                   alignEnd: true,
                 ),

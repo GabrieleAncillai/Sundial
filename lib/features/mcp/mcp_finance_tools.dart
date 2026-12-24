@@ -515,7 +515,7 @@ class McpFinanceTools implements McpToolModule {
           ? McpArguments.enumValue(arguments, 'kind', FinanceAccountKind.values)
           : (existing?.kind ?? FinanceAccountKind.bank);
       final rawCurrency = arguments.containsKey('currency') && arguments['currency'] != null
-          ? McpArguments.string(arguments, 'currency', maxLength: 3)
+          ? McpArguments.string(arguments, 'currency', maxLength: 5)
           : existing?.currency;
       if (rawCurrency == null) throw const McpException.invalidParams('currency is required');
       final currency = _parseCurrency(rawCurrency, 'currency');
@@ -749,14 +749,27 @@ class McpFinanceTools implements McpToolModule {
         updatedAt: now,
       );
       try {
-        await context.repository.saveFinanceRecurring(recurring);
+        await context.repository.saveFinanceRecurring(recurring, today: context.today);
       } on ArgumentError catch (error) {
         throw McpException.invalidParams(_argumentMessage(error));
       }
+      await _runRecurringMaintenance(context, now);
       final persisted = await _requireRecurring(context, recurring.id);
       final json = _recurringJson(persisted);
       return {'created': existing == null, 'updated': existing != null, 'id': persisted.id, 'template': json};
     });
+  }
+
+  /// Mirrors the app-open maintenance for an MCP write: materialise the rolling
+  /// horizon (including any backdated catch-up occurrence) and post automatic
+  /// dues with the same statuses/flags as the app.
+  Future<void> _runRecurringMaintenance(McpToolContext context, DateTime now) async {
+    try {
+      await context.repository.generateFinanceOccurrencesForMaintenance(today: context.today, now: now);
+      await context.repository.autoPostDueFinanceOccurrences(today: context.today, now: now);
+    } on Object {
+      // Best effort: the next app open retries the same maintenance.
+    }
   }
 
   Future<Map<String, Object?>> _payObligation(McpToolContext context, Map<String, Object?> arguments) {
@@ -1113,7 +1126,7 @@ class McpFinanceTools implements McpToolModule {
 
   String? _optionalCurrency(Map<String, Object?> arguments, String name) {
     if (!arguments.containsKey(name) || arguments[name] == null) return null;
-    final raw = McpArguments.string(arguments, name, maxLength: 3);
+    final raw = McpArguments.string(arguments, name, maxLength: 5);
     return _parseCurrency(raw, name);
   }
 

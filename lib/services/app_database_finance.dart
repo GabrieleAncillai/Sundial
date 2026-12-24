@@ -88,46 +88,127 @@ extension FinanceDatabase on AppDatabase {
       throw ArgumentError.value(creditLimit, 'creditLimitMinor', 'Credit limit cannot be negative');
     }
     final now = DateTime.now();
-    await into(financeAccountRecords).insertOnConflictUpdate(
-      FinanceAccountRecordsCompanion.insert(
-        id: account.id,
-        name: account.name.trim(),
-        kind: Value(account.kind.name),
-        currency: account.currency.toUpperCase(),
-        openingBalanceMinor: Value(account.openingBalanceMinor),
-        openingDateKey: account.openingDate.key,
-        institution: Value(account.institution),
-        icon: Value(account.icon),
-        color: Value(account.colorValue),
-        position: Value(account.position),
-        notes: Value(account.notes),
-        creditLimitMinor: Value(account.creditLimitMinor),
-        statementDay: Value(account.statementDay),
-        paymentDays: Value(account.paymentDays),
-        walletAddress: Value(account.walletAddress),
-        walletNetwork: Value(account.walletNetwork),
-        archivedAt: Value(account.archivedAt),
-        createdAt: account.createdAt,
-        updatedAt: now,
-        deletedAt: Value(account.deletedAt),
-      ),
-    );
+    final spec = syncEntity('financeAccount');
+    await transaction(() async {
+      final existing = await (select(
+        financeAccountRecords,
+      )..where((row) => row.id.equals(account.id))).getSingleOrNull();
+      final currency = account.currency.toUpperCase();
+      if (existing != null && existing.currency.toUpperCase() != currency) {
+        // Changing the asset would reinterpret every stored amount, so it is
+        // only allowed before the first movement or recurring template.
+        final txRow =
+            await (select(financeTransactionRecords)
+                  ..where((row) => row.accountId.equals(account.id) & row.deletedAt.isNull())
+                  ..limit(1))
+                .getSingleOrNull();
+        final templateRow =
+            await (select(financeRecurringRecords)
+                  ..where((row) => row.accountId.equals(account.id) & row.deletedAt.isNull())
+                  ..limit(1))
+                .getSingleOrNull();
+        if (txRow != null || templateRow != null) {
+          throw ArgumentError.value(
+            account.currency,
+            'currency',
+            'Cannot change the currency of an account with transactions or recurring templates',
+          );
+        }
+      }
+      final before = await readSyncRow(spec, account.id);
+      await into(financeAccountRecords).insertOnConflictUpdate(
+        FinanceAccountRecordsCompanion.insert(
+          id: account.id,
+          name: account.name.trim(),
+          kind: Value(account.kind.name),
+          currency: currency,
+          openingBalanceMinor: Value(account.openingBalanceMinor),
+          openingDateKey: account.openingDate.key,
+          institution: Value(account.institution),
+          icon: Value(account.icon),
+          color: Value(account.colorValue),
+          position: Value(account.position),
+          notes: Value(account.notes),
+          creditLimitMinor: Value(account.creditLimitMinor),
+          statementDay: Value(account.statementDay),
+          paymentDays: Value(account.paymentDays),
+          walletAddress: Value(account.walletAddress),
+          walletNetwork: Value(account.walletNetwork),
+          archivedAt: Value(account.archivedAt),
+          createdAt: account.createdAt,
+          updatedAt: now,
+          deletedAt: Value(account.deletedAt),
+        ),
+      );
+      await recordSyncAfter(spec, account.id, before: before);
+    });
   }
 
   /// Sets or clears the archive mark. Archiving never touches the ledger.
   Future<void> setFinanceAccountArchived(String id, DateTime? archivedAt) async {
-    await (update(financeAccountRecords)..where((row) => row.id.equals(id))).write(
-      FinanceAccountRecordsCompanion(archivedAt: Value(archivedAt), updatedAt: Value(DateTime.now())),
-    );
+    final spec = syncEntity('financeAccount');
+    await transaction(() async {
+      final before = await readSyncRow(spec, id);
+      await (update(financeAccountRecords)..where((row) => row.id.equals(id))).write(
+        FinanceAccountRecordsCompanion(archivedAt: Value(archivedAt), updatedAt: Value(DateTime.now())),
+      );
+      await recordSyncAfter(spec, id, before: before);
+    });
   }
 
   /// Soft delete. The rows stay for sync tombstones and the ledger keeps its
   /// history; an account with movements should be archived instead.
-  Future<void> softDeleteFinanceAccount(String id) async {
-    final now = DateTime.now();
-    await (update(financeAccountRecords)..where((row) => row.id.equals(id))).write(
-      FinanceAccountRecordsCompanion(deletedAt: Value(now), updatedAt: Value(now)),
-    );
+  ///
+  /// Deleting an account is a cascade: its transactions and recurring templates
+  /// are soft-deleted too and their pending upcoming occurrences removed, so a
+  /// deleted account cannot keep contributing to month totals, CSV or Today.
+  Future<void> softDeleteFinanceAccount(String id) {
+    return transaction(() async {
+      final now = DateTime.now();
+      final accountSpec = syncEntity('financeAccount');
+      final accountBefore = await readSyncRow(accountSpec, id);
+      await (update(financeAccountRecords)..where((row) => row.id.equals(id))).write(
+        FinanceAccountRecordsCompanion(deletedAt: Value(now), updatedAt: Value(now)),
+      );
+      await recordSyncDelete(accountSpec, id, lastRow: accountBefore);
+
+      final transactionSpec = syncEntity('financeTransaction');
+      final transactions = await (select(
+        financeTransactionRecords,
+      )..where((row) => row.accountId.equals(id) & row.deletedAt.isNull())).get();
+      for (final row in transactions) {
+        final before = transactionSpec.serialize(row);
+        await (update(financeTransactionRecords)..where((item) => item.id.equals(row.id))).write(
+          FinanceTransactionRecordsCompanion(deletedAt: Value(now), updatedAt: Value(now)),
+        );
+        await recordSyncDelete(transactionSpec, row.id, lastRow: before);
+      }
+
+      final recurringSpec = syncEntity('financeRecurring');
+      final occurrenceSpec = syncEntity('financeOccurrence');
+      final templates = await (select(
+        financeRecurringRecords,
+      )..where((row) => row.accountId.equals(id) & row.deletedAt.isNull())).get();
+      for (final template in templates) {
+        final before = recurringSpec.serialize(template);
+        await (update(financeRecurringRecords)..where((row) => row.id.equals(template.id))).write(
+          FinanceRecurringRecordsCompanion(deletedAt: Value(now), updatedAt: Value(now)),
+        );
+        await recordSyncDelete(recurringSpec, template.id, lastRow: before);
+        final upcoming =
+            await (select(financeOccurrenceRecords)..where(
+                  (row) =>
+                      row.recurringId.equals(template.id) &
+                      row.status.equals(FinanceOccurrenceStatus.upcoming.storage),
+                ))
+                .get();
+        for (final occurrence in upcoming) {
+          final occurrenceBefore = occurrenceSpec.serialize(occurrence);
+          await (delete(financeOccurrenceRecords)..where((row) => row.id.equals(occurrence.id))).go();
+          await recordSyncDelete(occurrenceSpec, occurrence.id, lastRow: occurrenceBefore);
+        }
+      }
+    });
   }
 
   // ── categories ──────────────────────────────────────────────────────────
@@ -142,9 +223,10 @@ extension FinanceDatabase on AppDatabase {
         if (!existing.contains(seed.id)) seed,
     ];
     if (missing.isEmpty) return;
-    await batch((batch) {
-      batch.insertAll(financeCategoryRecords, [
-        for (final seed in missing)
+    final spec = syncEntity('financeCategory');
+    await transaction(() async {
+      for (final seed in missing) {
+        await into(financeCategoryRecords).insert(
           FinanceCategoryRecordsCompanion.insert(
             id: seed.id,
             name: seed.name,
@@ -154,7 +236,11 @@ extension FinanceDatabase on AppDatabase {
             createdAt: now,
             updatedAt: now,
           ),
-      ]);
+          mode: InsertMode.insertOrIgnore,
+        );
+        final after = await readSyncRow(spec, seed.id);
+        if (after != null) await recordSyncUpsert(spec, seed.id, after: after);
+      }
     });
   }
 
@@ -191,20 +277,25 @@ extension FinanceDatabase on AppDatabase {
   Future<void> saveFinanceCategory(FinanceCategory category) async {
     if (category.name.trim().isEmpty) throw ArgumentError.value(category.name, 'name', 'Empty category name');
     final now = DateTime.now();
-    await into(financeCategoryRecords).insertOnConflictUpdate(
-      FinanceCategoryRecordsCompanion.insert(
-        id: category.id,
-        name: category.name.trim(),
-        direction: Value(category.direction.storage),
-        icon: Value(category.icon),
-        color: Value(category.colorValue),
-        position: Value(category.position),
-        archivedAt: Value(category.archivedAt),
-        createdAt: category.createdAt,
-        updatedAt: now,
-        deletedAt: Value(category.deletedAt),
-      ),
-    );
+    final spec = syncEntity('financeCategory');
+    await transaction(() async {
+      final before = await readSyncRow(spec, category.id);
+      await into(financeCategoryRecords).insertOnConflictUpdate(
+        FinanceCategoryRecordsCompanion.insert(
+          id: category.id,
+          name: category.name.trim(),
+          direction: Value(category.direction.storage),
+          icon: Value(category.icon),
+          color: Value(category.colorValue),
+          position: Value(category.position),
+          archivedAt: Value(category.archivedAt),
+          createdAt: category.createdAt,
+          updatedAt: now,
+          deletedAt: Value(category.deletedAt),
+        ),
+      );
+      await recordSyncAfter(spec, category.id, before: before);
+    });
   }
 
   // ── ledger ──────────────────────────────────────────────────────────────
@@ -252,54 +343,109 @@ extension FinanceDatabase on AppDatabase {
     return query;
   }
 
-  Future<void> saveFinanceTransaction(FinanceTransaction transaction) async {
-    if (transaction.amountMinor <= 0) {
-      throw ArgumentError.value(transaction.amountMinor, 'amountMinor', 'Must be positive');
+  Future<void> saveFinanceTransaction(FinanceTransaction entry) async {
+    if (entry.amountMinor <= 0) {
+      throw ArgumentError.value(entry.amountMinor, 'amountMinor', 'Must be positive');
     }
-    final account = await readFinanceAccount(transaction.accountId);
-    if (account == null) throw ArgumentError.value(transaction.accountId, 'accountId', 'Unknown account');
-    if (account.currency != transaction.currency) {
+    final account = await readFinanceAccount(entry.accountId);
+    if (account == null) throw ArgumentError.value(entry.accountId, 'accountId', 'Unknown account');
+    if (account.currency != entry.currency) {
       throw ArgumentError.value(
-        transaction.currency,
+        entry.currency,
         'currency',
         'Amount must be in the account currency (${account.currency})',
       );
     }
-    final recurrenceKey = transaction.recurringId != null && transaction.occurrenceDate != null;
+    final recurrenceKey = entry.recurringId != null && entry.occurrenceDate != null;
     final now = DateTime.now();
-    await into(financeTransactionRecords).insertOnConflictUpdate(
-      FinanceTransactionRecordsCompanion.insert(
-        id: transaction.id,
-        accountId: transaction.accountId,
-        dateKey: transaction.date.key,
-        direction: transaction.direction.storage,
-        amountMinor: transaction.amountMinor,
-        currency: transaction.currency,
-        categoryId: Value(transaction.categoryId),
-        payee: Value(transaction.payee),
-        notes: Value(transaction.notes),
-        recurringId: Value(transaction.recurringId),
-        occurrenceDateKey: Value(recurrenceKey ? transaction.occurrenceDate!.key : null),
-        transferGroupId: Value(transaction.transferGroupId),
-        attachmentMediaId: Value(transaction.attachmentMediaId),
-        fxRate: Value(transaction.fx?.rateText),
-        fxRateDateKey: Value(transaction.fx?.rateDate?.key),
-        fxSource: Value(transaction.fx?.source),
-        fxConvertedMinor: Value(transaction.fx?.convertedMinor),
-        fxDisplayCurrency: Value(transaction.fx?.displayCurrency),
-        postedLate: Value(transaction.postedLate),
-        createdAt: transaction.createdAt,
-        updatedAt: now,
-        deletedAt: Value(transaction.deletedAt),
-      ),
-    );
+    final spec = syncEntity('financeTransaction');
+    // A row saved through any path (editor, MCP, capture) records the cached
+    // rate at save time when exchange rates are on and the row is foreign.
+    final fx =
+        entry.fx ??
+        await _cachedFinanceFxSnapshot(
+          base: entry.currency,
+          date: entry.date,
+          amountMinor: entry.amountMinor,
+        );
+    await transaction(() async {
+      final before = await readSyncRow(spec, entry.id);
+      await into(financeTransactionRecords).insertOnConflictUpdate(
+        FinanceTransactionRecordsCompanion.insert(
+          id: entry.id,
+          accountId: entry.accountId,
+          dateKey: entry.date.key,
+          direction: entry.direction.storage,
+          amountMinor: entry.amountMinor,
+          currency: entry.currency,
+          categoryId: Value(entry.categoryId),
+          payee: Value(entry.payee),
+          notes: Value(entry.notes),
+          recurringId: Value(entry.recurringId),
+          occurrenceDateKey: Value(recurrenceKey ? entry.occurrenceDate!.key : null),
+          transferGroupId: Value(entry.transferGroupId),
+          attachmentMediaId: Value(entry.attachmentMediaId),
+          fxRate: Value(fx?.rateText),
+          fxRateDateKey: Value(fx?.rateDate?.key),
+          fxSource: Value(fx?.source),
+          fxConvertedMinor: Value(fx?.convertedMinor),
+          fxDisplayCurrency: Value(fx?.displayCurrency),
+          postedLate: Value(entry.postedLate),
+          createdAt: entry.createdAt,
+          updatedAt: now,
+          deletedAt: Value(entry.deletedAt),
+        ),
+      );
+      await recordSyncAfter(spec, entry.id, before: before);
+    });
   }
 
   Future<void> softDeleteFinanceTransaction(String id) async {
     final now = DateTime.now();
-    await (update(financeTransactionRecords)..where((row) => row.id.equals(id))).write(
-      FinanceTransactionRecordsCompanion(deletedAt: Value(now), updatedAt: Value(now)),
-    );
+    final transactionSpec = syncEntity('financeTransaction');
+    await transaction(() async {
+      final row = await (select(
+        financeTransactionRecords,
+      )..where((item) => item.id.equals(id))).getSingleOrNull();
+      if (row == null) return;
+      final before = transactionSpec.serialize(row);
+      await (update(financeTransactionRecords)..where((item) => item.id.equals(id))).write(
+        FinanceTransactionRecordsCompanion(deletedAt: Value(now), updatedAt: Value(now)),
+      );
+      await recordSyncDelete(transactionSpec, id, lastRow: before);
+
+      final recurringId = row.recurringId;
+      if (recurringId == null) return;
+      final occurrenceSpec = syncEntity('financeOccurrence');
+      final occurrences = await (select(
+        financeOccurrenceRecords,
+      )..where((item) => item.recurringId.equals(recurringId))).get();
+      for (final occurrence in occurrences) {
+        final matches =
+            occurrence.transactionId == id ||
+            (row.occurrenceDateKey != null && occurrence.occurrenceDateKey == row.occurrenceDateKey);
+        if (!matches) continue;
+        final occurrenceBefore = occurrenceSpec.serialize(occurrence);
+        final templateRow = await (select(
+          financeRecurringRecords,
+        )..where((item) => item.id.equals(recurringId))).getSingleOrNull();
+        int? resetAmount;
+        if (templateRow != null) {
+          final template = _financeRecurringFromRow(templateRow);
+          resetAmount = template.isFixed ? template.fixedAmountMinor : null;
+        }
+        await (update(financeOccurrenceRecords)..where((item) => item.id.equals(occurrence.id))).write(
+          FinanceOccurrenceRecordsCompanion(
+            status: Value(FinanceOccurrenceStatus.upcoming.storage),
+            amountMinor: Value(resetAmount),
+            paidAt: const Value<DateTime?>(null),
+            transactionId: const Value<String?>(null),
+            updatedAt: Value(now),
+          ),
+        );
+        await recordSyncAfter(occurrenceSpec, occurrence.id, before: occurrenceBefore);
+      }
+    });
   }
 
   /// Balance in the account's own currency, in minor units.
@@ -382,6 +528,26 @@ extension FinanceDatabase on AppDatabase {
       if (id != null && isMediaId(id)) receiptIds.add(id);
     }
     await transaction(() async {
+      final captured = <(SyncEntitySpec, String, Map<String, Object?>)>[];
+      Future<void> capture(SyncEntitySpec spec) async {
+        final rows = await select(spec.table).get();
+        for (final row in rows) {
+          final data = spec.serialize(row as DataClass);
+          captured.add((spec, spec.rowKey(data), data));
+        }
+      }
+
+      final accountSpec = syncEntity('financeAccount');
+      final categorySpec = syncEntity('financeCategory');
+      final recurringSpec = syncEntity('financeRecurring');
+      final occurrenceSpec = syncEntity('financeOccurrence');
+      final transactionSpec = syncEntity('financeTransaction');
+      await capture(transactionSpec);
+      await capture(occurrenceSpec);
+      await capture(recurringSpec);
+      await capture(categorySpec);
+      await capture(accountSpec);
+
       await delete(financeTransactionRecords).go();
       await delete(financeOccurrenceRecords).go();
       await delete(financeRecurringRecords).go();
@@ -390,6 +556,9 @@ extension FinanceDatabase on AppDatabase {
       await delete(fxRateRecords).go();
       for (final id in receiptIds) {
         await (delete(mediaCacheRecords)..where((row) => row.mediaId.equals(id))).go();
+      }
+      for (final (spec, key, row) in captured) {
+        await recordSyncDelete(spec, key, lastRow: row);
       }
     });
     for (final id in receiptIds) {
@@ -424,6 +593,8 @@ extension FinanceDatabase on AppDatabase {
     final from = await readFinanceAccount(fromAccountId);
     final to = await readFinanceAccount(toAccountId);
     if (from == null || to == null) throw ArgumentError('Unknown transfer account');
+    FxSnapshot? fromFx;
+    FxSnapshot? toFx;
     if (from.currency == to.currency) {
       if (fromAmountMinor != toAmountMinor) {
         throw ArgumentError('Same-currency transfers must move the same amount');
@@ -432,18 +603,37 @@ extension FinanceDatabase on AppDatabase {
       if (rateText.trim().isEmpty) {
         throw ArgumentError('A cross-currency transfer must record the rate used');
       }
-      if (ExchangeRate.parse(rateText)
-              .convert(fromAmountMinor, fromCurrency: from.currency, toCurrency: to.currency) !=
+      final rate = ExchangeRate.parse(rateText);
+      if (rate.convert(fromAmountMinor, fromCurrency: from.currency, toCurrency: to.currency) !=
           toAmountMinor) {
         throw ArgumentError('The recorded rate does not produce the stated amount');
       }
+      fromFx = FxSnapshot(
+        rateText: rate.value,
+        rateDate: date,
+        source: 'manual',
+        convertedMinor: toAmountMinor,
+        displayCurrency: to.currency,
+      );
+      toFx = FxSnapshot(
+        rateText: rate.inverse.value,
+        rateDate: date,
+        source: 'manual',
+        convertedMinor: fromAmountMinor,
+        displayCurrency: from.currency,
+      );
     }
 
     final now = DateTime.now();
+    final transactionSpec = syncEntity('financeTransaction');
+    final outId = '$transferGroupId-out';
+    final inId = '$transferGroupId-in';
     await transaction(() async {
+      final outBefore = await readSyncRow(transactionSpec, outId);
+      final inBefore = await readSyncRow(transactionSpec, inId);
       await into(financeTransactionRecords).insert(
         FinanceTransactionRecordsCompanion.insert(
-          id: '$transferGroupId-out',
+          id: outId,
           accountId: fromAccountId,
           dateKey: date.key,
           direction: FinanceDirection.expense.storage,
@@ -451,13 +641,19 @@ extension FinanceDatabase on AppDatabase {
           currency: from.currency,
           transferGroupId: Value(transferGroupId),
           notes: Value(note),
+          fxRate: Value(fromFx?.rateText),
+          fxRateDateKey: Value(fromFx?.rateDate?.key),
+          fxSource: Value(fromFx?.source),
+          fxConvertedMinor: Value(fromFx?.convertedMinor),
+          fxDisplayCurrency: Value(fromFx?.displayCurrency),
           createdAt: now,
           updatedAt: now,
         ),
       );
+      await recordSyncAfter(transactionSpec, outId, before: outBefore);
       await into(financeTransactionRecords).insert(
         FinanceTransactionRecordsCompanion.insert(
-          id: '$transferGroupId-in',
+          id: inId,
           accountId: toAccountId,
           dateKey: date.key,
           direction: FinanceDirection.income.storage,
@@ -465,10 +661,16 @@ extension FinanceDatabase on AppDatabase {
           currency: to.currency,
           transferGroupId: Value(transferGroupId),
           notes: Value(note),
+          fxRate: Value(toFx?.rateText),
+          fxRateDateKey: Value(toFx?.rateDate?.key),
+          fxSource: Value(toFx?.source),
+          fxConvertedMinor: Value(toFx?.convertedMinor),
+          fxDisplayCurrency: Value(toFx?.displayCurrency),
           createdAt: now,
           updatedAt: now,
         ),
       );
+      await recordSyncAfter(transactionSpec, inId, before: inBefore);
     });
     return transferGroupId;
   }
@@ -476,8 +678,19 @@ extension FinanceDatabase on AppDatabase {
   /// Soft-deletes both rows of a transfer at once.
   Future<void> softDeleteFinanceTransfer(String transferGroupId) async {
     final now = DateTime.now();
-    await (update(financeTransactionRecords)..where((row) => row.transferGroupId.equals(transferGroupId)))
-        .write(FinanceTransactionRecordsCompanion(deletedAt: Value(now), updatedAt: Value(now)));
+    final spec = syncEntity('financeTransaction');
+    await transaction(() async {
+      final rows = await (select(
+        financeTransactionRecords,
+      )..where((row) => row.transferGroupId.equals(transferGroupId))).get();
+      if (rows.isEmpty) return;
+      final before = [for (final row in rows) (row.id, spec.serialize(row))];
+      await (update(financeTransactionRecords)..where((row) => row.transferGroupId.equals(transferGroupId)))
+          .write(FinanceTransactionRecordsCompanion(deletedAt: Value(now), updatedAt: Value(now)));
+      for (final (id, lastRow) in before) {
+        await recordSyncDelete(spec, id, lastRow: lastRow);
+      }
+    });
   }
 
   // ── recurring payments ──────────────────────────────────────────────────
@@ -487,7 +700,7 @@ extension FinanceDatabase on AppDatabase {
   /// The rules live here, not in the editor, because auto-posting reads these
   /// rows with no screen in front of it: a variable template with
   /// `posting = auto` would otherwise be asked for an amount nobody supplied.
-  Future<void> saveFinanceRecurring(FinanceRecurring recurring) async {
+  Future<void> saveFinanceRecurring(FinanceRecurring recurring, {LocalDate? today}) async {
     final name = recurring.name.trim();
     if (name.isEmpty) throw ArgumentError.value(recurring.name, 'name', 'Empty recurring name');
     _validateFinanceCurrency(recurring.currency);
@@ -548,31 +761,67 @@ extension FinanceDatabase on AppDatabase {
       );
     }
     final now = DateTime.now();
-    await into(financeRecurringRecords).insertOnConflictUpdate(
-      FinanceRecurringRecordsCompanion.insert(
-        id: recurring.id,
-        name: name,
-        direction: recurring.direction.storage,
-        accountId: recurring.accountId,
-        currency: recurring.currency.toUpperCase(),
-        amountMode: recurring.amountMode.storage,
-        fixedAmountMinor: Value(recurring.fixedAmountMinor),
-        categoryId: Value(recurring.categoryId),
-        payee: Value(recurring.payee),
-        recurrenceJson: jsonEncode(recurring.schedule.recurrence.toJson()),
-        windowMode: Value(window.mode.name),
-        payByDay: Value(window.payByDay),
-        windowDays: Value(window.windowDays),
-        posting: Value(recurring.posting.storage),
-        reminderOffsetsJson: Value(jsonEncode(recurring.reminderOffsets)),
-        startDateKey: recurring.startDate.key,
-        active: Value(recurring.active),
-        notes: Value(recurring.notes),
-        createdAt: recurring.createdAt,
-        updatedAt: now,
-        deletedAt: Value(recurring.deletedAt),
-      ),
-    );
+    final spec = syncEntity('financeRecurring');
+    final occurrenceSpec = syncEntity('financeOccurrence');
+    await transaction(() async {
+      final before = await readSyncRow(spec, recurring.id);
+      if (today != null && before != null) {
+        // Editing or pausing a template must not leave stale future
+        // obligations behind. Paid, skipped and already-past rows stay.
+        final stale =
+            await (select(financeOccurrenceRecords)..where(
+                  (row) =>
+                      row.recurringId.equals(recurring.id) &
+                      row.status.equals(FinanceOccurrenceStatus.upcoming.storage) &
+                      row.occurrenceDateKey.isBiggerOrEqualValue(today.key),
+                ))
+                .get();
+        for (final row in stale) {
+          final lastRow = occurrenceSpec.serialize(row);
+          await (delete(financeOccurrenceRecords)..where((item) => item.id.equals(row.id))).go();
+          await recordSyncDelete(occurrenceSpec, row.id, lastRow: lastRow);
+        }
+      }
+      await into(financeRecurringRecords).insertOnConflictUpdate(
+        FinanceRecurringRecordsCompanion.insert(
+          id: recurring.id,
+          name: name,
+          direction: recurring.direction.storage,
+          accountId: recurring.accountId,
+          currency: recurring.currency.toUpperCase(),
+          amountMode: recurring.amountMode.storage,
+          fixedAmountMinor: Value(recurring.fixedAmountMinor),
+          categoryId: Value(recurring.categoryId),
+          payee: Value(recurring.payee),
+          recurrenceJson: jsonEncode(recurring.schedule.recurrence.toJson()),
+          windowMode: Value(window.mode.name),
+          payByDay: Value(window.payByDay),
+          windowDays: Value(window.windowDays),
+          posting: Value(recurring.posting.storage),
+          reminderOffsetsJson: Value(jsonEncode(recurring.reminderOffsets)),
+          startDateKey: recurring.startDate.key,
+          active: Value(recurring.active),
+          notes: Value(recurring.notes),
+          createdAt: recurring.createdAt,
+          updatedAt: now,
+          deletedAt: Value(recurring.deletedAt),
+        ),
+      );
+      await recordSyncAfter(spec, recurring.id, before: before);
+      if (today != null && recurring.active && recurring.deletedAt == null) {
+        final row = await (select(
+          financeRecurringRecords,
+        )..where((item) => item.id.equals(recurring.id))).getSingleOrNull();
+        if (row != null) {
+          await _materializeFinanceOccurrencesForTemplate(
+            row,
+            from: today,
+            to: today.addDays(120),
+            stamp: now,
+          );
+        }
+      }
+    });
   }
 
   Stream<List<FinanceRecurring>> watchFinanceRecurring({bool includeInactive = false}) {
@@ -609,38 +858,80 @@ extension FinanceDatabase on AppDatabase {
     )..where((row) => row.deletedAt.isNull() & row.active.equals(true))).get();
     var inserted = 0;
     for (final row in templates) {
+      inserted += await _materializeFinanceOccurrencesForTemplate(row, from: from, to: to, stamp: stamp);
+    }
+    return inserted;
+  }
+
+  /// Materialises the rolling horizon plus every active template's previous due
+  /// occurrence on or before [today].
+  ///
+  /// A template restored from a backup, copied from a peer or created with a
+  /// backdated start can have its latest due date before today's horizon. Giving
+  /// each template one bounded lookback lets auto-posting catch up once without
+  /// materialising months of history.
+  Future<int> generateFinanceOccurrencesForMaintenance({required LocalDate today, DateTime? now}) async {
+    final stamp = now ?? DateTime.now();
+    final horizon = today.addDays(120);
+    final templates = await (select(
+      financeRecurringRecords,
+    )..where((row) => row.deletedAt.isNull() & row.active.equals(true))).get();
+    var inserted = 0;
+    for (final row in templates) {
       final template = _financeRecurringFromRow(row);
-      final dates = template.schedule.occurrencesBetween(from, to);
-      if (dates.isEmpty) continue;
-      final existing =
-          (await (select(financeOccurrenceRecords)..where(
-                    (occurrence) =>
-                        occurrence.recurringId.equals(row.id) &
-                        occurrence.occurrenceDateKey.isBiggerOrEqualValue(from.key) &
-                        occurrence.occurrenceDateKey.isSmallerOrEqualValue(to.key),
-                  ))
-                  .get())
-              .map((occurrence) => occurrence.occurrenceDateKey)
-              .toSet();
-      for (final date in dates) {
-        if (existing.contains(date.dueDate.key)) continue;
-        await into(financeOccurrenceRecords).insert(
-          FinanceOccurrenceRecordsCompanion.insert(
-            id: '${row.id}-${date.dueDate.key}',
-            recurringId: row.id,
-            occurrenceDateKey: date.dueDate.key,
-            dueDateKey: date.dueDate.key,
-            windowEndKey: date.closes.key,
-            status: Value(FinanceOccurrenceStatus.upcoming.storage),
-            amountMinor: Value(template.isFixed ? template.fixedAmountMinor : null),
-            note: const Value(''),
-            createdAt: stamp,
-            updatedAt: stamp,
-          ),
-          mode: InsertMode.insertOrIgnore,
-        );
-        inserted++;
-      }
+      final previous = _previousFinanceDueDate(template.schedule, today);
+      final from = previous ?? today;
+      inserted += await _materializeFinanceOccurrencesForTemplate(row, from: from, to: horizon, stamp: stamp);
+    }
+    return inserted;
+  }
+
+  Future<int> _materializeFinanceOccurrencesForTemplate(
+    FinanceRecurringRow row, {
+    required LocalDate from,
+    required LocalDate to,
+    required DateTime stamp,
+  }) async {
+    if (to.isBefore(from)) return 0;
+    final template = _financeRecurringFromRow(row);
+    final dates = template.schedule.occurrencesBetween(from, to);
+    if (dates.isEmpty) return 0;
+    final occurrenceSpec = syncEntity('financeOccurrence');
+    final existing =
+        (await (select(financeOccurrenceRecords)..where(
+                  (occurrence) =>
+                      occurrence.recurringId.equals(row.id) &
+                      occurrence.occurrenceDateKey.isBiggerOrEqualValue(from.key) &
+                      occurrence.occurrenceDateKey.isSmallerOrEqualValue(to.key),
+                ))
+                .get())
+            .map((occurrence) => occurrence.occurrenceDateKey)
+            .toSet();
+    var inserted = 0;
+    for (final date in dates) {
+      if (existing.contains(date.dueDate.key)) continue;
+      final id = '${row.id}-${date.dueDate.key}';
+      final before = await readSyncRow(occurrenceSpec, id);
+      if (before != null) continue;
+      await into(financeOccurrenceRecords).insert(
+        FinanceOccurrenceRecordsCompanion.insert(
+          id: id,
+          recurringId: row.id,
+          occurrenceDateKey: date.dueDate.key,
+          dueDateKey: date.dueDate.key,
+          windowEndKey: date.closes.key,
+          status: Value(FinanceOccurrenceStatus.upcoming.storage),
+          amountMinor: Value(template.isFixed ? template.fixedAmountMinor : null),
+          note: const Value(''),
+          createdAt: stamp,
+          updatedAt: stamp,
+        ),
+        mode: InsertMode.insertOrIgnore,
+      );
+      final after = await readSyncRow(occurrenceSpec, id);
+      if (after == null) continue;
+      await recordSyncUpsert(occurrenceSpec, id, before: before, after: after);
+      inserted++;
     }
     return inserted;
   }
@@ -714,6 +1005,8 @@ extension FinanceDatabase on AppDatabase {
     FxSnapshot? fx,
   }) async {
     final transactionId = 'recurring-$occurrenceId';
+    final transactionSpec = syncEntity('financeTransaction');
+    final occurrenceSpec = syncEntity('financeOccurrence');
     return transaction(() async {
       final occurrenceRow = await (select(
         financeOccurrenceRecords,
@@ -734,10 +1027,16 @@ extension FinanceDatabase on AppDatabase {
       if (templateRow == null) {
         throw StateError('Occurrence $occurrenceId has no template');
       }
+      if (templateRow.deletedAt != null) {
+        throw StateError('Occurrence $occurrenceId belongs to a deleted template');
+      }
       final template = _financeRecurringFromRow(templateRow);
       final account = await readFinanceAccount(template.accountId);
       if (account == null) {
         throw StateError('Template ${template.id} points at a missing account');
+      }
+      if (account.deletedAt != null) {
+        throw StateError('Template ${template.id} points at a deleted account');
       }
       if (account.currency != template.currency) {
         throw ArgumentError.value(
@@ -747,7 +1046,11 @@ extension FinanceDatabase on AppDatabase {
         );
       }
       final now = DateTime.now();
-      await into(financeTransactionRecords).insert(
+      final existingTransaction = await (select(
+        financeTransactionRecords,
+      )..where((row) => row.id.equals(transactionId))).getSingleOrNull();
+      final transactionBefore = await readSyncRow(transactionSpec, transactionId);
+      await into(financeTransactionRecords).insertOnConflictUpdate(
         FinanceTransactionRecordsCompanion.insert(
           id: transactionId,
           accountId: template.accountId,
@@ -765,10 +1068,14 @@ extension FinanceDatabase on AppDatabase {
           fxSource: Value(fx?.source),
           fxConvertedMinor: Value(fx?.convertedMinor),
           fxDisplayCurrency: Value(fx?.displayCurrency),
-          createdAt: now,
+          postedLate: const Value(false),
+          createdAt: existingTransaction?.createdAt ?? now,
           updatedAt: now,
+          deletedAt: const Value<DateTime?>(null),
         ),
       );
+      await recordSyncAfter(transactionSpec, transactionId, before: transactionBefore);
+      final occurrenceBefore = await readSyncRow(occurrenceSpec, occurrenceId);
       await (update(financeOccurrenceRecords)..where((row) => row.id.equals(occurrenceId))).write(
         FinanceOccurrenceRecordsCompanion(
           status: Value(FinanceOccurrenceStatus.paid.storage),
@@ -778,6 +1085,7 @@ extension FinanceDatabase on AppDatabase {
           updatedAt: Value(now),
         ),
       );
+      await recordSyncAfter(occurrenceSpec, occurrenceId, before: occurrenceBefore);
       return transactionId;
     });
   }
@@ -785,20 +1093,25 @@ extension FinanceDatabase on AppDatabase {
   /// Marks one occurrence skipped. Nothing is written to the ledger, so the
   /// balance and the transaction list stay untouched.
   Future<void> skipFinanceOccurrence(String occurrenceId) async {
-    final row = await (select(
-      financeOccurrenceRecords,
-    )..where((row) => row.id.equals(occurrenceId))).getSingleOrNull();
-    if (row == null) throw StateError('Unknown finance occurrence $occurrenceId');
-    final status = FinanceOccurrenceStatus.parse(row.status);
-    if (status == FinanceOccurrenceStatus.paid || status == FinanceOccurrenceStatus.autoPosted) {
-      throw StateError('Occurrence $occurrenceId is already paid');
-    }
-    await (update(financeOccurrenceRecords)..where((row) => row.id.equals(occurrenceId))).write(
-      FinanceOccurrenceRecordsCompanion(
-        status: Value(FinanceOccurrenceStatus.skipped.storage),
-        updatedAt: Value(DateTime.now()),
-      ),
-    );
+    final spec = syncEntity('financeOccurrence');
+    await transaction(() async {
+      final row = await (select(
+        financeOccurrenceRecords,
+      )..where((item) => item.id.equals(occurrenceId))).getSingleOrNull();
+      if (row == null) throw StateError('Unknown finance occurrence $occurrenceId');
+      final status = FinanceOccurrenceStatus.parse(row.status);
+      if (status == FinanceOccurrenceStatus.paid || status == FinanceOccurrenceStatus.autoPosted) {
+        throw StateError('Occurrence $occurrenceId is already paid');
+      }
+      final before = await readSyncRow(spec, occurrenceId);
+      await (update(financeOccurrenceRecords)..where((item) => item.id.equals(occurrenceId))).write(
+        FinanceOccurrenceRecordsCompanion(
+          status: Value(FinanceOccurrenceStatus.skipped.storage),
+          updatedAt: Value(DateTime.now()),
+        ),
+      );
+      await recordSyncAfter(spec, occurrenceId, before: before);
+    });
   }
 
   /// Posts the newest due occurrence of every active automatic template.
@@ -808,6 +1121,34 @@ extension FinanceDatabase on AppDatabase {
   /// not backfill a month of bills. Only the newest due occurrence is a
   /// candidate; if it was already paid or skipped, older misses stay upcoming
   /// and surface as overdue instead of being posted behind the user's back.
+  Future<FxSnapshot?> _cachedFinanceFxSnapshot({
+    required String base,
+    required LocalDate date,
+    required int amountMinor,
+  }) async {
+    final settings = await readSettings();
+    final online = settings['onlineEnabled'] == 'true';
+    final fxEnabled = settings['financeFxEnabled'] == 'true';
+    if (!online || !fxEnabled) return null;
+    final display = (settings['financeDisplayCurrency'] ?? '').toUpperCase();
+    if (display.isEmpty || base.toUpperCase() == display) return null;
+    final cached = await readLatestFxRate(base, display, notAfter: date);
+    if (cached == null) return null;
+    try {
+      final converted = ExchangeRate.parse(cached.rateText)
+          .convert(amountMinor, fromCurrency: base, toCurrency: display);
+      return FxSnapshot(
+        rateText: cached.rateText,
+        rateDate: cached.date,
+        source: cached.source,
+        convertedMinor: converted,
+        displayCurrency: display,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<int> autoPostDueFinanceOccurrences({required LocalDate today, DateTime? now}) async {
     final stamp = now ?? DateTime.now();
     final templates =
@@ -818,6 +1159,12 @@ extension FinanceDatabase on AppDatabase {
                   row.posting.equals(FinancePosting.auto.storage),
             ))
             .get();
+    final settingRows = await select(settingRecords).get();
+    final settings = {for (final row in settingRows) row.key: row.value};
+    final fxOnline = settings['financeFxEnabled'] == 'true' && settings['onlineEnabled'] == 'true';
+    final displayCurrency = (settings['financeDisplayCurrency'] ?? '').trim().toUpperCase();
+    final occurrenceSpec = syncEntity('financeOccurrence');
+    final transactionSpec = syncEntity('financeTransaction');
     var posted = 0;
     for (final row in templates) {
       final latest =
@@ -840,12 +1187,33 @@ extension FinanceDatabase on AppDatabase {
       if (amount == null) continue;
       final dueDate = LocalDate.fromKey(latest.dueDateKey);
       final postedLate = today.isAfter(dueDate);
+      FxSnapshot? fx;
+      if (fxOnline && displayCurrency.isNotEmpty && template.currency.toUpperCase() != displayCurrency) {
+        final cached = await readLatestFxRate(template.currency, displayCurrency, notAfter: dueDate);
+        if (cached != null) {
+          try {
+            final converted = ExchangeRate.parse(cached.rateText)
+                .convert(amount, fromCurrency: template.currency, toCurrency: displayCurrency);
+            fx = FxSnapshot(
+              rateText: cached.rateText,
+              rateDate: cached.date,
+              source: cached.source,
+              convertedMinor: converted,
+              displayCurrency: displayCurrency,
+            );
+          } catch (_) {
+            // A malformed or unsupported cached row leaves the snapshot absent.
+          }
+        }
+      }
       await transaction(() async {
         final transactionId = await payFinanceOccurrence(
           occurrenceId: latest.id,
           amountMinor: amount,
           paidOn: dueDate,
+          fx: fx,
         );
+        final occurrenceBefore = await readSyncRow(occurrenceSpec, latest.id);
         await (update(
           financeOccurrenceRecords,
         )..where((occurrence) => occurrence.id.equals(latest.id))).write(
@@ -854,9 +1222,12 @@ extension FinanceDatabase on AppDatabase {
             updatedAt: Value(stamp),
           ),
         );
+        await recordSyncAfter(occurrenceSpec, latest.id, before: occurrenceBefore);
+        final transactionBefore = await readSyncRow(transactionSpec, transactionId);
         await (update(financeTransactionRecords)..where((row) => row.id.equals(transactionId))).write(
           FinanceTransactionRecordsCompanion(postedLate: Value(postedLate), updatedAt: Value(stamp)),
         );
+        await recordSyncAfter(transactionSpec, transactionId, before: transactionBefore);
       });
       posted++;
     }
@@ -869,15 +1240,48 @@ extension FinanceDatabase on AppDatabase {
   /// otherwise sit in the table with no template to explain them.
   Future<void> deleteFinanceRecurring(String id) async {
     final now = DateTime.now();
+    final spec = syncEntity('financeRecurring');
+    final occurrenceSpec = syncEntity('financeOccurrence');
     await transaction(() async {
+      final before = await readSyncRow(spec, id);
       await (update(financeRecurringRecords)..where((row) => row.id.equals(id))).write(
         FinanceRecurringRecordsCompanion(deletedAt: Value(now), updatedAt: Value(now)),
       );
-      await (delete(financeOccurrenceRecords)..where(
-            (row) => row.recurringId.equals(id) & row.status.equals(FinanceOccurrenceStatus.upcoming.storage),
-          ))
-          .go();
+      await recordSyncDelete(spec, id, lastRow: before);
+      final upcoming =
+          await (select(financeOccurrenceRecords)..where(
+                (row) =>
+                    row.recurringId.equals(id) & row.status.equals(FinanceOccurrenceStatus.upcoming.storage),
+              ))
+              .get();
+      for (final occurrence in upcoming) {
+        final lastRow = occurrenceSpec.serialize(occurrence);
+        await (delete(financeOccurrenceRecords)..where((row) => row.id.equals(occurrence.id))).go();
+        await recordSyncDelete(occurrenceSpec, occurrence.id, lastRow: lastRow);
+      }
     });
+  }
+}
+
+LocalDate? _previousFinanceDueDate(FinanceSchedule schedule, LocalDate date) {
+  final anchor = schedule.anchor;
+  if (date.isBefore(anchor)) return null;
+  final rule = schedule.recurrence;
+  final initialWindow = switch (rule.frequency) {
+    RecurrenceFrequency.daily => 2 * (rule.interval + 1),
+    RecurrenceFrequency.weekly => 2 * (7 * rule.interval + 7),
+    RecurrenceFrequency.monthly => 2 * (31 * rule.interval + 31),
+    RecurrenceFrequency.yearly => 2 * (366 * rule.interval + 366),
+  };
+  final cap = RecurrenceRule.maxRangeDays;
+  var window = initialWindow < 1 ? 1 : (initialWindow > cap ? cap : initialWindow);
+  while (true) {
+    final start = LocalDate.max(anchor, date.addDays(-window));
+    final dates = schedule.occurrencesBetween(start, date);
+    if (dates.isNotEmpty) return dates.last.dueDate;
+    if (!start.isAfter(anchor) || window >= cap) return null;
+    final next = window * 2;
+    window = next > cap ? cap : next;
   }
 }
 

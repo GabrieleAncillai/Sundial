@@ -598,11 +598,12 @@ void main() {
     expect(listed['total'], 1);
     expect(listOf(listed['templates']).single['id'], templateId);
 
-    expect(
-      await repository.generateFinanceOccurrences(from: LocalDate(2027, 1, 1), to: LocalDate(2027, 1, 31)),
-      1,
-    );
-    final obligations = await call('finance.obligations', {'recurringId': templateId});
+    // Saving through MCP materialises the new template immediately.
+    final obligations = await call('finance.obligations', {
+      'recurringId': templateId,
+      'from': '2027-01-01',
+      'to': '2027-01-31',
+    });
     final occurrence = listOf(obligations['obligations']).single;
     expect(occurrence['occurrenceDate'], '2027-01-01');
     expect(occurrence['dueDate'], '2027-01-01');
@@ -610,6 +611,11 @@ void main() {
     expect(occurrence['status'], 'upcoming');
     expect(occurrence['amountMinor'], 300000);
     final occurrenceId = occurrence['id']! as String;
+
+    expect(
+      await repository.generateFinanceOccurrences(from: LocalDate(2027, 1, 1), to: LocalDate(2027, 1, 31)),
+      0,
+    );
 
     final paid = await call('finance.obligation.pay', {
       'occurrenceId': occurrenceId,
@@ -653,7 +659,7 @@ void main() {
 
     expect(
       await repository.generateFinanceOccurrences(from: LocalDate(2027, 2, 1), to: LocalDate(2027, 2, 28)),
-      1,
+      0,
     );
     final february = await call('finance.obligations', {
       'recurringId': templateId,
@@ -718,7 +724,7 @@ void main() {
 
     expect(
       await repository.generateFinanceOccurrences(from: LocalDate(2027, 1, 1), to: LocalDate(2027, 1, 31)),
-      4,
+      0,
     );
     final obligations = await call('finance.obligations', {
       'recurringId': templateId,
@@ -782,6 +788,22 @@ void main() {
       'until': '2027-12-31',
     });
     expect(mapOf(template['schedule'])['window'], {'mode': 'none', 'day': null, 'days': null});
+  });
+
+  test('account.save accepts a five-character crypto asset like USDC', () async {
+    final saved = await call('finance.account.save', {
+      'name': 'USD Coin',
+      'kind': 'crypto',
+      'currency': 'usdc',
+      'openingBalance': '12.5',
+    });
+    final account = mapOf(saved['account']);
+    expect(account['currency'], 'USDC');
+    expect(account['openingBalanceMinor'], 12500000);
+    final listed = await call('finance.accounts');
+    expect(listed['total'], 1);
+    final rates = await call('finance.rates', {'base': 'USDC', 'quote': 'USD'});
+    expect(rates['total'], 0);
   });
 
   test('card terms and crypto wallet metadata round-trip through account.save', () async {

@@ -20,6 +20,7 @@ import '../../export/csv_interchange.dart';
 import '../../export/export_files.dart';
 import '../../export/ics_export_service.dart';
 import '../../finance/finance_csv.dart';
+import '../../finance/pages/manual_rates_page.dart';
 import '../../home_inventory/pages/home_inventory_page.dart';
 import '../../home_inventory/pages/maintenance_page.dart';
 import '../../home_inventory/pages/shopping_list_page.dart';
@@ -679,6 +680,7 @@ class SettingsDetailPage extends ConsumerWidget {
   Future<void> _importBackup(BuildContext context, WidgetRef ref) async {
     final l10n = context.l10n;
     final messenger = ScaffoldMessenger.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
     final String? source;
     try {
       source = await pickBackupText();
@@ -707,10 +709,10 @@ class SettingsDetailPage extends ConsumerWidget {
     try {
       // A restore replaces the plan. Stop pulls first so a peer cannot read a
       // half-restored database, and restart them once the import commits.
-      await ref.read(syncServiceProvider).stop();
-      await ref.read(backupServiceProvider).importJson(source);
-      await ref.read(settingsProvider.notifier).reload();
-      await ref.read(reminderCoordinatorProvider).reschedule();
+      await container.read(syncServiceProvider).stop();
+      await container.read(backupServiceProvider).importJson(source);
+      await container.read(settingsProvider.notifier).reload();
+      await container.read(reminderCoordinatorProvider).reschedule();
       messenger.showSnackBar(SnackBar(content: Text(l10n.backupImported)));
     } on BackupVersionException {
       messenger.showSnackBar(SnackBar(content: Text(l10n.backupFuture)));
@@ -719,7 +721,7 @@ class SettingsDetailPage extends ConsumerWidget {
     } catch (error) {
       messenger.showSnackBar(SnackBar(content: Text(l10n.backupFailed(localizedErrorText(l10n, error)))));
     } finally {
-      await ref.read(serviceCoordinatorProvider).apply(ref.read(settingsProvider));
+      await container.read(serviceCoordinatorProvider).apply(container.read(settingsProvider));
     }
   }
 
@@ -1151,6 +1153,7 @@ class SettingsDetailPage extends ConsumerWidget {
 
   Future<void> _deleteAllData(BuildContext context, WidgetRef ref) async {
     final l10n = context.l10n;
+    final container = ProviderScope.containerOf(context, listen: false);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -1170,10 +1173,10 @@ class SettingsDetailPage extends ConsumerWidget {
     // Stop the optional network services first. A failing service must not
     // block the local wipe.
     try {
-      await ref.read(syncServiceProvider).stop();
+      await container.read(syncServiceProvider).stop();
     } catch (_) {}
     try {
-      await ref.read(mcpServerProvider).stop();
+      await container.read(mcpServerProvider).stop();
     } catch (_) {}
 
     // The database wipe is atomic, so it runs first: if it fails the plan and
@@ -1181,7 +1184,7 @@ class SettingsDetailPage extends ConsumerWidget {
     // reports a partial result instead of silently claiming success.
     var cleared = true;
     try {
-      await ref.read(repositoryProvider).clearAllData();
+      await container.read(repositoryProvider).clearAllData();
     } catch (_) {
       cleared = false;
     }
@@ -1189,10 +1192,10 @@ class SettingsDetailPage extends ConsumerWidget {
     if (cleared) {
       // The database no longer contains these reminders; leaving the OS queue
       // alone would let deleted entries keep notifying.
-      await ref.read(reminderCoordinatorProvider).cancelAll();
+      await container.read(reminderCoordinatorProvider).cancelAll();
       filesCleared = true;
       try {
-        await ref.read(autoBackupServiceProvider).deleteAll();
+        await container.read(autoBackupServiceProvider).deleteAll();
       } on Object {
         filesCleared = false;
       }
@@ -1202,32 +1205,32 @@ class SettingsDetailPage extends ConsumerWidget {
         filesCleared = false;
       }
       try {
-        await ref.read(receiptStoreProvider).deleteAll();
+        await container.read(receiptStoreProvider).deleteAll();
       } on Object {
         filesCleared = false;
       }
       try {
-        await ref.read(homeWidgetServiceProvider).clear();
+        await container.read(homeWidgetServiceProvider).clear();
       } on Object {
         filesCleared = false;
       }
-      ref.invalidate(receiptUsageProvider);
+      container.invalidate(receiptUsageProvider);
     }
-    await ref.read(settingsProvider.notifier).reload();
-    ref.invalidate(spacesProvider);
-    ref.invalidate(tagsProvider);
-    ref.invalidate(contextsProvider);
-    ref.invalidate(projectsProvider);
-    ref.invalidate(habitsProvider);
-    ref.invalidate(habitCompletionsProvider);
-    ref.invalidate(entriesProvider);
-    ref.invalidate(shiftsProvider);
-    ref.invalidate(openEntriesProvider);
-    ref.invalidate(homeItemsProvider);
-    ref.invalidate(shoppingItemsProvider);
-    ref.invalidate(identityProvider);
-    ref.invalidate(pairedDevicesProvider);
-    await ref.read(serviceCoordinatorProvider).apply(ref.read(settingsProvider));
+    await container.read(settingsProvider.notifier).reload();
+    container.invalidate(spacesProvider);
+    container.invalidate(tagsProvider);
+    container.invalidate(contextsProvider);
+    container.invalidate(projectsProvider);
+    container.invalidate(habitsProvider);
+    container.invalidate(habitCompletionsProvider);
+    container.invalidate(entriesProvider);
+    container.invalidate(shiftsProvider);
+    container.invalidate(openEntriesProvider);
+    container.invalidate(homeItemsProvider);
+    container.invalidate(shoppingItemsProvider);
+    container.invalidate(identityProvider);
+    container.invalidate(pairedDevicesProvider);
+    await container.read(serviceCoordinatorProvider).apply(container.read(settingsProvider));
     if (!context.mounted) return;
     _showNotice(
       context,
@@ -1345,6 +1348,7 @@ class SettingsDetailPage extends ConsumerWidget {
 
   Future<void> _deleteAllFinanceData(BuildContext context, WidgetRef ref) async {
     final l10n = context.l10n;
+    final container = ProviderScope.containerOf(context, listen: false);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -1363,23 +1367,34 @@ class SettingsDetailPage extends ConsumerWidget {
     if (confirmed != true || !context.mounted) return;
     var cleared = false;
     try {
-      await ref.read(financeRepositoryProvider).deleteAllFinanceData();
-      await ref.read(receiptStoreProvider).deleteAll();
+      await container.read(financeRepositoryProvider).deleteAllFinanceData();
+      await container.read(receiptStoreProvider).deleteAll();
       cleared = true;
     } catch (_) {
       // The notice below tells the user nothing is guaranteed gone.
     }
-    ref.invalidate(financeAccountsProvider);
-    ref.invalidate(financeBalancesProvider);
-    ref.invalidate(financeCategoriesProvider);
-    ref.invalidate(financeTransactionsProvider);
-    ref.invalidate(financeRecurringProvider);
-    ref.invalidate(financeUpcomingOccurrencesProvider);
-    ref.invalidate(financeRecurringOccurrencesProvider);
-    ref.invalidate(financeAutoPostedTodayProvider);
-    ref.invalidate(financeMonthTotalsProvider);
-    ref.invalidate(fxResolutionProvider);
-    ref.invalidate(receiptUsageProvider);
+    if (cleared) {
+      try {
+        await container.read(financeRepositoryProvider).ensureDefaults();
+      } catch (_) {
+        // Seeding is retried by financeSeedProvider when Finance next opens.
+      }
+    }
+    container.invalidate(financeAccountsProvider);
+    container.invalidate(financeBalancesProvider);
+    container.invalidate(financeCategoriesProvider);
+    container.invalidate(financeTransactionsProvider);
+    container.invalidate(financeRecurringProvider);
+    container.invalidate(financeUpcomingOccurrencesProvider);
+    container.invalidate(financeRecurringOccurrencesProvider);
+    container.invalidate(financeAutoPostedTodayProvider);
+    container.invalidate(financeMonthTotalsProvider);
+    container.invalidate(fxResolutionProvider);
+    container.invalidate(fxRatesProvider);
+    container.invalidate(manualFxRatesProvider);
+    container.invalidate(financeSeedProvider);
+    container.invalidate(financeMaintenanceProvider);
+    container.invalidate(receiptUsageProvider);
     if (!context.mounted) return;
     _showNotice(context, cleared ? l10n.financeDeleteAllDone : l10n.dataDeleteFailed);
   }

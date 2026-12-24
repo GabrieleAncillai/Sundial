@@ -227,4 +227,72 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 1));
   });
+
+  testWidgets('global tag filter hides undated completions and their tracked time in stats', (tester) async {
+    await database.saveTag(const Tag(id: 'health', name: 'Health', colorValue: 0xFF4A6FA5));
+    await database.saveEntry(
+      Entry(
+        id: 'tagged',
+        spaceId: 'personal',
+        title: 'Tagged task',
+        date: LocalDate(2026, 11, 2),
+        status: EntryStatus.done,
+        tagIds: const {'health'},
+        completedAt: DateTime.utc(2026, 11, 2, 15),
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+    await database.saveEntry(
+      Entry(
+        id: 'dated',
+        spaceId: 'personal',
+        title: 'Untagged dated task',
+        date: LocalDate(2026, 11, 3),
+        status: EntryStatus.done,
+        completedAt: DateTime.utc(2026, 11, 3, 15),
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+    await database.saveEntry(
+      Entry(
+        id: 'undated',
+        spaceId: 'personal',
+        title: 'Undated untagged task',
+        status: EntryStatus.done,
+        completedAt: DateTime.utc(2026, 11, 6, 15),
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+    await database.startTimeEntry(entryId: 'undated', at: DateTime.utc(2026, 11, 6, 15));
+    await database.stopTimeEntry('undated', at: DateTime.utc(2026, 11, 6, 16));
+
+    await tester.pumpWidget(host(const StatsPage()));
+    await tester.pumpAndSettle();
+
+    String cardValue(String label) {
+      final column = find.ancestor(of: find.text(label), matching: find.byType(Column)).first;
+      final texts = tester
+          .widgetList<Text>(find.descendant(of: column, matching: find.byType(Text)))
+          .map((text) => text.data)
+          .toList();
+      return texts.first!;
+    }
+
+    expect(cardValue('Tasks completed'), '3');
+    expect(cardValue('Total tracked'), '1:00');
+
+    final container = ProviderScope.containerOf(tester.element(find.byType(StatsPage)), listen: false);
+    container.read(tagFilterProvider.notifier).toggle('health');
+    await tester.pumpAndSettle();
+
+    expect(cardValue('Tasks completed'), '1');
+    expect(cardValue('Total tracked'), '0:00');
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 1));
+  });
 }

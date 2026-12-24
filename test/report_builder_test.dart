@@ -38,6 +38,8 @@ void main() {
     List<EntryOccurrence> occurrences = const [],
     List<Entry> undated = const [],
     List<TimeEntry> timeEntries = const [],
+    List<PlannerContext>? contexts,
+    List<Project>? projects,
   }) => ReportBuilder.build(
     start: LocalDate(2026, 12, 1),
     end: LocalDate(2026, 12, 31),
@@ -59,24 +61,28 @@ void main() {
       Space(id: 'home', name: 'Home', colorValue: 0xFF5B7F6B),
       Space(id: 'personal', name: 'Personal', colorValue: 0xFFB07D5C),
     ],
-    contexts: const [
-      PlannerContext(id: 'sofka', spaceId: 'work', name: 'Sofka', colorValue: 0xFF111111),
-      PlannerContext(id: 'bda', spaceId: 'work', name: 'BDA', colorValue: 0xFF222222),
-      PlannerContext(id: 'pida', spaceId: 'work', name: 'Pida Pizza', colorValue: 0xFF333333),
-      PlannerContext(id: 'oasis', spaceId: 'home', name: 'Oasis 6-III', colorValue: 0xFF444444),
-      PlannerContext(id: 'diana', spaceId: 'personal', name: 'Diana', colorValue: 0xFF555555),
-    ],
-    projects: const [
-      Project(
-        id: 'eos',
-        spaceId: 'work',
-        contextId: 'sofka',
-        name: 'EOS Cloud Bridge',
-        colorValue: 0xFF666666,
-      ),
-      Project(id: 'home-project', spaceId: 'home', name: 'Casa', colorValue: 0xFF777777),
-      Project(id: 'personal-project', spaceId: 'personal', name: 'Familia', colorValue: 0xFF888888),
-    ],
+    contexts:
+        contexts ??
+        const [
+          PlannerContext(id: 'sofka', spaceId: 'work', name: 'Sofka', colorValue: 0xFF111111),
+          PlannerContext(id: 'bda', spaceId: 'work', name: 'BDA', colorValue: 0xFF222222),
+          PlannerContext(id: 'pida', spaceId: 'work', name: 'Pida Pizza', colorValue: 0xFF333333),
+          PlannerContext(id: 'oasis', spaceId: 'home', name: 'Oasis 6-III', colorValue: 0xFF444444),
+          PlannerContext(id: 'diana', spaceId: 'personal', name: 'Diana', colorValue: 0xFF555555),
+        ],
+    projects:
+        projects ??
+        const [
+          Project(
+            id: 'eos',
+            spaceId: 'work',
+            contextId: 'sofka',
+            name: 'EOS Cloud Bridge',
+            colorValue: 0xFF666666,
+          ),
+          Project(id: 'home-project', spaceId: 'home', name: 'Casa', colorValue: 0xFF777777),
+          Project(id: 'personal-project', spaceId: 'personal', name: 'Familia', colorValue: 0xFF888888),
+        ],
   );
 
   group('ReportBuilder', () {
@@ -280,6 +286,89 @@ void main() {
       expect(result.activities.map((activity) => activity.title), ['Project only']);
       expect(result.activities.single.context, 'Sofka');
       expect(result.activities.single.project, 'EOS Cloud Bridge');
+    });
+
+    test('keeps same-name contexts and projects as separate report rows', () {
+      const contexts = [
+        PlannerContext(id: 'office-a', spaceId: 'work', name: 'Office', colorValue: 0xFF101010),
+        PlannerContext(id: 'office-b', spaceId: 'work', name: 'Office', colorValue: 0xFF202020),
+      ];
+      const projects = [
+        Project(
+          id: 'launch-a',
+          spaceId: 'work',
+          contextId: 'office-a',
+          name: 'Launch',
+          colorValue: 0xFF303030,
+        ),
+        Project(
+          id: 'launch-b',
+          spaceId: 'work',
+          contextId: 'office-b',
+          name: 'Launch',
+          colorValue: 0xFF404040,
+        ),
+      ];
+      final firstContext = entry(
+        id: 'ctx-a',
+        space: 'work',
+        context: 'office-a',
+        title: 'Office A task',
+        date: LocalDate(2026, 12, 2),
+        status: EntryStatus.done,
+      );
+      final secondContext = entry(
+        id: 'ctx-b',
+        space: 'work',
+        context: 'office-b',
+        title: 'Office B task',
+        date: LocalDate(2026, 12, 3),
+        status: EntryStatus.done,
+      );
+      final firstProject = entry(
+        id: 'proj-a',
+        space: 'work',
+        context: 'office-a',
+        project: 'launch-a',
+        title: 'Launch A task',
+        date: LocalDate(2026, 12, 4),
+        status: EntryStatus.done,
+      );
+      final secondProject = entry(
+        id: 'proj-b',
+        space: 'work',
+        context: 'office-b',
+        project: 'launch-b',
+        title: 'Launch B task',
+        date: LocalDate(2026, 12, 5),
+        status: EntryStatus.done,
+      );
+
+      final contextResult = build(
+        contexts: contexts,
+        projects: projects,
+        occurrences: [
+          occ(firstContext, LocalDate(2026, 12, 2), completed: true),
+          occ(secondContext, LocalDate(2026, 12, 3), completed: true),
+        ],
+      );
+      final contextRows = contextResult.rows.where((row) => row.label == 'Office').toList();
+      expect(contextRows, hasLength(2));
+      expect(contextRows.map((row) => row.contextId).toSet(), {'office-a', 'office-b'});
+      expect(contextRows.every((row) => row.completed == 1), isTrue);
+
+      final projectResult = build(
+        contexts: contexts,
+        projects: projects,
+        occurrences: [
+          occ(firstProject, LocalDate(2026, 12, 4), completed: true),
+          occ(secondProject, LocalDate(2026, 12, 5), completed: true),
+        ],
+      );
+      final projectRows = projectResult.rows.where((row) => row.label == 'Launch').toList();
+      expect(projectRows, hasLength(2));
+      expect(projectRows.map((row) => row.projectId).toSet(), {'launch-a', 'launch-b'});
+      expect(projectRows.every((row) => row.completed == 1), isTrue);
     });
   });
 }

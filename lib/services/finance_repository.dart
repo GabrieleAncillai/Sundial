@@ -137,12 +137,18 @@ class FinanceRepository {
   Future<List<FinanceRecurring>> readRecurring({bool includeInactive = false}) =>
       _database.readFinanceRecurring(includeInactive: includeInactive);
 
-  Future<void> saveRecurring(FinanceRecurring recurring) => _database.saveFinanceRecurring(recurring);
+  Future<void> saveRecurring(FinanceRecurring recurring, {LocalDate? today}) =>
+      _database.saveFinanceRecurring(recurring, today: today);
 
   /// Materialises every occurrence due in [from]..[to]. Idempotent: a second
   /// run over the same range inserts nothing and returns 0.
   Future<int> generateOccurrences({required LocalDate from, required LocalDate to, DateTime? now}) =>
       _database.generateFinanceOccurrences(from: from, to: to, now: now);
+
+  /// Materialises the rolling horizon plus each active template's previous due
+  /// occurrence, so a restored or backdated template can catch up once.
+  Future<int> generateOccurrencesForMaintenance({required LocalDate today, DateTime? now}) =>
+      _database.generateFinanceOccurrencesForMaintenance(today: today, now: now);
 
   Stream<List<FinanceOccurrence>> watchOccurrences({
     String? recurringId,

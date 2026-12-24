@@ -271,4 +271,45 @@ void main() {
 
     await settleAndDispose(tester);
   });
+
+  testWidgets('converted total replaces the duplicate native display-currency row', (tester) async {
+    await repository.ensureDefaults();
+    await addAccount(
+      id: 'cop',
+      name: 'Banco',
+      kind: FinanceAccountKind.bank,
+      currency: 'COP',
+      opening: 4000000,
+    );
+    await addAccount(
+      id: 'usd',
+      name: 'Wise',
+      kind: FinanceAccountKind.savings,
+      currency: 'USD',
+      opening: 100000,
+    );
+    await database.writeFxRate(
+      FxRateEntry(
+        base: 'COP',
+        quote: 'USD',
+        date: LocalDate(2026, 12, 14),
+        rateText: '0.00025',
+        source: 'frankfurter',
+        provider: 'frankfurter',
+        fetchedAt: now,
+      ),
+    );
+
+    await pumpHub(
+      tester,
+      settings: const AppSettings(onlineEnabled: true, financeFxEnabled: true, financeDisplayCurrency: 'USD'),
+    );
+
+    expect(find.text('Total · USD'), findsOneWidget);
+    expect(find.text('Total · COP'), findsOneWidget);
+    expect(find.text('USD 2,000.00'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await settleAndDispose(tester);
+  });
 }

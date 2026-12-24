@@ -69,7 +69,7 @@ class _JournalEntrySheetState extends ConsumerState<JournalEntrySheet> {
     _text.dispose();
     // Photos copied for a sheet that was dismissed without saving would
     // otherwise sit in the media folder with no row pointing at them.
-    if (!_committed) {
+    if (!_committed && !_saving) {
       for (final path in _sessionImages) {
         unawaited(deleteJournalImageFile(path));
       }
@@ -85,114 +85,121 @@ class _JournalEntrySheetState extends ConsumerState<JournalEntrySheet> {
     final today = localDateAt(ref.read(nowProvider), ref.read(deviceTimeZoneProvider));
     final yesterday = today.addDays(-1);
 
-    return AppSheet(
-      title: widget.entry == null ? l10n.journalAddMemory : l10n.journalEditMemory,
-      children: [
-        Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              TextFormField(
-                controller: _text,
-                autofocus: widget.entry == null,
-                minLines: 3,
-                maxLines: null,
-                keyboardType: TextInputType.multiline,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: InputDecoration(hintText: l10n.journalMemoryTitle),
-                validator: (value) =>
-                    value == null || value.trim().isEmpty ? l10n.journalTitleRequired : null,
-              ),
-              const SizedBox(height: 14),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(l10n.journalPhotos, style: SundialType.label(12.5, color: c.textSecondary)),
-                  ),
-                  TextButton.icon(
-                    onPressed: _picking ? null : _addPhotos,
-                    icon: const Icon(Icons.add_photo_alternate_outlined, size: 18),
-                    label: Text(l10n.journalAddPhoto),
+    return PopScope(
+      canPop: !_saving,
+      child: AppSheet(
+        title: widget.entry == null ? l10n.journalAddMemory : l10n.journalEditMemory,
+        children: [
+          Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextFormField(
+                  controller: _text,
+                  autofocus: widget.entry == null,
+                  minLines: 3,
+                  maxLines: null,
+                  keyboardType: TextInputType.multiline,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: InputDecoration(hintText: l10n.journalMemoryTitle),
+                  validator: (value) =>
+                      value == null || value.trim().isEmpty ? l10n.journalTitleRequired : null,
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(l10n.journalPhotos, style: SundialType.label(12.5, color: c.textSecondary)),
+                    ),
+                    TextButton.icon(
+                      onPressed: _picking ? null : _addPhotos,
+                      icon: const Icon(Icons.add_photo_alternate_outlined, size: 18),
+                      label: Text(l10n.journalAddPhoto),
+                    ),
+                  ],
+                ),
+                if (_images.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (var index = 0; index < _images.length; index++)
+                        _PhotoThumb(
+                          path: _images[index],
+                          onRemove: () => _removePhoto(index),
+                          removeTooltip: l10n.journalRemovePhoto,
+                        ),
+                    ],
                   ),
                 ],
-              ),
-              if (_images.isNotEmpty) ...[
-                const SizedBox(height: 6),
+                const SizedBox(height: 14),
+                SundialDateField(
+                  label: l10n.journalDate,
+                  valueLabel: formatFullDate(context, _date.toDateTime()),
+                  onTap: _pickDate,
+                ),
+                const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
-                  runSpacing: 8,
+                  runSpacing: 4,
                   children: [
-                    for (var index = 0; index < _images.length; index++)
-                      _PhotoThumb(
-                        path: _images[index],
-                        onRemove: () => _removePhoto(index),
-                        removeTooltip: l10n.journalRemovePhoto,
-                      ),
+                    ActionChip(
+                      label: Text(l10n.journalTodayQuick),
+                      onPressed: () => setState(() => _date = today),
+                    ),
+                    ActionChip(
+                      label: Text(l10n.journalYesterdayQuick),
+                      onPressed: () => setState(() => _date = yesterday),
+                    ),
                   ],
                 ),
-              ],
-              const SizedBox(height: 14),
-              SundialDateField(
-                label: l10n.journalDate,
-                valueLabel: formatFullDate(context, _date.toDateTime()),
-                onTap: _pickDate,
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                children: [
-                  ActionChip(
-                    label: Text(l10n.journalTodayQuick),
-                    onPressed: () => setState(() => _date = today),
-                  ),
-                  ActionChip(
-                    label: Text(l10n.journalYesterdayQuick),
-                    onPressed: () => setState(() => _date = yesterday),
+                if (tags.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  Text(l10n.journalTags, style: SundialType.label(12.5, color: c.textSecondary)),
+                  const SizedBox(height: 7),
+                  Wrap(
+                    spacing: 7,
+                    runSpacing: 7,
+                    children: [
+                      for (final tag in tags)
+                        TagChip(
+                          tag: tag,
+                          selected: _tagIds.contains(tag.id),
+                          onTap: () => setState(() {
+                            if (!_tagIds.remove(tag.id)) _tagIds.add(tag.id);
+                          }),
+                        ),
+                    ],
                   ),
                 ],
-              ),
-              if (tags.isNotEmpty) ...[
-                const SizedBox(height: 14),
-                Text(l10n.journalTags, style: SundialType.label(12.5, color: c.textSecondary)),
-                const SizedBox(height: 7),
-                Wrap(
-                  spacing: 7,
-                  runSpacing: 7,
-                  children: [
-                    for (final tag in tags)
-                      TagChip(
-                        tag: tag,
-                        selected: _tagIds.contains(tag.id),
-                        onTap: () => setState(() {
-                          if (!_tagIds.remove(tag.id)) _tagIds.add(tag.id);
-                        }),
-                      ),
-                  ],
+                if (_error != null) ...[const SizedBox(height: 12), SundialNotice(text: _error!)],
+                const SizedBox(height: 18),
+                FilledButton.icon(
+                  onPressed: _saving ? null : _save,
+                  icon: _saving
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.check, size: 18),
+                  label: Text(widget.entry == null ? l10n.journalQuickAdd : l10n.saveChanges),
                 ),
+                if (widget.entry != null) ...[
+                  const SizedBox(height: 4),
+                  TextButton.icon(
+                    onPressed: _saving ? null : _delete,
+                    icon: Icon(Icons.delete_outline, size: 18, color: c.danger),
+                    label: Text(l10n.delete, style: SundialType.body(13, color: c.danger)),
+                  ),
+                ],
               ],
-              if (_error != null) ...[const SizedBox(height: 12), SundialNotice(text: _error!)],
-              const SizedBox(height: 18),
-              FilledButton.icon(
-                onPressed: _saving ? null : _save,
-                icon: _saving
-                    ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.check, size: 18),
-                label: Text(widget.entry == null ? l10n.journalQuickAdd : l10n.saveChanges),
-              ),
-              if (widget.entry != null) ...[
-                const SizedBox(height: 4),
-                TextButton.icon(
-                  onPressed: _saving ? null : _delete,
-                  icon: Icon(Icons.delete_outline, size: 18, color: c.danger),
-                  label: Text(l10n.delete, style: SundialType.body(13, color: c.danger)),
-                ),
-              ],
-            ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -270,12 +277,22 @@ class _JournalEntrySheetState extends ConsumerState<JournalEntrySheet> {
       }
       if (mounted) Navigator.of(context).pop(JournalSheetResult.saved);
     } on Object catch (error) {
-      if (!mounted) return;
+      if (!mounted) {
+        await _discardSessionImages();
+        return;
+      }
       setState(() {
         _saving = false;
         _error = context.l10n.journalCouldNotSave('$error');
       });
     }
+  }
+
+  Future<void> _discardSessionImages() async {
+    for (final path in _sessionImages) {
+      await deleteJournalImageFile(path);
+    }
+    _sessionImages.clear();
   }
 
   Future<void> _delete() async {
@@ -305,9 +322,14 @@ class _JournalEntrySheetState extends ConsumerState<JournalEntrySheet> {
     });
     try {
       await ref.read(repositoryProvider).deleteJournalEntry(entry.id);
+      await _discardSessionImages();
+      _committed = true;
       if (mounted) Navigator.of(context).pop(JournalSheetResult.deleted);
     } on Object catch (error) {
-      if (!mounted) return;
+      if (!mounted) {
+        await _discardSessionImages();
+        return;
+      }
       setState(() {
         _saving = false;
         _error = context.l10n.journalCouldNotDelete('$error');
@@ -326,6 +348,7 @@ class _PhotoThumb extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.mc;
+    final cacheSize = (78 * MediaQuery.devicePixelRatioOf(context)).round();
     return SizedBox(
       width: 78,
       height: 78,
@@ -337,6 +360,8 @@ class _PhotoThumb extends StatelessWidget {
               child: Image.file(
                 File(path),
                 fit: BoxFit.cover,
+                cacheWidth: cacheSize,
+                cacheHeight: cacheSize,
                 errorBuilder: (context, error, stackTrace) => Container(
                   color: c.surfaceAlt,
                   child: Icon(Icons.image_not_supported_outlined, size: 20, color: c.textTertiary),

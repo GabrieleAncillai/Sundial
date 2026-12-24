@@ -37,6 +37,17 @@ void main() {
     );
   });
 
+  test('rejects a picked photo larger than the journal size cap', () async {
+    final big = File('${root.path}/big.png');
+    final handle = await big.open(mode: FileMode.write);
+    await handle.truncate(maxJournalImageBytes + 1);
+    await handle.close();
+    await expectLater(
+      copyJournalImage(big.path, targetDirectory: journalFolder),
+      throwsA(isA<FormatException>()),
+    );
+  });
+
   test('returns a file already inside the journal folder untouched', () async {
     final inside = File('${journalFolder.path}/existing.png')..writeAsBytesSync(tinyPng);
     expect(await copyJournalImage(inside.path, targetDirectory: journalFolder), inside.path);

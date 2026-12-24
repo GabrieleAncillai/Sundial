@@ -40,6 +40,7 @@ class _JournalPageState extends ConsumerState<JournalPage> {
   final Set<String> _tagFilter = <String>{};
   String _query = '';
   bool _quickSaving = false;
+  bool _followsToday = true;
 
   @override
   void initState() {
@@ -61,6 +62,10 @@ class _JournalPageState extends ConsumerState<JournalPage> {
     final c = context.mc;
     final timeZone = ref.watch(deviceTimeZoneProvider);
     final today = localDateAt(ref.watch(nowProvider), timeZone);
+    if (_followsToday) {
+      final currentMonth = LocalDate(today.year, today.month, 1);
+      if (currentMonth != _month) _month = currentMonth;
+    }
     final tags = ref.watch(tagsProvider).value ?? const <Tag>[];
     final monthStart = LocalDate(_month.year, _month.month, 1);
     final monthEnd = monthStart.addMonths(1).addDays(-1);
@@ -156,9 +161,19 @@ class _JournalPageState extends ConsumerState<JournalPage> {
     }
     final dayKeys = groups.keys.toList()..sort((a, b) => b.compareTo(a));
     final monthTags = <String>{for (final entry in entries) ...entry.tagIds};
-    final filterTags = [
+    final filterTags = <Tag>[
       for (final tag in tags)
-        if (monthTags.contains(tag.id)) tag,
+        if (monthTags.contains(tag.id) || _tagFilter.contains(tag.id)) tag,
+    ];
+    final listedTagIds = {for (final tag in filterTags) tag.id};
+    for (final tagId in _tagFilter) {
+      if (listedTagIds.contains(tagId)) continue;
+      filterTags.add(tagsById[tagId] ?? Tag(id: tagId, name: tagId, colorValue: 0xFF6B7785));
+    }
+    final displayedTags = <Tag>[
+      ...filterTags.take(12),
+      for (final tag in filterTags.skip(12))
+        if (_tagFilter.contains(tag.id)) tag,
     ];
 
     return [
@@ -206,7 +221,7 @@ class _JournalPageState extends ConsumerState<JournalPage> {
           scrollDirection: Axis.horizontal,
           child: Row(
             children: [
-              for (final tag in filterTags.take(12)) ...[
+              for (final tag in displayedTags) ...[
                 TagChip(
                   tag: tag,
                   selected: _tagFilter.contains(tag.id),
@@ -226,7 +241,10 @@ class _JournalPageState extends ConsumerState<JournalPage> {
         children: [
           IconButton(
             tooltip: l10n.previousMonth,
-            onPressed: () => setState(() => _month = _month.addMonths(-1)),
+            onPressed: () => setState(() {
+              _followsToday = false;
+              _month = _month.addMonths(-1);
+            }),
             icon: const Icon(Icons.chevron_left),
           ),
           Expanded(
@@ -240,12 +258,18 @@ class _JournalPageState extends ConsumerState<JournalPage> {
           ),
           if (_month.year != today.year || _month.month != today.month)
             TextButton(
-              onPressed: () => setState(() => _month = LocalDate(today.year, today.month, 1)),
+              onPressed: () => setState(() {
+                _followsToday = true;
+                _month = LocalDate(today.year, today.month, 1);
+              }),
               child: Text(l10n.jumpToToday),
             ),
           IconButton(
             tooltip: l10n.nextMonth,
-            onPressed: () => setState(() => _month = _month.addMonths(1)),
+            onPressed: () => setState(() {
+              _followsToday = false;
+              _month = _month.addMonths(1);
+            }),
             icon: const Icon(Icons.chevron_right),
           ),
         ],
@@ -410,7 +434,7 @@ class _JournalPageState extends ConsumerState<JournalPage> {
     return switch (_statsRange) {
       _JournalStatsRange.month => (start: monthStart, end: monthStart.addMonths(1).addDays(-1)),
       _JournalStatsRange.year => (start: LocalDate(today.year, 1, 1), end: LocalDate(today.year, 12, 31)),
-      _JournalStatsRange.all => (start: LocalDate(1900, 1, 1), end: today),
+      _JournalStatsRange.all => (start: LocalDate(1900, 1, 1), end: LocalDate(2100, 12, 31)),
     };
   }
 

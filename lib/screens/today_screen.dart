@@ -10,6 +10,7 @@ import '../core/widgets/ui_kit.dart';
 import '../features/calendar/widgets/day_timeline.dart';
 import '../features/entries/widgets/task_card.dart';
 import '../features/finance/widgets/record_payment_sheet.dart';
+import '../features/finance/widgets/sensitive_amount.dart';
 import '../features/sleep/sleep_window_card.dart';
 import '../features/shifts/widgets/shift_checklist_view.dart';
 import '../models/finance.dart';
@@ -701,7 +702,7 @@ class _TodayFinanceObligationCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Text(
+              FinanceAmountText(
                 financeOccurrenceAmountLabel(context, occurrence, template),
                 style: SundialType.title(13.5, color: c.text),
               ),
@@ -775,7 +776,7 @@ class _TodayFinanceAutoRow extends StatelessWidget {
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text(
+                FinanceAmountText(
                   financeOccurrenceAmountLabel(context, occurrence, template),
                   style: SundialType.title(12.5, color: c.textSecondary),
                 ),

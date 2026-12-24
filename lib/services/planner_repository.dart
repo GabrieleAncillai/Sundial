@@ -14,6 +14,7 @@ import '../models/search_results.dart';
 import '../models/shift_checklist.dart';
 import '../models/shopping_item.dart';
 import '../models/time_entry.dart';
+import '../features/media/journal_images.dart';
 import 'app_database.dart';
 import 'finance_repository.dart';
 
@@ -87,7 +88,17 @@ class PlannerRepository {
   Future<void> saveJournalEntry(JournalEntry entry, {Set<String>? removedTagIds}) =>
       _database.saveJournalEntry(entry, removedTagIds: removedTagIds);
 
-  Future<void> deleteJournalEntry(String id) => _database.softDeleteJournalEntry(id);
+  Future<void> deleteJournalEntry(String id) async {
+    final imagePaths = await _database.readJournalImagePaths(id);
+    await _database.softDeleteJournalEntry(id);
+    for (final path in imagePaths) {
+      try {
+        await deleteJournalImageFile(path);
+      } on Object {
+        // A leftover photo is harmless; deleting the row is what matters.
+      }
+    }
+  }
 
   Future<List<JournalEntry>> readJournalOnThisDay(LocalDate date, {int limit = 5}) =>
       _database.readJournalOnThisDay(date, limit: limit);
@@ -497,10 +508,17 @@ class PlannerRepository {
     return null;
   }
 
-  Future<void> saveFinanceRecurring(FinanceRecurring recurring) => _finance.saveRecurring(recurring);
+  Future<void> saveFinanceRecurring(FinanceRecurring recurring, {LocalDate? today}) =>
+      _finance.saveRecurring(recurring, today: today);
 
   Future<int> generateFinanceOccurrences({required LocalDate from, required LocalDate to, DateTime? now}) =>
       _finance.generateOccurrences(from: from, to: to, now: now);
+
+  Future<int> generateFinanceOccurrencesForMaintenance({required LocalDate today, DateTime? now}) =>
+      _finance.generateOccurrencesForMaintenance(today: today, now: now);
+
+  Future<int> autoPostDueFinanceOccurrences({required LocalDate today, DateTime? now}) =>
+      _finance.autoPostDue(today: today, now: now);
 
   Future<List<FinanceOccurrence>> readFinanceOccurrences({
     String? recurringId,

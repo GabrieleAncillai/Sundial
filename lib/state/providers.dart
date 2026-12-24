@@ -234,9 +234,11 @@ final financeAutoPostedTodayProvider = StreamProvider<List<FinanceOccurrence>>((
 Future<void> _maintainFinance(Ref ref) async {
   try {
     final repository = ref.read(financeRepositoryProvider);
-    final today = localDateAt(ref.read(nowProvider), ref.read(deviceTimeZoneProvider));
-    await repository.generateOccurrences(from: today, to: today.addDays(120));
-    await repository.autoPostDue(today: today);
+    final now = ref.read(nowProvider);
+    final today = localDateAt(now, ref.read(deviceTimeZoneProvider));
+    final stamp = now.toUtc();
+    await repository.generateOccurrencesForMaintenance(today: today, now: stamp);
+    await repository.autoPostDue(today: today, now: stamp);
   } catch (_) {
     // Best-effort housekeeping: the next Finance open retries and the UI keeps
     // working from whatever rows already exist.

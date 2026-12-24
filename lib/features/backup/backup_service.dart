@@ -60,6 +60,11 @@ class BackupService {
   static const maxBackupMediaEntryBytes = 12 * 1024 * 1024;
   static const maxBackupMediaBytes = 64 * 1024 * 1024;
 
+  /// Base64 expansion of [maxBackupMediaBytes]. The import and picker text
+  /// limit in backup_files must stay above this plus JSON metadata so every
+  /// backup this service can export can also be imported again.
+  static const maxBackupMediaEncodedBytes = ((maxBackupMediaBytes + 2) ~/ 3) * 4;
+
   /// Secrets belong to this device. A backup must never carry pairing
   /// material to another install. The app-lock keys are legacy: the feature is
   /// gone, but older databases may still hold its hash, so keep stripping it.
@@ -936,6 +941,13 @@ class BackupService {
     // Media the outgoing plan referenced is the only set the restore may
     // remove. A backup without media must never wipe unrelated local files.
     final previousMedia = await _referencedMediaPaths();
+    final previousJournalImages = {
+      for (final row in await _database.select(_database.journalImageRecords).get())
+        (row.entryId, row.path): row,
+    };
+    // Local photos whose journal row is kept because the backup omitted their
+    // bytes must not be pruned even when the backup carried other media.
+    final preservedMediaPaths = <String>{};
     // Device-local settings describe this install, not the plan being
     // restored: the LAN port, dataset id and launcher icon must survive an
     // import even though they are excluded from the payload itself.
@@ -1475,13 +1487,24 @@ class BackupService {
         }
 
         for (final row in journalImages) {
-          final path = _backupMediaPath(_optionalString(row, 'path'), mediaTargets);
+          final entryId = _string(row, 'entryId');
+          final rawPath = _optionalString(row, 'path');
+          final restoredPath = _backupMediaPath(rawPath, mediaTargets);
+          // A plan-only backup carries the stored path but no bytes. Keep the
+          // existing local row when it matches the outgoing plan's row, so a
+          // device restoring its own backup keeps its photos attached.
+          final preservedPath =
+              restoredPath == null && rawPath != null && previousJournalImages.containsKey((entryId, rawPath))
+              ? rawPath
+              : null;
+          final path = restoredPath ?? preservedPath;
           if (path == null) continue;
+          if (preservedPath != null) preservedMediaPaths.add(preservedPath);
           await _database
               .into(_database.journalImageRecords)
               .insert(
                 JournalImageRecordsCompanion.insert(
-                  entryId: _string(row, 'entryId'),
+                  entryId: entryId,
                   path: path,
                   position: Value(_optionalInteger(row, 'position') ?? 0),
                 ),
@@ -1697,8 +1720,12 @@ class BackupService {
     }
 
     // The restore replaced the plan, so media that belonged to the old one is
-    // no longer reachable. Best effort: a failure here only leaves unused files.
-    await _pruneMedia(previousMedia, keep: mediaBytes.keys.toSet());
+    // no longer reachable. A plan-only backup has no media bytes with which to
+    // decide what is obsolete, so it must never prune existing files. Best
+    // effort: a failure here only leaves unused files.
+    if (mediaBytes.isNotEmpty) {
+      await _pruneMedia(previousMedia, keep: {...mediaBytes.keys, ...preservedMediaPaths});
+    }
   }
 
   Future<Set<String>> _referencedMediaPaths() async {

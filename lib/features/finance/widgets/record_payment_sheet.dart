@@ -9,10 +9,12 @@ import '../../../core/widgets/ui_kit.dart';
 import '../../../models/finance.dart';
 import '../../../models/finance_recurring.dart';
 import '../../../state/providers.dart';
+import '../../../state/settings_controller.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_radii.dart';
 import '../../../theme/app_typography.dart';
 import 'currency_amount_field.dart';
+import 'sensitive_amount.dart';
 
 /// Amount copy for a template row: the fixed figure or the variable label.
 String financeTemplateAmountLabel(BuildContext context, FinanceRecurring template) {
@@ -156,8 +158,15 @@ class _RecordPaymentSheetState extends ConsumerState<RecordPaymentSheet> {
     }
     final hintMinor = lastPaid?.amountMinor ?? widget.occurrence.amountMinor;
     final variable = widget.template.amountMode == FinanceAmountMode.variable;
+    // The hint spells out a real amount; while balances are hidden it must not
+    // leak the figure in plain text.
+    final balanceHidden =
+        ref.watch(settingsProvider.select((settings) => settings.financeHideBalances)) &&
+        !ref.watch(financeAmountsRevealedProvider);
     final hintText = variable && hintMinor != null
-        ? l10n.financeLastPaid(Money(hintMinor, widget.template.currency).format())
+        ? balanceHidden
+              ? null
+              : l10n.financeLastPaid(Money(hintMinor, widget.template.currency).format())
         : variable
         ? l10n.financeVariableHint
         : null;
@@ -261,6 +270,38 @@ class _RecordPaymentSheetState extends ConsumerState<RecordPaymentSheet> {
     final l10n = context.l10n;
     setState(() => _saving = true);
     final note = _note.text.trim();
+    final settings = ref.read(settingsProvider);
+    FxSnapshot? fx;
+    if (settings.financeFxEnabled &&
+        settings.onlineEnabled &&
+        widget.template.currency != settings.financeDisplayCurrency) {
+      try {
+        final resolution = await ref
+            .read(fxRateServiceProvider)
+            .resolve(
+              base: widget.template.currency,
+              quote: settings.financeDisplayCurrency,
+              date: _date,
+              allowNetwork: true,
+            );
+        if (resolution != null) {
+          final converted = ExchangeRate.parse(resolution.rateText).convert(
+            amountMinor,
+            fromCurrency: widget.template.currency,
+            toCurrency: settings.financeDisplayCurrency,
+          );
+          fx = FxSnapshot(
+            rateText: resolution.rateText,
+            rateDate: resolution.actualDate,
+            source: resolution.source,
+            convertedMinor: converted,
+            displayCurrency: settings.financeDisplayCurrency,
+          );
+        }
+      } catch (_) {
+        // A payment without a rate still posts; the snapshot stays null.
+      }
+    }
     try {
       await ref
           .read(financeRepositoryProvider)
@@ -269,6 +310,7 @@ class _RecordPaymentSheetState extends ConsumerState<RecordPaymentSheet> {
             amountMinor: amountMinor,
             paidOn: _date,
             note: note.isEmpty ? null : note,
+            fx: fx,
           );
     } catch (error) {
       if (!mounted) return;

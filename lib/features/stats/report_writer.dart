@@ -189,7 +189,7 @@ abstract final class ReportWriter {
     for (final activity in data.activities) {
       final scheduled = activity.scheduledDuration;
       buffer
-        ..write(_csvCell(_formatDate(activity.date, data.datePattern, data.languageCode)))
+        ..write(_csvCell(formatDate(activity.date, data.datePattern, data.languageCode)))
         ..write(',')
         ..write(_csvCell(_formatStatus(data, activity.status)))
         ..write(',')
@@ -220,6 +220,7 @@ abstract final class ReportWriter {
       _pdfSafe(data.rangeLabel).trim(),
     ].where((part) => part.isNotEmpty).join('   \u00B7   ');
     final scope = _pdfSafe(data.scopeLabel).trim();
+    final generatedAt = data.generatedAt.isUtc ? data.generatedAt.toLocal() : data.generatedAt;
 
     return pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
@@ -242,7 +243,7 @@ abstract final class ReportWriter {
           runSpacing: 3,
           children: [
             _meta('PROFILE', profile.isEmpty ? 'Sundial' : profile),
-            _meta('GENERATED', _formatDate(data.generatedAt, data.datePattern, data.languageCode)),
+            _meta('GENERATED', formatDate(generatedAt, data.datePattern, data.languageCode)),
           ],
         ),
         pw.SizedBox(height: 14),
@@ -380,7 +381,7 @@ abstract final class ReportWriter {
           pw.TableRow(
             decoration: i.isOdd ? pw.BoxDecoration(color: _zebra) : null,
             children: [
-              _cell(_formatDate(data.activities[i].date, data.datePattern, data.languageCode)),
+              _cell(formatDate(data.activities[i].date, data.datePattern, data.languageCode)),
               _cell(_formatStatus(data, data.activities[i].status)),
               _cell(data.activities[i].space),
               _cell(data.activities[i].context ?? ''),
@@ -437,7 +438,7 @@ abstract final class ReportWriter {
           pw.TableRow(
             decoration: i.isOdd ? pw.BoxDecoration(color: _zebra) : null,
             children: [
-              _cell(_formatDate(details[i].date, data.datePattern, data.languageCode)),
+              _cell(formatDate(details[i].date, data.datePattern, data.languageCode)),
               _cell(_formatTime(details[i].start)),
               _cell(_formatTime(details[i].end)),
               _cell(_formatDuration(details[i].duration), alignRight: true),
@@ -529,7 +530,10 @@ abstract final class ReportWriter {
     return '${minutes ~/ 60}:${(minutes % 60).toString().padLeft(2, '0')}';
   }
 
-  static String _formatDate(DateTime value, String pattern, String locale) {
+  /// Formats a viewer-local calendar date. Callers pass a local wall-clock
+  /// [DateTime] (for example from `localDateTimeAt(instant, viewerTimeZone)`),
+  /// so a UTC instant near midnight renders on the viewer's day.
+  static String formatDate(DateTime value, String pattern, String locale) {
     final month = value.month.toString().padLeft(2, '0');
     final day = value.day.toString().padLeft(2, '0');
     final year = value.year.toString().padLeft(4, '0');

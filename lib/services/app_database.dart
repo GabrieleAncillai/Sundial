@@ -2473,6 +2473,9 @@ class AppDatabase extends _$AppDatabase {
       await (update(journalEntryRecords)..where((row) => row.id.equals(id))).write(
         JournalEntryRecordsCompanion(deletedAt: Value(now), updatedAt: Value(now)),
       );
+      // Device-local photos belong to the memory; drop their rows so a
+      // deleted memory cannot leave orphan rows a backup would still carry.
+      await (delete(journalImageRecords)..where((row) => row.entryId.equals(id))).go();
       await recordSyncDelete(spec, id, lastRow: before);
     });
   }

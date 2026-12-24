@@ -64,17 +64,35 @@ abstract final class ReportBuilder {
       return id == null ? null : projectsById[id]?.name ?? id;
     }
 
-    ({String label, String spaceId, String? contextId, String? projectId}) rowMeta(Entry entry) {
+    ({String key, String label, String spaceId, String? contextId, String? projectId}) rowMeta(Entry entry) {
       final project = entry.projectId == null ? null : projectsById[entry.projectId];
       final contextId = entry.contextId ?? project?.contextId;
       final context = contextId == null ? null : contextsById[contextId];
       if (project != null) {
-        return (label: project.name, spaceId: entry.spaceId, contextId: contextId, projectId: project.id);
+        return (
+          key: 'project:${project.id}',
+          label: project.name,
+          spaceId: entry.spaceId,
+          contextId: contextId,
+          projectId: project.id,
+        );
       }
       if (context != null) {
-        return (label: context.name, spaceId: entry.spaceId, contextId: context.id, projectId: null);
+        return (
+          key: 'context:${context.id}',
+          label: context.name,
+          spaceId: entry.spaceId,
+          contextId: context.id,
+          projectId: null,
+        );
       }
-      return (label: spaceName(entry.spaceId), spaceId: entry.spaceId, contextId: null, projectId: null);
+      return (
+        key: 'space:${entry.spaceId}',
+        label: spaceName(entry.spaceId),
+        spaceId: entry.spaceId,
+        contextId: null,
+        projectId: null,
+      );
     }
 
     final allEntries = <String, Entry>{...entryById};
@@ -151,7 +169,7 @@ abstract final class ReportBuilder {
     _RowAccumulator rowFor(Entry entry) {
       final meta = rowMeta(entry);
       return rows.putIfAbsent(
-        meta.label,
+        meta.key,
         () => _RowAccumulator(
           label: meta.label,
           spaceId: meta.spaceId,

@@ -3,12 +3,14 @@ import 'dart:io';
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sundial/features/media/media_store.dart';
 import 'package:sundial/features/sync/sync_clock.dart';
 import 'package:sundial/features/sync/sync_engine.dart';
 import 'package:sundial/features/sync/sync_models.dart';
 import 'package:sundial/features/sync/sync_store.dart';
+import 'package:sundial/models/journal_entry.dart';
 import 'package:sundial/models/local_identity.dart';
 import 'package:sundial/models/paired_device.dart';
 import 'package:sundial/models/reminder.dart';
@@ -60,6 +62,8 @@ class _FakeTransport extends SyncTransport {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   setUpAll(() {
     open.overrideFor(OperatingSystem.linux, () => DynamicLibrary.open('libsqlite3.so.0'));
     initializeTimeZones();
@@ -83,6 +87,10 @@ void main() {
     sourceMedia = await Directory.systemTemp.createTemp('sundial-source-media');
     targetMedia = await Directory.systemTemp.createTemp('sundial-target-media');
     pictures = await Directory.systemTemp.createTemp('sundial-replace-pictures');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/path_provider'),
+      (call) async => pictures.path,
+    );
     source = AppDatabase(
       NativeDatabase.memory(),
       defaultTimeZone: 'Europe/Madrid',
@@ -106,6 +114,10 @@ void main() {
   });
 
   tearDown(() async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/path_provider'),
+      null,
+    );
     await source.close();
     await target.close();
     for (final directory in [sourceMedia, targetMedia, pictures]) {
@@ -410,6 +422,31 @@ void main() {
     expect(after.epoch, before.epoch);
     expect((await entries(target)).single.id, 'target-entry');
     expect(await target.watchContexts().first, isEmpty);
+  });
+
+  test('a replacement clears device-local journal photos without a foreign key abort', () async {
+    await seedSource();
+    final journalFolder = Directory('${pictures.path}/media/journal')..createSync(recursive: true);
+    final photo = File('${journalFolder.path}/beach.png')..writeAsBytesSync(tinyPng);
+    await target.saveJournalEntry(
+      JournalEntry(
+        id: 'target-memory',
+        date: day,
+        text: 'Target memory',
+        imagePaths: [photo.path],
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+    expect(await target.readJournalImagePaths('target-memory'), [photo.path]);
+
+    final staged = await targetEngine.stageSnapshot(sourcePeer, localDeviceId: 'target');
+    final result = await targetStore.applyReplacement(staged, peerDeviceId: 'source');
+
+    expect(result.applied, greaterThan(0));
+    expect(await target.select(target.journalImageRecords).get(), isEmpty);
+    expect(await target.readJournalEntries(), isEmpty);
+    expect(photo.existsSync(), isFalse);
   });
 }
 

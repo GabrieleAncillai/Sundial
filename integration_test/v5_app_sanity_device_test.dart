@@ -278,10 +278,7 @@ void main() {
     await settle(tester);
     expect(find.text('Display currency'), findsOneWidget);
     expect(find.text('Manage exchange rates'), findsOneWidget);
-    expect(
-      (await tester.runAsync(() => database.readSettings()))![SettingsKeys.financeFxEnabled],
-      'true',
-    );
+    expect((await tester.runAsync(() => database.readSettings()))![SettingsKeys.financeFxEnabled], 'true');
     await toTop(tester);
 
     await reveal(tester, find.text('Appearance').first);
@@ -312,9 +309,7 @@ void main() {
       find.text('Sound pack'),
       220,
       scrollable: find
-          .byWidgetPredicate(
-            (widget) => widget is Scrollable && widget.axisDirection == AxisDirection.down,
-          )
+          .byWidgetPredicate((widget) => widget is Scrollable && widget.axisDirection == AxisDirection.down)
           .first,
     );
     await tester.pumpAndSettle();

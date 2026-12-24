@@ -9,6 +9,7 @@ import '../../../core/sound/sound_service.dart';
 import '../../../core/widgets/ui_kit.dart';
 import '../../../models/finance.dart';
 import '../../../state/providers.dart';
+import '../../../state/settings_controller.dart';
 import 'currency_amount_field.dart';
 
 /// Opens the ledger transaction editor for one account.
@@ -205,6 +206,32 @@ class _TransactionEditorSheetState extends ConsumerState<TransactionEditorSheet>
     setState(() => _categoryId = picked.isEmpty ? null : picked);
   }
 
+  Future<FxSnapshot?> _resolveFxSnapshot({
+    required String currency,
+    required LocalDate date,
+    required int amountMinor,
+    required String displayCurrency,
+  }) async {
+    try {
+      final resolution = await ref
+          .read(fxRateServiceProvider)
+          .resolve(base: currency, quote: displayCurrency, date: date, allowNetwork: true);
+      if (resolution == null) return null;
+      final converted = ExchangeRate.parse(resolution.rateText)
+          .convert(amountMinor, fromCurrency: currency, toCurrency: displayCurrency);
+      return FxSnapshot(
+        rateText: resolution.rateText,
+        rateDate: resolution.actualDate,
+        source: resolution.source,
+        convertedMinor: converted,
+        displayCurrency: displayCurrency,
+      );
+    } catch (_) {
+      // A movement without a rate still saves; the snapshot stays null.
+      return null;
+    }
+  }
+
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
     int amountMinor;
@@ -219,21 +246,47 @@ class _TransactionEditorSheetState extends ConsumerState<TransactionEditorSheet>
     setState(() => _saving = true);
     final existing = widget.transaction;
     final now = DateTime.now().toUtc();
-    // Editing preserves the immutable snapshot; only an amount change needs
-    // the stored converted figure scaled from the same saved rate, rounded
-    // half away once like the original conversion.
-    var fx = existing?.fx;
-    if (fx != null && existing!.amountMinor != amountMinor) {
-      final scaled = BigInt.from(fx.convertedMinor) * BigInt.from(amountMinor);
-      final divisor = BigInt.from(existing.amountMinor);
-      final converted = ((scaled + divisor ~/ BigInt.two) ~/ divisor).toInt();
-      fx = FxSnapshot(
-        rateText: fx.rateText,
-        rateDate: fx.rateDate,
-        source: fx.source,
-        convertedMinor: converted,
-        displayCurrency: fx.displayCurrency,
+    final settings = ref.read(settingsProvider);
+    final display = settings.financeDisplayCurrency;
+    final fxOn = settings.financeFxEnabled && settings.onlineEnabled;
+    final currency = widget.account.currency;
+    final previous = existing?.fx;
+    FxSnapshot? fx;
+    if (existing == null || previous == null) {
+      // New movement, or one saved before snapshots existed: record the rate
+      // the same way receipt capture does when exchange rates are on.
+      if (fxOn && currency != display) {
+        fx = await _resolveFxSnapshot(
+          currency: currency,
+          date: _date,
+          amountMinor: amountMinor,
+          displayCurrency: display,
+        );
+      }
+    } else if (fxOn && (_date != existing.date || existing.currency != currency)) {
+      // The saved rate belongs to another date or currency; resolve a fresh
+      // one. If none is available the row saves without a stale snapshot.
+      fx = await _resolveFxSnapshot(
+        currency: currency,
+        date: _date,
+        amountMinor: amountMinor,
+        displayCurrency: display,
       );
+    } else {
+      // Editing preserves the immutable snapshot; only an amount change needs
+      // the stored converted figure recomputed from the saved rate, rounded
+      // once like the original conversion.
+      fx = previous;
+      if (existing.amountMinor != amountMinor) {
+        fx = FxSnapshot(
+          rateText: previous.rateText,
+          rateDate: previous.rateDate,
+          source: previous.source,
+          convertedMinor: ExchangeRate.parse(previous.rateText)
+              .convert(amountMinor, fromCurrency: existing.currency, toCurrency: previous.displayCurrency),
+          displayCurrency: previous.displayCurrency,
+        );
+      }
     }
     final transaction = FinanceTransaction(
       id: existing?.id ?? const Uuid().v4(),

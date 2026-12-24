@@ -2,9 +2,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sundial/features/stats/report_data.dart'
     show ReportActivity, ReportActivityStatus, ReportData, ReportDetail, ReportRow;
 import 'package:sundial/features/stats/report_writer.dart' show ReportWriter;
-import 'package:sundial_core/sundial_core.dart' show EntryKind;
+import 'package:sundial_core/sundial_core.dart' show EntryKind, initializeTimeZones, localDateTimeAt;
 
 void main() {
+  setUpAll(initializeTimeZones);
+
   late ReportData data;
 
   setUp(() {
@@ -218,5 +220,14 @@ void main() {
       startsWith('Fecha,Estado,Espacio,Contexto,Proyecto,Tarea,Inicio,Fin,Duración,Registrado\r\n'),
     );
     expect(csv, contains('2026-11-02,Completada,Trabajo,,,Revisión,09:00,10:00,1:00,1:00\r\n'));
+  });
+
+  test('formats the generated date on the viewer-local day near a UTC midnight', () {
+    // 02:30 UTC on 13 November is 21:30 on 12 November in America/Bogota.
+    final utcInstant = DateTime.utc(2026, 11, 13, 2, 30);
+    final viewerLocal = localDateTimeAt(utcInstant, 'America/Bogota');
+    expect(viewerLocal.day, 12);
+    expect(ReportWriter.formatDate(viewerLocal, 'yyyy-MM-dd', 'en'), '2026-11-12');
+    expect(ReportWriter.formatDate(viewerLocal, 'dd MMM yyyy', 'en'), '12 Nov 2026');
   });
 }

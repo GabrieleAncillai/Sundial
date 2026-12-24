@@ -52,6 +52,11 @@ class _StatsPageState extends ConsumerState<StatsPage> {
     final nowUtc = now.toUtc();
     final today = localDateAt(now, timeZone);
     final settings = ref.watch(settingsProvider);
+    final tagFilter = ref.watch(tagFilterProvider);
+    final knownTags = ref.watch(tagsProvider).value;
+    final activeTagFilter = knownTags == null
+        ? tagFilter
+        : tagFilter.intersection({for (final tag in knownTags) tag.id});
     final (start, end) = _bounds(today, settings.weekStart);
     final entriesState = ref.watch(entriesProvider((start: start, end: end)));
     final openState = ref.watch(openEntriesProvider(today));
@@ -86,6 +91,7 @@ class _StatsPageState extends ConsumerState<StatsPage> {
 
     bool allowed(Entry entry) {
       if (settings.hideWorkSpace && entry.spaceId == 'work') return false;
+      if (activeTagFilter.isNotEmpty && !entry.tagIds.any(activeTagFilter.contains)) return false;
       return _filter.matchesEntry(entry, projectsById);
     }
 
@@ -127,6 +133,7 @@ class _StatsPageState extends ConsumerState<StatsPage> {
     var shiftTime = Duration.zero;
     for (final shift in shifts) {
       if (settings.hideWorkSpace && shift.pattern.spaceId == 'work') continue;
+      if (activeTagFilter.isNotEmpty && !shift.pattern.tagIds.any(activeTagFilter.contains)) continue;
       if (!_filter.matchesShift(shift.pattern)) continue;
       final key = '${shift.pattern.id}|${shift.date.key}|${shift.slotKey}';
       if (countedShifts.add(key)) shiftTime += shift.endAt.difference(shift.startAt);
@@ -137,7 +144,7 @@ class _StatsPageState extends ConsumerState<StatsPage> {
     final reportData = ReportBuilder.build(
       start: start,
       end: end,
-      generatedAt: nowUtc,
+      generatedAt: localDateTimeAt(nowUtc, timeZone),
       nowUtc: nowUtc,
       viewerTimeZone: timeZone,
       languageCode: locale,

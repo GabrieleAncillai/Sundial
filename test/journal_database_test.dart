@@ -125,12 +125,14 @@ void main() {
     expect(matches.map((entry) => entry.id), ['newer', 'old']);
   });
 
-  test('soft delete removes a memory from lists and search', () async {
-    await seed();
+  test('soft delete removes a memory and its photo rows from lists and search', () async {
+    await seed(imagePaths: const ['/media/a.png', '/media/b.png']);
     await database.softDeleteJournalEntry('shave');
 
     expect(await database.readJournalEntries(), isEmpty);
     expect((await database.search('shaved')).journalEntries, isEmpty);
+    expect(await database.readJournalImagePaths('shave'), isEmpty);
+    expect(await database.select(database.journalImageRecords).get(), isEmpty);
   });
 
   test('stats count active days, weekdays, tags and photos', () async {

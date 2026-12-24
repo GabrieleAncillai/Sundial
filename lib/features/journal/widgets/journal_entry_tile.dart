@@ -164,45 +164,56 @@ class _PhotoStrip extends StatelessWidget {
 
   final List<String> paths;
 
-  static const _maxVisible = 3;
-
   @override
   Widget build(BuildContext context) {
     final c = context.mc;
-    final visible = paths.take(_maxVisible).toList();
-    final extra = paths.length - visible.length;
-    return Row(
-      children: [
-        for (final path in visible) ...[
-          ClipRRect(
-            borderRadius: BorderRadius.circular(SundialRadii.xs),
-            child: SizedBox(
-              width: 58,
-              height: 58,
-              child: Image.file(
-                File(path),
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) => Container(
-                  color: c.surfaceAlt,
-                  child: Icon(Icons.image_not_supported_outlined, size: 18, color: c.textTertiary),
+    final cacheSize = (58 * MediaQuery.devicePixelRatioOf(context)).round();
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        const box = 58.0;
+        const gap = 6.0;
+        final maxSlots = constraints.hasBoundedWidth
+            ? ((constraints.maxWidth + gap) / (box + gap)).floor().clamp(1, 64)
+            : 3;
+        final visibleCount = paths.length <= maxSlots ? paths.length : (maxSlots > 1 ? maxSlots - 1 : 0);
+        final visible = paths.take(visibleCount).toList();
+        final extra = paths.length - visible.length;
+        return Row(
+          children: [
+            for (final path in visible) ...[
+              ClipRRect(
+                borderRadius: BorderRadius.circular(SundialRadii.xs),
+                child: SizedBox(
+                  width: box,
+                  height: box,
+                  child: Image.file(
+                    File(path),
+                    fit: BoxFit.cover,
+                    cacheWidth: cacheSize,
+                    cacheHeight: cacheSize,
+                    errorBuilder: (context, error, stackTrace) => Container(
+                      color: c.surfaceAlt,
+                      child: Icon(Icons.image_not_supported_outlined, size: 18, color: c.textTertiary),
+                    ),
+                  ),
                 ),
               ),
-            ),
-          ),
-          const SizedBox(width: 6),
-        ],
-        if (extra > 0)
-          Container(
-            width: 58,
-            height: 58,
-            decoration: BoxDecoration(
-              color: c.surfaceAlt,
-              borderRadius: BorderRadius.circular(SundialRadii.xs),
-            ),
-            alignment: Alignment.center,
-            child: Text('+$extra', style: SundialType.label(11, color: c.textSecondary)),
-          ),
-      ],
+              const SizedBox(width: gap),
+            ],
+            if (extra > 0)
+              Container(
+                width: box,
+                height: box,
+                decoration: BoxDecoration(
+                  color: c.surfaceAlt,
+                  borderRadius: BorderRadius.circular(SundialRadii.xs),
+                ),
+                alignment: Alignment.center,
+                child: Text('+$extra', style: SundialType.label(11, color: c.textSecondary)),
+              ),
+          ],
+        );
+      },
     );
   }
 }

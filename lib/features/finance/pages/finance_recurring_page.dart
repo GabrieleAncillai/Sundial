@@ -14,6 +14,7 @@ import '../../../theme/app_radii.dart';
 import '../../../theme/app_typography.dart';
 import '../widgets/record_payment_sheet.dart';
 import '../widgets/recurring_editor_sheet.dart';
+import '../widgets/sensitive_amount.dart';
 
 /// F-04: every recurring template, active or paused, with its cadence, window,
 /// posting mode and next occurrence.
@@ -131,7 +132,7 @@ class _RecurringCard extends ConsumerWidget {
                                 ),
                               ),
                               const SizedBox(width: 10),
-                              Text(
+                              FinanceAmountText(
                                 financeTemplateAmountLabel(context, template),
                                 style: SundialType.title(14, color: c.text),
                               ),
@@ -210,14 +211,23 @@ class _RecurringCard extends ConsumerWidget {
 
   Future<void> _toggleActive(BuildContext context, WidgetRef ref) async {
     final l10n = context.l10n;
-    final updated = template.copyWith(active: !template.active, updatedAt: DateTime.now().toUtc());
+    final now = ref.read(nowProvider);
+    final today = localDateAt(now, ref.read(deviceTimeZoneProvider));
+    final stamp = now.toUtc();
+    final repository = ref.read(financeRepositoryProvider);
+    final updated = template.copyWith(active: !template.active, updatedAt: stamp);
     try {
-      await ref.read(financeRepositoryProvider).saveRecurring(updated);
+      await repository.saveRecurring(updated, today: today);
     } catch (error) {
       if (!context.mounted) return;
       playUiSound(context, UiSound.error);
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.financeCouldNotSave('$error'))));
       return;
+    }
+    try {
+      await repository.autoPostDue(today: today, now: stamp);
+    } catch (_) {
+      // The toggle is saved; the next Finance open retries maintenance.
     }
     if (!context.mounted) return;
     playUiSound(context, template.active ? UiSound.pause : UiSound.confirm);

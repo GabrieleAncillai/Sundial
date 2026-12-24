@@ -7,6 +7,10 @@ import 'package:uuid/uuid.dart';
 
 import 'image_guard.dart';
 
+/// Largest photo accepted for a memory. Journal photos travel inside backups,
+/// so this stays below the per-file backup media cap (12 MiB).
+const maxJournalImageBytes = 10 * 1024 * 1024;
+
 /// Photos attached to a journal memory.
 ///
 /// They live in `.../media/journal/` as ordinary files: a camera image is far
@@ -40,12 +44,12 @@ Future<String> copyJournalImage(String sourcePath, {Directory? targetDirectory})
   final directory = targetDirectory ?? await journalImageDirectory();
   final root = p.normalize(directory.absolute.path);
   if (p.isWithin(root, p.normalize(source.absolute.path))) return source.path;
-  if (await source.length() > maxEncodedImageBytes) {
+  if (await source.length() > maxJournalImageBytes) {
     throw const FormatException('Image is too large');
   }
   // Validate the bytes as an image before copying, so a picker entry with a
   // misleading extension or a decompression bomb never reaches the journal.
-  inspectEncodedImage(await source.readAsBytes());
+  inspectEncodedImage(await source.readAsBytes(), maxBytes: maxJournalImageBytes);
   if (!directory.existsSync()) await directory.create(recursive: true);
   final extension = p.extension(source.path).toLowerCase();
   final safeExtension = const {'.jpg', '.jpeg', '.png', '.webp', '.gif'}.contains(extension)

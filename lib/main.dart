@@ -18,10 +18,6 @@ Future<void> main() async {
   final database = AppDatabase.open(defaultTimeZone: timeZone);
   await database.seedDefaults();
   final settings = AppSettings.fromMap(await database.readSettings());
-  // Android remembers the enabled activity alias across launches, but an
-  // install, update or backup restore can reset it. Re-apply the stored choice
-  // before the first frame so the launcher entry always matches the setting.
-  await const AppIconService().apply(settings.appIconStyle);
   final notifications = NotificationService();
   await notifications.initialize(deviceTimeZone: timeZone, alarmSound: settings.alarmSound);
   runApp(
@@ -35,6 +31,15 @@ Future<void> main() async {
       child: const SundialApp(),
     ),
   );
+  // Android remembers the enabled activity alias across launches, but an
+  // install, update or backup restore can reset it. Re-apply the stored choice
+  // after the first frame: disabling the alias that launched this activity
+  // finishes it, so awaiting the switch before runApp left a black window
+  // behind. Switching here lets Android update the launcher entry and the
+  // next launch opens from the matching alias.
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    const AppIconService().apply(settings.appIconStyle);
+  });
 }
 
 /// The device's IANA timezone, or UTC when the platform cannot report one.

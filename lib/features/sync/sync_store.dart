@@ -7,6 +7,7 @@ import 'package:drift/native.dart' show SqliteException;
 import 'package:uuid/uuid.dart';
 
 import '../../services/app_database.dart';
+import '../media/journal_images.dart';
 import '../media/media_store.dart';
 import 'sync_clock.dart';
 import 'sync_debug_models.dart';
@@ -355,7 +356,17 @@ class SyncStore {
     }
     _validateClock(sourceHlc, label: 'The source clock');
 
+    final journalImagePaths = <String>{};
     final result = await _db.transaction(() async {
+      // Journal photos are device-local and not part of the sync feed, but
+      // their rows reference the journal memories being replaced. Remove them
+      // first so the foreign key never blocks a replacement; the files are
+      // deleted after the transaction commits.
+      for (final row in await _db.select(_db.journalImageRecords).get()) {
+        if (row.path.isNotEmpty) journalImagePaths.add(row.path);
+      }
+      await _db.delete(_db.journalImageRecords).go();
+
       final specs = [..._db.syncEntities]..sort((a, b) => b.rank.compareTo(a.rank));
       for (final spec in specs) {
         if (spec.name == 'setting') {
@@ -433,6 +444,13 @@ class SyncStore {
     });
 
     _db.resetSyncClockCache();
+    for (final path in journalImagePaths) {
+      try {
+        await deleteJournalImageFile(path);
+      } on Object {
+        // A leftover photo is harmless; its row is already gone.
+      }
+    }
     return result;
   }
 

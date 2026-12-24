@@ -184,7 +184,13 @@ extension FxDatabase on AppDatabase {
     }
     final entry = await readLatestFxRate(b, q, notAfter: date);
     if (entry == null) return null;
-    if (date.differenceInDays(entry.date) > maxLookbackDays) return null;
+    // Current-date display keeps the latest cached row however old it is: the
+    // UI labels it by date and freshness, and going offline for more than a
+    // week must not blank every balance. Historical lookups stay bounded to a
+    // week's walkback for weekends and holidays.
+    final today = LocalDate.fromDateTime(stamp);
+    final isCurrent = !date.isBefore(today);
+    if (!isCurrent && date.differenceInDays(entry.date) > maxLookbackDays) return null;
     return FxResolution(
       base: b,
       quote: q,

@@ -52,6 +52,7 @@ class _RecurringEditorSheetState extends ConsumerState<RecurringEditorSheet> {
   String? _accountId;
   String? _categoryId;
   late LocalDate _startDate;
+  bool _ruleTouched = false;
   bool _saving = false;
 
   @override
@@ -133,7 +134,9 @@ class _RecurringEditorSheetState extends ConsumerState<RecurringEditorSheet> {
   }
 
   RecurrenceRule? _currentRule() {
-    final base = widget.template?.schedule.recurrence;
+    final existing = widget.template;
+    if (existing != null && !_ruleTouched) return existing.schedule.recurrence;
+    final base = existing?.schedule.recurrence;
     if (_frequency == RecurrenceFrequency.monthly) {
       final day = int.tryParse(_monthDay.text.trim());
       if (day == null || day < 1 || day > 31) return null;
@@ -314,7 +317,10 @@ class _RecurringEditorSheetState extends ConsumerState<RecurringEditorSheet> {
                   SundialSegment(value: RecurrenceFrequency.weekly, label: l10n.financeRepeatWeekly),
                 ],
                 selected: _frequency,
-                onChanged: (value) => setState(() => _frequency = value),
+                onChanged: (value) => setState(() {
+                  _frequency = value;
+                  _ruleTouched = true;
+                }),
                 compact: true,
               ),
               if (_frequency == RecurrenceFrequency.monthly) ...[
@@ -325,7 +331,7 @@ class _RecurringEditorSheetState extends ConsumerState<RecurringEditorSheet> {
                   controller: _monthDay,
                   keyboardType: TextInputType.number,
                   validator: _validateMonthDay,
-                  onChanged: (_) => setState(() {}),
+                  onChanged: (_) => setState(() => _ruleTouched = true),
                   helperText: l10n.financeClampHint,
                 ),
               ] else ...[
@@ -491,7 +497,10 @@ class _RecurringEditorSheetState extends ConsumerState<RecurringEditorSheet> {
       options: options,
     );
     if (picked == null || !mounted) return;
-    setState(() => _weekday = picked);
+    setState(() {
+      _weekday = picked;
+      _ruleTouched = true;
+    });
   }
 
   Future<void> _pickCategory(List<FinanceCategory> matching) async {
@@ -552,14 +561,23 @@ class _RecurringEditorSheetState extends ConsumerState<RecurringEditorSheet> {
       createdAt: existing?.createdAt ?? now,
       updatedAt: now,
     );
+    final repository = ref.read(financeRepositoryProvider);
+    final clockNow = ref.read(nowProvider);
+    final today = localDateAt(clockNow, ref.read(deviceTimeZoneProvider));
+    final stamp = clockNow.toUtc();
     try {
-      await ref.read(financeRepositoryProvider).saveRecurring(template);
+      await repository.saveRecurring(template, today: today);
     } catch (error) {
       if (!mounted) return;
       setState(() => _saving = false);
       playUiSound(context, UiSound.error);
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.financeCouldNotSave('$error'))));
       return;
+    }
+    try {
+      await repository.autoPostDue(today: today, now: stamp);
+    } catch (_) {
+      // The template is saved; the next Finance open retries maintenance.
     }
     if (!mounted) return;
     playUiSound(context, UiSound.confirm);

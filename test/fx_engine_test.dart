@@ -148,11 +148,29 @@ void main() {
     expect(resolution?.rateText, '3490.00');
   });
 
-  test('walk-back stops after seven days', () async {
-    await cacheRate(base: 'USD', quote: 'COP', date: today.addDays(-9), rate: '3400.00', fetchedAt: now);
+  test('walk-back stops after seven days for a historical date', () async {
+    final requested = today.addDays(-1);
+    await cacheRate(base: 'USD', quote: 'COP', date: requested.addDays(-9), rate: '3400.00', fetchedAt: now);
+
+    final resolution = await service.resolve(base: 'USD', quote: 'COP', date: requested, allowNetwork: false);
+    expect(resolution, isNull);
+  });
+
+  test('the current date keeps the latest cached rate even after seven offline days', () async {
+    final cachedDate = today.addDays(-9);
+    await cacheRate(
+      base: 'USD',
+      quote: 'COP',
+      date: cachedDate,
+      rate: '3400.00',
+      fetchedAt: now.subtract(const Duration(days: 9)),
+    );
 
     final resolution = await service.resolve(base: 'USD', quote: 'COP', date: today, allowNetwork: false);
-    expect(resolution, isNull);
+    expect(resolution?.rateText, '3400.00');
+    expect(resolution?.actualDate, cachedDate);
+    expect(resolution?.lookedBack, isTrue);
+    expect(resolution?.freshness, FxFreshness.stale);
   });
 
   test('a manual rate beats a provider row and is never overwritten', () async {

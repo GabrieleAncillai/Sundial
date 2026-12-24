@@ -120,9 +120,8 @@ void main() {
     await settle(tester);
   }
 
-  Finder verticalScroll() => find.byWidgetPredicate(
-    (widget) => widget is Scrollable && widget.axisDirection == AxisDirection.down,
-  );
+  Finder verticalScroll() =>
+      find.byWidgetPredicate((widget) => widget is Scrollable && widget.axisDirection == AxisDirection.down);
 
   Future<void> reveal(WidgetTester tester, Finder finder) async {
     FocusManager.instance.primaryFocus?.unfocus();
@@ -629,12 +628,12 @@ void main() {
     await settle(tester);
     final rent = (await repository.readRecurring()).singleWhere((item) => item.name == 'Rent');
     expect(rent.schedule.recurrence.monthDay, 31);
-    final occ = await database.generateFinanceOccurrences(
+    // Saving a template materialises its horizon immediately.
+    await database.generateFinanceOccurrences(
       from: LocalDate(2026, 12, 1),
       to: LocalDate(2027, 3, 1),
       now: now,
     );
-    expect(occ, greaterThan(0));
     final dates = (await repository.readOccurrences(recurringId: rent.id)).map((o) => o.dueDate).toList();
     expect(dates, containsAll([LocalDate(2026, 12, 31), LocalDate(2027, 1, 31), LocalDate(2027, 2, 28)]));
     expect(tester.takeException(), isNull);
@@ -929,23 +928,26 @@ void main() {
     await tester.pumpWidget(host(const FinanceHubPage(), settings: hidden));
     await settle(tester);
 
+    final blurred = find.byWidgetPredicate(
+      (widget) => widget is ImageFiltered && widget.imageFilter.toString().contains('blur('),
+    );
     expect(find.text('COP 500,000'), findsWidgets); // still in tree under blur
-    expect(find.byType(ImageFiltered), findsWidgets);
+    expect(blurred, findsWidgets);
     expect(
       find.byWidgetPredicate((widget) => widget is Semantics && widget.properties.label == 'Tap to reveal'),
       findsWidgets,
     );
 
-    await tester.tap(find.byType(ImageFiltered).first);
+    await tester.tap(blurred.first);
     await tester.pumpAndSettle();
-    expect(find.byType(ImageFiltered), findsNothing);
+    expect(blurred, findsNothing);
 
     // A fresh container starts hidden again.
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
     await tester.pumpWidget(host(const FinanceHubPage(), settings: hidden));
     await settle(tester);
-    expect(find.byType(ImageFiltered), findsWidgets);
+    expect(blurred, findsWidgets);
     expect(tester.takeException(), isNull);
   });
 }
