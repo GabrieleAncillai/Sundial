@@ -30,28 +30,14 @@ class SettingsController extends Notifier<AppSettings> {
   }
 
   Future<void> setVisualStyle(SundialVisualStyle value) async {
-    // Each named style brings its own sound pack along: Aero its chimes,
-    // Liquid Glass its glass cues. The user can still pick another pack.
-    final pack = switch (value) {
-      SundialVisualStyle.aero => SundialSoundPack.aero,
-      SundialVisualStyle.liquid => SundialSoundPack.liquid,
-      SundialVisualStyle.classic => null,
-    };
-    state = state.copyWith(visualStyle: value, soundPack: pack ?? state.soundPack);
+    state = state.copyWith(
+      visualStyle: value,
+      soundPack: value == SundialVisualStyle.aero ? SundialSoundPack.aero : state.soundPack,
+    );
     await _repository.writeSetting(SettingsKeys.visualStyle, value.name);
-    if (pack != null) {
-      await _repository.writeSetting(SettingsKeys.soundPack, pack.name);
+    if (value == SundialVisualStyle.aero) {
+      await _repository.writeSetting(SettingsKeys.soundPack, SundialSoundPack.aero.name);
     }
-  }
-
-  Future<void> setGlassPreset(SundialGlassPreset value) async {
-    state = state.copyWith(glassPreset: value);
-    await _repository.writeSetting(SettingsKeys.glassPreset, value.name);
-  }
-
-  Future<void> setReduceTransparency(bool value) async {
-    state = state.copyWith(reduceTransparency: value);
-    await _repository.writeSetting(SettingsKeys.reduceTransparency, '$value');
   }
 
   Future<void> setAppIconStyle(AppIconStyle value) async {
