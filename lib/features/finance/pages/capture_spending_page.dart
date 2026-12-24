@@ -174,6 +174,7 @@ class _CaptureSpendingPageState extends ConsumerState<CaptureSpendingPage> {
       }
     }
 
+    if (!mounted) return;
     final accounts = ref.read(financeAccountsProvider).value ?? const <FinanceAccount>[];
     final defaultCurrency = accounts.isEmpty
         ? ref.read(settingsProvider).financeDisplayCurrency
