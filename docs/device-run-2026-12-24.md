@@ -19,6 +19,7 @@ delete-all, plus the audit fixes landed for the release.
 | Unit and core suites | PASS | `flutter test` 1001 passed; `(cd packages/sundial_core && dart test)` 192 passed; `flutter analyze --fatal-infos` clean. |
 | Upgrade data check | PASS | Restored the phone's existing v24 database (with stale `visualStyle=liquid` / `soundPack=liquid` rows from the pre-release build) into the v5 debug build: app opened on Today, Journal showed the existing memory with its photo, Finance loaded the existing accounts, no crash or migration error. |
 | Manual phone tour | PASS | Today, Journal (memory + photo), Finance hub with accounts and converted totals rendered on the device; no overflow or error dialogs. |
+| Published release v5 | PASS | Release workflow run 51538181424 succeeded. Downloaded all assets from the release: `sha256sum -c SHA256SUMS` OK for three APKs, AppImage and `.zsync`; `aapt2` shows package `app.sundial.Sundial` versionName `5` with codes 1015/2015/4015; `apksigner` shows the production certificate `6D:E6:…:41:44`; extracted AppImage metainfo carries release 5 (2026-12-24), the supports block and six v5 screenshots; the AppImage smoke-ran against an isolated `XDG_DATA_HOME` and created its own database. |
 
 ## Audit fixes verified in this run
 
@@ -49,6 +50,12 @@ photos.
   restored data; wait for `Displayed` in logcat before capturing.
 - Hide-balances assertions must target `ImageFiltered` widgets whose filter is a
   blur; the Aero background also uses an `ImageFilter.shader` on the phone.
+- The release APK build needed `android/app/proguard-rules.pro` with `-dontwarn`
+  for the ML Kit optional script option classes (`chinese`, `devanagari`,
+  `japanese`, `korean`); without them R8 fails on the plugin's references even
+  though only the Latin recognizer ships. Local Gradle pins JDK 17, which makes
+  AGP 9.3's release lint crash; override it to a JDK 21/24 for local release
+  builds.
 
 ## Open items
 

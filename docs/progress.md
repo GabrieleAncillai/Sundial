@@ -2134,3 +2134,11 @@ The v1.0 device/accessibility/release items from the earlier program remain in
   data check over the existing v24 database passed; startup icon re-apply now
   runs after the first frame so an alias reset no longer leaves a black window.
   Details in `docs/device-run-2026-12-24.md`.
+
+- Sundial 5 published (2026-12-24): release workflow run 51538181424 published the
+  three split APKs, Linux AppImage, `.zsync` and `SHA256SUMS`; checksums,
+  per-ABI version codes, production certificate, AppImage metainfo (release 5,
+  six v5 screenshots, supports block) and an isolated AppImage smoke run all
+  verified. Added the committed R8 `-dontwarn` rules for the ML Kit optional
+  script classes that the first tagged build tripped on. FlatPark registry PR
+  branch `GabrieleAncillai:sundial-v5-listing` pushed for the refreshed listing.
