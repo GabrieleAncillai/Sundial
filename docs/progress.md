@@ -45,7 +45,7 @@ hardening, AppImage packaging and the Flatpak sandbox pass followed on
 ## 2026-12-30 Receipt OCR: ML Kit → PaddleOCR PP-OCRv6
 
 The proprietary ML Kit OCR plugin was removed. The receipt reader now runs
-PaddleOCR PP-OCRv6 small (detection 9.6 MB + recognition 20.7 MB ONNX models,
+PaddleOCR PP-OCRv6 small (detection 9.9 MB + recognition 21.2 MB ONNX models,
 Apache-2.0) through ONNX Runtime 1.21.1 and OpenCV 4.13.0 inside the app; the
 Kotlin SDK is vendored from PaddleOCR's Android SDK and the models ship under
 `android/app/src/main/assets/ppocr/` (hashes in

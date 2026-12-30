@@ -73,10 +73,10 @@ no telemetry endpoint to strip. Model provenance and hashes live in
 **Tesseract was the zero-Google alternative, and is rejected on quality.**
 `tesseract_ocr` (Tesseract4Android, Apache-2.0) has no analytics SDK at all,
 but it reads photographed thermal receipts noticeably worse. On 19 public SROIE
-receipts, processed through the same pipeline, PP-OCRv6 small reached 93.6 %
+receipts, processed through the same pipeline, PP-OCRv6 small reached 93.9 %
 token recall versus 74–76 % for Tesseract 5.5.4 with `tessdata_best`.
 Tesseract stays documented only as a fallback if model size ever outweighs
-accuracy.
+accuracy. Method and results: [ocr-benchmark.md](ocr-benchmark.md).
 
 **There is no OCR path on Linux.** PaddleOCR is not shipped on desktop; capture degrades
 to "photo + type the amount". OCR output is never trusted enough to save without review.
@@ -233,15 +233,15 @@ No amounts, no account names, no identifiers. This is stated in the settings row
 Flow: **camera → on-device OCR → editable review → save**. No upload, no LLM.
 
 - Android: `image_picker` (camera intent) + the in-app PaddleOCR PP-OCRv6 small
-  engine. The PP-OCRv6 detection (9.6 MB) and recognition (20.7 MB) ONNX models,
+  engine. The PP-OCRv6 detection (9.9 MB) and recognition (21.2 MB) ONNX models,
   the vendored Kotlin engine and the ONNX Runtime/OpenCV native libraries all
   ship in the APK; there is no download step and the call works offline. The
   Dart service talks to `MainActivity` over the `sundial/receipt_ocr` channel
   behind a platform guard so Linux still builds.
 - Telemetry: none. ML Kit and its `com.google.android.datatransport` dependency
   are gone from the dependency graph; `image_picker_android`'s disabled Play
-  Services metadata service is removed from the merged manifest. A release
-  check drives an OCR run and asserts no unexpected endpoint is contacted.
+  Services metadata service is removed from the merged manifest. The OCR stack
+  adds no analytics SDK or network call of its own.
 - Preprocessing runs with the existing `image` package: grayscale, contrast/threshold,
   deskew from the dominant edge angle, downscale to ≤ 2000 px. Raw phone photos read
   badly; this step is where most of the accuracy comes from.

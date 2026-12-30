@@ -43,19 +43,15 @@ class ORTSessionManager(
         }
         try {
             val ortEnv = env ?: throw OCRError.ModelLoadFailed("OCR", Exception("Environment not initialized"))
-            val detBytes = readModelAsset(detAssetPath)
-            val recBytes = readModelAsset(recAssetPath)
+            // Load one model at a time: keeping both compressed ByteArrays alive
+            // alongside the growing read buffers adds ~30 MB to the cold-start peak.
+            detSession = loadSession(ortEnv, detAssetPath, opts, "detection")
             try {
-                detSession = ortEnv.createSession(detBytes, opts)
-            } catch (t: Throwable) {
-                throw OCRError.ModelLoadFailed("detection", t)
-            }
-            try {
-                recSession = ortEnv.createSession(recBytes, opts)
+                recSession = loadSession(ortEnv, recAssetPath, opts, "recognition")
             } catch (t: Throwable) {
                 detSession?.close()
                 detSession = null
-                throw OCRError.ModelLoadFailed("recognition", t)
+                throw t
             }
 
             detInputName = try {
@@ -71,6 +67,20 @@ class ORTSessionManager(
             coldLoadTimeMs = System.currentTimeMillis() - loadStart
         } finally {
             opts.close()
+        }
+    }
+
+    private fun loadSession(
+        ortEnv: OrtEnvironment,
+        assetPath: String,
+        opts: OrtSession.SessionOptions,
+        modelName: String,
+    ): OrtSession {
+        val bytes = readModelAsset(assetPath)
+        return try {
+            ortEnv.createSession(bytes, opts)
+        } catch (t: Throwable) {
+            throw OCRError.ModelLoadFailed(modelName, t)
         }
     }
 
@@ -106,7 +116,21 @@ class ORTSessionManager(
 
     private fun readModelAsset(assetPath: String): ByteArray {
         return try {
-            context.assets.open(assetPath).use { it.readBytes() }
+            context.assets.open(assetPath).use { input ->
+                val estimated = try {
+                    input.available().coerceAtLeast(0)
+                } catch (_: Throwable) {
+                    0
+                }
+                val out = java.io.ByteArrayOutputStream(if (estimated > 0) estimated else 64 * 1024)
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    val read = input.read(buffer)
+                    if (read < 0) break
+                    out.write(buffer, 0, read)
+                }
+                out.toByteArray()
+            }
         } catch (t: Throwable) {
             throw OCRError.ModelNotFound(assetPath, t)
         }

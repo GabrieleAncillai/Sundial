@@ -60,27 +60,41 @@ object QuadTextCrop {
                 Point(0.0, dstH.toDouble()),
             )
         )
-        val m = Imgproc.getPerspectiveTransform(srcPts, dstPts)
-        srcPts.release()
-        dstPts.release()
+        val m = try {
+            Imgproc.getPerspectiveTransform(srcPts, dstPts)
+        } finally {
+            srcPts.release()
+            dstPts.release()
+        }
 
         val dst = Mat(dstH, dstW, CvType.CV_8UC3)
-        Imgproc.warpPerspective(
-            src,
-            dst,
-            m,
-            Size(dstW.toDouble(), dstH.toDouble()),
-            Imgproc.INTER_CUBIC,
-            Core.BORDER_REPLICATE,
-        )
-        m.release()
+        try {
+            Imgproc.warpPerspective(
+                src,
+                dst,
+                m,
+                Size(dstW.toDouble(), dstH.toDouble()),
+                Imgproc.INTER_CUBIC,
+                Core.BORDER_REPLICATE,
+            )
 
-        if (dst.rows().toDouble() / dst.cols() >= VERTICAL_CROP_RATIO) {
-            val rotated = Mat()
-            Core.rotate(dst, rotated, Core.ROTATE_90_COUNTERCLOCKWISE)
+            if (dst.rows().toDouble() / dst.cols() >= VERTICAL_CROP_RATIO) {
+                val rotated = Mat()
+                try {
+                    Core.rotate(dst, rotated, Core.ROTATE_90_COUNTERCLOCKWISE)
+                } catch (t: Throwable) {
+                    rotated.release()
+                    throw t
+                }
+                dst.release()
+                return rotated
+            }
+            return dst
+        } catch (t: Throwable) {
             dst.release()
-            return rotated
+            throw t
+        } finally {
+            m.release()
         }
-        return dst
     }
 }

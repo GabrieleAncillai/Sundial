@@ -65,39 +65,48 @@ object DetPreprocessor {
             src
         }
 
-        val resized = ImageUtils.resizeToMultipleOf32(input, limitSideLen, limitType, maxSideLimit)
-        if (input !== src) input.release()
+        try {
+            val resized = ImageUtils.resizeToMultipleOf32(input, limitSideLen, limitType, maxSideLimit)
+            try {
+                val h = resized.rows()
+                val w = resized.cols()
+                val floatMat = Mat(h, w, CvType.CV_32FC3)
+                try {
+                    resized.convertTo(floatMat, CvType.CV_32F)
 
-        val h = resized.rows()
-        val w = resized.cols()
-        val floatMat = Mat(h, w, CvType.CV_32FC3)
-        resized.convertTo(floatMat, CvType.CV_32F)
+                    val channels = mutableListOf<Mat>()
+                    try {
+                        Core.split(floatMat, channels)
+                        for (c in 0..2) {
+                            Core.multiply(channels[c], Scalar(scale), channels[c])
+                            Core.subtract(channels[c], Scalar(mean[c]), channels[c])
+                            Core.divide(channels[c], Scalar(std[c]), channels[c])
+                        }
 
-        val channels = mutableListOf<Mat>()
-        Core.split(floatMat, channels)
-        for (c in 0..2) {
-            Core.multiply(channels[c], Scalar(scale), channels[c])
-            Core.subtract(channels[c], Scalar(mean[c]), channels[c])
-            Core.divide(channels[c], Scalar(std[c]), channels[c])
+                        val channelSize = h * w
+                        val tensorData = FloatArray(3 * channelSize)
+                        for (c in 0..2) {
+                            val buf = FloatArray(channelSize)
+                            channels[c].get(0, 0, buf)
+                            System.arraycopy(buf, 0, tensorData, c * channelSize, channelSize)
+                        }
+                        return DetPreprocessResult(
+                            tensorData = tensorData,
+                            shape = longArrayOf(1, 3, h.toLong(), w.toLong()),
+                            originalH = originalH,
+                            originalW = originalW,
+                        )
+                    } finally {
+                        channels.forEach { it.release() }
+                    }
+                } finally {
+                    floatMat.release()
+                }
+            } finally {
+                resized.release()
+            }
+        } finally {
+            if (input !== src) input.release()
         }
-        resized.release()
-        floatMat.release()
-
-        val channelSize = h * w
-        val tensorData = FloatArray(3 * channelSize)
-        for (c in 0..2) {
-            val chan = channels[c]
-            val buf = FloatArray(channelSize)
-            chan.get(0, 0, buf)
-            System.arraycopy(buf, 0, tensorData, c * channelSize, channelSize)
-            chan.release()
-        }
-
-        return DetPreprocessResult(
-            tensorData = tensorData,
-            shape = longArrayOf(1, 3, h.toLong(), w.toLong()),
-            originalH = originalH,
-            originalW = originalW,
-        )
     }
 }

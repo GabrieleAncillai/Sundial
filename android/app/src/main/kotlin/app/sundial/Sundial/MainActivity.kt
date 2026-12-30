@@ -199,6 +199,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        ReceiptOcrChannel.release()
         soundPool?.release()
         soundPool = null
         soundIds.clear()

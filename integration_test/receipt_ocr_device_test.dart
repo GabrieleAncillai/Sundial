@@ -1,8 +1,10 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:integration_test/integration_test.dart';
+import 'package:sundial/features/finance/capture/receipt_image_processor.dart';
 import 'package:sundial/features/finance/capture/receipt_ocr_service.dart';
 import 'package:sundial_core/sundial_core.dart';
 
@@ -40,7 +42,9 @@ void main() {
     expect(ReceiptOcrService.isSupported, isTrue, reason: 'Run this integration test on Android');
     final temp = await Directory.systemTemp.createTemp('sundial_ocr_device_');
     addTearDown(() => temp.delete(recursive: true));
-    final file = File('${temp.path}/receipt.jpg')..writeAsBytesSync(_receiptJpeg());
+    // Exercise the same preprocessing the capture page applies before OCR.
+    final prepared = prepareReceiptImage(Uint8List.fromList(_receiptJpeg()));
+    final file = File('${temp.path}/receipt.jpg')..writeAsBytesSync(prepared);
 
     final result = await ReceiptOcrService().recognize(file);
 

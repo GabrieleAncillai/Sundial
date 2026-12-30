@@ -1747,8 +1747,8 @@ footer{margin-top:60px;padding-top:18px;border-top:1px solid var(--border);color
           <tr><th>#</th><th>Decision</th><th>Recommendation</th></tr>
           <tr><td>D1</td><td>Finance as an 8th top-level destination, or nested in Personal?</td>
             <td>8th destination. The shelf is already icon-only on phones; nesting hides money behind a space.</td></tr>
-          <tr><td>D2</td><td>Approve ML Kit for invoice reading?</td>
-            <td>Yes, Android only, behind a platform guard; photo + manual everywhere else.</td></tr>
+          <tr><td>D2</td><td>Invoice reading engine? (resolved 2026-12-30: ML Kit removed; PaddleOCR PP-OCRv6 on device)</td>
+            <td>Yes, Android only, behind a platform guard; photo + manual everywhere else. Replaced by PaddleOCR PP-OCRv6 on ONNX Runtime + OpenCV.</td></tr>
           <tr><td>D3</td><td>Auto-post when the app was closed on the due date?</td>
             <td>Post once with the scheduled date and flag it late. Never backfill a series.</td></tr>
           <tr><td>D4</td><td>Credit cards as accounts with negative balances?</td>

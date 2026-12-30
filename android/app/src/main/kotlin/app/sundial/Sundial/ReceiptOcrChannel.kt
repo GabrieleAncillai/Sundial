@@ -132,13 +132,29 @@ class ReceiptOcrChannel(context: Context) : MethodChannel.MethodCallHandler {
             detScoreMode = "fast",
             detBoxType = "quad",
             recScoreThresh = 0.5f,
-            recBatchSize = 6,
+            // One crop at a time: batching pads every crop to the widest line
+            // and multiplies the [batch, steps, 18710] output tensor, which
+            // can exceed a phone heap on long receipts. Rows are already
+            // processed in reading order, so the latency cost is modest.
+            recBatchSize = 1,
         )
 
         private var cachedEngine: OCREngine? = null
 
         private val worker = Executors.newSingleThreadExecutor { runnable ->
             Thread(runnable, "sundial-receipt-ocr").apply { isDaemon = true }
+        }
+
+        /** Releases the native sessions and their memory arena after any in-flight OCR. */
+        fun release() {
+            worker.execute {
+                try {
+                    cachedEngine?.release()
+                } catch (error: Throwable) {
+                    Log.w(TAG, "release failed", error)
+                }
+                cachedEngine = null
+            }
         }
     }
 }

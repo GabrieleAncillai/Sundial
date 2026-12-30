@@ -28,22 +28,22 @@ data class RecPreprocessResult(
 
 object RecPreprocessor {
     private const val FIXED_HEIGHT = 48
-    private const val MAX_IMG_W = 3200
+    // Keep long lines bounded: at 1600 px a single-crop output is ~15 MB of
+    // floats instead of ~30 MB at 3200, while receipt lines rarely approach
+    // that aspect ratio.
+    private const val MAX_IMG_W = 1600
 
     fun preprocessBatch(crops: List<Mat>): RecPreprocessResult {
-        // Convert BGR to RGB and resize to fixed height while preserving aspect ratio
+        // PaddleOCR's rec pipeline keeps BGR order (RecResizeImg does not swap
+        // channels) and the detection crops are BGR Mats already.
         val resizedMats = mutableListOf<Mat>()
         for (crop in crops) {
-            // Convert BGR to RGB (model expects RGB input)
-            val rgb = Mat()
-            Imgproc.cvtColor(crop, rgb, Imgproc.COLOR_BGR2RGB)
-            val h = rgb.rows()
-            val w = rgb.cols()
+            val h = crop.rows()
+            val w = crop.cols()
             val aspectRatio = if (h > 0) w.toDouble() / h else 1.0
             val newW = ceil(FIXED_HEIGHT * aspectRatio).toInt().coerceAtMost(MAX_IMG_W)
             val dst = Mat()
-            Imgproc.resize(rgb, dst, Size(newW.toDouble(), FIXED_HEIGHT.toDouble()), 0.0, 0.0, Imgproc.INTER_LINEAR)
-            rgb.release()
+            Imgproc.resize(crop, dst, Size(newW.toDouble(), FIXED_HEIGHT.toDouble()), 0.0, 0.0, Imgproc.INTER_LINEAR)
             resizedMats.add(dst)
         }
 
