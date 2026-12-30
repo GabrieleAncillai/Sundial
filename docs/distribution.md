@@ -86,8 +86,10 @@ are internal only. `pubspec.yaml` is the source of truth and
   permanent `app.sundial.Sundial` id derives from `sundial.app`, which the
   project does not own; Flathub requires domain control or a code-hosting id.
   No public tarball.
-- **Later Android channels:** F-Droid after its 3-month development rule
-  (around 2027-02-08) and the fastlane/fdroiddata recipe; F-Droid signs with its
+- **Later Android channels:** F-Droid after its 6-month development rule
+  (around 2027-05-08, unless the proven-users exception is accepted) and the
+  fastlane/fdroiddata recipe; the ML Kit dependency was replaced with PaddleOCR
+  PP-OCRv6 on 2026-12-30, so no FOSS flavour is needed. F-Droid signs with its
   own key. IzzyOnDroid is not planned because its inclusion policy rejects apps
   created in part with generative AI tools. Google Play remains a separate
   decision.
@@ -136,5 +138,5 @@ pinned sources and the build argument removed.
    system-install unpack check with appimage-tools v3; its PR checks await
    maintainer approval.
 4. Verify Obtainium and OpenAPK against the v3 release.
-5. Revisit F-Droid after the 3-month rule; Flathub only if the domain/identity
-   decision changes.
+5. Revisit F-Droid after the 6-month rule (or with proven users); Flathub only
+   if the domain/identity decision changes.

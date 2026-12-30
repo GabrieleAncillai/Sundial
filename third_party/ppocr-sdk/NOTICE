@@ -1,0 +1,10 @@
+Sundial's Android receipt OCR includes software developed by the PaddlePaddle
+Authors as part of PaddleOCR (https://github.com/PaddlePaddle/PaddleOCR),
+licensed under the Apache License 2.0. Vendored files retain their original
+copyright notices.
+
+The bundled PP-OCRv6 small detection and recognition ONNX models are published
+by PaddlePaddle under the Apache License 2.0.
+
+ONNX Runtime (Microsoft, MIT) and OpenCV (OpenCV team, Apache-2.0) are used as
+runtime dependencies from Maven Central.

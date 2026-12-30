@@ -30,7 +30,7 @@ Let me verify media path deletion behavior, secret hygiene in git, packaging scr
 
 Let me verify a few concrete behaviors (HLC bounds, CSV row failure, delete-all scope) before writing the report.
 
-One last check on the "no telemetry" claim: inspect the dependency manifests and merged Android manifest for ML Kit/Firebase transport components.
+One last check on the "no telemetry" claim: inspect the dependency manifests and merged Android manifest for proprietary transport/analytics components.
 
 # Sundial — Full Code Audit
 
@@ -264,7 +264,7 @@ The backup importer has the same gap for tables other than entries/journal/finan
 - **Offline-first architecture is real:** all core data lives in Drift/SQLite, the repository seam is consistently used, domain rules live in a Flutter-free `sundial_core`, and migrations have extensive v1–v23 fixture tests.
 - **Good crypto primitives and request signing:** secure random, PBKDF2-HMAC-SHA256 (210k PIN / 150k pairing), constant-time comparison, AES-GCM, HMAC over method/path/timestamp/nonce/body digest, nonce replay cache, timestamp skew, pinned SHA-256 certificate fingerprints, private/loopback-only binding, and no secret-bearing logs.
 - **MCP endpoint hardening is solid:** loopback-only enforcement, exact Host/Origin validation, bearer token with constant-time comparison, rate limiting, concurrency caps, body size cap, session lifecycle with expiration/eviction, idempotency cache, and strict argument/schema validation. I verified the write/read annotations match handler gating: every mutating handler calls `context.write` and is behind the writes setting.
-- **Backup secret separation:** `identity_records`, `paired_device_records`, app-lock keys, sync dataset id, server port, and MCP tokens are excluded from backups; Android `allowBackup=false` and `dataExtractionRules` exclude all app data; ML Kit `datatransport` components are removed in the merged debug manifest (confirmed in the generated manifest), and no analytics SDK/network call exists outside LAN sync, MCP, and optional Frankfurter FX. FX is off by default and gated behind both `onlineEnabled` and `financeFxEnabled`.
+- **Backup secret separation:** `identity_records`, `paired_device_records`, app-lock keys, sync dataset id, server port, and MCP tokens are excluded from backups; Android `allowBackup=false` and `dataExtractionRules` exclude all app data; the ML Kit dependency and its `datatransport` components were removed on 2026-12-30 in favour of PaddleOCR on ONNX Runtime (the merged manifest has no Google components), and no analytics SDK/network call exists outside LAN sync, MCP, and optional Frankfurter FX. FX is off by default and gated behind both `onlineEnabled` and `financeFxEnabled`.
 - **Media handling:** content-addressed SHA-256 verification, PNG/JPEG magic checks, byte/size/ID caps, immutable cache semantics, path sanitization on backup media import, and no arbitrary server paths in the media endpoint.
 - **Release engineering:** release workflow verifies signing certificate fingerprint/SHA-256 and APK version codes, pins the Android package id, verifies generated sources, checks formatting/analyze/tests, and `linux/package.sh` checksums the downloaded AppImage tooling.
 - **Strong test coverage:** 923 app tests and 192 core tests all pass, with good coverage of migrations, DST/timezone behavior, pairing crypto, sync convergence, MCP protocol, backup round-trips, ICS/CSV/imports, and UI flows.

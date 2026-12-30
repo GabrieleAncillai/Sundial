@@ -1,6 +1,6 @@
 import 'dart:io';
-import 'dart:typed_data';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:sundial/features/finance/capture/receipt_image_processor.dart';
@@ -119,5 +119,62 @@ void main() {
     addTearDown(() => temp.delete(recursive: true));
     final file = File('${temp.path}/receipt.jpg')..writeAsBytesSync([0xFF, 0xD8, 0xFF]);
     expect(await ReceiptOcrService().recognize(file), isNull);
+  });
+
+  group('ReceiptOcrService platform channel', () {
+    const channel = MethodChannel('sundial/receipt_ocr');
+
+    test('sends the receipt path and decodes text and confidence', () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final temp = await Directory.systemTemp.createTemp('sundial-ocr-channel');
+      addTearDown(() => temp.delete(recursive: true));
+      final file = File('${temp.path}/receipt.jpg')..writeAsBytesSync([0xFF, 0xD8, 0xFF]);
+      MethodCall? seen;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        seen = call;
+        return {'text': 'SUPERMERCADO\nTotal 12,50', 'confidence': 0.875, 'lineCount': 2};
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+      final result = await ReceiptOcrService(supportedOverride: true).recognize(file);
+
+      expect(seen?.method, 'read');
+      expect((seen?.arguments as Map)['path'], file.path);
+      expect(result?.text, 'SUPERMERCADO\nTotal 12,50');
+      expect(result?.confidence, 0.875);
+    });
+
+    test('returns an empty result for an empty payload and tolerates missing fields', () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final temp = await Directory.systemTemp.createTemp('sundial-ocr-empty');
+      addTearDown(() => temp.delete(recursive: true));
+      final file = File('${temp.path}/receipt.jpg')..writeAsBytesSync([0xFF, 0xD8, 0xFF]);
+      messenger.setMockMethodCallHandler(channel, (call) async => <String, dynamic>{});
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+      final result = await ReceiptOcrService(supportedOverride: true).recognize(file);
+
+      expect(result?.text, '');
+      expect(result?.confidence, 0);
+    });
+
+    test('surfaces a native failure instead of pretending OCR is unavailable', () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final temp = await Directory.systemTemp.createTemp('sundial-ocr-error');
+      addTearDown(() => temp.delete(recursive: true));
+      final file = File('${temp.path}/receipt.jpg')..writeAsBytesSync([0xFF, 0xD8, 0xFF]);
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        throw PlatformException(code: 'ocr_failed', message: 'model load failed');
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+      await expectLater(
+        ReceiptOcrService(supportedOverride: true).recognize(file),
+        throwsA(isA<PlatformException>()),
+      );
+    });
   });
 }

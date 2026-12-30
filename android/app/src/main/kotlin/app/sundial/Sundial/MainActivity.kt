@@ -105,6 +105,9 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, ReceiptOcrChannel.CHANNEL)
+            .setMethodCallHandler(ReceiptOcrChannel(applicationContext))
     }
 
     private fun setAppIcon(style: String) {

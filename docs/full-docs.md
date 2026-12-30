@@ -848,8 +848,8 @@ This applies to architecture and conventions too:
 **Deviation — Finance (v23):** neither GymMane nor Streak tracks money, so the
 Finance tab is a Sundial-original domain designed in `docs/finance/README.md`
 (approved 2026-12-13) rather than ported from a reference. It adds a ledger with
-per-currency accounts, recurring payments, on-device invoice capture (bundled
-ML Kit with its transport components stripped), optional Frankfurter v2
+per-currency accounts, recurring payments, on-device invoice capture (PaddleOCR
+PP-OCRv6 on ONNX Runtime with bundled models and no Google libraries), optional Frankfurter v2
 exchange rates off by default behind Online functionalities, a month summary,
 CSV export and `finance.*` MCP tools. Money math lives in `sundial_core`
 (`Money`, `ExchangeRate`, `FinanceWindow`, `FinanceSchedule`, `parseReceipt`),

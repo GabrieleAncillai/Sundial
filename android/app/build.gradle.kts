@@ -52,6 +52,14 @@ android {
         versionName = flutter.versionName
     }
 
+    packaging {
+        jniLibs {
+            // The OCR runtimes are large; storing them compressed keeps the
+            // download size sane and Android extracts them on install.
+            useLegacyPackaging = true
+        }
+    }
+
     signingConfigs {
         if (keystorePropertiesFile.exists()) {
             create("release") {
@@ -89,6 +97,11 @@ kotlin {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
+    // On-device receipt OCR: PP-OCRv6 runs on ONNX Runtime, with OpenCV for
+    // detection post-processing and polygonal crops. Both are FLOSS artifacts
+    // from Maven Central and ship every ABI the split APKs target.
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.21.1")
+    implementation("org.opencv:opencv:4.13.0")
 }
 
 flutter {

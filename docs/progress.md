@@ -42,6 +42,24 @@ hardening, AppImage packaging and the Flatpak sandbox pass followed on
 2026-11-28; Flathub offline-source vendoring remains deferred. See
 `docs/distribution.md`.
 
+## 2026-12-30 Receipt OCR: ML Kit → PaddleOCR PP-OCRv6
+
+The proprietary ML Kit OCR plugin was removed. The receipt reader now runs
+PaddleOCR PP-OCRv6 small (detection 9.6 MB + recognition 20.7 MB ONNX models,
+Apache-2.0) through ONNX Runtime 1.21.1 and OpenCV 4.13.0 inside the app; the
+Kotlin SDK is vendored from PaddleOCR's Android SDK and the models ship under
+`android/app/src/main/assets/ppocr/` (hashes in
+`third_party/ppocr-sdk/MODELS.md`). `ReceiptOcrService` talks to
+`MainActivity` over the `sundial/receipt_ocr` channel; the capture page keeps
+the `ReceiptTextReader` seam and the Linux manual fallback. The manifest no
+longer carries the ML Kit datatransport removals and now strips
+`image_picker_android`'s disabled Play Services metadata service instead.
+F-Droid's non-free dependency blocker is gone; with legacy (compressed) native
+packaging the release APKs are ~62 MB arm64 / ~60 MB armv7 / ~79 MB x86_64 —
+about 16 MB over the pre-OCR arm64 APK, with the 30 MB of models compressed in
+assets. Dart channel tests cover the bridge; the on-device OCR smoke and the
+20-real-receipt accuracy gate remain. See `docs/finance/README.md §3/§7`.
+
 ## 2026-12-14 Finance module P1–P4 completed
 
 Finance shipped end to end at schema v22: accounts, ledger, transfers,

@@ -1,7 +1,7 @@
 # Finance module — draft spec
 
 > **Status: approved 2026-12-13; P1 in progress.** The wireframes are signed off;
-> decisions D1 (8th tab), D2 (ML Kit with telemetry stripped), D3 (post late once)
+> decisions D1 (8th tab), D2 (PaddleOCR PP-OCRv6 with ONNX Runtime), D3 (post late once)
 > and the P1 → P2 → P3 order are confirmed. Every screen below maps to an `F-xx` frame.
 
 Sundial has no finance tracker today; `AGENTS.md` §3 lists one as a non-goal. This
@@ -25,7 +25,7 @@ Four jobs, in the user's words:
 | # | Decision | Recommendation |
 |---|---|---|
 | D1 | Where Finance lives in the shell | New top-level destination (8th), icon-only nav on phones (already the case below 60 dp per slot) |
-| D2 | Invoice OCR | **Chosen:** ML Kit bundled (`com.google.mlkit:text-recognition`) with the `com.google.android.datatransport` nodes removed from the merged manifest and a network-capture regression test. See §3 and §7 |
+| D2 | Invoice OCR | **Chosen:** PaddleOCR PP-OCRv6 small on ONNX Runtime + OpenCV, bundled in the APK and fully offline (no ML Kit or Play Services). See §3 and §7 |
 | D3 | Auto-post catch-up | If the app opens after an auto template's date passed, post once with the scheduled date and flag it `postedLate`. Never backfill more than one occurrence |
 | D4 | Credit cards | An account of kind `card` with a negative balance; the cut/due dates are a recurring obligation, not a separate statement model |
 | D5 | Display currency | One global display currency, default USD, changeable in settings; per-account override is out of v1 |
@@ -33,8 +33,9 @@ Four jobs, in the user's words:
 | D7 | Existing data | Offer a one-time "convert to finance" action for `Pago de condominio`, `Pago de Internet Datalink` and the `Bank` credit-card project. Never automatic |
 
 **Confirmed 2026-12-13:** D1 (8th tab), D3 (post late once), build order P1 → P2 → P3.
-**Open:** D2 only — Tesseract (recommended) versus ML Kit with telemetry surgery; the
-other rows are recommendations to confirm at the wireframe verdict.
+**Resolved 2026-12-30:** D2 — ML Kit was removed and replaced with PaddleOCR
+PP-OCRv6 on ONNX Runtime; the other rows are recommendations to confirm at the
+wireframe verdict.
 
 ## 3. Findings that shape the design
 
@@ -60,22 +61,24 @@ audit records should store the rate, its date and the provider output. Timeouts 
 `5xx` are the only failure modes that need UI; `422` means "unsupported pair", which
 needs a manual override rather than a retry.
 
-**ML Kit is the chosen engine, with its telemetry removed.** Google's data-disclosure page
-lists what the SDK sends for "diagnostics and usage analytics": device and app information,
-a per-installation identifier, performance metrics, API configuration, input/output sizes,
-event types and error codes. The image and the extracted text stay on device — that part is
-real — but there is no supported opt-out. The bundled artifact also pulls in
-`com.google.android.datatransport`, which auto-initialises and uploads to
-`firebaselogging.googleapis.com`. Sundial removes the three transport components from the
-merged manifest (`tools:node="remove"`) and proves it with a network-capture test in the
-release checklist; `INTERNET` already exists for LAN sync, so permissions cannot isolate it.
+**PaddleOCR PP-OCRv6 is the chosen engine, run entirely on device.** The app
+bundles the PP-OCRv6 small detection and recognition ONNX models (≈30 MB) and
+runs them through ONNX Runtime 1.21.1 with OpenCV 4.13.0 for detection
+post-processing and polygonal crops. PaddleOCR, ONNX Runtime and OpenCV are
+Apache-2.0/MIT free software; the Kotlin engine is vendored from PaddleOCR's
+Android SDK. No ML Kit, Play Services or analytics SDK is linked, so there is
+no telemetry endpoint to strip. Model provenance and hashes live in
+`third_party/ppocr-sdk/`.
 
-**Tesseract was the zero-Google alternative, and is rejected on quality.** `tesseract_ocr`
-(Tesseract4Android, Apache-2.0) has no analytics SDK at all, but it reads photographed
-thermal receipts noticeably worse. It stays documented as the fallback if the ML Kit
-surgery ever becomes untenable.
+**Tesseract was the zero-Google alternative, and is rejected on quality.**
+`tesseract_ocr` (Tesseract4Android, Apache-2.0) has no analytics SDK at all,
+but it reads photographed thermal receipts noticeably worse. On 19 public SROIE
+receipts, processed through the same pipeline, PP-OCRv6 small reached 93.6 %
+token recall versus 74–76 % for Tesseract 5.5.4 with `tessdata_best`.
+Tesseract stays documented only as a fallback if model size ever outweighs
+accuracy.
 
-**There is no OCR path on Linux.** Neither engine is shipped on desktop; capture degrades
+**There is no OCR path on Linux.** PaddleOCR is not shipped on desktop; capture degrades
 to "photo + type the amount". OCR output is never trusted enough to save without review.
 
 **No reference implementation exists.** GymMane and Streak have no money domain, so
@@ -229,14 +232,16 @@ No amounts, no account names, no identifiers. This is stated in the settings row
 
 Flow: **camera → on-device OCR → editable review → save**. No upload, no LLM.
 
-- Android: `image_picker` (camera intent) + `google_mlkit_text_recognition` (Latin). The
-  plugin links the **bundled** artifact `com.google.mlkit:text-recognition:16.0.1`
-  (≈4 MB per architecture, no Play Services model download), and is imported behind a
-  platform guard so Linux still builds.
-- Telemetry: the app manifest removes `TransportBackendDiscovery`,
-  `JobInfoSchedulerService` and `AlarmManagerSchedulerBroadcastReceiver` with
-  `tools:node="remove"`. A release check drives an OCR run and asserts no connection to
-  `firebaselogging.googleapis.com` or any other Google endpoint.
+- Android: `image_picker` (camera intent) + the in-app PaddleOCR PP-OCRv6 small
+  engine. The PP-OCRv6 detection (9.6 MB) and recognition (20.7 MB) ONNX models,
+  the vendored Kotlin engine and the ONNX Runtime/OpenCV native libraries all
+  ship in the APK; there is no download step and the call works offline. The
+  Dart service talks to `MainActivity` over the `sundial/receipt_ocr` channel
+  behind a platform guard so Linux still builds.
+- Telemetry: none. ML Kit and its `com.google.android.datatransport` dependency
+  are gone from the dependency graph; `image_picker_android`'s disabled Play
+  Services metadata service is removed from the merged manifest. A release
+  check drives an OCR run and asserts no unexpected endpoint is contacted.
 - Preprocessing runs with the existing `image` package: grayscale, contrast/threshold,
   deskew from the dominant edge angle, downscale to ≤ 2000 px. Raw phone photos read
   badly; this step is where most of the accuracy comes from.
@@ -361,13 +366,16 @@ All go through `PlannerRepository`, never SQL.
 |---|---|---|
 | P1 | Accounts, categories, ledger, transfers, recurring + occurrences, Today card, backup/sync/migrations | Offline module usable daily on both targets, tests green |
 | P2 | Frankfurter v2, display currency, historical snapshots, settings gating, manual rates | Balance and transaction conversions verified against the live API |
-| P3 | Camera capture, ML Kit with telemetry stripped, receipt media, review flow | Android capture works offline within the §7 accuracy gate; the no-telemetry check passes; Linux fallback documented |
+| P3 | Camera capture, PaddleOCR PP-OCRv6 on device, receipt media, review flow | Android capture works offline within the §7 accuracy gate; Linux fallback documented |
 | P4 | CSV export, monthly summary, MCP tool surface | Tools answered by the same repository |
 
 As shipped (2026-12-14): P1, P2 and P4 are implemented and covered by the app
 suite; P3 is implemented and passed the on-device capture/save/telemetry smoke
-(`docs/device-run-2026-12-14.md`). The 20-real-receipt accuracy gate is the one
-remaining certification item pending the user's photographed receipts.
+(`docs/device-run-2026-12-14.md`). On 2026-12-30 the ML Kit dependency was
+removed and replaced with the in-app PaddleOCR PP-OCRv6 engine; the Dart
+channel and build tests cover the new bridge, and the 20-real-receipt accuracy
+gate is the one remaining certification item pending the user's photographed
+receipts and an on-device OCR smoke on the new engine.
 
 ## 15. Migration of current data
 

@@ -71,5 +71,20 @@ Sundial itself is GPL-3.0-only; see [LICENSE](LICENSE) and
   (GPL-3.0-only, by InlitX). It masks the edge backdrop blur that dissolves page
   content under the phone shell's chrome.
 
+## Third-party code and models
+
+- **PaddleOCR PP-OCRv6** (Apache-2.0, PaddlePaddle Authors) — the on-device
+  receipt OCR models bundled under `android/app/src/main/assets/ppocr/`. The
+  vendored Kotlin SDK is recorded in `third_party/ppocr-sdk/UPSTREAM.md`; its
+  original license headers are retained.
+- **ONNX Runtime** (MIT, Microsoft) — the inference runtime for the bundled
+  ONNX models.
+- **OpenCV** (Apache-2.0, OpenCV team) — detection post-processing and
+  polygonal text crops in the Android OCR pipeline.
+
+The OCR models and runtime libraries are free software; no ML Kit, Play
+Services or analytics SDK is linked. Model hashes and provenance live in
+`third_party/ppocr-sdk/MODELS.md`.
+
 Fonts, icons, illustrations, sounds and sample data are credited here when they
 are added. Do not copy an asset without recording its source and license.

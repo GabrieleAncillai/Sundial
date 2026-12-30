@@ -114,19 +114,12 @@
                 android:value="Keeps the local-network sync endpoint reachable to paired devices while the app is in the background." />
         </service>
 
-        <!-- ML Kit's bundled OCR runs on device but its transport pipeline
-             uploads usage metrics to firebaselogging.googleapis.com. Sundial's
-             no-telemetry rule (docs/finance §3 and §7) is enforced here by
-             removing the three components from the merged manifest. The
-             release network check verifies no Google endpoint is contacted. -->
+        <!-- image_picker_android declares this disabled Play Services metadata
+             service for the backported photo picker. Sundial has no Play
+             Services dependency and strips it so the merged manifest stays
+             free of Google components. -->
         <service
-            android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery"
-            tools:node="remove" />
-        <service
-            android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService"
-            tools:node="remove" />
-        <receiver
-            android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.AlarmManagerSchedulerBroadcastReceiver"
+            android:name="com.google.android.gms.metadata.ModuleDependencies"
             tools:node="remove" />
     </application>
     <!-- Required to query activities that can process text, see:

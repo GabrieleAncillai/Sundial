@@ -277,8 +277,9 @@ to [GitHub Releases](https://github.com/GabrieleAncillai/Sundial/releases).
 Android updates. Verify downloads against `SHA256SUMS` and the signing fingerprint
 in [docs/release.md](docs/release.md).
 
-Flathub is deferred for the current app id; F-Droid is planned after its 3-month
-rule; IzzyOnDroid is not planned. See [docs/distribution.md](docs/distribution.md).
+Flathub is deferred for the current app id; F-Droid is planned after its 6-month
+rule (the ML Kit blocker is gone since the PaddleOCR switch); IzzyOnDroid is not
+planned. See [docs/distribution.md](docs/distribution.md).
 
 > **Upgrading from the old debug identity?** Export a backup before installing an
 > `app.sundial.Sundial` build over `io.github.sundial`. They are separate app

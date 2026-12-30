@@ -21,6 +21,11 @@ release-signed v3 build still needs the checks below.
 
 ## Latest verification
 
+**Pending device check (2026-12-30):** run
+`integration_test/receipt_ocr_device_test.dart` on a device for the PaddleOCR
+PP-OCRv6 replacement and then the 20-receipt gate. The ML Kit smoke recorded on
+2026-12-14 below is historical.
+
 2026-12-24: Sundial 5 release QA. Finance integration suite 10/10 (hub, ledger,
 transfers, credit card, recurring, Today obligations, FX, capture, hide
 balances), app sanity 6/6 (phone shell and Spaces shelf, Stats toggle and

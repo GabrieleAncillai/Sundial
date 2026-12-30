@@ -29,13 +29,13 @@ import '../widgets/currency_amount_field.dart';
 typedef ReceiptPhotoPicker = Future<Uint8List?> Function({required bool camera});
 
 /// Turns a receipt image file into plain text. Abstracted so the review screen
-/// can be tested without a camera or the ML Kit platform channel.
+/// can be tested without a camera or the native OCR platform channel.
 abstract class ReceiptTextReader {
   Future<ReceiptOcrResult?> read(File image);
 }
 
-class MlKitReceiptTextReader implements ReceiptTextReader {
-  const MlKitReceiptTextReader();
+class PaddleReceiptTextReader implements ReceiptTextReader {
+  const PaddleReceiptTextReader();
 
   @override
   Future<ReceiptOcrResult?> read(File image) => ReceiptOcrService().recognize(image);
@@ -59,7 +59,7 @@ class CaptureSpendingPage extends ConsumerStatefulWidget {
   const CaptureSpendingPage({
     super.key,
     this.photoPicker = pickReceiptPhoto,
-    this.textReader = const MlKitReceiptTextReader(),
+    this.textReader = const PaddleReceiptTextReader(),
     this.receiptStore,
   });
 
@@ -79,7 +79,7 @@ class _CaptureSpendingPageState extends ConsumerState<CaptureSpendingPage> {
   ReceiptStore get _store => widget.receiptStore ?? ReceiptStore();
 
   /// The real reader needs Android; a custom reader (tests) is always tried.
-  bool get _canRead => widget.textReader is! MlKitReceiptTextReader || ReceiptOcrService.isSupported;
+  bool get _canRead => widget.textReader is! PaddleReceiptTextReader || ReceiptOcrService.isSupported;
 
   Uint8List? _photo;
   String? _receiptId;

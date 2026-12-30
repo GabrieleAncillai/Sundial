@@ -283,11 +283,14 @@ product version.
 ## F-Droid and other stores
 
 No F-Droid metadata ships yet. F-Droid's inclusion policy requires active
-development for at least 3 months unless the app has proven users or the author
+development for at least 6 months unless the app has proven users or the author
 maintains other F-Droid apps; the first commit is 2026-11-08, so the rule clears
-around 2027-02-08. The fastlane/fdroiddata recipe is also not prepared. F-Droid
-signs with its own key, so users cannot update from the GitHub APK without
-reinstalling. Plan F-Droid after the 3-month point, not for the current release.
+around 2027-05-08 (the proven-users exception can be argued with release
+downloads). The fastlane/fdroiddata recipe is also not prepared; the ML Kit
+dependency was replaced with PaddleOCR PP-OCRv6 on 2026-12-30, so the FOSS
+dependency gate is clear. F-Droid signs with its own key, so users cannot update
+from the GitHub APK without reinstalling. Plan F-Droid after the 6-month point,
+not for the current release.
 
 IzzyOnDroid is not planned: its inclusion policy rejects apps created in whole or
 in part with generative AI tools, which applies to this codebase. OpenAPK is the
