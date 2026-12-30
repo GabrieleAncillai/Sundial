@@ -4357,7 +4357,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get financeCaptureFailed => 'Couldn\'t read a total. Type it below.';
 
   @override
+  String get financeCaptureReadFailed =>
+      'Couldn\'t read this receipt. The photo still attaches; type the total below.';
+
+  @override
   String get financeCaptureNoCamera => 'Camera not available here. Choose an image instead.';
+
+  @override
+  String get financeCaptureImageFailed => 'Couldn\'t open that image. Try again or enter it manually.';
 
   @override
   String get financeCaptureMerchant => 'Merchant';

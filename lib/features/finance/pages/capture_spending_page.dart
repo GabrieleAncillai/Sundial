@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show compute;
+import 'package:flutter/foundation.dart' show compute, debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
@@ -114,7 +114,7 @@ class _CaptureSpendingPageState extends ConsumerState<CaptureSpendingPage> {
       bytes = await widget.photoPicker(camera: camera);
     } catch (_) {
       if (!mounted) return;
-      setState(() => _notice = camera ? l10n.financeCaptureNoCamera : l10n.financeCaptureUnavailable);
+      setState(() => _notice = camera ? l10n.financeCaptureNoCamera : l10n.financeCaptureImageFailed);
       return;
     }
     if (bytes == null || !mounted) return;
@@ -169,7 +169,11 @@ class _CaptureSpendingPageState extends ConsumerState<CaptureSpendingPage> {
             // A leftover temp file is harmless; never fail the flow for it.
           }
         }
-      } catch (_) {
+      } catch (error) {
+        // The engine failed on a supported platform; the read is lost, but the
+        // photo is already kept. Log the cause for logcat and fall through to
+        // the read-failure notice instead of claiming the platform is wrong.
+        debugPrint('Receipt read failed: $error');
         text = null;
       }
     }
@@ -219,7 +223,7 @@ class _CaptureSpendingPageState extends ConsumerState<CaptureSpendingPage> {
       if (!_canRead) {
         _notice = l10n.financeCaptureUnavailable;
       } else if (text == null) {
-        _notice = l10n.financeCaptureUnavailable;
+        _notice = l10n.financeCaptureReadFailed;
       } else if (parsed?.totalMinor == null) {
         _notice = l10n.financeCaptureFailed;
       }

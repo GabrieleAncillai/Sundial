@@ -33,6 +33,11 @@ class _FakeReader implements ReceiptTextReader {
   Future<ReceiptOcrResult?> read(File image) async => ReceiptOcrResult(text: text, confidence: 0.9);
 }
 
+class _ThrowingReader implements ReceiptTextReader {
+  @override
+  Future<ReceiptOcrResult?> read(File image) async => throw StateError('engine unavailable');
+}
+
 Uint8List _png() {
   final image = img.Image(width: 60, height: 90, numChannels: 3);
   img.fill(image, color: img.ColorRgb8(250, 250, 245));
@@ -232,6 +237,75 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('financeCaptureSave')));
     await tester.pumpAndSettle();
     expect((await repository.readTransactions()).single.amountMinor, 5000);
+
+    await settleAndDispose(tester);
+  });
+
+  testWidgets('a failed read on a supported platform never claims it needs Android', (tester) async {
+    await pumpTall(
+      tester,
+      host(
+        launcher(
+          CaptureSpendingPage(
+            photoPicker: ({required bool camera}) async => _png(),
+            textReader: _ThrowingReader(),
+            receiptStore: store,
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    await tapThenIo(tester, find.byKey(const ValueKey('financeCaptureChooseImage')));
+
+    expect(find.textContaining("Couldn't read this receipt"), findsOneWidget);
+    expect(find.textContaining('needs Android'), findsNothing);
+    // The photo is kept and the review stays open for manual entry.
+    expect(find.byKey(const ValueKey('financeCaptureAmount')), findsOneWidget);
+
+    await settleAndDispose(tester);
+  });
+
+  testWidgets('a failed image pick does not blame the platform either', (tester) async {
+    await pumpTall(
+      tester,
+      host(
+        launcher(
+          CaptureSpendingPage(
+            photoPicker: ({required bool camera}) async => throw StateError('picker gone'),
+            textReader: _FakeReader(_receiptText),
+            receiptStore: store,
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('financeCaptureChooseImage')));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining("Couldn't open that image"), findsOneWidget);
+    expect(find.textContaining('needs Android'), findsNothing);
+
+    await settleAndDispose(tester);
+  });
+
+  testWidgets('off Android the picker explains that reading needs Android', (tester) async {
+    await pumpTall(
+      tester,
+      host(
+        launcher(
+          CaptureSpendingPage(photoPicker: ({required bool camera}) async => null, receiptStore: store),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    expect(ReceiptOcrService.isSupported, isFalse);
+    expect(find.textContaining('needs Android'), findsOneWidget);
 
     await settleAndDispose(tester);
   });

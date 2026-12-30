@@ -7941,11 +7941,23 @@ abstract class AppLocalizations {
   /// **'Couldn\'t read a total. Type it below.'**
   String get financeCaptureFailed;
 
+  /// No description provided for @financeCaptureReadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t read this receipt. The photo still attaches; type the total below.'**
+  String get financeCaptureReadFailed;
+
   /// No description provided for @financeCaptureNoCamera.
   ///
   /// In en, this message translates to:
   /// **'Camera not available here. Choose an image instead.'**
   String get financeCaptureNoCamera;
+
+  /// No description provided for @financeCaptureImageFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open that image. Try again or enter it manually.'**
+  String get financeCaptureImageFailed;
 
   /// No description provided for @financeCaptureMerchant.
   ///
