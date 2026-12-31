@@ -2973,6 +2973,12 @@ abstract class AppLocalizations {
   /// **'Projects'**
   String get projectsSection;
 
+  /// No description provided for @projectChipHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to filter tasks, hold to edit'**
+  String get projectChipHint;
+
   /// No description provided for @householdSection.
   ///
   /// In en, this message translates to:

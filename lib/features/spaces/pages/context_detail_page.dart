@@ -20,14 +20,27 @@ import '../widgets/habit_widgets.dart';
 import '../widgets/project_editor.dart';
 import '../widgets/space_controls.dart';
 
-class ContextDetailPage extends ConsumerWidget {
+class ContextDetailPage extends ConsumerStatefulWidget {
   const ContextDetailPage({super.key, required this.spaceId, required this.contextId});
 
   final String spaceId;
   final String contextId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ContextDetailPage> createState() => _ContextDetailPageState();
+}
+
+class _ContextDetailPageState extends ConsumerState<ContextDetailPage> {
+  String? _selectedProjectId;
+
+  void _toggleProject(String id) {
+    setState(() => _selectedProjectId = _selectedProjectId == id ? null : id);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final spaceId = widget.spaceId;
+    final contextId = widget.contextId;
     final l10n = context.l10n;
     final c = context.mc;
     final timeZone = ref.watch(deviceTimeZoneProvider);
@@ -44,6 +57,12 @@ class ContextDetailPage extends ConsumerWidget {
     final tasks = (ref.watch(openEntriesProvider(today)).value ?? const <Entry>[])
         .where((entry) => entry.spaceId == spaceId && entry.contextId == contextId)
         .toList();
+    final activeProject = _selectedProjectId == null
+        ? null
+        : projects.where((project) => project.id == _selectedProjectId).firstOrNull;
+    final visibleTasks = activeProject == null
+        ? tasks
+        : tasks.where((task) => task.projectId == activeProject.id).toList();
     final isWork = spaceId == 'work';
     final isPersonal = spaceId == 'personal';
     final recommended = isWork
@@ -132,6 +151,8 @@ class ContextDetailPage extends ConsumerWidget {
               contexts: contexts,
               contextId: contextId,
               recommendedIcons: recommended,
+              selectedProjectId: activeProject?.id,
+              onToggleProject: _toggleProject,
             ),
           ],
           if (!isWork && !isPersonal) ...[
@@ -170,6 +191,8 @@ class ContextDetailPage extends ConsumerWidget {
               contexts: contexts,
               contextId: contextId,
               recommendedIcons: recommended,
+              selectedProjectId: activeProject?.id,
+              onToggleProject: _toggleProject,
             ),
           ],
           if (isPersonal) ...[
@@ -192,17 +215,31 @@ class ContextDetailPage extends ConsumerWidget {
               contexts: contexts,
               contextId: contextId,
               recommendedIcons: recommended,
+              selectedProjectId: activeProject?.id,
+              onToggleProject: _toggleProject,
             ),
           ],
-          if (tasks.isNotEmpty) ...[
+          if (tasks.isNotEmpty || activeProject != null) ...[
             const SizedBox(height: 22),
-            SectionLabel(l10n.openTasks),
+            Row(
+              children: [
+                Expanded(child: SectionLabel(activeProject?.name ?? l10n.openTasks)),
+                if (activeProject != null)
+                  TextButton(
+                    onPressed: () => setState(() => _selectedProjectId = null),
+                    child: Text(l10n.clearFilters),
+                  ),
+              ],
+            ),
             const SizedBox(height: 8),
-            for (final task in tasks)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: TaskCard(entry: task),
-              ),
+            if (visibleTasks.isEmpty)
+              Text(l10n.noTasks, style: SundialType.body(12, color: c.textTertiary))
+            else
+              for (final task in visibleTasks)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: TaskCard(entry: task),
+                ),
           ],
         ],
       ),
@@ -266,12 +303,16 @@ class _ProjectsBlock extends StatelessWidget {
     required this.contexts,
     required this.contextId,
     required this.recommendedIcons,
+    required this.selectedProjectId,
+    required this.onToggleProject,
   });
 
   final String spaceId;
   final List<PlannerContext> contexts;
   final String contextId;
   final List<String> recommendedIcons;
+  final String? selectedProjectId;
+  final ValueChanged<String> onToggleProject;
 
   @override
   Widget build(BuildContext context) {
@@ -297,18 +338,32 @@ class _ProjectsBlock extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 8),
-        _ProjectsSection(spaceId: spaceId, contextIds: contexts, projectContextId: contextId),
+        _ProjectsSection(
+          spaceId: spaceId,
+          contextIds: contexts,
+          projectContextId: contextId,
+          selectedProjectId: selectedProjectId,
+          onToggleProject: onToggleProject,
+        ),
       ],
     );
   }
 }
 
 class _ProjectsSection extends ConsumerWidget {
-  const _ProjectsSection({required this.spaceId, required this.contextIds, required this.projectContextId});
+  const _ProjectsSection({
+    required this.spaceId,
+    required this.contextIds,
+    required this.projectContextId,
+    required this.selectedProjectId,
+    required this.onToggleProject,
+  });
 
   final String spaceId;
   final List<PlannerContext> contextIds;
   final String projectContextId;
+  final String? selectedProjectId;
+  final ValueChanged<String> onToggleProject;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -324,8 +379,11 @@ class _ProjectsSection extends ConsumerWidget {
       runSpacing: 10,
       children: [
         for (final project in projects)
-          Pressable(
-            onTap: () => showProjectEditor(
+          _ProjectFilterChip(
+            project: project,
+            selected: selectedProjectId == project.id,
+            onTap: () => onToggleProject(project.id),
+            onLongPress: () => showProjectEditor(
               context,
               spaceId: spaceId,
               title: l10n.editProject,
@@ -337,44 +395,78 @@ class _ProjectsSection extends ConsumerWidget {
                   ? SundialIcons.personalRecommended
                   : SundialIcons.homeRecommended,
             ),
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(9, 8, 13, 8),
-              decoration: BoxDecoration(
-                color: context.mc.surface,
-                borderRadius: BorderRadius.circular(SundialRadii.md),
-                border: Border.all(color: context.mc.border),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  ContextAvatar(
-                    icon: project.icon,
-                    colorValue: project.colorValue,
-                    imagePath: project.imagePath,
-                    size: 30,
-                  ),
-                  const SizedBox(width: 8),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        project.name,
-                        style: SundialType.body(12.5, weight: FontWeight.w700, color: context.mc.text),
-                      ),
-                      if (project.description.isNotEmpty)
-                        Text(
-                          project.description,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: SundialType.body(10.5, color: context.mc.textTertiary),
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
           ),
       ],
+    );
+  }
+}
+
+class _ProjectFilterChip extends StatelessWidget {
+  const _ProjectFilterChip({
+    required this.project,
+    required this.selected,
+    required this.onTap,
+    required this.onLongPress,
+  });
+
+  final Project project;
+  final bool selected;
+  final VoidCallback onTap;
+  final VoidCallback onLongPress;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.mc;
+    final accent = Color(project.colorValue);
+    return Tooltip(
+      message: context.l10n.projectChipHint,
+      child: Pressable(
+        key: ValueKey('project-chip-${project.id}'),
+        onTap: onTap,
+        onLongPress: onLongPress,
+        semanticButton: true,
+        semanticSelected: selected,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(9, 8, 13, 8),
+          decoration: BoxDecoration(
+            color: selected ? accent.withValues(alpha: 0.16) : c.surface,
+            borderRadius: BorderRadius.circular(SundialRadii.md),
+            border: Border.all(color: selected ? accent.withValues(alpha: 0.55) : c.border),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ContextAvatar(
+                icon: project.icon,
+                colorValue: project.colorValue,
+                imagePath: project.imagePath,
+                size: 30,
+              ),
+              const SizedBox(width: 8),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    project.name,
+                    style: SundialType.body(12.5, weight: FontWeight.w700, color: c.text),
+                  ),
+                  if (project.description.isNotEmpty)
+                    Text(
+                      project.description,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: SundialType.body(10.5, color: c.textTertiary),
+                    ),
+                ],
+              ),
+              if (selected) ...[
+                const SizedBox(width: 8),
+                Icon(Icons.check_circle_rounded, size: 16, color: accent),
+              ],
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

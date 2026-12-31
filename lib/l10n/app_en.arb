@@ -1021,6 +1021,7 @@
   "chooseHome": "Choose a home",
   "peopleAndGroups": "People & groups",
   "projectsSection": "Projects",
+  "projectChipHint": "Tap to filter tasks, hold to edit",
   "householdSection": "Household",
   "tasksSection": "Tasks",
   "habitsSection": "Habits",

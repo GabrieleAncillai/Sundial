@@ -1628,6 +1628,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get projectsSection => 'Proyectos';
 
   @override
+  String get projectChipHint => 'Toca para filtrar tareas, mantén pulsado para editar';
+
+  @override
   String get householdSection => 'Hogar';
 
   @override

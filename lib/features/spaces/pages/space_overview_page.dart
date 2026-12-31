@@ -22,13 +22,21 @@ import '../widgets/project_editor.dart';
 import '../widgets/space_controls.dart';
 import 'context_detail_page.dart';
 
-class SpaceOverviewPage extends ConsumerWidget {
+class SpaceOverviewPage extends ConsumerStatefulWidget {
   const SpaceOverviewPage({super.key, required this.spaceId});
 
   final String spaceId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SpaceOverviewPage> createState() => _SpaceOverviewPageState();
+}
+
+class _SpaceOverviewPageState extends ConsumerState<SpaceOverviewPage> {
+  String? _selectedProjectId;
+
+  @override
+  Widget build(BuildContext context) {
+    final spaceId = widget.spaceId;
     final l10n = context.l10n;
     final c = context.mc;
     final style = context.style;
@@ -42,6 +50,12 @@ class SpaceOverviewPage extends ConsumerWidget {
     final tasks = (ref.watch(openEntriesProvider(today)).value ?? const <Entry>[])
         .where((entry) => entry.spaceId == spaceId)
         .toList();
+    final activeProject = _selectedProjectId == null
+        ? null
+        : projects.where((project) => project.id == _selectedProjectId).firstOrNull;
+    final visibleTasks = activeProject == null
+        ? tasks
+        : tasks.where((task) => task.projectId == activeProject.id).toList();
     final isPersonal = spaceId == 'personal';
     final isWork = spaceId == 'work';
     final title = isWork
@@ -240,7 +254,11 @@ class SpaceOverviewPage extends ConsumerWidget {
               for (final project in projects)
                 _ProjectChip(
                   project: project,
-                  onTap: () => showProjectEditor(
+                  selected: activeProject?.id == project.id,
+                  onTap: () => setState(() {
+                    _selectedProjectId = _selectedProjectId == project.id ? null : project.id;
+                  }),
+                  onLongPress: () => showProjectEditor(
                     context,
                     spaceId: spaceId,
                     title: l10n.editProject,
@@ -251,15 +269,27 @@ class SpaceOverviewPage extends ConsumerWidget {
                 ),
             ],
           ),
-        if (tasks.isNotEmpty) ...[
+        if (tasks.isNotEmpty || activeProject != null) ...[
           const SizedBox(height: 22),
-          SectionLabel(l10n.openTasks),
+          Row(
+            children: [
+              Expanded(child: SectionLabel(activeProject?.name ?? l10n.openTasks)),
+              if (activeProject != null)
+                TextButton(
+                  onPressed: () => setState(() => _selectedProjectId = null),
+                  child: Text(l10n.clearFilters),
+                ),
+            ],
+          ),
           const SizedBox(height: 8),
-          for (final task in tasks.take(6))
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: TaskCard(entry: task, compact: true),
-            ),
+          if (visibleTasks.isEmpty)
+            Text(l10n.noTasks, style: SundialType.body(12, color: c.textTertiary))
+          else
+            for (final task in activeProject == null ? visibleTasks.take(6) : visibleTasks)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: TaskCard(entry: task, compact: true),
+              ),
         ],
         if (isPersonal) ...[
           const SizedBox(height: 22),
@@ -440,34 +470,55 @@ class _ContextCard extends StatelessWidget {
 }
 
 class _ProjectChip extends StatelessWidget {
-  const _ProjectChip({required this.project, required this.onTap});
+  const _ProjectChip({
+    required this.project,
+    required this.selected,
+    required this.onTap,
+    required this.onLongPress,
+  });
 
   final Project project;
+  final bool selected;
   final VoidCallback onTap;
+  final VoidCallback onLongPress;
 
   @override
   Widget build(BuildContext context) {
     final c = context.mc;
-    return Pressable(
-      onTap: onTap,
-      child: SoftCard(
-        padding: const EdgeInsets.fromLTRB(8, 8, 12, 8),
-        radius: SundialRadii.md,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ContextAvatar(
-              icon: project.icon,
-              colorValue: project.colorValue,
-              imagePath: project.imagePath,
-              size: 30,
-            ),
-            const SizedBox(width: 8),
-            Text(
-              project.name,
-              style: SundialType.body(12.5, weight: FontWeight.w700, color: c.text),
-            ),
-          ],
+    final accent = Color(project.colorValue);
+    return Tooltip(
+      message: context.l10n.projectChipHint,
+      child: Pressable(
+        key: ValueKey('project-chip-${project.id}'),
+        onTap: onTap,
+        onLongPress: onLongPress,
+        semanticButton: true,
+        semanticSelected: selected,
+        child: SoftCard(
+          padding: const EdgeInsets.fromLTRB(8, 8, 12, 8),
+          radius: SundialRadii.md,
+          color: selected ? accent.withValues(alpha: 0.16) : null,
+          borderColor: selected ? accent.withValues(alpha: 0.55) : null,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ContextAvatar(
+                icon: project.icon,
+                colorValue: project.colorValue,
+                imagePath: project.imagePath,
+                size: 30,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                project.name,
+                style: SundialType.body(12.5, weight: FontWeight.w700, color: c.text),
+              ),
+              if (selected) ...[
+                const SizedBox(width: 6),
+                Icon(Icons.check_circle_rounded, size: 16, color: accent),
+              ],
+            ],
+          ),
         ),
       ),
     );
