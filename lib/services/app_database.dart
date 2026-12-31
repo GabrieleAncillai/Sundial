@@ -11,6 +11,7 @@ import 'package:uuid/uuid.dart';
 
 import '../data/finance_defaults.dart';
 import '../data/home_reference_defaults.dart';
+import '../data/shopping_appearance.dart';
 import '../features/media/media_store.dart';
 import '../features/sync/sync_clock.dart';
 import '../features/sync/sync_field_groups.dart';
@@ -3258,6 +3259,13 @@ class AppDatabase extends _$AppDatabase {
         categoryId = linked.categoryId;
         icon = linked.icon;
         color = linked.color;
+      }
+    }
+    if ((icon.isEmpty || icon == defaultShoppingIcon) && color == null) {
+      final suggestion = recommendShoppingAppearance(item.name);
+      if (suggestion != null) {
+        icon = suggestion.icon;
+        color = suggestion.colorValue;
       }
     }
     final categoryName = await _homeCategoryName(categoryId, item.category);

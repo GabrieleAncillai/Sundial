@@ -42,6 +42,18 @@ hardening, AppImage packaging and the Flatpak sandbox pass followed on
 2026-11-28; Flathub offline-source vendoring remains deferred. See
 `docs/distribution.md`.
 
+## 2026-12-31 Project filters and smart shopping appearance
+
+Project chips in the space overview and context detail now toggle a task filter
+on tap and open the project editor on long press; the filtered list clears via
+the same chip or the section's Clear filters button. Shopping lines now store
+and expose per-line `icon` and `color`: the item sheet has icon/colour pickers,
+the MCP `home.shopping_add` and `home.shopping_update` tools accept both, and a keyword engine
+(`lib/data/shopping_appearance.dart`, catalog entries first then common
+groceries in English and Spanish) fills them on save when left at the default,
+with a display fallback for existing rows. `shopping_basket` is now a real
+SundialIcons key.
+
 ## 2026-12-30 Receipt OCR: ML Kit → PaddleOCR PP-OCRv6
 
 The proprietary ML Kit OCR plugin was removed. The receipt reader now runs

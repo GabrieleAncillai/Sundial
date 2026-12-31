@@ -1,6 +1,7 @@
 import 'package:sundial_core/sundial_core.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../data/shopping_appearance.dart';
 import '../../models/home_item.dart';
 import '../../models/home_purchase.dart';
 import '../../models/home_reference.dart';
@@ -96,6 +97,8 @@ class McpHomeTools implements McpToolModule {
         'note': _noteProperty,
         'homeItemId': _nullableIdProperty,
         'categoryId': _nullableIdProperty,
+        'icon': {'type': 'string', 'minLength': 1, 'maxLength': 100, 'description': 'SundialIcons key.'},
+        'color': _nullableColorProperty,
         'position': {'type': 'integer', 'minimum': 0},
       },
       required: const ['name'],
@@ -113,6 +116,8 @@ class McpHomeTools implements McpToolModule {
         'note': _noteProperty,
         'homeItemId': _nullableIdProperty,
         'categoryId': _nullableIdProperty,
+        'icon': {'type': 'string', 'minLength': 1, 'maxLength': 100, 'description': 'SundialIcons key.'},
+        'color': _nullableColorProperty,
       },
       required: const ['shoppingItemId'],
       write: true,
@@ -371,8 +376,10 @@ class McpHomeTools implements McpToolModule {
       note: _text(arguments, 'note', fallback: '', maxLength: 5000),
       homeItemId: linked?.id,
       categoryId: categoryId,
-      icon: linked?.icon ?? 'shopping_basket',
-      colorValue: linked?.colorValue,
+      icon: arguments.containsKey('icon')
+          ? McpArguments.string(arguments, 'icon', maxLength: 100)
+          : linked?.icon ?? defaultShoppingIcon,
+      colorValue: _optionalColor(arguments, 'color', linked?.colorValue),
       position: position,
     );
     return context.write(() async {
@@ -416,8 +423,10 @@ class McpHomeTools implements McpToolModule {
           ? (arguments.containsKey('categoryId') ? '' : existing.category)
           : existing.category,
       categoryId: categoryId,
-      icon: existing.icon,
-      colorValue: existing.colorValue,
+      icon: arguments.containsKey('icon')
+          ? McpArguments.string(arguments, 'icon', maxLength: 100)
+          : existing.icon,
+      colorValue: _optionalColor(arguments, 'color', existing.colorValue),
       position: existing.position,
     );
     return context.write(() async {

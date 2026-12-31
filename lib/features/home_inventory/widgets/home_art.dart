@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/icons/sundial_icons.dart';
 import '../../../data/home_reference_defaults.dart';
 import '../../../data/household_catalog.dart';
+import '../../../data/shopping_appearance.dart';
 import '../../../models/home_item.dart';
 import '../../../models/home_reference.dart';
 import '../../../models/household_catalog_item.dart';
@@ -39,11 +40,21 @@ String homeItemIcon(HomeItem item) {
 int? homeItemColorValue(HomeItem item) => item.colorValue ?? homeItemCatalog(item)?.colorValue;
 
 String shoppingItemIcon(ShoppingItem item) {
-  if (item.icon.isNotEmpty && item.icon != 'shopping_basket') return item.icon;
-  return householdCatalogItemById(item.catalogId)?.icon ?? item.icon;
+  if (item.icon.isNotEmpty && item.icon != defaultShoppingIcon) return item.icon;
+  final catalog = householdCatalogItemById(item.catalogId);
+  if (catalog != null) return catalog.icon;
+  final suggestion = recommendShoppingAppearance(item.name);
+  if (suggestion != null) return suggestion.icon;
+  return item.icon.isEmpty ? defaultShoppingIcon : item.icon;
 }
 
-int? shoppingItemColorValue(ShoppingItem item) => item.colorValue;
+int? shoppingItemColorValue(ShoppingItem item) {
+  if (item.colorValue != null) return item.colorValue;
+  if (item.icon.isNotEmpty && item.icon != defaultShoppingIcon) return null;
+  final catalog = householdCatalogItemById(item.catalogId);
+  if (catalog != null) return catalog.colorValue;
+  return recommendShoppingAppearance(item.name)?.colorValue;
+}
 
 HomeCategory? homeCategoryFor(String? categoryId, List<HomeCategory> categories) {
   if (categoryId == null) return null;

@@ -189,6 +189,52 @@ void main() {
     expect((beachList['items'] as List).single, containsPair('name', 'Towel'));
   });
 
+  test('shopping lines infer and accept icon and colour', () async {
+    await addHome('flat');
+    final tools = module.tools();
+    for (final name in ['home.shopping_add', 'home.shopping_update']) {
+      final properties =
+          ((tools.singleWhere((tool) => tool['name'] == name)['inputSchema'] as Map)['properties'] as Map);
+      expect(properties, contains('icon'));
+      expect(properties, contains('color'));
+    }
+
+    final bananas = await call('home.shopping_add', {'contextId': 'flat', 'name': 'Bananas'});
+    expect(bananas['icon'], 'fruit');
+    expect(bananas['color'], 0xFFD39A2E);
+
+    final eggs = await call('home.shopping_add', {'contextId': 'flat', 'name': 'Huevos'});
+    expect(eggs['icon'], 'egg');
+
+    final custom = await call('home.shopping_add', {
+      'contextId': 'flat',
+      'name': 'Mystery box',
+      'icon': 'card_giftcard',
+      'color': 0xFF123456,
+    });
+    expect(custom['icon'], 'card_giftcard');
+    expect(custom['color'], 0xFF123456);
+
+    final patched = await call('home.shopping_update', {
+      'shoppingItemId': custom['id'],
+      'icon': 'star',
+      'color': null,
+    });
+    expect(patched['icon'], 'star');
+    expect(patched['color'], isNull);
+
+    final fallback = await call('home.shopping_add', {'contextId': 'flat', 'name': 'Zzz mystery'});
+    expect(fallback['icon'], 'shopping_basket');
+    expect(fallback['color'], isNull);
+
+    final renamed = await call('home.shopping_update', {
+      'shoppingItemId': fallback['id'],
+      'name': 'Manzanas',
+    });
+    expect(renamed['icon'], 'fruit');
+    expect(renamed['color'], 0xFFD14B4B);
+  });
+
   test('linked check updates the exact variant and purchase history', () async {
     await addHome('flat');
     await database.saveHomeItem(

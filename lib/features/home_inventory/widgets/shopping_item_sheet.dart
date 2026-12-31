@@ -8,6 +8,7 @@ import '../../../core/sound/sound_service.dart';
 import '../../../core/widgets/ui_kit.dart';
 import '../../../data/home_reference_defaults.dart';
 import '../../../data/household_catalog.dart';
+import '../../../data/shopping_appearance.dart';
 import '../../../models/home_item.dart';
 import '../../../models/home_reference.dart';
 import '../../../models/household_catalog_item.dart';
@@ -15,8 +16,46 @@ import '../../../models/shopping_item.dart';
 import '../../../state/providers.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_typography.dart';
+import '../../spaces/widgets/space_controls.dart';
 import '../pages/home_reference_page.dart';
 import 'home_art.dart';
+
+const List<String> _shoppingIconSuggestions = <String>[
+  'shopping_basket',
+  'milk',
+  'egg',
+  'bread',
+  'rice',
+  'pasta',
+  'fruit',
+  'vegetable',
+  'meat',
+  'fish',
+  'local_cafe',
+  'tea',
+  'water',
+  'snack',
+  'chocolate',
+  'frozen',
+  'canned',
+  'oil',
+  'sugar',
+  'flour',
+  'soap',
+  'cleaning_services',
+  'detergent',
+  'toilet_paper',
+  'paper_towel',
+  'shampoo',
+  'toothpaste',
+  'pain_reliever',
+  'medical_services',
+  'vitamins',
+  'pet_food',
+  'battery',
+  'lightbulb',
+  'shopping_bag',
+];
 
 Future<void> showShoppingItemSheet(
   BuildContext context, {
@@ -50,8 +89,9 @@ class _ShoppingItemSheetState extends ConsumerState<ShoppingItemSheet> {
   String? _catalogId;
   String? _categoryId;
   String? _unitId;
-  String _icon = 'shopping_basket';
+  String _icon = defaultShoppingIcon;
   int? _color;
+  bool _appearanceTouched = false;
   bool _saving = false;
   bool _seededLocale = false;
 
@@ -75,9 +115,19 @@ class _ShoppingItemSheetState extends ConsumerState<ShoppingItemSheet> {
         }
       }
     }
-    _icon = item?.icon ?? home?.icon ?? catalog?.icon ?? 'shopping_basket';
-    _color = item?.colorValue ?? home?.colorValue ?? catalog?.colorValue;
+    final storedIcon = item?.icon ?? home?.icon ?? catalog?.icon ?? defaultShoppingIcon;
+    final storedColor = item?.colorValue ?? home?.colorValue ?? catalog?.colorValue;
+    _appearanceTouched = storedIcon != defaultShoppingIcon || storedColor != null;
+    _icon = storedIcon;
+    _color = storedColor;
     _name.text = item?.name ?? home?.name ?? catalog?.name ?? '';
+    if (!_appearanceTouched) {
+      final suggestion = recommendShoppingAppearance(_name.text);
+      if (suggestion != null) {
+        _icon = suggestion.icon;
+        _color = suggestion.colorValue;
+      }
+    }
     _quantity.text = _number(item?.quantity ?? home?.suggestedPurchase ?? 1);
     _packSize.text = item?.packSize ?? home?.packSize ?? catalog?.defaultPackSize ?? '';
     _note.text = item?.note ?? '';
@@ -124,13 +174,44 @@ class _ShoppingItemSheetState extends ConsumerState<ShoppingItemSheet> {
       subtitle: linked == null ? null : l10n.linkedTo(homeItemDisplayName(linked, locale)),
       children: [
         Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            HomeArt(icon: _icon, colorValue: _color, size: 48),
+            Tooltip(
+              message: l10n.chooseIcon,
+              child: Pressable(
+                onTap: linkedLocked ? null : _pickIcon,
+                semanticButton: true,
+                semanticLabel: l10n.chooseIcon,
+                child: HomeArt(icon: _icon, colorValue: _color, size: 48),
+              ),
+            ),
             const SizedBox(width: 12),
             Expanded(
-              child: Text(
-                linked == null ? l10n.shoppingOneOffHint : l10n.linkedInventory,
-                style: SundialType.body(11.5, color: c.textTertiary),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    linked == null ? l10n.shoppingOneOffHint : l10n.linkedInventory,
+                    style: SundialType.body(11.5, color: c.textTertiary),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      _AppearanceButton(
+                        icon: Icons.emoji_emotions_outlined,
+                        label: l10n.icon,
+                        onTap: linkedLocked ? null : _pickIcon,
+                      ),
+                      _AppearanceButton(
+                        icon: Icons.palette_outlined,
+                        label: l10n.color,
+                        onTap: linkedLocked ? null : _pickColor,
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
           ],
@@ -141,7 +222,17 @@ class _ShoppingItemSheetState extends ConsumerState<ShoppingItemSheet> {
           autofocus: widget.item == null && widget.homeItem == null && widget.catalog == null,
           readOnly: linkedLocked,
           textCapitalization: TextCapitalization.sentences,
-          onChanged: (_) => setState(() {}),
+          onChanged: (value) {
+            if (_appearanceTouched || linkedLocked) {
+              setState(() {});
+              return;
+            }
+            final suggestion = recommendShoppingAppearance(value);
+            setState(() {
+              _icon = suggestion?.icon ?? defaultShoppingIcon;
+              _color = suggestion?.colorValue;
+            });
+          },
           decoration: InputDecoration(labelText: l10n.itemName),
         ),
         const SizedBox(height: 12),
@@ -268,6 +359,30 @@ class _ShoppingItemSheetState extends ConsumerState<ShoppingItemSheet> {
     );
   }
 
+  Future<void> _pickIcon() async {
+    final picked = await showIconPicker(context, selected: _icon, recommended: _shoppingIconSuggestions);
+    if (picked != null && mounted) {
+      setState(() {
+        _icon = picked;
+        _appearanceTouched = true;
+      });
+    }
+  }
+
+  Future<void> _pickColor() async {
+    final picked = await showColorPicker(
+      context,
+      selected: _color ?? context.mc.home.toARGB32(),
+      title: context.l10n.color,
+    );
+    if (picked != null && mounted) {
+      setState(() {
+        _color = picked;
+        _appearanceTouched = true;
+      });
+    }
+  }
+
   Future<void> _pickLinkedItem(List<HomeItem> homeItems, List<HomeUnit> units) async {
     final l10n = context.l10n;
     final locale = Localizations.localeOf(context);
@@ -306,6 +421,7 @@ class _ShoppingItemSheetState extends ConsumerState<ShoppingItemSheet> {
       _unitId = selected.unitId;
       _icon = selected.icon;
       _color = selected.colorValue;
+      _appearanceTouched = true;
     });
   }
 
@@ -370,6 +486,35 @@ class _ShoppingItemSheetState extends ConsumerState<ShoppingItemSheet> {
       if (unit.id == id) return unit;
     }
     return null;
+  }
+}
+
+class _AppearanceButton extends StatelessWidget {
+  const _AppearanceButton({required this.icon, required this.label, required this.onTap});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.mc;
+    return OutlinedButton.icon(
+      onPressed: onTap,
+      icon: Icon(icon, size: 16),
+      label: Text(label),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: c.text,
+        disabledForegroundColor: c.textTertiary,
+        backgroundColor: c.surface,
+        minimumSize: const Size(0, 34),
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        side: BorderSide(color: c.border),
+        shape: const StadiumBorder(),
+        textStyle: SundialType.body(12, weight: FontWeight.w700),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
+    );
   }
 }
 
